@@ -746,6 +746,11 @@ function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?s
     $rechnung  = createShopInvoice($db, $uuid, $lieferadresse, $zahlung);
     $versendet = shopSendInvoiceMail($db, (int)$rechnung['ar_id']);
     shopSendOrderMail($db, (int)$rechnung['ar_id']);
+    // Gutscheine gehen sofort raus, wenn das Geld da ist (lib/voucher.php);
+    // schwebt die Zahlung, folgen sie mit dem Abgleich (paymentsReconcile)
+    if (!empty($zahlung['settled'])) {
+        shopSendVoucherMail($db, (int)$rechnung['ar_id']);
+    }
 
     return [
         'confirm'      => false,
@@ -919,9 +924,14 @@ function paymentsReconcile($db, int $limit = 100): array {
                 continue;
             }
 
+            $stand = paymentApplyState($db, $vorgang['uuid'], paypalPaymentState($antwort['daten']));
+            // Eben eingegangen: jetzt gehen die Gutscheine der Bestellung raus
+            if ('bezahlt' === $stand) {
+                shopSendVoucherMail($db, (int)$vorgang['ar_id']);
+            }
             $ergebnisse[] = [
                 'invnumber' => $vorgang['invnumber'],
-                'result'    => paymentApplyState($db, $vorgang['uuid'], paypalPaymentState($antwort['daten'])),
+                'result'    => $stand,
             ];
         } catch (Exception $e) {
             writeLog('[SHOP] Abgleich '.$vorgang['invnumber'].' fehlgeschlagen: '.$e->getMessage(), true, DLOG_WRN);
