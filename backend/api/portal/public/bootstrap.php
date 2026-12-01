@@ -386,6 +386,13 @@ function portalPublicDispatch(): void {
         }
 
         $aktion($db, $uuid, $daten, $website);
+
+        // Hat die Aktion Veröffentlichungsaufträge des Shops angelegt — eine
+        // Bestellung ändert den Bestand —, arbeitet sie der Läufer gleich ab
+        if (is_file(__DIR__.'/../../shop/lib/autorun.php')) {
+            require_once __DIR__.'/../../shop/lib/autorun.php';
+            shopAutoRun($db);
+        }
     } catch (ApiError $e) {
         resultInfo(false, $e->getId(), null, $e->getMessage());
         if (null !== $e->getQuery()) {

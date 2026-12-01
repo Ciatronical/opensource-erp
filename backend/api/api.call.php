@@ -78,6 +78,14 @@ if(isset($data['action'])) {
         }
 
         $action($data);
+
+        // Hat die Aktion Veröffentlichungsaufträge des Shops angelegt, arbeitet
+        // sie der Läufer gleich ab (backend/api/shop/lib/autorun.php)
+        if (!$setupMode && class_exists('DbhCompany', false) && DbhCompany::connected()
+            && is_file(__DIR__.'/shop/lib/autorun.php')) {
+            require_once __DIR__.'/shop/lib/autorun.php';
+            shopAutoRun(DbhCompany::begin());
+        }
     }
     catch (PDOException $e) {
         header('Content-Type: application/json');

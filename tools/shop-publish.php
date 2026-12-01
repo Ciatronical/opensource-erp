@@ -14,7 +14,15 @@
 //   php tools/shop-publish.php [--client=<id>] [--db=<name>] [--limit=500]
 //                              [--no-build] [--quiet] [--reconcile-payments]
 //                              [--no-cleanup] [--ids=<nr>,<nr>,...] [--only-jobs]
+//                              [--auto]
 //   php tools/shop-publish.php --list-clients
+//
+// --auto ist der Start von selbst: Legt eine Anfrage im ERP einen Auftrag an,
+// startet sie diesen Läufer im Hintergrund (backend/api/shop/lib/autorun.php).
+// Er sammelt einige Sekunden lang, was noch dazukommt, wartet auf einen
+// laufenden Lauf, statt aufzugeben, und arbeitet dann die offenen Aufträge
+// der HugoShops ab — die der Marktplätze (eBay, Kleinanzeigen) nicht. Wartet
+// schon einer, endet er sofort — der nimmt die Aufträge mit.
 //
 // --ids= arbeitet nur diese Aufträge ab statt aller offenen.
 //
@@ -56,6 +64,11 @@ require_once __DIR__.'/../backend/api/database.php';
 require_once __DIR__.'/../backend/api/shop/lib/portal_hooks.php';
 
 set_time_limit(0);
+
+/** Start von selbst: Sekunden, in denen weitere Aufträge gesammelt werden */
+const SHOP_AUTORUN_SAMMELN = 3;
+/** Start von selbst: Versuche im Abstand von 5 Sekunden, die Sperre der Datenbank zu bekommen */
+const SHOP_AUTORUN_VERSUCHE = 60;
 
 $argumente = [];
 foreach (array_slice($argv, 1) as $arg) {
@@ -169,13 +182,56 @@ if (!is_dir($sperrVerzeichnis)) {
 }
 $dateien = shopPublishStateFiles($db);
 
+// Start von selbst (--auto): Es wartet höchstens einer. Der sammelt kurz, was
+// an Aufträgen noch dazukommt (Artikelmaske und Shop-Karte speichern
+// nacheinander), stellt sich hinter einen laufenden Lauf und gibt seinen
+// Warteplatz frei, bevor er arbeitet — was während seines Laufs entsteht,
+// bekommt so wieder einen Wartenden.
+$auto = isset($argumente['auto']);
+$warteplatz = null;
+if ($auto) {
+    $warteplatz = fopen($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.wait', 'c');
+    if (false === $warteplatz || !flock($warteplatz, LOCK_EX | LOCK_NB)) {
+        exit(0);
+    }
+    @chmod($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.wait', 0664);
+    sleep(SHOP_AUTORUN_SAMMELN);
+}
+
 $sperre = fopen($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.lock', 'c');
-if (false === $sperre || !flock($sperre, LOCK_EX | LOCK_NB)) {
+if ($auto && false !== $sperre) {
+    $frei = flock($sperre, LOCK_EX);
+    flock($warteplatz, LOCK_UN);
+    fclose($warteplatz);
+    if (!$frei) {
+        exit(1);
+    }
+} elseif (false === $sperre || !flock($sperre, LOCK_EX | LOCK_NB)) {
     $melden('Ein Lauf für '.$mandant['dbname'].' ist noch unterwegs — nichts zu tun.');
     // Hatte das Panel diesen Prozess angefordert, gilt der Start als erledigt:
     // der laufende Lauf nimmt die Aufträge mit
     shopPublishWriteState($dateien['status'], ['requested' => null]);
     exit(0);
+}
+
+// Von selbst gestartet: nur die Aufträge der eigenen Webseiten (HugoShop).
+// Eine Anzeige bei eBay oder Kleinanzeigen einzustellen wirkt nach außen und
+// kann Geld kosten — das bleibt dem Cron und „Jetzt ausführen“. Ist nichts
+// offen, hat es der Lauf davor schon erledigt; ohne Lauf bleiben dessen
+// Protokoll und Bilanz stehen.
+if ($auto) {
+    $nurIds = array_map('intval', array_column($db->getAll(
+        "SELECT b.id
+           FROM batchjob_hugoshop b
+           JOIN sales_channel_shop c ON c.id = b.channel_id
+          WHERE b.result IS NULL AND c.type = 'hugoshop'
+          ORDER BY b.id
+          LIMIT :limit",
+        [':limit' => (int)($argumente['limit'] ?? 500)]
+    ) ?: [], 'id'));
+    if (!$nurIds || !shopOpenJobs($db, 1, $nurIds)) {
+        exit(0);
+    }
 }
 
 // ── Aufträge abarbeiten ──
@@ -203,11 +259,22 @@ try {
     // Aufträge, Paket, Kategorieübersicht und Bau stehen in shopPublishRun().
     // Die Sperre dort hält Cron und Panel auseinander, auch über Rechner
     // hinweg — die Sperrdatei oben fängt nur zwei Läufer auf diesem Rechner ab.
-    $bilanz = shopPublishRun($db, $melden, (int)($argumente['limit'] ?? 500), $nurIds, !isset($argumente['no-build']), $beginn,
-                            isset($argumente['only-jobs']));
+    // Von selbst gestartet: Hält ein anderer die Sperre der Datenbank (Paket
+    // des Kundenportals, Lauf auf einem zweiten Rechner), wird gewartet —
+    // sonst blieben die Aufträge liegen, bis der nächste entsteht.
+    $versuche = 0;
+    do {
+        if ($versuche > 0) {
+            sleep(5);
+        }
+        $bilanz = shopPublishRun($db, $melden, (int)($argumente['limit'] ?? 500), $nurIds, !isset($argumente['no-build']), $beginn,
+                                isset($argumente['only-jobs']));
+    } while ($auto && $bilanz['gesperrt'] && ++$versuche < SHOP_AUTORUN_VERSUCHE);
 
     if ($bilanz['gesperrt']) {
-        shopPublishWriteState($dateien['status'], ['requested' => null]);
+        if (!$auto) {
+            shopPublishWriteState($dateien['status'], ['requested' => null]);
+        }
     } else {
         $melden(sprintf('%d Aufträge, %d Seiten geschrieben, %d entfernt, %d Änderungen am Paket, %d Fehler',
             $bilanz['jobs'], $bilanz['seiten'], $bilanz['entfernt'], $bilanz['kit'], $bilanz['fehler']));

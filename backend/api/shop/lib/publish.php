@@ -1524,9 +1524,13 @@ function shopPhpCli(): array {
  *
  * @param object $db Company-Datenbankverbindung
  * @param array $ids Auftragsnummern; leer bedeutet alle offenen
+ * @param bool $auto Start ohne Zutun eines Benutzers (lib/autorun.php): der
+ *                   Läufer wartet dann auf einen laufenden Lauf, statt
+ *                   aufzugeben (--auto), und der Stand „angefordert“ bleibt
+ *                   unberührt — er gehört dem Knopf im Panel
  * @return array pid (0, wenn unbekannt), fehler (leer, wenn gestartet)
  */
-function shopPublishStartBackground($db, array $ids): array {
+function shopPublishStartBackground($db, array $ids, bool $auto = false): array {
     if (!function_exists('shell_exec')) {
         return ['pid' => 0, 'fehler' => 'shell_exec() ist abgeschaltet — der Läufer lässt sich nicht aus dem Panel starten.'];
     }
@@ -1550,17 +1554,22 @@ function shopPublishStartBackground($db, array $ids): array {
             .($ids ? ' --ids='.escapeshellarg(implode(',', $ids)) : '')
             // Aus dem Panel: nur die Webseiten der ausgeführten Aufträge
             .' --only-jobs'
+            .($auto ? ' --auto' : '')
             .' --quiet';
 
     // Vor dem Start vermerken: bis der Läufer die Sperre hat, vergehen einige
     // hundert Millisekunden. Ohne diesen Vermerk sähe die erste Abfrage keinen
     // Lauf und meldete ihn als beendet.
-    shopPublishWriteState($dateien['status'], ['requested' => date(DATE_ATOM), 'pid' => null]);
+    if (!$auto) {
+        shopPublishWriteState($dateien['status'], ['requested' => date(DATE_ATOM), 'pid' => null]);
+    }
 
     $setsid = trim((string)@shell_exec('command -v setsid 2>/dev/null'));
     $bash   = trim((string)@shell_exec('command -v bash 2>/dev/null'));
     $start  = ('' !== $setsid ? 'exec '.escapeshellarg($setsid).' ' : 'exec nohup ')
-            .$befehl.' > '.escapeshellarg($dateien['out']).' 2>&1 < /dev/null';
+            // Die Ausgabedatei gehört dem Start aus dem Panel; ein Lauf von
+            // selbst schriebe sonst in die eines gerade arbeitenden Laufs
+            .$befehl.' > '.escapeshellarg($auto ? '/dev/null' : $dateien['out']).' 2>&1 < /dev/null';
 
     // Geerbte Deskriptoren schließen. Ein Kindprozess erbt sonst die Sockets
     // des Webservers — den Horch-Socket des Entwicklungsservers oder den von
@@ -1579,11 +1588,15 @@ function shopPublishStartBackground($db, array $ids): array {
 
     $pid = (int)trim((string)@shell_exec($zeile));
     if ($pid <= 0) {
-        shopPublishWriteState($dateien['status'], ['requested' => null]);
+        if (!$auto) {
+            shopPublishWriteState($dateien['status'], ['requested' => null]);
+        }
         return ['pid' => 0, 'fehler' => 'Der Läufer ließ sich nicht starten.'];
     }
 
-    shopPublishWriteState($dateien['status'], ['pid' => $pid]);
+    if (!$auto) {
+        shopPublishWriteState($dateien['status'], ['pid' => $pid]);
+    }
     return ['pid' => $pid, 'fehler' => ''];
 }
 
