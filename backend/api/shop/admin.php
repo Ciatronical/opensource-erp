@@ -3519,7 +3519,7 @@ function cleanupShopPublishJobs($data) {
  *
  * @param int $data['page'] Seite, ab 1 (optional)
  * @param int $data['per_page'] Aufträge je Seite, 1 bis 200, Vorgabe 25 (optional)
- * @param string $data['state'] nur Aufträge in diesem Zustand: open, done, failed; leer = alle (optional)
+ * @param string $data['state'] nur Aufträge in diesem Zustand: open, done, failed oder todo (offen und fehlgeschlagen); leer = alle (optional)
  * @param string $data['function'] nur diese Auftragsart, etwa publish_all; leer = alle (optional)
  * @return void jobs, total, page, per_page, counts (open, done, failed, ok)
  * @testdata {"page": 1, "per_page": 25, "state": "", "function": ""}
@@ -3530,7 +3530,7 @@ function getShopPublishJobs($data) {
 
     $jeSeite = min(200, max(1, intval($data['per_page'] ?? 25)));
     $seite = max(1, intval($data['page'] ?? 1));
-    $zustand = in_array($data['state'] ?? '', ['open', 'done', 'failed'], true) ? $data['state'] : '';
+    $zustand = in_array($data['state'] ?? '', ['open', 'done', 'failed', 'todo'], true) ? $data['state'] : '';
     $art = preg_match('/^[a-z_]+$/', (string)($data['function'] ?? '')) ? (string)$data['function'] : '';
 
     $zeile = $db->getOne(
@@ -3548,7 +3548,8 @@ function getShopPublishJobs($data) {
                     count(*) FILTER (WHERE state = 'done') AS done,
                     count(*) FILTER (WHERE state = 'failed') AS failed,
                     count(*) FILTER (WHERE result LIKE 'ok%') AS ok,
-                    count(*) FILTER (WHERE (CAST(:state AS text) = '' OR state = CAST(:state_is AS text))
+                    count(*) FILTER (WHERE (CAST(:state AS text) = '' OR state = CAST(:state_is AS text)
+                                            OR (CAST(:state_todo AS text) = 'todo' AND state <> 'done'))
                                        AND (CAST(:art AS text) = '' OR function = CAST(:art_is AS text))) AS total
                FROM eigene
          ), blatt AS (
@@ -3566,7 +3567,8 @@ function getShopPublishJobs($data) {
                       ORDER BY COALESCE(p.obsolete, false), p.id
                       LIMIT 1) AS parts_id
                FROM eigene e
-              WHERE (CAST(:state_seite AS text) = '' OR e.state = CAST(:state_seite_is AS text))
+              WHERE (CAST(:state_seite AS text) = '' OR e.state = CAST(:state_seite_is AS text)
+                     OR (CAST(:state_seite_todo AS text) = 'todo' AND e.state <> 'done'))
                 AND (CAST(:art_seite AS text) = '' OR e.function = CAST(:art_seite_is AS text))
               ORDER BY (e.state = 'open') DESC, e.id DESC
               LIMIT CAST(:per_page_limit AS integer)
@@ -3584,8 +3586,10 @@ function getShopPublishJobs($data) {
             ':paare'           => shopChannelJobPairs(),
             ':state'           => $zustand,
             ':state_is'        => $zustand,
+            ':state_todo'      => $zustand,
             ':state_seite'     => $zustand,
             ':state_seite_is'  => $zustand,
+            ':state_seite_todo' => $zustand,
             ':art'             => $art,
             ':art_is'          => $art,
             ':art_seite'       => $art,

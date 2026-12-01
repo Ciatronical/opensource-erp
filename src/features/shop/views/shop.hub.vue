@@ -284,33 +284,22 @@
                     size="small"
                     prepend-icon="mdi-play-circle-outline"
                     :loading="offeneStarten"
-                    :disabled="!offeneAuftraege || veroeffentlicht || sofort || laeuft"
+                    :disabled="!offeneAuftraege || sofort || laeuft"
                     :title="t('ShopView.publish.runOpenHint')"
                     @click="offeneAusfuehren"
                 >
                     {{ t('ShopView.publish.runOpen') }}
                 </v-btn>
-                <v-btn
-                    color="primary"
-                    variant="flat"
-                    size="small"
-                    prepend-icon="mdi-cloud-upload-outline"
-                    :loading="veroeffentlicht"
-                    :disabled="sofort || laeuft"
-                    @click="kanaeleWaehlen('queue')"
-                >
-                    {{ t('ShopView.publish.all') }}
-                </v-btn>
-                <!-- Abkürzung: Auftrag anlegen, auswählen, sofort ausführen -->
+                <!-- Alle Produkte neu schreiben: Auftrag anlegen und gleich ausführen -->
                 <v-btn
                     color="primary"
                     variant="tonal"
                     size="small"
                     prepend-icon="mdi-flash"
                     :loading="sofort"
-                    :disabled="veroeffentlicht || laeuft"
+                    :disabled="laeuft"
                     :title="t('ShopView.publish.allNowHint')"
-                    @click="kanaeleWaehlen('sofort')"
+                    @click="kanaeleWaehlen"
                 >
                     {{ t('ShopView.publish.allNow') }}
                 </v-btn>
@@ -320,7 +309,7 @@
                     size="small"
                     prepend-icon="mdi-package-down"
                     :loading="installiert"
-                    :disabled="veroeffentlicht || sofort || laeuft"
+                    :disabled="sofort || laeuft"
                     :title="t('ShopView.publish.installUiHint')"
                     @click="installierenFragen"
                 >
@@ -396,72 +385,39 @@
                         {{ filter.titel }}
                     </v-chip>
                 </v-chip-group>
-                <div class="d-flex align-center ga-4 mb-2">
-                    <!-- Die Auswahl gilt für die sichtbare Seite -->
-                    <v-checkbox-btn
-                        :model-value="alleGewaehlt"
-                        :indeterminate="teilsGewaehlt"
-                        :disabled="!auftraege.length"
-                        :label="t('ShopView.publish.selectPage')"
-                        density="compact"
-                        hide-details
-                        @update:model-value="alleUmschalten"
-                    />
+                <!-- Sammelknöpfe wirken über alle Seiten; einzelne Aufträge
+                     haben ihre Knöpfe in der Zeile -->
+                <div v-if="zustand === 'todo' ? zahlen.failed : erledigteAuftraege" class="d-flex align-center ga-4 mb-2">
                     <v-spacer />
+                    <template v-if="zustand === 'todo'">
+                        <v-btn
+                            color="warning"
+                            variant="tonal"
+                            size="small"
+                            prepend-icon="mdi-replay"
+                            :disabled="laeuft"
+                            :loading="wiederholt"
+                            @click="gescheiterteWiederholen"
+                        >
+                            {{ t('ShopView.publish.retryFailed') }}
+                        </v-btn>
+                        <v-btn
+                            color="error"
+                            variant="text"
+                            size="small"
+                            prepend-icon="mdi-delete-outline"
+                            :disabled="laeuft"
+                            :loading="loescht"
+                            @click="gescheiterteLoeschenFragen"
+                        >
+                            {{ t('ShopView.publish.deleteFailed') }}
+                        </v-btn>
+                    </template>
                     <v-btn
-                        color="primary"
-                        variant="tonal"
-                        size="small"
-                        prepend-icon="mdi-play"
-                        :disabled="!offeneAuswahl.length || gescheiterteAuswahl.length > 0"
-                        :loading="laeuft"
-                        :title="gescheiterteAuswahl.length ? t('ShopView.publish.runBlocked') : undefined"
-                        @click="ausgewaehlteAusfuehren"
-                    >
-                        {{ t('ShopView.publish.run') }}
-                    </v-btn>
-                    <!-- Fehlgeschlagene wieder öffnen und gleich ausführen -->
-                    <v-btn
-                        color="warning"
-                        variant="tonal"
-                        size="small"
-                        prepend-icon="mdi-replay"
-                        :disabled="!gescheiterteAuswahl.length || laeuft"
-                        :loading="wiederholt"
-                        :title="t('ShopView.publish.retryHint')"
-                        @click="ausgewaehlteWiederholen"
-                    >
-                        {{ t('ShopView.publish.retry') }}
-                    </v-btn>
-                    <!-- Nur wieder öffnen: der nächste Lauf des Cron nimmt sie mit -->
-                    <v-btn
-                        variant="text"
-                        size="small"
-                        prepend-icon="mdi-clock-outline"
-                        :disabled="!gescheiterteAuswahl.length || laeuft"
-                        :loading="wiederGeoeffnet"
-                        :title="t('ShopView.publish.reopenHint')"
-                        @click="ausgewaehlteWiederOeffnen"
-                    >
-                        {{ t('ShopView.publish.reopen') }}
-                    </v-btn>
-                    <v-btn
-                        color="error"
-                        variant="text"
-                        size="small"
-                        prepend-icon="mdi-delete-outline"
-                        :disabled="!auswahl.length || laeuft"
-                        :loading="loescht"
-                        :title="t('ShopView.publish.deleteHint')"
-                        @click="loeschenGefragt = true"
-                    >
-                        {{ t('ShopView.publish.delete') }}
-                    </v-btn>
-                    <v-btn
+                        v-else
                         variant="text"
                         size="small"
                         prepend-icon="mdi-broom"
-                        :disabled="!erledigteAuftraege"
                         :loading="raeumtAuf"
                         :title="t('ShopView.publish.cleanupHint')"
                         @click="aufraeumenGefragt = true"
@@ -471,23 +427,7 @@
                 </div>
                 <v-table v-if="auftraege.length" density="compact">
                     <tbody>
-                        <!-- Klick auf die Zeile wählt aus; das Ankreuzfeld
-                             behält seinen eigenen Klick (sonst höbe die Zeile
-                             ihn gleich wieder auf) -->
-                        <tr
-                            v-for="auftrag in auftraege"
-                            :key="auftrag.id"
-                            class="auftragszeile"
-                            @click="auswahlUmschalten(auftrag.id)"
-                        >
-                            <td class="schmal" @click.stop>
-                                <v-checkbox-btn
-                                    v-model="auswahl"
-                                    :value="auftrag.id"
-                                    density="compact"
-                                    hide-details
-                                />
-                            </td>
+                        <tr v-for="auftrag in auftraege" :key="auftrag.id">
                             <td class="schmal">
                                 <v-icon
                                     size="small"
@@ -505,7 +445,7 @@
                                 </span>
                             </td>
                             <!-- Zum Artikel, sofern es ihn (noch) gibt -->
-                            <td v-if="auftrag.parts_id" @click.stop>
+                            <td v-if="auftrag.parts_id">
                                 <router-link
                                     :to="entityRoute('article', auftrag.parts_id)"
                                     class="artikelverweis"
@@ -514,7 +454,7 @@
                             </td>
                             <td v-else>{{ auftrag.partnumber }}</td>
                             <!-- Mit gespeicherter Ausgabe öffnet der Status den Lauf -->
-                            <td v-if="auftrag.run_id" class="text-caption" @click.stop>
+                            <td v-if="auftrag.run_id" class="text-caption">
                                 <a
                                     href="#"
                                     class="laufverweis"
@@ -528,11 +468,34 @@
                                 {{ t('ShopView.publish.suspended') }}: {{ auftrag.suspended.join('; ') }}
                             </td>
                             <td v-else class="text-caption">{{ auftrag.result || t('ShopView.publish.notExecuted') }}</td>
+                            <!-- Offen: ausführen. Fehlgeschlagen: wiederholen. Beides: löschen -->
+                            <td class="schmal text-no-wrap">
+                                <template v-if="istOffen(auftrag) || fehlgeschlagen(auftrag)">
+                                    <v-btn
+                                        :icon="istOffen(auftrag) ? 'mdi-play' : 'mdi-replay'"
+                                        :color="istOffen(auftrag) ? 'primary' : 'warning'"
+                                        variant="text"
+                                        size="x-small"
+                                        :disabled="laeuft"
+                                        :title="istOffen(auftrag) ? t('ShopView.publish.run') : t('ShopView.publish.retry')"
+                                        @click="istOffen(auftrag) ? ausfuehren([auftrag.id]) : wiederholen([auftrag.id])"
+                                    />
+                                    <v-btn
+                                        icon="mdi-delete-outline"
+                                        color="error"
+                                        variant="text"
+                                        size="x-small"
+                                        :disabled="laeuft"
+                                        :title="t('ShopView.publish.delete')"
+                                        @click="loeschenFragen([auftrag.id])"
+                                    />
+                                </template>
+                            </td>
                         </tr>
                     </tbody>
                 </v-table>
                 <div v-else class="text-caption text-medium-emphasis">
-                    {{ t('ShopView.publish.emptyFilter') }}
+                    {{ zustand === 'todo' ? t('ShopView.publish.emptyTodo') : t('ShopView.publish.emptyFilter') }}
                 </div>
                 <v-pagination
                     v-if="seiten > 1"
@@ -593,7 +556,7 @@
         <!-- Bei mehreren HugoShops: wofür „Alle veröffentlichen“ gelten soll -->
         <v-dialog v-model="kanalwahlOffen" max-width="460">
             <v-card>
-                <v-card-title>{{ kanalwahlArt === 'sofort' ? t('ShopView.publish.allNow') : t('ShopView.publish.all') }}</v-card-title>
+                <v-card-title>{{ t('ShopView.publish.allNow') }}</v-card-title>
                 <v-card-text>
                     <div class="text-body-2 mb-2">{{ t('ShopView.publish.chooseChannels') }}</div>
                     <v-checkbox
@@ -615,7 +578,7 @@
                         :disabled="!gewaehlteKanaele.length"
                         @click="kanalwahlBestaetigen"
                     >
-                        {{ kanalwahlArt === 'sofort' ? t('ShopView.publish.allNow') : t('ShopView.publish.all') }}
+                        {{ t('ShopView.publish.allNow') }}
                     </v-btn>
                 </v-card-actions>
             </v-card>
@@ -669,13 +632,13 @@
             <v-card>
                 <v-card-title>{{ t('ShopView.publish.delete') }}</v-card-title>
                 <v-card-text>
-                    <div>{{ t('ShopView.publish.deleteConfirm', { count: auswahl.length }) }}</div>
+                    <div>{{ t('ShopView.publish.deleteConfirm', { count: zuLoeschen.length }) }}</div>
                     <div class="text-caption text-medium-emphasis mt-2">{{ t('ShopView.publish.deleteHint') }}</div>
                 </v-card-text>
                 <v-card-actions>
                     <v-spacer />
                     <v-btn variant="text" @click="loeschenGefragt = false">{{ t('ShopView.publish.cancel') }}</v-btn>
-                    <v-btn color="error" variant="flat" :loading="loescht" @click="ausgewaehlteLoeschen">
+                    <v-btn color="error" variant="flat" :loading="loescht" @click="loeschen">
                         {{ t('ShopView.publish.delete') }}
                     </v-btn>
                 </v-card-actions>
@@ -734,9 +697,8 @@ const zahlen = ref({ open: 0, done: 0, failed: 0, ok: 0 })
 /** Aufträge im gewählten Filter — daraus die Zahl der Seiten */
 const treffer = ref(0)
 const seite = ref(1)
-/** Filter der Liste: all, open, done oder failed */
-const zustand = ref('all')
-const veroeffentlicht = ref(false)
+/** Filter der Liste: todo (offen und fehlgeschlagen) oder done */
+const zustand = ref('todo')
 const sofort = ref(false)
 const offeneStarten = ref(false)
 /** Ausgabe eines Laufs im Dialog */
@@ -746,7 +708,8 @@ const ausgabe = ref(null)
 const ausgabeAuftrag = ref(null)
 const ausgabeZeilen = computed(() => ausgabe.value?.output ? ausgabe.value.output.split('\n') : [])
 const installiert = ref(false)
-const auswahl = ref([])
+/** Aufträge, nach deren Löschen gerade gefragt wird */
+const zuLoeschen = ref([])
 const laeuft = ref(false)
 const raeumtAuf = ref(false)
 /** Der letzte Lauf kam nicht zu Ende, dazu die Ausgabe des Prozesses */
@@ -828,7 +791,6 @@ const abgleichFortschritt = (lauf) =>
 const abgleichMeldung = (lauf) => (lauf.message && lauf.message !== 'STALLED') ? lauf.message : ''
 const loescht = ref(false)
 const wiederholt = ref(false)
-const wiederGeoeffnet = ref(false)
 const loeschenGefragt = ref(false)
 
 /** Wahrheitswerte kommen je nach Treiber als true oder 't' */
@@ -891,50 +853,11 @@ const erledigteAuftraege = computed(() => zahlen.value.ok)
 const auftraegeGesamt = computed(() => zahlen.value.open + zahlen.value.done + zahlen.value.failed)
 const seiten = computed(() => Math.max(1, Math.ceil(treffer.value / AUFTRAEGE_JE_SEITE)))
 
+/** Was noch Arbeit macht, und das Erledigte zum Nachlesen */
 const zustandsFilter = computed(() => [
-    { wert: 'all', titel: t('ShopView.publish.filter.all', { count: auftraegeGesamt.value }) },
-    { wert: 'open', titel: t('ShopView.publish.filter.open', { count: zahlen.value.open }) },
+    { wert: 'todo', titel: t('ShopView.publish.filter.todo', { count: zahlen.value.open + zahlen.value.failed }) },
     { wert: 'done', titel: t('ShopView.publish.filter.done', { count: zahlen.value.done }) },
-    { wert: 'failed', titel: t('ShopView.publish.filter.failed', { count: zahlen.value.failed }) },
 ])
-
-/**
- * Auswählen lässt sich jede Zeile der sichtbaren Seite
- *
- * Die offenen für „Jetzt ausführen", die erledigten zum Löschen — deshalb
- * zwei Teilmengen statt einer. Über alle Seiten wirken nur „Offene ausführen"
- * und „Aufräumen"; sie brauchen keine Auswahl.
- */
-const alleIds = computed(() => auftraege.value.map((auftrag) => auftrag.id))
-const offeneIds = computed(() => auftraege.value.filter(istOffen).map((auftrag) => auftrag.id))
-const offeneAuswahl = computed(() => auswahl.value.filter((id) => offeneIds.value.includes(id)))
-
-/**
- * Gescheiterte Aufträge in der Auswahl
- *
- * Sie sperren „Jetzt ausführen": wer einen Fehlschlag angekreuzt hat, will
- * aufräumen, nicht starten — und ausführen ließe sich ein erledigter Auftrag
- * ohnehin nicht.
- */
-const gescheiterteAuswahl = computed(
-    () => auftraege.value.filter((auftrag) => auswahl.value.includes(auftrag.id) && fehlgeschlagen(auftrag))
-        .map((auftrag) => auftrag.id))
-const alleGewaehlt = computed(() => alleIds.value.length > 0 && auswahl.value.length === alleIds.value.length)
-const teilsGewaehlt = computed(() => auswahl.value.length > 0 && !alleGewaehlt.value)
-
-function alleUmschalten(gewaehlt) {
-    auswahl.value = gewaehlt ? [...alleIds.value] : []
-}
-
-/** Ein Auftrag mehr oder weniger in der Auswahl */
-function auswahlUmschalten(id) {
-    const stelle = auswahl.value.indexOf(id)
-    if (-1 === stelle) {
-        auswahl.value.push(id)
-    } else {
-        auswahl.value.splice(stelle, 1)
-    }
-}
 
 /** Zeitstempel aus der Datenbank ('2026-09-11 10:23:45.123') für die Anzeige */
 function zeitpunkt(wert) {
@@ -1058,9 +981,7 @@ let auftraegeAnfrage = 0
 /**
  * Lädt die sichtbare Seite der Auftragsliste samt Zählern
  *
- * Die Auswahl gilt nur für sichtbare Zeilen: was gelöscht wurde oder auf eine
- * andere Seite gerutscht ist, fällt heraus. Scheitert die Abfrage, bleibt die
- * Liste stehen.
+ * Scheitert die Abfrage, bleibt die Liste stehen.
  *
  * @param {object} quelle useShop-Instanz — die Abfrageschleife nimmt ihre eigene
  */
@@ -1069,7 +990,7 @@ async function auftraegeLaden(quelle = shop) {
     const liste = await quelle.fetchPublishJobs({
         page: seite.value,
         per_page: AUFTRAEGE_JE_SEITE,
-        state: zustand.value === 'all' ? '' : zustand.value,
+        state: zustand.value,
     })
     // Überholt: inzwischen wurde geblättert oder gefiltert — die Antwort der
     // Abfrageschleife setzte sonst Seite und Liste zurück
@@ -1081,21 +1002,17 @@ async function auftraegeLaden(quelle = shop) {
     treffer.value = liste.total ?? 0
     // Hinter der letzten Seite (nach Löschen, Aufräumen) liefert das Backend die letzte
     seite.value = liste.page ?? 1
-    auswahl.value = auswahl.value.filter((id) => alleIds.value.includes(id))
 }
 
-/** Blättern: die Auswahl der bisherigen Seite verfällt */
 async function seiteWechseln(nummer) {
     seite.value = nummer
-    auswahl.value = []
     await auftraegeLaden()
 }
 
-/** Filter wechseln: wieder ab der ersten Seite, ohne Auswahl */
+/** Filter wechseln: wieder ab der ersten Seite */
 async function zustandWechseln(wert) {
     zustand.value = wert
     seite.value = 1
-    auswahl.value = []
     await auftraegeLaden()
 }
 
@@ -1104,17 +1021,6 @@ async function laden() {
     abgleicheLaden()
     status.value = await shop.fetchStatus()
     await auftraegeLaden()
-}
-
-/**
- * Führt die ausgewählten Aufträge sofort aus
- *
- * Damit lässt sich ohne Cron-Eintrag veröffentlichen. Ist gerade ein anderer
- * Lauf unterwegs — der Cron oder ein zweiter Mitarbeiter —, wird nichts getan;
- * er nimmt die offenen Aufträge ohnehin mit.
- */
-async function ausgewaehlteAusfuehren() {
-    await ausfuehren(offeneAuswahl.value)
 }
 
 /**
@@ -1155,7 +1061,6 @@ async function ausgabeKopieren() {
 async function offeneAusfuehren() {
     offeneStarten.value = true
     try {
-        auswahl.value = [...offeneIds.value]
         await ausfuehren([])
     } finally {
         offeneStarten.value = false
@@ -1165,7 +1070,8 @@ async function offeneAusfuehren() {
 /**
  * Führt Aufträge aus und meldet das Ergebnis
  *
- * Gemeinsam für „Jetzt ausführen" und „Alle sofort veröffentlichen".
+ * Gemeinsam für den Knopf in der Zeile, „Offene ausführen" und „Alle sofort
+ * veröffentlichen".
  *
  * @param {number[]} ids Auftragsnummern
  * @param {boolean} nachOben zur ersten Seite wechseln (siehe gestartet)
@@ -1212,12 +1118,6 @@ async function portalUiInstallieren(jetzt) {
             await auftraegeLaden()
             return
         }
-        // Je eingeschaltetem HugoShop ein Auftrag (dev/shop-mehrere-kanaele.md)
-        if (antwort?.job_ids?.length) {
-            auswahl.value = [...antwort.job_ids]
-        } else if (antwort?.job_id) {
-            auswahl.value = [antwort.job_id]
-        }
         gestartet(antwort, true)
     } finally {
         installiert.value = false
@@ -1228,16 +1128,14 @@ async function portalUiInstallieren(jetzt) {
  * Ein Lauf wurde angestoßen: melden und beobachten
  *
  * @param {object|null} antwort Antwort von runShopPublishJobs bzw. installPortalUi
- * @param {boolean} nachOben zur ersten Seite wechseln: neu angelegte und wieder
- *                           geöffnete Aufträge stehen dort, in den Filtern
- *                           „Erledigt" und „Fehlgeschlagen" aber gar nicht
+ * @param {boolean} nachOben zur ersten Seite der offenen wechseln: neu angelegte
+ *                           und wieder geöffnete Aufträge stehen dort, unter
+ *                           „Erledigt" aber gar nicht
  */
 function gestartet(antwort, nachOben = false) {
     if (nachOben) {
         seite.value = 1
-        if (zustand.value !== 'open') {
-            zustand.value = 'all'
-        }
+        zustand.value = 'todo'
     }
     // Der Läufer arbeitet jetzt im Hintergrund; die Antwort kommt sofort.
     // Lief schon einer, nimmt der die Aufträge mit — beobachtet wird so oder so.
@@ -1322,55 +1220,73 @@ async function laufBeendet(stand) {
         }
     }
 
-    auswahl.value = []
     await laden()
 }
 
 /**
- * Löscht die ausgewählten Aufträge
+ * Nummern aller fehlgeschlagenen Aufträge, über alle Seiten
  *
- * Gedacht für fehlgeschlagene: Fehler gelesen, Zeile weg. Offene lassen sich
- * ebenso löschen — sie sind danach nicht mehr vorgemerkt.
+ * @returns {Promise<number[]>}
  */
+async function gescheiterteIds() {
+    const liste = await shop.fetchPublishJobs({ state: 'failed', per_page: 200 })
+    return (liste?.jobs || []).map((auftrag) => auftrag.id)
+}
+
 /**
- * Wiederholt die gewählten fehlgeschlagenen Aufträge
+ * Wiederholt fehlgeschlagene Aufträge
  *
- * Das Backend öffnet sie wieder und führt genau sie aus; die übrige Auswahl
- * bleibt unberührt. Danach wird der Lauf beobachtet wie bei „Jetzt ausführen“.
+ * Das Backend öffnet sie wieder und führt genau sie aus. Danach wird der Lauf
+ * beobachtet wie bei „Offene ausführen“.
+ *
+ * @param {number[]} ids Auftragsnummern
  */
-async function ausgewaehlteWiederholen() {
+async function wiederholen(ids) {
+    if (!ids.length) {
+        return
+    }
     wiederholt.value = true
-    const antwort = await shop.retryPublishJobs(gescheiterteAuswahl.value)
+    const antwort = await shop.retryPublishJobs(ids)
     wiederholt.value = false
     if (shop.error.value) {
         return
     }
-    auswahl.value = []
     gestartet(antwort, true)
 }
 
-/**
- * Öffnet die gewählten fehlgeschlagenen Aufträge wieder, ohne sie auszuführen
- *
- * Der nächste Lauf des Cron nimmt sie mit; die Liste zeigt sie gleich als offen.
- */
-async function ausgewaehlteWiederOeffnen() {
-    wiederGeoeffnet.value = true
-    const antwort = await shop.retryPublishJobs(gescheiterteAuswahl.value, false)
-    wiederGeoeffnet.value = false
-    if (shop.error.value) {
-        return
-    }
-    toasts.success(t('ShopView.publish.reopened', { count: antwort?.retried ?? 0 }))
-    auswahl.value = []
-    await laden()
+async function gescheiterteWiederholen() {
+    await wiederholen(await gescheiterteIds())
 }
 
-async function ausgewaehlteLoeschen() {
+/**
+ * Fragt nach, bevor Aufträge gelöscht werden
+ *
+ * @param {number[]} ids Auftragsnummern
+ */
+function loeschenFragen(ids) {
+    if (!ids.length) {
+        return
+    }
+    zuLoeschen.value = ids
+    loeschenGefragt.value = true
+}
+
+async function gescheiterteLoeschenFragen() {
+    loeschenFragen(await gescheiterteIds())
+}
+
+/**
+ * Löscht die Aufträge, nach denen gefragt wurde
+ *
+ * Gedacht für fehlgeschlagene: Fehler gelesen, Zeile weg. Offene lassen sich
+ * ebenso löschen — sie sind danach nicht mehr vorgemerkt.
+ */
+async function loeschen() {
     loescht.value = true
-    const ergebnis = await shop.deletePublishJobs(auswahl.value)
+    const ergebnis = await shop.deletePublishJobs(zuLoeschen.value)
     loescht.value = false
     loeschenGefragt.value = false
+    zuLoeschen.value = []
 
     if (!shop.error.value) {
         toasts.success(t('ShopView.publish.deleted', { count: ergebnis?.removed ?? 0 }))
@@ -1403,21 +1319,18 @@ async function aufraeumen() {
 }
 
 /**
- * Alle Artikel veröffentlichen, ohne Umweg über die Liste
+ * Alle Artikel veröffentlichen
  *
- * Kürzt die drei Schritte „Alle veröffentlichen", den neuen Auftrag ankreuzen
- * und „Jetzt ausführen" ab. Steht schon ein offener Auftrag „Alle Produkte" in
- * der Warteschlange, legt das Backend keinen zweiten an — dann wird dieser
- * ausgeführt. Ist er inzwischen weg, hat ihn ein anderer Lauf (der Cron)
- * übernommen; das wird gemeldet wie bei „Jetzt ausführen".
+ * Legt je HugoShop den Auftrag „Alle Produkte" an und führt ihn gleich aus.
+ * Steht schon ein offener in der Warteschlange, legt das Backend keinen
+ * zweiten an — dann wird dieser ausgeführt. Ist er inzwischen weg, hat ihn ein
+ * anderer Lauf übernommen; das wird gemeldet wie bei „Offene ausführen".
  */
-// ── Kanalwahl für „Alle veröffentlichen“ ──
+// ── Kanalwahl für „Alle sofort veröffentlichen“ ──
 
 /** Eingeschaltete HugoShops (aus der Einrichtungsprüfung) */
 const hugoshops = computed(() => (status.value?.counts?.channels || []).filter((k) => k.type === 'hugoshop'))
 const kanalwahlOffen = ref(false)
-/** 'queue' = nur Auftrag anlegen, 'sofort' = anlegen und ausführen */
-const kanalwahlArt = ref('queue')
 const gewaehlteKanaele = ref([])
 
 /**
@@ -1425,19 +1338,17 @@ const gewaehlteKanaele = ref([])
  *
  * Vorausgewählt sind alle — wer nur einen will, nimmt die übrigen heraus.
  */
-function kanaeleWaehlen(art) {
+function kanaeleWaehlen() {
     if (hugoshops.value.length <= 1) {
-        return art === 'sofort' ? alleSofortVeroeffentlichen() : alleVeroeffentlichen()
+        return alleSofortVeroeffentlichen()
     }
-    kanalwahlArt.value = art
     gewaehlteKanaele.value = hugoshops.value.map((k) => k.channel_id)
     kanalwahlOffen.value = true
 }
 
 function kanalwahlBestaetigen() {
     kanalwahlOffen.value = false
-    const kanaele = [...gewaehlteKanaele.value]
-    return kanalwahlArt.value === 'sofort' ? alleSofortVeroeffentlichen(kanaele) : alleVeroeffentlichen(kanaele)
+    return alleSofortVeroeffentlichen([...gewaehlteKanaele.value])
 }
 
 async function alleSofortVeroeffentlichen(kanaele = []) {
@@ -1466,31 +1377,10 @@ async function alleSofortVeroeffentlichen(kanaele = []) {
             return
         }
 
-        // Ausgewählt wie von Hand — die Zeilen sind während des Laufs markiert
-        auswahl.value = ids
         await ausfuehren(ids, true)
     } finally {
         sofort.value = false
     }
-}
-
-/**
- * Nimmt alle Artikel des Shops in die Veröffentlichung auf
- *
- * Legt einen Auftrag an; die Seiten entstehen beim nächsten Lauf des
- * Veröffentlichungs-Skripts.
- */
-async function alleVeroeffentlichen(kanaele = []) {
-    veroeffentlicht.value = true
-    const ergebnis = await shop.publishAll(kanaele)
-    veroeffentlicht.value = false
-
-    if (!shop.error.value) {
-        toasts.success(ergebnis?.queued === false
-            ? t('ShopView.publish.already')
-            : t('ShopView.publish.queued'))
-    }
-    await auftraegeLaden()
 }
 
 /**
@@ -1571,11 +1461,7 @@ onBeforeUnmount(() => {
     margin-bottom: var(--oserp-gap);
 }
 
-.auftragszeile {
-    cursor: pointer;
-}
-
-/* Ankreuzfeld und Symbol: nur so breit wie ihr Inhalt */
+/* Symbol und Knöpfe: nur so breit wie ihr Inhalt */
 .schmal {
     width: 1%;
 }

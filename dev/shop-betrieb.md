@@ -243,14 +243,43 @@ Aufräumen und die Aufbewahrungsfrist nehmen sie mit (Trigger
 endet, hinterlässt keine gespeicherte Ausgabe — dann gilt die Meldung
 „abgebrochen" mit der Ausgabe des Prozesses.
 
+### Von selbst ausführen (01.12.2026)
+
+Aufträge der HugoShops — der eigenen Webseiten — arbeitet das ERP ab, sobald
+sie entstehen; niemand muss dafür in die Auftragsliste.
+
+- Ein Trigger auf `batchjob_hugoshop` (`trigger_mark_queued_batchjob_hugoshop`)
+  vermerkt jeden neuen Auftrag in der DB-Sitzung (`oserp.shop_job_queued`).
+  Rollt die Transaktion zurück, ist auch der Vermerk weg.
+- Am Ende der Anfrage liest `shopAutoRun()` (`backend/api/shop/lib/autorun.php`)
+  den Vermerk — aufgerufen vom Verteiler der API (`api.call.php`) und vom
+  öffentlichen Zugang des Kundenportals (eine Bestellung ändert den Bestand).
+  Steht er, startet der Läufer im Hintergrund mit `--auto`.
+- `--auto`: Der Läufer sammelt drei Sekunden lang, was noch dazukommt, stellt
+  sich hinter einen laufenden Lauf, statt aufzugeben, und arbeitet dann die
+  offenen Aufträge der HugoShops ab. Es wartet höchstens einer
+  (`shop-publish-<db>.wait`); was während seines Laufs entsteht, bekommt wieder
+  einen Wartenden. Ist nichts offen, endet er, ohne Protokoll und Bilanz des
+  vorigen Laufs zu überschreiben.
+- Aufträge für eBay und Kleinanzeigen laufen nicht von selbst: eine Anzeige
+  wirkt nach außen und kann Geld kosten. Sie bleiben beim Cron und bei „Jetzt
+  ausführen“.
+- Abschalten je Firma: `shop_job_autorun = 0` in `defaults_oserp` (Vorgabe 1,
+  noch ohne Feld in der Firmenkonfiguration). **Für die Kopie einer
+  Firmen-Datenbank zum Testen abschalten** — sie veröffentlicht sonst auf
+  dieselbe Webseite wie das Original.
+- Voraussetzungen wie bei „Jetzt ausführen“ (unten). Der Cron bleibt für den
+  Zahlungsabgleich, die Marktplätze und die tägliche Pflege aller Webseiten.
+
 ### Sofort ausführen, ohne Cron
 
-In der Auftragsliste lässt sich jede Zeile ankreuzen, „Alle auswählen" nimmt
-alle, und „Jetzt ausführen" arbeitet die offenen davon ab — in derselben
-Reihenfolge wie der Cron: Aufträge, Paket, Kategorieübersicht, Übertragung und
-Bau. „Alle
-sofort veröffentlichen" legt den Auftrag „Alle Produkte" an und führt ihn im
-selben Zug aus. Ein Cron-Eintrag ist damit nicht zwingend nötig.
+Die Auftragsliste zeigt, was noch Arbeit macht: offene und fehlgeschlagene
+Aufträge („Zu erledigen"); das Erledigte steht hinter dem zweiten Filter.
+Jede offene Zeile hat einen Knopf zum Ausführen, „Offene ausführen" nimmt alle
+— in derselben Reihenfolge wie der Cron: Aufträge, Paket, Kategorieübersicht,
+Übertragung und Bau. „Alle sofort veröffentlichen" legt den Auftrag „Alle
+Produkte" an und führt ihn im selben Zug aus. Ein Cron-Eintrag ist damit nicht
+zwingend nötig. Ankreuzfelder gibt es seit dem 01.12.2026 nicht mehr.
 
 **Aus der Artikelmaske (06.11.2026):** Ganz unten in „Artikel bearbeiten“
 steht „In allen Verkaufskanälen veröffentlichen“. Der Knopf schreibt zuerst die
@@ -326,15 +355,13 @@ stammen.
 
 | Weg | Wann | Was |
 | --- | --- | --- |
-| Knopf „Löschen" in der Auftragsliste | auf Zuruf, nach Rückfrage | die ausgewählten Zeilen: erledigte, fehlgeschlagene und noch offene |
+| Knopf „Löschen" in der Zeile, „Fehlgeschlagene löschen" darüber | auf Zuruf, nach Rückfrage | die eine Zeile (offen oder fehlgeschlagen) bzw. alle fehlgeschlagenen |
 | Knopf „Aufräumen" in der Auftragsliste | auf Zuruf, nach Rückfrage | alle erfolgreichen, ohne Frist |
 | Läufer `tools/shop-publish.php` | nach jedem Lauf | die erfolgreichen, die älter sind als die Frist |
 
-Auswählen lässt sich jede Zeile. „Jetzt ausführen" nimmt davon die offenen,
-„Löschen" die ganze Auswahl — auch einen offenen Auftrag, der danach nicht mehr
-vorgemerkt ist. Steht ein fehlgeschlagener Auftrag in der Auswahl, ist „Jetzt
-ausführen" gesperrt: wer einen Fehlschlag ankreuzt, will aufräumen, und
-ausführen ließe sich ein erledigter Auftrag ohnehin nicht.
+Ein gelöschter offener Auftrag ist danach nicht mehr vorgemerkt. Fehlgeschlagene
+lassen sich je Zeile oder alle zusammen wiederholen („Fehlgeschlagene
+wiederholen"): das Backend öffnet sie wieder und führt genau sie aus.
 
 Fehlgeschlagene Aufträge verschwinden nur auf diesem Weg: „Aufräumen" und der
 Läufer rühren sie nicht an, damit der Grund lesbar bleibt, bis jemand ihn
