@@ -24,6 +24,7 @@
 require_once __DIR__.'/../lib/mitarbeiter.php';
 require_once __DIR__.'/../telegram/telegram_lib.php';
 require_once __DIR__.'/../email/mailer.php';
+require_once __DIR__.'/../portal/lib/customer_link.php';
 
 /** Höchstzahl Empfänger je Rundschreiben und je Verteiler. */
 const MAILING_MAX_RECIPIENTS = 300;
@@ -1186,7 +1187,9 @@ function mailingSendBatch($db, array $m): array {
     $cfgSql = mailingConfigJson();
     $cfg = json_decode((string)($db->getOne("SELECT {$cfgSql} AS c", [':max_recipients' => MAILING_MAX_RECIPIENTS])['c'] ?? '{}'), true) ?: [];
 
+    $mitLink = portalLinkWanted((string)$m['body_text'], (string)($m['subject'] ?? ''), (string)($m['body_html'] ?? ''));
     foreach ($rows as $k => $r) {
+        $r['portal_link'] = $mitLink ? mailingPortalLink($db, $r) : '';
         $text = mailingFill((string)$m['body_text'], $r, $ctx);
         $subject = mailingFill((string)($m['subject'] ?? ''), $r, $ctx);
         $html = trim((string)($m['body_html'] ?? '')) !== '' ? mailingFill((string)$m['body_html'], $r, $ctx) : '';
@@ -1282,16 +1285,33 @@ function mailingSendBatch($db, array $m): array {
 }
 
 /**
- * Platzhalter füllen: {{anrede}}, {{name}}, {{kundennummer}}, {{firma}}, {{mitarbeiter}}.
+ * Platzhalter füllen: {{anrede}}, {{name}}, {{kundennummer}}, {{firma}}, {{mitarbeiter}},
+ * {{portal_link}} (persönlicher Link ins Kundenportal, nur Kunden — $r['portal_link']
+ * aus mailingPortalLink; Lieferanten bekommen keinen).
  */
 function mailingFill(string $text, array $r, array $ctx): string {
     return strtr($text, [
+        '{{portal_link}}'  => (string)($r['portal_link'] ?? ''),
+        '{portal_link}'    => (string)($r['portal_link'] ?? ''),
         '{{anrede}}'       => (string)($r['salutation'] ?? ''),
         '{{name}}'         => (string)($r['name'] ?? ''),
         '{{kundennummer}}' => (string)($r['number'] ?? ''),
         '{{firma}}'        => (string)($ctx['company'] ?? ''),
         '{{mitarbeiter}}'  => (string)($ctx['employee_name'] ?? ''),
     ]);
+}
+
+/**
+ * Persönlicher Link ins Kundenportal für einen Empfänger ({{portal_link}}):
+ * Konto freischalten (30 Tage gültig) oder, mit Konto, die Anmeldung.
+ * Lieferanten und Empfänger ohne Kundennummer bekommen keinen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param array $r Empfänger mit cv_src und cv_id
+ * @return string
+ */
+function mailingPortalLink($db, array $r): string {
+    return 'C' === ($r['cv_src'] ?? '') ? portalCustomerLink($db, (int)($r['cv_id'] ?? 0)) : '';
 }
 
 /**
@@ -1529,6 +1549,9 @@ function sendMailingTest($data) {
     $emp = $db->getOne("SELECT name FROM employee WHERE id = :id", [':id' => mitarbeiterId($data) ?? 0]);
     $company = (string)($db->getOne("SELECT company FROM defaults LIMIT 1")['company'] ?? '');
     $sample = ['salutation' => 'Sehr geehrte Frau Mustermann', 'name' => 'Erika Mustermann', 'number' => '10001'];
+    // {{portal_link}} im Test: die Adresse der Freischaltseite mit einer Beispielkennung
+    $webseite = portalLinkWebsite($db);
+    $sample['portal_link'] = $webseite > 0 ? websiteActivatePageUrl($db, $webseite, 'beispiel') : '';
     $ctx = ['company' => $company, 'employee_name' => (string)($emp['name'] ?? '')];
     $text = mailingFill((string)($data['body_text'] ?? ''), $sample, $ctx);
     $subject = mailingFill((string)($data['subject'] ?? 'Test'), $sample, $ctx);

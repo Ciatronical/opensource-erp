@@ -2,6 +2,7 @@
 // backend/api/whatsapp/whatsapp.php
 
 require_once __DIR__.'/../sms/sms_lib.php';
+require_once __DIR__.'/../portal/lib/customer_link.php';
 
 /**
  * WhatsApp-Config laden (aus defaults_oserp)
@@ -37,7 +38,8 @@ function _normalizePhone(string $phone, string $countryCode = '49'): string {
 
 /**
  * System-Platzhalter in Texten ersetzen
- * Ersetzt {{mitarbeiter_name}} und {{kunde_name}} durch die tatsaechlichen Werte
+ * Ersetzt {{mitarbeiter_name}} und {{kunde_name}} durch die tatsaechlichen Werte,
+ * {{portal_link}} durch den persönlichen Link ins Kundenportal (ohne Kunde entfällt er)
  *
  * @param string $text Text mit Platzhaltern
  * @param int $customerId Kunden-ID (optional, fuer {{kunde_name}})
@@ -66,7 +68,8 @@ function _replaceSystemPlaceholders(string $text, int $customerId = 0): string {
         $text = str_replace('{{kunde_name}}', $customer['name'] ?? '', $text);
     }
 
-    return $text;
+    // Persönlicher Link ins Kundenportal
+    return portalLinkFill($db, $text, $customerId);
 }
 
 /**
@@ -1776,6 +1779,11 @@ function loadDefaultTemplates($data) {
         ['name' => 'termin_bestaetigung', 'display_name' => 'Terminbestaetigung', 'header_type' => null, 'body_text' => 'Hallo {{1}}, Ihr Termin am {{2}} um {{3}} Uhr ist bestaetigt. Wir freuen uns auf Ihren Besuch.', 'template_type' => 'appointment_confirm', 'category' => 'UTILITY'],
         ['name' => 'adresse_senden', 'display_name' => 'Adresse senden (alt)', 'header_type' => null, 'body_text' => "Hallo {{1}},\n\nhier finden Sie unsere Adresse:\n\n{{2}}\n\nMit freundlichen Gruessen\n{{3}}", 'template_type' => 'general', 'category' => 'UTILITY'],
         ['name' => 'adresse_senden_v2', 'display_name' => 'Adresse senden', 'header_type' => null, 'body_text' => "Hallo {{1}},\n\nhier finden Sie unsere Adresse:\n\n{{2}}\n\n{{3}}\n\nMit freundlichen Gruessen\n{{4}}", 'template_type' => 'address', 'category' => 'UTILITY'],
+        // Erinnerungen mit persönlichem Link ins Kundenportal ({{4}}). Sachlich
+        // gehalten: der Hinweis auf das Kundenkonto gehört zum Vorgang, keine
+        // Werbung — sonst stuft Meta die Vorlage als MARKETING ein
+        ['name' => 'termin_erinnerung_konto', 'display_name' => 'Terminerinnerung mit Kundenkonto', 'header_type' => null, 'body_text' => 'Hallo {{1}}, wir möchten Sie an Ihren Termin am {{2}} um {{3}} Uhr erinnern. Ihre Aufträge und Rechnungen finden Sie in Ihrem Kundenkonto: {{4}} Können Sie den Termin nicht wahrnehmen, rufen Sie uns bitte an.', 'template_type' => 'reminder', 'category' => 'UTILITY'],
+        ['name' => 'hu_erinnerung_konto', 'display_name' => 'HU-Erinnerung mit Kundenkonto', 'header_type' => null, 'body_text' => 'Hallo {{1}}, die Hauptuntersuchung für Ihr Fahrzeug ({{2}}) läuft am {{3}} ab. Bitte vereinbaren Sie rechtzeitig einen Termin. Ihre Fahrzeugdaten und Rechnungen finden Sie in Ihrem Kundenkonto: {{4}} Bei Fragen rufen Sie uns bitte an.', 'template_type' => 'hu', 'category' => 'UTILITY'],
         // Kundenportal: Freischaltung eines Bestandskunden (dev/shop-konto-freischaltung.md).
         // Die Adresse der Schaltfläche ist vor dem Einreichen auf die Seite
         // „Konto freischalten“ der eigenen Webseite zu setzen; {{1}} bleibt.
@@ -1895,6 +1903,8 @@ function whatsappSendTemplate(array $daten): array {
     $parameters = is_array($daten['parameters'] ?? null) ? array_values($daten['parameters']) : [];
     $buttonParameters = is_array($daten['button_parameters'] ?? null) ? array_values($daten['button_parameters']) : [];
     $customerId = (int)($daten['customer_id'] ?? 0);
+    // {{portal_link}} in einem Platzhalterwert: persönlicher Link ins Kundenportal
+    $parameters = array_map(fn($wert) => is_string($wert) ? portalLinkFill($db, $wert, $customerId) : $wert, $parameters);
 
     if (empty($to) || ($templateId <= 0 && '' === $templateType)) {
         return $fehler('INVALID_INPUT', 'Telefonnummer und Template sind erforderlich');
@@ -2130,6 +2140,15 @@ function _submitTemplateToMeta(int $templateId): array {
     $template = $db->getOne("SELECT * FROM whatsapp_templates WHERE id = :id", [':id' => $templateId]);
     if (!$template) {
         return ['success' => false, 'error' => 'Template nicht gefunden'];
+    }
+
+    // Liegt die Vorlage schon bei Meta (in Prüfung oder genehmigt), lehnt Meta
+    // ein zweites Anlegen unter demselben Namen ab. Dann nicht noch einmal
+    // senden und vor allem den Status nicht auf „abgelehnt“ setzen.
+    if (!empty($template['meta_template_id']) && in_array($template['status'], ['pending', 'approved'], true)) {
+        $stand = 'approved' === $template['status'] ? 'ist von Meta genehmigt' : 'wird von Meta geprüft';
+        return ['success' => false, 'error' => "Die Vorlage liegt bereits bei Meta und {$stand}. "
+            .'Mit „Synchronisieren“ wird der aktuelle Stand geholt. Für einen geänderten Text bitte eine neue Vorlage mit anderem Namen anlegen.'];
     }
 
     $langCode = $template['language'] === 'de' ? 'de' : 'en';
@@ -2383,6 +2402,56 @@ function _uploadSampleMediaForTemplate(string $accessToken, string $mimeType): ?
 }
 
 /**
+ * Vorlagen einer automatischen Erinnerung: eine mit Portal-Link und eine ohne
+ *
+ * Die Vorlage mit Link trägt {{4}} im Text — dort steht beim Versand der
+ * persönliche Link ins Kundenportal (portalCustomerLink). Sie gilt nur,
+ * solange Meta sie als UTILITY führt: stuft Meta sie zur Werbung um
+ * (MARKETING, teurer), greift wieder die Vorlage ohne Link.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param string $type template_type: reminder oder hu
+ * @return array{link: ?array, plain: ?array} je id, name, body_text
+ */
+function _whatsappReminderTemplates($db, string $type): array {
+    $zeilen = $db->getAll(
+        "SELECT DISTINCT ON (mit_link) id, name, body_text, mit_link
+           FROM (SELECT t.id, t.name, t.body_text, t.is_default, t.body_text LIKE '%{{4}}%' AS mit_link
+                   FROM whatsapp_templates t
+                  WHERE t.template_type = :type AND t.status = 'approved'
+                    AND (t.body_text NOT LIKE '%{{4}}%' OR t.category = 'UTILITY')) v
+          ORDER BY mit_link, is_default DESC, id",
+        [':type' => $type]
+    ) ?: [];
+    $vorlagen = ['link' => null, 'plain' => null];
+    foreach ($zeilen as $zeile) {
+        $vorlagen[in_array($zeile['mit_link'], [true, 't', 1, '1'], true) ? 'link' : 'plain'] = $zeile;
+    }
+    return $vorlagen;
+}
+
+/**
+ * Wählt die Vorlage für einen Kunden und hängt den Portal-Link an die Werte
+ *
+ * Mit Link, wenn es die Vorlage gibt und der Kunde einen Link bekommt;
+ * sonst die Vorlage ohne.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param array $vorlagen aus _whatsappReminderTemplates()
+ * @param int $customerId Kunde
+ * @param array $parameters Werte der Vorlage; mit Link kommt er als weiterer dazu
+ * @return array|null Vorlage, null = keine passende
+ */
+function _whatsappReminderPick($db, array $vorlagen, int $customerId, array &$parameters): ?array {
+    $link = $vorlagen['link'] ? portalCustomerLink($db, $customerId) : '';
+    if ('' !== $link) {
+        $parameters[] = $link;
+        return $vorlagen['link'];
+    }
+    return $vorlagen['plain'];
+}
+
+/**
  * Terminerinnerungen verarbeiten und versenden
  *
  * @testdata {}
@@ -2400,14 +2469,10 @@ function processWhatsAppReminders($data) {
     $reminderHours = max(1, (int)($config['whatsapp_reminder_hours'] ?? 24));
     $countryCode = $config['whatsapp_country_code'] ?? '49';
 
-    // Genehmigte Reminder-Template finden
-    $template = $db->getOne(
-        "SELECT id, name, body_text FROM whatsapp_templates
-         WHERE template_type = 'reminder' AND status = 'approved'
-         ORDER BY is_default DESC, id ASC LIMIT 1"
-    );
+    // Genehmigte Reminder-Vorlagen: mit Portal-Link ({{4}}) und ohne
+    $vorlagen = _whatsappReminderTemplates($db, 'reminder');
 
-    if (!$template) {
+    if (!$vorlagen['link'] && !$vorlagen['plain']) {
         resultInfo(true, '', ['sent' => 0, 'message' => 'Kein genehmigtes Reminder-Template vorhanden']);
         return;
     }
@@ -2440,8 +2505,10 @@ function processWhatsAppReminders($data) {
         $dateStr = $dtstart->format('d.m.Y');
         $timeStr = $dtstart->format('H:i');
 
-        // Template-Parameter: {{1}}=Name, {{2}}=Datum, {{3}}=Uhrzeit
+        // Template-Parameter: {{1}}=Name, {{2}}=Datum, {{3}}=Uhrzeit, {{4}}=Portal-Link
         $parameters = [$event['customer_name'], $dateStr, $timeStr];
+        $template = _whatsappReminderPick($db, $vorlagen, (int)$event['cvp_id'], $parameters);
+        if (!$template) continue;
 
         // Nachricht senden
         $sendResult = _sendTemplateMessageInternal($phone, $template, $parameters, (int)$event['cvp_id']);
@@ -2497,14 +2564,10 @@ function processHuWhatsAppReminders($data) {
     );
     $vorlaufMonate = max(1, (int)($vorlaufRow['value'] ?? 2));
 
-    // Genehmigtes HU-Template finden
-    $template = $db->getOne(
-        "SELECT id, name, body_text FROM whatsapp_templates
-         WHERE template_type = 'hu' AND status = 'approved'
-         ORDER BY is_default DESC, id ASC LIMIT 1"
-    );
+    // Genehmigte HU-Vorlagen: mit Portal-Link ({{4}}) und ohne
+    $vorlagen = _whatsappReminderTemplates($db, 'hu');
 
-    if (!$template) {
+    if (!$vorlagen['link'] && !$vorlagen['plain']) {
         resultInfo(true, '', ['sent' => 0, 'message' => 'Kein genehmigtes HU-Template vorhanden']);
         return;
     }
@@ -2542,6 +2605,8 @@ function processHuWhatsAppReminders($data) {
 
         // Template-Parameter: {{1}}=Name, {{2}}=Kennzeichen, {{3}}=HU-Datum
         $parameters = [$event['customer_name'], $kennzeichen, $huFormatted];
+        $template = _whatsappReminderPick($db, $vorlagen, (int)$event['customer_id'], $parameters);
+        if (!$template) continue;
 
         $sendResult = _sendTemplateMessageInternal($phone, $template, $parameters, (int)$event['customer_id']);
 
