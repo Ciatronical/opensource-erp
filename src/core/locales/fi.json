@@ -67,6 +67,7 @@
         "sessionHint": "Valinta koskee vain istuntoasi eikä sitä tallenneta.",
         "serverDefault": "Oletus",
         "hints": {
+            "fable52": "Uusin huippumalli, vaikeimpiin tehtäviin — edullisempi kuin Fable 5.1",
             "fable51": "Suorituskykyisin, vaikeimpiin tehtäviin — korkein hinta",
             "opus5": "Tarkin, vaativiin analyyseihin",
             "sonnet5": "Tasapainoinen laadun ja kustannusten välillä",
@@ -84,6 +85,7 @@
             "callTranscript": "Puhelun analyysi",
             "banking": "Maksuvalmiusennuste",
             "orderConfirm": "Tilausvahvistus",
+            "tradingResearch": "Tekoälykaupankäynti (uutistilanne, strategiaehdotukset)",
             "ebay": "eBay (tuotesivu, otsikko, tuotteen ominaisuudet)"
         },
         "externalDisabled": "Ulkoinen tekoäly pois",

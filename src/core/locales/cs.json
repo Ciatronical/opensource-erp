@@ -67,6 +67,7 @@
         "sessionHint": "Volba platí jen pro vaši relaci a neukládá se.",
         "serverDefault": "Výchozí",
         "hints": {
+            "fable52": "Nejnovější špičkový model, pro nejnáročnější úlohy — levnější než Fable 5.1",
             "fable51": "Nejvýkonnější, pro nejnáročnější úlohy — nejvyšší cena",
             "opus5": "Nejpřesnější, pro náročné analýzy",
             "sonnet5": "Vyvážený poměr kvality a nákladů",
@@ -84,6 +85,7 @@
             "callTranscript": "Vyhodnocení hovoru",
             "banking": "Prognóza likvidity",
             "orderConfirm": "Potvrzení objednávky",
+            "tradingResearch": "AI obchodování (zpravodajská situace, návrhy strategií)",
             "ebay": "eBay (produktová stránka, titulek, vlastnosti položky)"
         },
         "externalDisabled": "Externí AI vypnuta",

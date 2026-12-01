@@ -67,6 +67,7 @@
         "sessionHint": "Valik kehtib ainult teie seansi ajal ja seda ei salvestata.",
         "serverDefault": "Vaikimisi",
         "hints": {
+            "fable52": "Uusim tippmudel, kõige keerukamate ülesannete jaoks — odavam kui Fable 5.1",
             "fable51": "Kõige võimekam, kõige keerukamate ülesannete jaoks — kõrgeim hind",
             "opus5": "Kõige täpsem, nõudlike analüüside jaoks",
             "sonnet5": "Tasakaalus kvaliteedi ja kulu vahel",
@@ -84,6 +85,7 @@
             "callTranscript": "Kõne analüüs",
             "banking": "Likviidsusprognoos",
             "orderConfirm": "Tellimuse kinnitamine",
+            "tradingResearch": "Tehisaru kauplemine (uudiste hinnang, strateegiaettepanekud)",
             "ebay": "eBay (tooteleht, pealkiri, toote omadused)"
         },
         "externalDisabled": "Väline tehisintellekt väljas",

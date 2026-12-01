@@ -12,8 +12,8 @@
             "maintenance": "保养与维修",
             "notes": "备注",
             "orders": "最新订单",
-            "kba": "KBA 数据",
-            "kbaExtra": "更多 KBA 字段",
+            "kba": "来自 KBA 数据库的 KBA 数据",
+            "kbaExtra": "来自扫描的更多 KBA 字段",
             "debug": "调试信息"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "宽度 mm (19)",
             "field_20": "高度 mm (20)",
             "field_21": "其他备注 (21)",
+            "r": "颜色 (R)",
+            "field_22": "备注 (22)",
             "noData": "暂无 KBA 数据",
             "showMore": "显示更多",
             "showLess": "显示更少",
@@ -197,6 +199,9 @@
             "field9": "车主签名和车辆合规确认",
             "field9Hint": "仅限授权人员签署！",
             "noData": "缺失"
+        },
+        "scan": {
+            "scannedAt": "扫描于 {date}"
         },
         "scanImages": {
             "button": "行驶证",

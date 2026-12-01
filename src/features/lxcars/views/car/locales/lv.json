@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Piezīmes",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA dati no KBA datubāzes",
+            "kbaExtra": "Citi KBA lauki no skenējuma",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Platums mm (19)",
             "field_20": "Augstums mm (20)",
             "field_21": "Citas piezīmes (21)",
+            "r": "Krāsa (R)",
+            "field_22": "Piezīmes (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "skenēts {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

@@ -12,8 +12,8 @@
             "maintenance": "Manutenzione e assistenza",
             "notes": "Note",
             "orders": "Ultimi ordini",
-            "kba": "Dati KBA",
-            "kbaExtra": "Altri campi KBA",
+            "kba": "Dati KBA dalla banca dati KBA",
+            "kbaExtra": "Altri campi KBA dalla scansione",
             "debug": "Info di debug"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Larghezza in mm (19)",
             "field_20": "Altezza in mm (20)",
             "field_21": "Altre annotazioni (21)",
+            "r": "Colore (R)",
+            "field_22": "Annotazioni (22)",
             "noData": "Nessun dato KBA disponibile",
             "showMore": "Mostra di più",
             "showLess": "Mostra di meno",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "scansionato il {date}"
         },
         "scanImages": {
             "button": "Carta di circolazione",

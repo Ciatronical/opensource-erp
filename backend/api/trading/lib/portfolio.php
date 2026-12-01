@@ -19,6 +19,14 @@
 class TradingPortfolio {
 
     const BROKER_KINDS = ['live', 'broker_paper'];
+    /**
+     * Zustände, in denen eine Strategie mit virtuellem Geld handelt. 'trial' ist der
+     * Probelauf einer Strategie, die die Prüfungen NICHT bestanden hat (vom Benutzer
+     * gestartet): nur Simulation, zählt nicht als Bewährung, wird nie Echtgeld.
+     */
+    const SIM_STATUSES = ['trial', 'paper', 'live_eligible', 'live'];
+    /** Zustände, in denen eine Strategie Echtgeld bekommen kann — 'trial' gehört nie dazu */
+    const LIVE_STATUSES = ['live_eligible', 'live'];
 
     /**
      * Aktive Konten samt Adapter und Strategie
@@ -28,7 +36,7 @@ class TradingPortfolio {
      */
     public static function accounts($db): array {
         return $db->getAll(
-            "SELECT a.*, COALESCE(c.adapter, '') AS venue, s.status AS strategy_status,
+            "SELECT a.*, COALESCE(c.adapter, '') AS venue, COALESCE(c.margin_enabled, false) AS margin_enabled, s.status AS strategy_status,
                     s.family, v.id AS version_id, v.params, v.instrument_ids
              FROM my_accounts_trading a
              LEFT JOIN my_broker_connections_trading c ON c.id = a.broker_connection_id
@@ -60,7 +68,7 @@ class TradingPortfolio {
             "INSERT INTO my_accounts_trading (kind, name, strategy_id, currency, start_capital, cash, peak_equity)
              SELECT 'strategy_paper', 'Testkonto ' || s.code, s.id, :cur, :cap, :cap2, :cap3
              FROM my_strategies_trading s
-             WHERE s.status IN ('paper', 'live_eligible', 'live')
+             WHERE s.status IN ('trial', 'paper', 'live_eligible', 'live')
                AND NOT EXISTS (SELECT 1 FROM my_accounts_trading a WHERE a.strategy_id = s.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL)",
             [':cur' => $currency, ':cap' => $capital, ':cap2' => $capital, ':cap3' => $capital]
         );
@@ -71,11 +79,11 @@ class TradingPortfolio {
      *
      * @param object $db        ApiDatabase
      * @param int    $accountId Konto
-     * @return array [instrument_id => ['qty' => float, 'avg_price' => float]]
+     * @return array [instrument_id => ['qty' => float, 'avg_price' => float]], qty negativ = leerverkauft
      */
     public static function positions($db, int $accountId): array {
         $out = [];
-        foreach ($db->getAll("SELECT instrument_id, qty, avg_price FROM my_positions_trading WHERE account_id = :id AND qty > 0", [':id' => $accountId]) ?: [] as $p) {
+        foreach ($db->getAll("SELECT instrument_id, qty, avg_price FROM my_positions_trading WHERE account_id = :id AND qty <> 0", [':id' => $accountId]) ?: [] as $p) {
             $out[(int)$p['instrument_id']] = ['qty' => (float)$p['qty'], 'avg_price' => (float)$p['avg_price']];
         }
         return $out;
@@ -84,13 +92,15 @@ class TradingPortfolio {
     /**
      * Bewertet ein Konto: Guthaben + Bestände zum aktuellen Kurs
      *
-     * Fehlt ein aktueller Kurs, zählt der letzte Schlusskurs.
+     * Fehlt ein aktueller Kurs, zählt der letzte Schlusskurs. Leerverkäufe
+     * stehen als negativer Wert (Schuld): ihr Erlös liegt im Guthaben.
      *
      * @param object $db      ApiDatabase
      * @param array  $account Zeile aus my_accounts_trading
      * @param array  $quotes  [instrument_id => quote]
      * @param array  $panel   Kurspanel (für den letzten Schlusskurs)
-     * @return array equity, cash, positions_value, by_instrument [id => Wert]
+     * @return array equity, cash, positions_value (Saldo), gross_value (Summe der Beträge),
+     *               short_value (Wert der Leerverkäufe, positiv), by_instrument [id => Wert]
      */
     public static function value($db, array $account, array $quotes, array $panel): array {
         $cash = (float)$db->getOne("SELECT cash FROM my_accounts_trading WHERE id = :id", [':id' => $account['id']])['cash'];
@@ -101,7 +111,9 @@ class TradingPortfolio {
             $by[$iid] = $p['qty'] * $price;
         }
         $pos = array_sum($by);
-        return ['equity' => $cash + $pos, 'cash' => $cash, 'positions_value' => $pos, 'by_instrument' => $by];
+        $gross = array_sum(array_map('abs', $by));
+        return ['equity' => $cash + $pos, 'cash' => $cash, 'positions_value' => $pos, 'gross_value' => $gross,
+                'short_value' => ($gross - $pos) / 2, 'by_instrument' => $by];
     }
 
     /**
@@ -168,7 +180,7 @@ class TradingPortfolio {
      * @return array [strategy_id => Gewicht], Summe 1 (leer, wenn es keine Strategien gibt)
      */
     public static function allocate($db): array {
-        $members = self::members($db, ['paper', 'live_eligible', 'live']);
+        $members = self::members($db, self::SIM_STATUSES);
         if (!$members) return [];
 
         $returns = [];
@@ -265,16 +277,25 @@ class TradingPortfolio {
      * @return array [instrument_id => Gewicht]
      */
     public static function targetWeights($db, array $account, array $panel): array {
-        $cap = TradingConfig::limits($db)['max_position_pct'] ?? 100.0;
+        $limits = TradingConfig::limits($db);
+        $cap = $limits['max_position_pct'] ?? 100.0;
+        $shortCap = (float)($limits['max_short_exposure_pct'] ?? 0.0);
         $last = count($panel['ts']) - 1;
+        $isBroker = in_array($account['kind'], self::BROKER_KINDS, true);
 
         if ($account['kind'] === 'strategy_paper') {
-            if (empty($account['family']) || !in_array($account['strategy_status'], ['paper', 'live_eligible', 'live'], true)) return [];
-            return self::strategyWeights($account['family'], $account['params'], $account['instrument_ids'], $panel, $cap)[$last] ?? [];
+            if (empty($account['family']) || !in_array($account['strategy_status'], self::SIM_STATUSES, true)) return [];
+            return TradingNews::apply($db, self::strategyWeights($account['family'], $account['params'], $account['instrument_ids'], $panel, $cap, $shortCap)[$last] ?? []);
         }
 
-        $statuses = in_array($account['kind'], self::BROKER_KINDS, true) ? ['live_eligible', 'live'] : ['paper', 'live_eligible', 'live'];
+        $statuses = $isBroker ? self::LIVE_STATUSES : self::SIM_STATUSES;
         $members = self::members($db, $statuses);
+        // Leerverkauf beim Broker nur über eine Verbindung mit eingeschaltetem Margin-Handel.
+        // Ohne ihn bleiben Strategien mit Leerverkauf beim Broker ganz draussen: sie ohne
+        // ihre Leerverkäufe zu handeln, wäre eine andere, ungeprüfte Strategie.
+        if ($isBroker && !self::marginEnabled($db, $account)) {
+            $members = array_values(array_filter($members, fn($m) => !self::usesShort($m['params'], $shortCap)));
+        }
         $alloc = self::allocation($db);
         $sum = 0.0;
         foreach ($members as $m) $sum += $alloc[(int)$m['id']] ?? 0.0;
@@ -284,11 +305,39 @@ class TradingPortfolio {
         foreach ($members as $m) {
             $share = ($alloc[(int)$m['id']] ?? 0.0) / $sum;
             if ($share <= 0) continue;
-            $w = self::strategyWeights($m['family'], $m['params'], $m['instrument_ids'], $panel, $cap)[$last] ?? [];
+            $w = self::strategyWeights($m['family'], $m['params'], $m['instrument_ids'], $panel, $cap, $shortCap)[$last] ?? [];
             foreach ($w as $iid => $wi) $blend[$iid] = ($blend[$iid] ?? 0.0) + $share * $wi;
         }
-        foreach ($blend as $iid => $w) $blend[$iid] = min($w, $cap / 100);
-        return $blend;
+        foreach ($blend as $iid => $w) $blend[$iid] = max(min($w, $cap / 100), -$cap / 100);
+        // Nachrichtenlage: kann die Gewichte nur verkleinern
+        return TradingNews::apply($db, $blend);
+    }
+
+    /**
+     * Darf dieses Konto leerverkaufen, weil seine Broker-Verbindung Margin-Handel eingeschaltet hat?
+     *
+     * Liest die Verbindung frisch aus der Datenbank — den Schalter setzt nur der
+     * Besitzer (Schutz-Trigger auf broker_connections_trading).
+     *
+     * @param object $db      ApiDatabase
+     * @param array  $account Kontozeile
+     * @return bool
+     */
+    public static function marginEnabled($db, array $account): bool {
+        if (!in_array($account['kind'] ?? '', self::BROKER_KINDS, true) || empty($account['broker_connection_id'])) return false;
+        $row = $db->getOne("SELECT margin_enabled FROM my_broker_connections_trading WHERE id = :id AND active", [':id' => $account['broker_connection_id']]);
+        return $row && in_array($row['margin_enabled'], [true, 't', 'true', 1, '1'], true);
+    }
+
+    /**
+     * Sieht diese Variante Leerverkäufe vor (und lässt die Risikogrenze sie zu)?
+     *
+     * @param string $paramsJson Parameter (JSON aus der Datenbank)
+     * @param float  $shortCap   Risikogrenze max_short_exposure_pct
+     * @return bool
+     */
+    public static function usesShort(string $paramsJson, float $shortCap): bool {
+        return $shortCap > 0 && (int)((json_decode($paramsJson, true) ?: [])['allow_short'] ?? 0) > 0;
     }
 
     /**
@@ -299,11 +348,12 @@ class TradingPortfolio {
      * @param string $instrumentIds Universum als PostgreSQL-Array-Text '{1,2}'
      * @param array  $panel         Kurspanel aller aktiven Instrumente
      * @param float  $cap           Positionsobergrenze in %
+     * @param float  $shortCap      Obergrenze der Leerverkäufe in % (0 = kein Leerverkauf)
      * @return array [t => [instrument_id => Gewicht]]
      */
-    public static function strategyWeights(string $family, string $paramsJson, string $instrumentIds, array $panel, float $cap): array {
+    public static function strategyWeights(string $family, string $paramsJson, string $instrumentIds, array $panel, float $cap, float $shortCap = 0.0): array {
         $ids = array_map('intval', array_filter(explode(',', trim($instrumentIds, '{}')), 'strlen'));
-        return TradingStrategies::weights($family, json_decode($paramsJson, true) ?: [], self::subPanel($panel, $ids), $cap);
+        return TradingStrategies::weights($family, json_decode($paramsJson, true) ?: [], self::subPanel($panel, $ids), $cap, $shortCap);
     }
 
     /**
@@ -315,7 +365,8 @@ class TradingPortfolio {
      */
     public static function subPanel(array $panel, array $ids): array {
         $ids = array_values(array_intersect($panel['ids'], $ids));
-        $sub = ['ts' => $panel['ts'], 'ids' => $ids, 'benchmark_id' => $panel['benchmark_id'], 'periods_per_year' => $panel['periods_per_year']];
+        $sub = ['ts' => $panel['ts'], 'ids' => $ids, 'benchmark_id' => $panel['benchmark_id'], 'periods_per_year' => $panel['periods_per_year'],
+                'mood' => $panel['mood'] ?? [], 'funding' => $panel['funding'] ?? []];
         foreach (['open', 'high', 'low', 'close'] as $f) {
             $sub[$f] = array_intersect_key($panel[$f], array_flip($ids));
             // Der Vergleichsmaßstab bleibt für den Marktphasenfilter lesbar, auch wenn er nicht gehandelt wird

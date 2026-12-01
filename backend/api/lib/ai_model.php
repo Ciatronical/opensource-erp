@@ -24,6 +24,7 @@
  */
 function aiModelChoices() {
     return [
+        'claude-fable-5-2',
         'claude-fable-5-1',
         'claude-opus-5',
         'claude-sonnet-5',
@@ -65,12 +66,13 @@ function aiAssistants() {
         // Auftragsbestätigung: Zusage/Absage aus Anruf, WhatsApp, E-Mail erkennen — Zwischentöne
         // („ja, aber erst nach Rücksprache“) und Bedingungen sicher trennen, daher Sonnet
         'order_confirm'    => ['key' => 'order_confirm_ai_model',    'default' => 'claude-sonnet-5'],
-        // Trading-Forschung: schlägt Parameterkombinationen vor, die danach alle Prüfungen durchlaufen
+        // KI-Trading: bewertet die Nachrichtenlage (Risikowert, kann Positionen nur verkleinern) und
+        // schlägt Parameterkombinationen vor, die danach alle Prüfungen durchlaufen
         'trading_research' => ['key' => 'trading_research_ai_model', 'default' => 'claude-sonnet-5'],
         // Die Prognose erzwingt den Aufruf ihres Werkzeugs (tool_choice 'any').
-        // Claude Fable 5.1 lehnt einen erzwungenen Werkzeugaufruf mit HTTP 400 ab.
+        // Claude Fable 5.1 und 5.2 lehnen einen erzwungenen Werkzeugaufruf mit HTTP 400 ab.
         'banking'          => ['key' => 'banking_ai_model',          'default' => 'claude-opus-5',
-                               'unsupported' => ['claude-fable-5-1']],
+                               'unsupported' => ['claude-fable-5-2', 'claude-fable-5-1']],
     ];
 }
 

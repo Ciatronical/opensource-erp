@@ -129,11 +129,20 @@
             "engine_run_manual": "Run started manually",
             "llm_ideas_failed": "AI suggestions unavailable",
             "kill_switch_error": "Error during emergency stop",
-            "order_risk_rejected": "Order rejected by the risk engine"
+            "order_risk_rejected": "Order rejected by the risk engine",
+            "news_reduction": "Positions reduced because of news risk",
+            "strategy_trial_started": "Trial run started",
+            "strategy_trial_stopped": "Trial run ended",
+            "news_source_changed": "News source saved",
+            "news_source_deleted": "News source deleted",
+            "trading_user_created": "Trading system set up",
+            "margin_level_low": "Margin level below the limit",
+            "margin_status_error": "Margin status not available"
         },
         "strategies": {
             "title": "Strategies",
             "showAll": "Show rejected too",
+            "short": "Short selling – simulation only",
             "none": "No strategy has passed the checks yet.",
             "code": "ID",
             "family": "Family",
@@ -160,7 +169,14 @@
                 "full": "Full"
             },
             "paperCurve": "Forward test (virtual account)",
-            "backtestCurve": "Backtest (full)"
+            "backtestCurve": "Backtest (full)",
+            "trialStart": "Run on trial",
+            "trialStop": "End trial run",
+            "trialTitle": "Start trial run?",
+            "trialText": "This strategy did not pass the tests. In a trial run it trades anyway – with virtual money only, in its own test account and in the virtual overall portfolio. A trial run does not count as a forward test and never leads to real money.",
+            "trialStarted": "Trial run started. The next engine run will trade.",
+            "trialStopped": "Trial run ended. The virtual positions will be sold on the next run.",
+            "trialNote": "Trial run: this strategy did not pass the tests. It trades with virtual money only and is never approved for real money."
         },
         "status": {
             "candidate": "Candidate",
@@ -169,7 +185,8 @@
             "paper": "Forward test",
             "live_eligible": "Approved for live",
             "live": "Live",
-            "retired": "Retired"
+            "retired": "Retired",
+            "trial": "Trial run (not passed)"
         },
         "family": {
             "trend_ema": "Trend following EMA",
@@ -179,7 +196,13 @@
             "xsmom": "Relative strength",
             "rsi_revert": "RSI pullback",
             "bollinger": "Bollinger reversion",
-            "keltner": "Keltner breakout"
+            "keltner": "Keltner breakout",
+            "xs_neutral": "Market-neutral: strongest vs. weakest",
+            "ratio_revert": "Market-neutral: ratio to Bitcoin",
+            "mood_revert": "Mood contrarian (buy fear, confirmed by price)",
+            "mood_trend": "Trend backed by rising mood",
+            "funding_revert": "Crowded futures bets (funding rate)",
+            "crowd_revert": "Against the crowd: mood and futures positioning"
         },
         "origin": {
             "seed": "Exploration",
@@ -270,6 +293,7 @@
             "note": "The risk engine checks every order against these limits. The AI cannot change them.",
             "max_order_value": "Maximum order value (live)",
             "max_position_pct": "Maximum position per instrument",
+            "max_short_exposure_pct": "Total short positions, simulation only (0 = no short selling)",
             "max_gross_exposure_pct": "Maximum exposure",
             "max_daily_loss_pct": "Maximum daily loss",
             "max_portfolio_drawdown_pct": "Maximum portfolio drawdown from peak",
@@ -278,7 +302,8 @@
             "max_price_age_minutes": "Maximum quote age",
             "max_price_deviation_pct": "Maximum deviation from last close",
             "max_consecutive_errors": "Consecutive errors until trading lock",
-            "protective_stop_pct": "Protective stop at broker below entry (0 = off)"
+            "protective_stop_pct": "Protective stop at broker below entry (0 = off)",
+            "min_margin_level_pct": "Kraken margin level below which no short sale is opened"
         },
         "broker": {
             "title": "Broker connections",
@@ -301,7 +326,18 @@
             "apiSecret": "API secret",
             "unchanged": "unchanged",
             "capitalLimit": "Capital limit",
-            "capitalLimitHint": "The AI never deploys more than this amount through this connection."
+            "capitalLimitHint": "The AI never deploys more than this amount through this connection.",
+            "margin": "Margin trading: short selling with borrowed coins",
+            "adapters": {"kraken": "Kraken (spot)", "kraken_futures": "Kraken Futures", "alpaca": "Alpaca"},
+            "futuresInfo": "Trades perpetual contracts quoted in US dollars, not coins. The adapter uses no leverage: all positions together may be at most as large as your balance at Kraken Futures. In the test environment orders are fully checked but not sent. Never run against a real account.",
+            "futuresShort": "Short selling via perpetual contracts",
+            "futuresShortWarning": "With this switch the system may bet on falling prices on the futures market. If the price rises, the loss grows without limit; if collateral runs short, Kraken closes the position by force. Your entire Kraken Futures balance serves as collateral, not just the maximum amount. The funding rate is exchanged hourly between buyers and short sellers. This integration was built from the Kraken documentation and has never run against a real account.",
+            "marginChip": "Margin",
+            "marginWarning": "With margin the system borrows coins from Kraken and sells them. If the price rises, the loss grows without an upper limit; if the collateral no longer suffices, Kraken closes the position by force. Your entire Kraken balance serves as collateral, not just the maximum amount. Kraken charges an opening fee and a borrowing fee every four hours. This part of the integration is built from the Kraken documentation and has never run against a real account.",
+            "marginConfirmTitle": "Enable margin trading?",
+            "marginConfirm": "Enable margin",
+            "marginStatus": "Margin level {level} % · used {used} · {at}",
+            "marginTest": "Margin: free {free}, short selling possible for {pairs}"
         },
         "settings": {
             "title": "Settings",
@@ -309,7 +345,8 @@
                 "engine": "Engine",
                 "costs": "Costs in simulation and paper trading",
                 "research": "Research",
-                "gates": "Acceptance criteria"
+                "gates": "Acceptance criteria",
+                "news": "News"
             },
             "engine_enabled": "Engine enabled",
             "lab_capital": "Virtual starting capital per account",
@@ -318,6 +355,7 @@
             "report_hour": "Daily report from hour (UTC)",
             "fee_bps": "Fee (basis points)",
             "slippage_bps": "Slippage (basis points)",
+            "short_borrow_bps_day": "Borrow fee for short positions per day (basis points)",
             "rebalance_threshold_pct": "Rebalance from deviation (%)",
             "research_enabled": "Research enabled",
             "research_interval_hours": "Interval between cycles (hours)",
@@ -337,7 +375,12 @@
             "gate_live_max_paper_drawdown_pct": "Forward test: maximum drawdown (%)",
             "gate_live_min_paper_return_pct": "Forward test: minimum result (%)",
             "retire_drawdown_factor": "Retire from multiple of backtest drawdown",
-            "companyWide": "Applies to the whole company"
+            "companyWide": "Applies to the whole company",
+            "news_enabled": "Read and assess news",
+            "news_interval_hours": "Without sentiment service: interval between two fetches (hours)",
+            "news_max_reduction_pct": "Reduce positions at high news risk by at most (%, 0 = no effect)",
+            "news_sentiment_url": "Address of the local sentiment service (empty = off), e.g. http://127.0.0.1:3004",
+            "news_jump_points": "Risk jump in points at which the language model is asked and positions are reduced at once"
         },
         "instruments": {
             "title": "Instruments",
@@ -352,6 +395,83 @@
             "actor": "Actor",
             "event": "Event",
             "details": "Details"
+        },
+        "aiInfo": {
+            "title": "The AI of this trading system",
+            "loading": "Loading …",
+            "method": "Trading decisions",
+            "methodText": "No language model decides on buying or selling. The system generates strategy variants, tests them statistically on historical prices and trades only those that pass every check.",
+            "engine": "Engine: {state}, last run {at}",
+            "research": "Research: {experiments} cycles, {variants} variants tested, {running} strategies running",
+            "lastExperiment": "Last cycle {at}",
+            "data": "Prices: {source}, daily bars up to {at}",
+            "shortOn": "Short selling: simulation only, at most {pct} % of account value",
+            "shortOff": "Short selling: off",
+            "llm": "Language model",
+            "provider": {
+                "anthropic": "Claude by Anthropic (cloud)",
+                "local": "Local model on this server (Ollama)"
+            },
+            "llmNewsOn": "Reads the news every {hours} hours and assesses the risk",
+            "llmNewsOff": "News reading: switched off",
+            "llmIdeasOn": "Suggests new parameters to the research",
+            "llmIdeasOff": "Strategy suggestions: switched off",
+            "llmLimits": "Has no access to orders, limits or settings",
+            "news": "News",
+            "newsLast": "Last assessment {at}: {n} headlines, risk {risk} of 100",
+            "newsNone": "No assessment yet",
+            "newsEffect": "Effect: reduces positions by at most {pct} % when risk is high, never increases them",
+            "sources": "Sources",
+            "newsError": "Last error",
+            "llmNewsJump": "Is asked about the news when the running risk value jumps by at least {points} points or no valid assessment exists – at most every ten minutes",
+            "sentimentLast": "Running value {at}: risk {risk} of 100 from {n} headlines of the last 6 hours (local model {model}, on every engine run)",
+            "sentimentWait": "Running value {at}: not enough headlines yet for a comparison (local model {model})",
+            "sentimentNone": "Running value: none yet – created on the next engine run",
+            "sentimentError": "Sentiment service",
+            "newsMinute": "Headlines are read every minute. If the risk rises by at least {points} points, positions are reduced in the same run – not only with the next daily price.",
+            "newsSlow": "Without the local sentiment service, news is read only every {hours} hours."
+        },
+        "news": {
+            "title": "News situation",
+            "risk": "Risk {risk}/100",
+            "meta": "{at} · {n} headlines · {model}",
+            "expired": "expired",
+            "none": "No assessment yet. The news will be read on the next engine run.",
+            "disabled": "News reading is switched off.",
+            "latest": "Latest headlines",
+            "effectOn": "Positions are currently reduced by {pct} %.",
+            "effectNone": "No effect on positions (risk not elevated).",
+            "effectOff": "No effect on positions (switched off in the settings).",
+            "effectExpired": "Assessment older than 24 hours – no effect on positions.",
+            "sentimentRisk": "Running {risk}/100",
+            "sentimentMeta": "{at} · {n} headlines of the last 6 hours · {model}"
+        },
+        "newsSources": {
+            "title": "News sources",
+            "add": "Add source",
+            "edit": "Edit source",
+            "none": "No source set up.",
+            "note": "RSS or Atom feeds. With the local sentiment service they are polled every minute (unchanged feeds answer empty). The sentiment service scores English sources only; all languages go to the language model.",
+            "name": "Name",
+            "url": "Feed address",
+            "topic": "Topic",
+            "language": "Language (two letters, e.g. en)",
+            "active": "Active",
+            "inactive": "Inactive",
+            "topics": {
+                "world": "World news",
+                "economy": "Economy",
+                "crypto": "Crypto",
+                "central_bank": "Central bank"
+            },
+            "test": "Check",
+            "testOk": "{n} headlines readable",
+            "testEmpty": "Feed readable, but no entries from the last three days",
+            "delete": "Delete source",
+            "deleteTitle": "Delete source?",
+            "deleteText": "{name} and the stored headlines of this source will be deleted.",
+            "headlines": "{n} headlines",
+            "never": "not fetched yet"
         }
     }
 }

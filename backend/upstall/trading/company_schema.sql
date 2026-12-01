@@ -4,7 +4,8 @@
 --
 -- Autonomes KI-Handelssystem (dev/trading.md). Aufbau:
 --
---   Märkte        instruments_trading, instrument_symbols_trading, bars_trading
+--   Märkte        instruments_trading, instrument_symbols_trading, bars_trading,
+--                 mood_trading
 --   Strategien    strategies_trading, strategy_versions_trading
 --   Forschung     experiments_trading, backtests_trading, regimes_trading
 --   Konten        accounts_trading, positions_trading, equity_trading,
@@ -69,6 +70,63 @@ CREATE TABLE IF NOT EXISTS instrument_symbols_trading
     venue_symbol  text NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS news_sources_trading
+(
+    id          integer NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        text NOT NULL,
+    url         text NOT NULL UNIQUE,
+    topic       text NOT NULL DEFAULT 'world',
+    language    text NOT NULL DEFAULT 'en',
+    active      boolean NOT NULL DEFAULT true,
+    last_fetch  timestamp without time zone,
+    last_error  text,
+    itime       timestamp without time zone DEFAULT now(),
+    etag          text,
+    last_modified text
+);
+
+CREATE TABLE IF NOT EXISTS news_trading
+(
+    id           bigint NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source_id    integer NOT NULL REFERENCES news_sources_trading (id) ON DELETE CASCADE,
+    guid         text NOT NULL,
+    title        text NOT NULL,
+    summary      text,
+    url          text,
+    published_at timestamp without time zone NOT NULL,
+    itime        timestamp without time zone DEFAULT now(),
+    sentiment_negative real,
+    sentiment_positive real,
+    sentiment_model    text,
+    scored_at          timestamp without time zone
+);
+
+CREATE TABLE IF NOT EXISTS news_sentiment_trading
+(
+    id                bigint NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ts                timestamp without time zone NOT NULL DEFAULT now(),
+    model             text NOT NULL,
+    headlines         integer NOT NULL DEFAULT 0,
+    negativity        real,
+    baseline          real,
+    baseline_sd       real,
+    baseline_windows  integer NOT NULL DEFAULT 0,
+    risk              integer
+);
+
+CREATE TABLE IF NOT EXISTS news_assessments_trading
+(
+    id          integer NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ts          timestamp without time zone NOT NULL DEFAULT now(),
+    valid_until timestamp without time zone NOT NULL,
+    provider    text NOT NULL,
+    model       text NOT NULL,
+    headlines   integer NOT NULL DEFAULT 0,
+    market_risk integer NOT NULL,
+    summary     text,
+    details     jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+
 CREATE TABLE IF NOT EXISTS bars_trading
 (
     instrument_id integer NOT NULL REFERENCES instruments_trading (id) ON DELETE CASCADE,
@@ -81,6 +139,14 @@ CREATE TABLE IF NOT EXISTS bars_trading
     volume        numeric(28,8) NOT NULL DEFAULT 0,
     source        text NOT NULL,
     itime         timestamp without time zone DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS mood_trading
+(
+    source text NOT NULL,
+    day    date NOT NULL,
+    value  numeric(6,2) NOT NULL,
+    itime  timestamp without time zone DEFAULT now()
 );
 
 -- ============================================================================
@@ -198,7 +264,8 @@ CREATE TABLE IF NOT EXISTS broker_connections_trading
     capital_limit  numeric(20,8) NOT NULL DEFAULT 0,
     active         boolean NOT NULL DEFAULT true,
     itime          timestamp without time zone DEFAULT now(),
-    mtime          timestamp without time zone
+    mtime          timestamp without time zone,
+    margin_enabled boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE IF NOT EXISTS accounts_trading
@@ -283,7 +350,8 @@ CREATE TABLE IF NOT EXISTS orders_trading
     error               text,
     itime               timestamp without time zone DEFAULT now(),
     submitted_at        timestamp without time zone,
-    mtime               timestamp without time zone
+    mtime               timestamp without time zone,
+    position_effect     text
 );
 
 CREATE TABLE IF NOT EXISTS fills_trading
@@ -449,11 +517,25 @@ CREATE UNIQUE INDEX idx_accounts_trading_strategy ON accounts_trading (strategy_
 -- KOMMENTARE
 -- ============================================================================
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_news_trading_guid ON news_trading (source_id, guid);
+CREATE INDEX IF NOT EXISTS idx_news_trading_published ON news_trading (published_at);
+CREATE INDEX IF NOT EXISTS idx_news_assessments_trading_ts ON news_assessments_trading (ts);
+CREATE INDEX IF NOT EXISTS idx_news_sentiment_trading_ts ON news_sentiment_trading (ts);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mood_trading_pk ON mood_trading (source, day);
+
+COMMENT ON TABLE news_sources_trading IS 'Trading: Nachrichtenquellen (RSS/Atom), firmenweit; topic: world, economy, crypto, central_bank';
+COMMENT ON TABLE news_trading IS 'Trading: abgerufene Schlagzeilen (firmenweit, 30 Tage aufbewahrt); guid = Kennung des Eintrags im Feed';
+COMMENT ON TABLE news_assessments_trading IS 'Trading: Einschätzung der Nachrichtenlage durch ein Sprachmodell; market_risk 0–100, details.instruments[symbol] = {risk, reason}; wirkt nur bis valid_until und nur dämpfend';
+COMMENT ON COLUMN news_assessments_trading.provider IS 'anthropic (Claude, Cloud) oder local (Ollama)';
+COMMENT ON COLUMN news_trading.sentiment_negative IS 'Stimmungsdienst (FinBERT): Wahrscheinlichkeit negativ 0–1; NULL = nicht bewertet (Dienst aus oder Sprache der Quelle nicht en)';
+COMMENT ON TABLE news_sentiment_trading IS 'Trading: laufender Risikowert aus dem lokalen Stimmungsdienst, eine Zeile je Engine-Lauf; negativity = Mittel (negativ − positiv) der Schlagzeilen im Fenster, baseline/baseline_sd = dasselbe über die gleitenden Fenster der letzten 30 Tage; risk NULL = zu wenig Daten; wirkt nur dämpfend';
+
 COMMENT ON TABLE instruments_trading IS 'Trading: handelbare Instrumente (Universum der Strategien)';
 COMMENT ON COLUMN instruments_trading.symbol IS 'Einheitliches Symbol, z. B. BTC/EUR — die Schreibweise je Börse steht in instrument_symbols_trading';
 COMMENT ON COLUMN instruments_trading.min_order_value IS 'Kleinster Orderwert in Kontowährung; kleinere Umschichtungen werden nicht gehandelt';
 COMMENT ON COLUMN instruments_trading.is_benchmark IS 'Vergleichsmaßstab für Berichte und Marktphasen-Erkennung (genau eines)';
-COMMENT ON TABLE instrument_symbols_trading IS 'Trading: Schreibweise eines Instruments je Datenquelle/Broker (venue: binance, kraken, alpaca)';
+COMMENT ON TABLE instrument_symbols_trading IS 'Trading: Schreibweise eines Instruments je Datenquelle/Broker (venue: binance, kraken, kraken_futures, alpaca)';
+COMMENT ON TABLE mood_trading IS 'Trading: tägliche Stimmungsreihe des Marktes (firmenweit), Eingang der Strategiefamilien mood_*; source fear_greed = Crypto Fear and Greed Index von alternative.me (0 = extreme Angst, 100 = extreme Gier), day = Tag in UTC, an dessen Beginn der Wert veröffentlicht wurde';
 COMMENT ON TABLE bars_trading IS 'Trading: Kursbalken (OHLCV); ts = Beginn des Balkens in UTC, nur abgeschlossene Balken';
 COMMENT ON TABLE strategies_trading IS 'Trading: Strategie mit Lebenszyklus candidate → paper → live_eligible → live; rejected/retired sind Endzustände';
 COMMENT ON COLUMN strategies_trading.code IS 'Kennung, z. B. S-0007';
@@ -475,6 +557,8 @@ COMMENT ON TABLE positions_trading IS 'Trading: Bestände je Konto — nur was d
 COMMENT ON TABLE equity_trading IS 'Trading: Kontowert je Tag (laufender Tag wird bei jedem Lauf überschrieben)';
 COMMENT ON TABLE allocations_trading IS 'Trading: Gewicht je Strategie im Gesamtportfolio, je Tag der Neuverteilung';
 COMMENT ON TABLE orders_trading IS 'Trading: Orders aller Konten samt Ergebnis der Risikoprüfung';
+COMMENT ON COLUMN broker_connections_trading.margin_enabled IS 'Margin-Handel (Leerverkauf mit geliehenen Stücken) für diese Verbindung; schaltet nur der Besitzer ein, nie die Engine';
+COMMENT ON COLUMN orders_trading.position_effect IS 'open_short = eröffnet/vergrössert einen Leerverkauf, close_short = deckt ein; NULL = Kassageschäft';
 COMMENT ON COLUMN orders_trading.status IS 'new, risk_rejected, submitted, partially_filled, filled, canceled, rejected, expired, error';
 COMMENT ON TABLE fills_trading IS 'Trading: Ausführungen; (order_id, broker_fill_id) eindeutig — doppelt gemeldete Teilausführungen zählen einmal';
 COMMENT ON TABLE risk_limits_trading IS 'Trading: Vorgabewerte der Risikogrenzen für alle Mitarbeiter; eigene Werte stehen in user_limits_trading, wirksam ist my_risk_limits_trading';
@@ -575,7 +659,7 @@ BEGIN
     END LOOP;
 
     -- Wirksame Grenzen und Einstellungen: eigener Wert, sonst die Vorgabe.
-    -- market_data_source gilt für die ganze Firma (die Kurse sind gemeinsam).
+    -- market_data_source und der Nachrichtenabruf gelten für die ganze Firma (Kurse und Nachrichten sind gemeinsam).
     EXECUTE 'CREATE OR REPLACE VIEW my_risk_limits_trading AS
              SELECT d.key, COALESCE(u.value, d.value) AS value, d.unit, d.sortkey,
                     COALESCE(u.mtime, d.mtime) AS mtime, u.modified_by, d.value AS default_value
@@ -584,9 +668,9 @@ BEGIN
     EXECUTE 'CREATE OR REPLACE VIEW my_settings_trading AS
              SELECT d.key, COALESCE(u.value, d.value) AS value, d.value_type, d.section, d.sortkey,
                     COALESCE(u.mtime, d.mtime) AS mtime, u.modified_by, d.value AS default_value,
-                    d.key = ''market_data_source'' AS company_wide
+                    d.key IN (''market_data_source'', ''news_enabled'', ''news_interval_hours'', ''news_sentiment_url'', ''news_jump_points'') AS company_wide
              FROM settings_trading d
-             LEFT JOIN user_settings_trading u ON u.key = d.key AND d.key <> ''market_data_source'' AND u.employee_id = ' || scope;
+             LEFT JOIN user_settings_trading u ON u.key = d.key AND d.key NOT IN (''market_data_source'', ''news_enabled'', ''news_interval_hours'', ''news_sentiment_url'', ''news_jump_points'') AND u.employee_id = ' || scope;
 END $$;
 
 -- ============================================================================
@@ -603,6 +687,7 @@ INSERT INTO risk_limits_trading (key, value, unit, sortkey) VALUES
     ('max_order_value',          1000, 'currency', 10),
     ('max_position_pct',           35, 'percent',  20),
     ('max_gross_exposure_pct',    100, 'percent',  30),
+    ('max_short_exposure_pct',     50, 'percent',  35),
     ('max_daily_loss_pct',          5, 'percent',  40),
     ('max_portfolio_drawdown_pct', 20, 'percent',  50),
     ('max_open_orders',            20, 'count',    60),
@@ -610,7 +695,8 @@ INSERT INTO risk_limits_trading (key, value, unit, sortkey) VALUES
     ('max_price_age_minutes',      30, 'minutes',  80),
     ('max_price_deviation_pct',    15, 'percent',  90),
     ('max_consecutive_errors',      3, 'count',   100),
-    ('protective_stop_pct',        25, 'percent', 110)
+    ('protective_stop_pct',        25, 'percent', 110),
+    ('min_margin_level_pct',      300, 'percent', 125)
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO settings_trading (key, value, value_type, section, sortkey) VALUES
@@ -620,6 +706,7 @@ INSERT INTO settings_trading (key, value, value_type, section, sortkey) VALUES
     ('market_data_source',        'binance', 'text',   'engine',   40),
     ('fee_bps',                   '40',      'number', 'costs',    10),
     ('slippage_bps',              '10',      'number', 'costs',    20),
+    ('short_borrow_bps_day',      '12',      'number', 'costs',    25),
     ('rebalance_threshold_pct',   '5',       'number', 'costs',    30),
     ('research_enabled',          '1',       'bool',   'research', 10),
     ('research_interval_hours',   '24',      'number', 'research', 20),
@@ -639,8 +726,23 @@ INSERT INTO settings_trading (key, value, value_type, section, sortkey) VALUES
     ('gate_live_max_paper_drawdown_pct', '20', 'number', 'gates',  90),
     ('gate_live_min_paper_return_pct', '0',  'number', 'gates',    95),
     ('retire_drawdown_factor',    '1.5',     'number', 'gates',   100),
-    ('report_hour',               '6',       'number', 'engine',   50)
+    ('report_hour',               '6',       'number', 'engine',   50),
+    ('news_enabled',              '1',       'bool',   'news',     10),
+    ('news_interval_hours',       '3',       'number', 'news',     20),
+    ('news_max_reduction_pct',    '50',      'number', 'news',     30),
+    ('news_sentiment_url',        '',        'text',   'news',     40),
+    ('news_jump_points',          '10',      'number', 'news',     50)
 ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO news_sources_trading (name, url, topic, language) VALUES
+    ('Tagesschau Wirtschaft', 'https://www.tagesschau.de/wirtschaft/index~rss2.xml',  'economy',      'de'),
+    ('BBC Business',          'https://feeds.bbci.co.uk/news/business/rss.xml',       'economy',      'en'),
+    ('BBC World',             'https://feeds.bbci.co.uk/news/world/rss.xml',          'world',        'en'),
+    ('CoinDesk',              'https://www.coindesk.com/arc/outboundfeeds/rss/',      'crypto',       'en'),
+    ('Cointelegraph',         'https://cointelegraph.com/rss',                        'crypto',       'en'),
+    ('EZB Pressemitteilungen','https://www.ecb.europa.eu/rss/press.html',             'central_bank', 'en'),
+    ('Federal Reserve',       'https://www.federalreserve.gov/feeds/press_all.xml',   'central_bank', 'en')
+ON CONFLICT (url) DO NOTHING;
 
 INSERT INTO instruments_trading (symbol, name, asset_class, quote_currency, qty_decimals, is_benchmark) VALUES
     ('BTC/EUR',  'Bitcoin',   'crypto', 'EUR', 6, true),
@@ -663,7 +765,12 @@ FROM (VALUES
     ('ADA/EUR',  'binance', 'ADAEUR'),  ('ADA/EUR',  'kraken', 'ADAEUR'),
     ('LTC/EUR',  'binance', 'LTCEUR'),  ('LTC/EUR',  'kraken', 'LTCEUR'),
     ('LINK/EUR', 'binance', 'LINKEUR'), ('LINK/EUR', 'kraken', 'LINKEUR'),
-    ('DOT/EUR',  'binance', 'DOTEUR'),  ('DOT/EUR',  'kraken', 'DOTEUR')
+    ('DOT/EUR',  'binance', 'DOTEUR'),  ('DOT/EUR',  'kraken', 'DOTEUR'),
+    -- Kraken Futures: Dauerkontrakte in US-Dollar; der Adapter rechnet Preise in Euro um
+    ('BTC/EUR',  'kraken_futures', 'PF_XBTUSD'),  ('ETH/EUR',  'kraken_futures', 'PF_ETHUSD'),
+    ('SOL/EUR',  'kraken_futures', 'PF_SOLUSD'),  ('XRP/EUR',  'kraken_futures', 'PF_XRPUSD'),
+    ('ADA/EUR',  'kraken_futures', 'PF_ADAUSD'),  ('LTC/EUR',  'kraken_futures', 'PF_LTCUSD'),
+    ('LINK/EUR', 'kraken_futures', 'PF_LINKUSD'), ('DOT/EUR',  'kraken_futures', 'PF_DOTUSD')
 ) AS v (symbol, venue, venue_symbol)
 JOIN instruments_trading i ON i.symbol = v.symbol
 ON CONFLICT (instrument_id, venue) DO NOTHING;

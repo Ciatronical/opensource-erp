@@ -975,6 +975,19 @@ class CameraWorker(threading.Thread):
                 msg = str(e)[:200]
                 print(f"[{self.name_str}] Fehler: {e}")
                 self._write_health('error', message=msg)
+                if 'could not execute a primitive' in msg:
+                    # oneDNN-Zustand von PaddleOCR ist beschädigt und erholt sich im
+                    # laufenden Prozess nicht — Dienst beenden, systemd startet ihn
+                    # sauber neu (Restart=always).
+                    print(f"[{self.name_str}] OCR-Laufzeit defekt — Dienst wird neu gestartet")
+                    os.kill(os.getpid(), signal.SIGTERM)
+            finally:
+                # Bildleser auch nach einem Fehler beenden, sonst bleibt je Fehler
+                # ein ffmpeg-Dekoder (4-MP-Stream) als Waise weiterlaufen.
+                reader = getattr(self, '_reader', None)
+                if reader is not None:
+                    reader.running = False
+                    self._reader = None
             if self.running:
                 # Lief der Stream länger, war die Kamera erreichbar → wieder zügig
                 # verbinden. Bei toter Kamera die Pause bis auf 2 min strecken,
@@ -994,6 +1007,7 @@ class CameraWorker(threading.Thread):
         # Mehr Bilder als die Erkennung auswertet, braucht der Leser nicht zu liefern
         reader = FrameReader(self.rtsp_url, max_width=NATIVE_MAX_WIDTH,
                              fps=max(2, min(10, int(1 / self.interval) + 1)))
+        self._reader = reader
         reader.start()
 
         # Warten bis der erste Frame ankommt (max. 15s)

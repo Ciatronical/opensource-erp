@@ -89,7 +89,10 @@ class TradingRisk {
      * @param array  $account Zeile aus my_accounts_trading
      * @param array  $order   instrument_id, side, qty, order_type
      * @param array  $ctx     quote [price, ts], equity, position_value (dieses Instruments),
-     *                        positions_value (alle), position_qty, last_close, day_start_equity
+     *                        gross_value (alle Positionen als Beträge), short_value (alle Leerverkäufe),
+     *                        position_qty (negativ = leerverkauft), last_close, day_start_equity,
+     *                        margin_level (nur Margin-Konten: Stand beim Broker in %, null = keine offene Position;
+     *                        fehlt der Schlüssel, wird kein Leerverkauf eröffnet)
      * @return array ['ok' => bool, 'reason' => string, 'checks' => [name => ['ok' => bool, 'value' => …, 'limit' => …]]]
      */
     public static function checkOrder($db, array $account, array $order, array $ctx): array {
@@ -129,29 +132,60 @@ class TradingRisk {
         $add('open_orders', (int)$counts['open'] < ($limits['max_open_orders'] ?? 20), (int)$counts['open'], $limits['max_open_orders'] ?? 20);
         $add('orders_per_day', (int)$counts['today'] < ($limits['max_orders_per_day'] ?? 40), (int)$counts['today'], $limits['max_orders_per_day'] ?? 40);
 
-        if ($buy) {
+        // Bestand mit Vorzeichen (negativ = leerverkauft) vor und nach der Order
+        $posQty = (float)($ctx['position_qty'] ?? 0);
+        $newQty = $posQty + ($buy ? $qty : -$qty);
+        $shortLimit = (float)($limits['max_short_exposure_pct'] ?? 0);
+        $isBroker = in_array($account['kind'], TradingPortfolio::BROKER_KINDS, true);
+        $opensShort = !$buy && $newQty < -abs($posQty) * 1e-7 - 1e-12;
+
+        // Leerverkauf: beim Broker nur über eine Verbindung mit eingeschaltetem Margin-Handel,
+        // überall nur, wenn die Grenze ihn zulässt. Sonst darf höchstens der Bestand verkauft werden.
+        $margin = $isBroker && TradingPortfolio::marginEnabled($db, $account);
+        if (!$buy && (($isBroker && !$margin) || $shortLimit <= 0)) {
+            $add('position_available', $qty <= max($posQty, 0.0) * 1.0000001, $qty, max($posQty, 0.0));
+        }
+
+        // Baut die Order Risiko auf (Position wächst im Betrag) oder nur ab?
+        $opening = abs($newQty) > abs($posQty) * 1.0000001 + 1e-12;
+        if ($opening) {
+            $openValue = (abs($newQty) - (($newQty > 0) === ($posQty > 0) || $posQty == 0.0 ? abs($posQty) : 0.0)) * $price;
             // Ordervolumen in Geld: nur Echtgeld — Papierkonten skalieren mit ihrem virtuellen Kapital
             if ($account['kind'] === 'live') {
                 $add('order_value', $value <= ($limits['max_order_value'] ?? 0) * 1.001, round($value, 2), $limits['max_order_value'] ?? 0);
             }
             if ($equity > 0) {
-                $posPct = ((float)($ctx['position_value'] ?? 0) + $value) / $equity * 100;
+                $sameSide = $posQty == 0.0 || ($newQty > 0) === ($posQty > 0);
+                $posPct = ($sameSide ? abs((float)($ctx['position_value'] ?? 0)) + $openValue : abs($newQty) * $price) / $equity * 100;
                 $add('position_size', $posPct <= ($limits['max_position_pct'] ?? 35) + 1.0, round($posPct, 2), $limits['max_position_pct'] ?? 35);
-                $grossPct = ((float)($ctx['positions_value'] ?? 0) + $value) / $equity * 100;
+                // Summe aller Positionen als Beträge: ein Leerverkauf zählt wie ein Kauf
+                $gross = (float)($ctx['gross_value'] ?? abs((float)($ctx['positions_value'] ?? 0)));
+                $grossPct = ($gross + $openValue) / $equity * 100;
                 $add('gross_exposure', $grossPct <= ($limits['max_gross_exposure_pct'] ?? 100) + 1.0, round($grossPct, 2), $limits['max_gross_exposure_pct'] ?? 100);
+                if ($opensShort) {
+                    $shortPct = ((float)($ctx['short_value'] ?? 0) + $openValue) / $equity * 100;
+                    $add('short_exposure', $shortPct <= $shortLimit + 1.0, round($shortPct, 2), $shortLimit);
+                    // Margin-Konto: Stand der Sicherheiten beim Broker muss bekannt und hoch genug sein
+                    if ($margin) {
+                        $minLevel = (float)($limits['min_margin_level_pct'] ?? 300);
+                        $known = array_key_exists('margin_level', $ctx);
+                        $level = $known ? $ctx['margin_level'] : null;
+                        $add('margin_level', $known && ($level === null || (float)$level >= $minLevel), $known ? $level : 'unbekannt', $minLevel);
+                    }
+                }
             } else {
                 $add('equity_positive', false, $equity);
             }
-            $add('cash_available', $value <= (float)$account['cash'] + 0.01, round($value, 2), round((float)$account['cash'], 2));
+            if ($buy) {
+                $add('cash_available', $value <= (float)$account['cash'] + 0.01, round($value, 2), round((float)$account['cash'], 2));
+            }
 
-            // Tagesverlust: keine neuen Käufe mehr, Verkäufe bleiben möglich
+            // Tagesverlust: keine neuen Positionen mehr; Verkauf und Eindeckung bleiben möglich
             $dayStart = (float)($ctx['day_start_equity'] ?? 0);
             if ($dayStart > 0) {
                 $dayLoss = (1 - $equity / $dayStart) * 100;
                 $add('daily_loss', $dayLoss < ($limits['max_daily_loss_pct'] ?? 5), round($dayLoss, 2), $limits['max_daily_loss_pct'] ?? 5);
             }
-        } else {
-            $add('position_available', $qty <= (float)($ctx['position_qty'] ?? 0) * 1.0000001, $qty, (float)($ctx['position_qty'] ?? 0));
         }
 
         $failed = array_keys(array_filter($checks, fn($c) => !$c['ok']));

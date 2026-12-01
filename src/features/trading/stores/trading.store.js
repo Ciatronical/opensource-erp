@@ -13,6 +13,7 @@ import axios from 'axios'
 export const tradingStore = defineStore('tradingStore', () => {
     const summary = ref(null)
     const dashboard = ref(null)
+    const ai_info = ref(null)
     const loading = ref(false)
 
     async function call(action, data = {}) {
@@ -39,5 +40,10 @@ export const tradingStore = defineStore('tradingStore', () => {
         }
     }
 
-    return { summary, dashboard, loading, call, loadSummary, loadDashboard }
+    async function loadAiInfo() {
+        ai_info.value = await call('getTradingAiInfo')
+        return ai_info.value
+    }
+
+    return { summary, dashboard, ai_info, loading, call, loadSummary, loadDashboard, loadAiInfo }
 })

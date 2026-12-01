@@ -67,6 +67,7 @@
         "sessionHint": "Valget gjelder bare for økten din og lagres ikke.",
         "serverDefault": "Standard",
         "hints": {
+            "fable52": "Nyeste toppmodell, for de vanskeligste oppgavene — billigere enn Fable 5.1",
             "fable51": "Mest kapabel, for de vanskeligste oppgavene — høyeste pris",
             "opus5": "Mest nøyaktig, for krevende analyser",
             "sonnet5": "Balansert mellom kvalitet og kostnad",
@@ -84,6 +85,7 @@
             "callTranscript": "Analyse av samtale",
             "banking": "Likviditetsprognose",
             "orderConfirm": "Ordrebekreftelse",
+            "tradingResearch": "AI-handel (nyhetsbilde, strategiforslag)",
             "ebay": "eBay (produktside, tittel, artikkelegenskaper)"
         },
         "externalDisabled": "Ekstern KI av",

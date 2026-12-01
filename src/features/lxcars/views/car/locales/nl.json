@@ -12,8 +12,8 @@
             "maintenance": "Onderhoud en service",
             "notes": "Notities",
             "orders": "Laatste orders",
-            "kba": "KBA-gegevens",
-            "kbaExtra": "Extra KBA-velden",
+            "kba": "KBA-gegevens uit de KBA-database",
+            "kbaExtra": "Extra KBA-velden uit de scan",
             "debug": "Debug-info"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Breedte in mm (19)",
             "field_20": "Hoogte in mm (20)",
             "field_21": "Overige aantekeningen (21)",
+            "r": "Kleur (R)",
+            "field_22": "Opmerkingen (22)",
             "noData": "Geen KBA-gegevens beschikbaar",
             "showMore": "Meer tonen",
             "showLess": "Minder tonen",
@@ -197,6 +199,9 @@
             "field9": "Handtekening eigenaar en bevestiging van voertuigconformiteit",
             "field9Hint": "Alleen door bevoegde personen te ondertekenen!",
             "noData": "ONTBREEKT"
+        },
+        "scan": {
+            "scannedAt": "gescand op {date}"
         },
         "scanImages": {
             "button": "Kentekenbewijs",

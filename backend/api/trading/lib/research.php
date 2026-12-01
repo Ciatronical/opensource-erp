@@ -63,19 +63,23 @@ class TradingResearch {
      *
      * @param object $db    ApiDatabase
      * @param array  $panel Kurspanel aller aktiven Instrumente
+     * @param array  $focus Schwerpunkt: nur diese Familien erkunden (leer = alle). Die Prüfungen
+     *                      und die Zählung der Versuche bleiben dieselben.
      * @return array experiment_id, tested, passed, summary
      */
-    public static function cycle($db, array $panel): array {
+    public static function cycle($db, array $panel, array $focus = []): array {
         $settings = TradingConfig::settings($db);
         $costs = TradingConfig::costs($settings);
-        $cap = TradingConfig::limits($db)['max_position_pct'] ?? 100.0;
+        $limits = TradingConfig::limits($db);
+        $cap = $limits['max_position_pct'] ?? 100.0;
+        $shortCap = (float)($limits['max_short_exposure_pct'] ?? 0.0);
         $split = self::splits($panel, $settings);
         if ($split === null) {
             return ['skipped' => 'Zu wenig Kursdaten (mindestens ' . self::MIN_BARS . ' Tage)'];
         }
         self::updateRegimes($db, $panel);
 
-        $candidates = self::generate($db, (int)($settings['research_population'] ?? 24), $settings, $panel);
+        $candidates = self::generate($db, (int)($settings['research_population'] ?? 24), $settings, $panel, $focus);
         $experiment = $db->getOne(
             "INSERT INTO my_experiments_trading (kind, hypothesis) VALUES ('evolution', :h) RETURNING id",
             [':h' => self::describeGeneration($candidates)]
@@ -88,10 +92,12 @@ class TradingResearch {
         $evaluated = [];
         $signatures = [];
         foreach ($candidates as $c) {
+            // Grenze 0 = kein Leerverkauf: solche Varianten wären nur Doppelgänger ihrer Kaufseite
+            if ($shortCap <= 0) $c['params']['allow_short'] = 0;
             $hash = TradingStrategies::hash($c['family'], $c['params'], $panel['ids']);
             if ($db->getOne("SELECT 1 AS x FROM my_strategy_versions_trading WHERE params_hash = :h LIMIT 1", [':h' => $hash])) continue;
 
-            $weights = TradingStrategies::weights($c['family'], $c['params'], $panel, $cap);
+            $weights = TradingStrategies::weights($c['family'], $c['params'], $panel, $cap, $shortCap);
             $train = TradingBacktest::run($panel, $weights, $split['start'], $split['train_end'], $costs);
             $val = TradingBacktest::run($panel, $weights, $split['train_end'], $split['val_end'], $costs);
 
@@ -178,12 +184,13 @@ class TradingResearch {
     public static function finalExam($db, array $c, array $panel, array $split, array $costs, array $settings, float $cap, int $expId): array {
         $failed = [];
         $ppy = (float)$panel['periods_per_year'];
+        $shortCap = (float)(TradingConfig::limits($db)['max_short_exposure_pct'] ?? 0.0);
 
         // Stabilität: Nachbarn im Parameterraum auf der Validierung
         $neighbors = TradingStrategies::neighbors($c['family'], $c['params']);
         $good = 0;
         foreach ($neighbors as $np) {
-            $nw = TradingStrategies::weights($c['family'], $np, $panel, $cap);
+            $nw = TradingStrategies::weights($c['family'], $np, $panel, $cap, $shortCap);
             $nv = TradingBacktest::run($panel, $nw, $split['train_end'], $split['val_end'], $costs);
             if ($nv['sharpe'] >= max(0.0, 0.5 * $c['val']['sharpe'])) $good++;
         }
@@ -278,7 +285,7 @@ class TradingResearch {
             }
         }
 
-        $running = (int)$db->getOne("SELECT count(*) AS n FROM my_strategies_trading WHERE status IN ('paper', 'live_eligible', 'live')", [])['n'];
+        $running = (int)$db->getOne("SELECT count(*) AS n FROM my_strategies_trading WHERE status IN ('trial', 'paper', 'live_eligible', 'live')", [])['n'];
         $slot = $running < (int)($settings['max_paper_strategies'] ?? 8);
         self::setStatus($db, $c['strategy_id'], $slot ? 'paper' : 'queued', $slot ? 'Alle Prüfungen bestanden — Vorwärtstest auf virtuellem Konto' : 'Alle Prüfungen bestanden — wartet auf ein freies Testkonto');
         if ($slot) $db->execute("UPDATE my_strategies_trading SET paper_since = now() WHERE id = :id", [':id' => $c['strategy_id']]);
@@ -292,10 +299,13 @@ class TradingResearch {
      * @param int    $population Zahl der Kandidaten
      * @param array  $settings   Einstellungen
      * @param array  $panel      Kurspanel
+     * @param array  $focus      Schwerpunkt: nur diese Familien (leer = alle)
      * @return array Liste [family, params, origin, parent_id, hypothesis]
      */
-    public static function generate($db, int $population, array $settings, array $panel): array {
+    public static function generate($db, int $population, array $settings, array $panel, array $focus = []): array {
         $families = array_keys(TradingStrategies::families());
+        $focus = array_values(array_intersect($families, $focus));
+        if ($focus) $families = $focus;
 
         // Erfolgsbilanz je Familie: geprüft / Validierung bestanden
         $stats = [];
@@ -338,6 +348,7 @@ class TradingResearch {
               WHERE s.status = 'rejected' AND b.sharpe > 0
               ORDER BY b.sharpe DESC LIMIT 10)", []
         ) ?: [];
+        if ($focus) $parents = array_values(array_filter($parents, fn($p) => in_array($p['family'], $focus, true)));
 
         $out = [];
         $seen = [];
@@ -352,6 +363,7 @@ class TradingResearch {
         // KI-Vorschläge (optional)
         if (($settings['research_llm_enabled'] ?? '0') === '1') {
             foreach (self::llmIdeas($db, $stats) as $idea) {
+                if ($focus && !in_array($idea['family'], $focus, true)) continue;
                 $add($idea['family'], $idea['params'], 'llm', null, $idea['hypothesis']);
             }
         }
@@ -411,12 +423,8 @@ class TradingResearch {
      */
     public static function llmIdeas($db, array $stats): array {
         try {
-            $config = $db->fetchKeyValue(
-                "SELECT key, value FROM defaults_oserp WHERE key IN ('anthropic_api_key', '" . aiExternalConfigKey() . "', '" . aiModelConfigKey('trading_research') . "')"
-            );
-            $apiKey = trim($config['anthropic_api_key'] ?? '');
-            if ($apiKey === '' || !aiExternalEnabled($config)) return [];
-            $model = resolveAiModel($config, 'trading_research');
+            // Vorschläge nur vom Cloud-Modell: ohne Schlüssel oder Freigabe gibt es keine
+            if (TradingAi::config($db)['provider'] !== 'anthropic') return [];
 
             $best = $db->getAll(
                 "SELECT s.family, v.params, b.sharpe AS validation_sharpe, s.status, s.status_reason
@@ -426,22 +434,21 @@ class TradingResearch {
                  ORDER BY b.sharpe DESC LIMIT 15", []
             ) ?: [];
 
-            $prompt = "Du hilfst einem Forschungssystem für Handelsstrategien (Tageskurse, nur Kauf/Verkauf, kein Leerverkauf).\n"
+            $prompt = "Du hilfst einem Forschungssystem für Handelsstrategien (Tageskurse; Aufsatz allow_short = 1 erlaubt Leerverkauf nach der spiegelbildlichen Regel, mit täglicher Leihgebühr).\n"
                 . "Schlage bis zu 6 neue Parameterkombinationen vor, die sich von den bisher geprüften unterscheiden.\n\n"
                 . "FAMILIEN UND PARAMETER (name: [min, max, schritt]):\n" . json_encode(TradingStrategies::families()) . "\n\n"
+                . "Die Familien mood_revert und mood_trend verbinden Kursstatistik mit einer täglichen Stimmungsreihe des Marktes "
+                . "(Fear & Greed Index, 0 = extreme Angst, 100 = extreme Gier): mood_revert kauft bei Angst (Wert ≤ fear), sobald der Kurs "
+                . "über seinem confirm-Tage-Durchschnitt liegt, und verkauft bei exit; mood_trend folgt dem Trend nur, solange die Stimmung steigt. funding_revert und crowd_revert handeln gegen überfüllte Wetten: "
+                . "Massstab ist die Finanzierungsrate des BTC-Dauerkontrakts (hoch = viele gehebelte Käufer, negativ = viele Leerverkäufer), "
+                . "bei crowd_revert gemittelt mit der Stimmung und vom Kurs bestätigt.\n\n"
                 . "AUFSÄTZE (für jede Familie, 0 = aus): " . json_encode(TradingStrategies::overlays()) . "\n\n"
                 . "BISHERIGE BILANZ je Familie [geprüft, Validierung bestanden]: " . json_encode($stats) . "\n\n"
                 . "BESTE BISHERIGE VARIANTEN (Validierung):\n" . json_encode($best) . "\n\n"
                 . "Antworte ausschliesslich mit JSON: {\"ideas\": [{\"family\": \"…\", \"params\": {…}, \"hypothesis\": \"ein Satz, warum das funktionieren könnte\"}]}";
 
-            [$code, $body] = TradingHttp::request('POST', 'https://api.anthropic.com/v1/messages', [
-                'Content-Type: application/json', 'x-api-key: ' . $apiKey, 'anthropic-version: 2023-06-01',
-            ], json_encode(['model' => $model, 'max_tokens' => 2000, 'messages' => [['role' => 'user', 'content' => $prompt]]], JSON_UNESCAPED_UNICODE), 90);
-            if ($code !== 200) throw new RuntimeException('HTTP ' . $code);
-
-            $text = aiResponseText(json_decode($body, true));
-            if (!preg_match('/\{.*\}/s', $text, $m)) return [];
-            $ideas = json_decode($m[0], true)['ideas'] ?? [];
+            $answer = TradingAi::ask($db, $prompt, 2000, false);
+            $ideas = TradingAi::json($answer['text'] ?? '')['ideas'] ?? [];
             $families = TradingStrategies::families();
             $out = [];
             foreach (array_slice($ideas, 0, 6) as $idea) {
@@ -474,14 +481,20 @@ class TradingResearch {
                     EXTRACT(EPOCH FROM (now() - s.paper_since)) / 86400 AS paper_days,
                     (SELECT e.equity FROM my_equity_trading e WHERE e.account_id = a.id ORDER BY e.day DESC LIMIT 1) AS equity,
                     (SELECT count(*) FROM my_orders_trading o WHERE o.account_id = a.id AND o.status = 'filled' AND o.itime >= s.paper_since) AS trades,
-                    (SELECT b.max_drawdown FROM my_backtests_trading b WHERE b.strategy_version_id = s.current_version_id AND b.segment = 'full' ORDER BY b.id DESC LIMIT 1) AS backtest_drawdown
+                    (SELECT b.max_drawdown FROM my_backtests_trading b WHERE b.strategy_version_id = s.current_version_id AND b.segment = 'full' ORDER BY b.id DESC LIMIT 1) AS backtest_drawdown,
+                    (SELECT v.params FROM my_strategy_versions_trading v WHERE v.id = s.current_version_id) AS params
              FROM my_strategies_trading s
              JOIN my_accounts_trading a ON a.strategy_id = s.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL
-             WHERE s.status IN ('paper', 'live_eligible', 'live')", []
+             WHERE s.status IN ('trial', 'paper', 'live_eligible', 'live')", []
         ) ?: [];
 
+        $shortCap = (float)(TradingConfig::limits($db)['max_short_exposure_pct'] ?? 0.0);
         $liveActive = TradingRisk::liveAuthorized($db)
             && $db->getOne("SELECT 1 AS x FROM my_accounts_trading WHERE kind = 'live' AND active AND closed_at IS NULL LIMIT 1", []);
+
+        $liveMargin = (bool)$db->getOne(
+            "SELECT 1 AS x FROM my_accounts_trading a JOIN my_broker_connections_trading c ON c.id = a.broker_connection_id
+             WHERE a.kind = 'live' AND a.active AND a.closed_at IS NULL AND c.active AND c.margin_enabled LIMIT 1", []);
 
         foreach ($rows as $r) {
             if ($r['equity'] === null) continue;
@@ -490,6 +503,16 @@ class TradingResearch {
             $ddLimit = (float)($settings['gate_live_max_paper_drawdown_pct'] ?? 20) / 100;
             $ddExpected = (float)$r['backtest_drawdown'] * (float)($settings['retire_drawdown_factor'] ?? 1.5);
 
+            // Probelauf: dieselbe Verlustgrenze, aber keine Bewährung — er endet als 'rejected'
+            // (nicht 'retired': das hiesse, die Strategie hätte die Prüfungen einmal bestanden)
+            if ($r['status'] === 'trial') {
+                if ($dd > $ddLimit) {
+                    self::setStatus($db, (int)$r['id'], 'rejected', sprintf('Probelauf beendet: Verlust vom Höchststand %.1f %% (Grenze %.0f %%)', $dd * 100, $ddLimit * 100));
+                    TradingAudit::log($db, 'research', 'strategy_trial_stopped', ['strategy' => $r['code'], 'drawdown_pct' => round($dd * 100, 2)], 'warning');
+                    $result['retired'][] = $r['code'];
+                }
+                continue;
+            }
             // Ausmustern: Verlust über der festen Grenze oder deutlich über dem, was der Backtest erwarten liess
             if ($dd > $ddLimit || ($ddExpected > 0 && $dd > max($ddExpected, 0.05))) {
                 self::setStatus($db, (int)$r['id'], 'retired', sprintf(
@@ -508,10 +531,15 @@ class TradingResearch {
                 $result['promoted'][] = $r['code'];
                 $r['status'] = 'live_eligible';
             }
-            // Kennzeichnung, ob die Strategie gerade mit echtem Geld läuft
-            if ($r['status'] === 'live_eligible' && $liveActive) {
+            // Kennzeichnung, ob die Strategie gerade mit echtem Geld läuft. Strategien mit
+            // Leerverkauf brauchen dafür ein Echtgeldkonto mit eingeschaltetem Margin-Handel
+            // (TradingPortfolio::targetWeights), sonst laufen sie nur in der Simulation.
+            $simOnly = !$liveMargin && TradingPortfolio::usesShort((string)$r['params'], $shortCap);
+            if ($r['status'] === 'live_eligible' && $liveActive && !$simOnly) {
                 self::setStatus($db, (int)$r['id'], 'live', 'Handelt im Echtgeldkonto');
                 $result['activated'][] = $r['code'];
+            } elseif ($r['status'] === 'live' && $simOnly) {
+                self::setStatus($db, (int)$r['id'], 'live_eligible', 'Leerverkauf: läuft nur in der Simulation — kein Echtgeldkonto mit eingeschaltetem Margin-Handel');
             } elseif ($r['status'] === 'live' && !$liveActive) {
                 self::setStatus($db, (int)$r['id'], 'live_eligible', 'Echtgeldhandel nicht aktiv');
             }
@@ -522,12 +550,12 @@ class TradingResearch {
             "UPDATE my_accounts_trading a SET closed_at = now(), active = false
              FROM my_strategies_trading s
              WHERE a.strategy_id = s.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL AND s.status IN ('retired', 'rejected')
-               AND NOT EXISTS (SELECT 1 FROM my_positions_trading p WHERE p.account_id = a.id AND p.qty > 0)
+               AND NOT EXISTS (SELECT 1 FROM my_positions_trading p WHERE p.account_id = a.id AND p.qty <> 0)
                AND NOT EXISTS (SELECT 1 FROM my_orders_trading o WHERE o.account_id = a.id AND o.status IN ('submitting', 'submitted', 'partially_filled'))", []
         );
 
         // Wartende Strategien nachrücken lassen
-        $running = (int)$db->getOne("SELECT count(*) AS n FROM my_strategies_trading WHERE status IN ('paper', 'live_eligible', 'live')", [])['n'];
+        $running = (int)$db->getOne("SELECT count(*) AS n FROM my_strategies_trading WHERE status IN ('trial', 'paper', 'live_eligible', 'live')", [])['n'];
         $free = (int)($settings['max_paper_strategies'] ?? 8) - $running;
         if ($free > 0) {
             foreach ($db->getAll(
@@ -540,6 +568,63 @@ class TradingResearch {
             }
         }
         return $result;
+    }
+
+    /**
+     * Startet den Probelauf einer Strategie, die die Prüfungen nicht bestanden hat
+     *
+     * Nur auf Anweisung des Benutzers (API startTradingTrial), nie durch die Engine.
+     * Die Strategie handelt ab dem nächsten Lauf mit virtuellem Geld: auf einem eigenen
+     * Testkonto und im virtuellen Gesamtportfolio. Der Zustand 'trial' zählt nicht als
+     * Vorwärtstest; von dort führt kein Weg zu 'live_eligible' oder 'live'.
+     *
+     * @param object $db ApiDatabase
+     * @param int    $id Strategie des Mitarbeiters der Sitzung
+     * @return array code, status
+     * @throws ApiError wenn die Strategie fehlt, nicht verworfen ist oder kein Testkonto frei ist
+     */
+    public static function startTrial($db, int $id): array {
+        $s = $db->getOne("SELECT id, code, status, current_version_id FROM my_strategies_trading WHERE id = :id", [':id' => $id]);
+        if (!$s || !$s['current_version_id']) throw new ApiError('NOT_FOUND', 'Strategie nicht gefunden');
+        if (!in_array($s['status'], ['rejected', 'retired'], true)) {
+            throw new ApiError('VALIDATION_ERROR', 'Ein Probelauf ist nur für verworfene oder ausgemusterte Strategien möglich');
+        }
+        $running = (int)$db->getOne("SELECT count(*) AS n FROM my_strategies_trading WHERE status IN ('trial', 'paper', 'live_eligible', 'live')", [])['n'];
+        if ($running >= (int)(TradingConfig::settings($db)['max_paper_strategies'] ?? 8)) {
+            throw new ApiError('VALIDATION_ERROR', 'Kein Testkonto frei (Einstellung: höchstens gleichzeitig laufende Strategien)');
+        }
+        self::setStatus($db, $id, 'trial', 'Probelauf mit virtuellem Geld — Prüfungen nicht bestanden, keine Zulassung für Echtgeld');
+        $db->execute("UPDATE my_strategies_trading SET paper_since = now() WHERE id = :id", [':id' => $id]);
+        TradingPortfolio::ensureAccounts($db);
+        self::rebalanceNow($db);
+        return ['code' => $s['code'], 'status' => 'trial'];
+    }
+
+    /**
+     * Beendet einen Probelauf; die Bestände werden beim nächsten Lauf der Engine verkauft
+     *
+     * @param object $db ApiDatabase
+     * @param int    $id Strategie des Mitarbeiters der Sitzung
+     * @return array code, status
+     * @throws ApiError wenn die Strategie nicht im Probelauf ist
+     */
+    public static function stopTrial($db, int $id): array {
+        $s = $db->getOne("SELECT id, code, status FROM my_strategies_trading WHERE id = :id", [':id' => $id]);
+        if (!$s || $s['status'] !== 'trial') throw new ApiError('VALIDATION_ERROR', 'Diese Strategie ist nicht im Probelauf');
+        self::setStatus($db, $id, 'rejected', 'Probelauf vom Benutzer beendet');
+        self::rebalanceNow($db);
+        return ['code' => $s['code'], 'status' => 'rejected'];
+    }
+
+    /**
+     * Lässt die virtuellen Konten beim nächsten Lauf umschichten statt erst mit dem nächsten Tagesbalken
+     *
+     * Betrifft nur Papierkonten ohne Broker — an Echtgeld- und Broker-Testkonten ändert das nichts.
+     *
+     * @param object $db ApiDatabase
+     */
+    private static function rebalanceNow($db): void {
+        $db->execute("UPDATE my_accounts_trading SET last_signal_ts = NULL WHERE kind IN ('portfolio_paper', 'strategy_paper') AND closed_at IS NULL", []);
     }
 
     /**
@@ -619,7 +704,7 @@ class TradingResearch {
      */
     private static function storeCandidate($db, array $c, array $instrumentIds): array {
         $names = ['trend_ema' => 'Trendfolge EMA', 'donchian' => 'Ausbruch Donchian', 'tsmom' => 'Zeitreihen-Momentum',
-                  'multi_horizon' => 'Mehrhorizont-Trend', 'xsmom' => 'Relative Stärke', 'rsi_revert' => 'RSI-Rücksetzer',
+                  'multi_horizon' => 'Mehrhorizont-Trend', 'xsmom' => 'Relative Stärke', 'xs_neutral' => 'Marktneutrale relative Stärke', 'mood_revert' => 'Stimmung gegen den Strich', 'funding_revert' => 'Überfüllte Wetten am Terminmarkt', 'crowd_revert' => 'Gegen die Masse', 'mood_trend' => 'Stimmungsgetragener Trend', 'ratio_revert' => 'Verhältnis zum Vergleichsmaßstab', 'rsi_revert' => 'RSI-Rücksetzer',
                   'bollinger' => 'Bollinger-Rückkehr', 'keltner' => 'Keltner-Ausbruch'];
         $s = $db->getOne(
             "INSERT INTO my_strategies_trading (code, name, family, status, origin, parent_id, hypothesis)

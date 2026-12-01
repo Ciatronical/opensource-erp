@@ -129,11 +129,20 @@
             "engine_run_manual": "Lauf von Hand angestossen",
             "llm_ideas_failed": "KI-Vorschläge nicht abrufbar",
             "kill_switch_error": "Fehler beim Not-Aus",
-            "order_risk_rejected": "Order von der Risk-Engine abgelehnt"
+            "order_risk_rejected": "Order von der Risk-Engine abgelehnt",
+            "news_reduction": "Positionen wegen Nachrichtenrisiko verkleinert",
+            "strategy_trial_started": "Probelauf gestartet",
+            "strategy_trial_stopped": "Probelauf beendet",
+            "news_source_changed": "Nachrichtenquelle gespeichert",
+            "news_source_deleted": "Nachrichtenquelle gelöscht",
+            "trading_user_created": "Handelssystem eingerichtet",
+            "margin_level_low": "Margin-Stand unter der Grenze",
+            "margin_status_error": "Margin-Stand nicht abrufbar"
         },
         "strategies": {
             "title": "Strategien",
             "showAll": "Auch verworfene zeigen",
+            "short": "Leerverkauf – nur Simulation",
             "none": "Noch keine Strategie hat die Prüfungen bestanden.",
             "code": "Kennung",
             "family": "Familie",
@@ -160,7 +169,14 @@
                 "full": "Gesamt"
             },
             "paperCurve": "Vorwärtstest (virtuelles Konto)",
-            "backtestCurve": "Backtest (Gesamt)"
+            "backtestCurve": "Backtest (Gesamt)",
+            "trialStart": "Auf Probe laufen lassen",
+            "trialStop": "Probelauf beenden",
+            "trialTitle": "Probelauf starten?",
+            "trialText": "Diese Strategie hat die Prüfungen nicht bestanden. Im Probelauf handelt sie trotzdem – nur mit virtuellem Geld, im eigenen Testkonto und im virtuellen Gesamtportfolio. Der Probelauf zählt nicht als Vorwärtstest und führt nie zu Echtgeld.",
+            "trialStarted": "Probelauf gestartet. Der nächste Lauf der Engine handelt.",
+            "trialStopped": "Probelauf beendet. Die virtuellen Bestände werden beim nächsten Lauf verkauft.",
+            "trialNote": "Probelauf: Diese Strategie hat die Prüfungen nicht bestanden. Sie handelt nur mit virtuellem Geld und wird nie für Echtgeld zugelassen."
         },
         "status": {
             "candidate": "Kandidat",
@@ -169,7 +185,8 @@
             "paper": "Vorwärtstest",
             "live_eligible": "Für Echtgeld zugelassen",
             "live": "Echtgeld",
-            "retired": "Ausgemustert"
+            "retired": "Ausgemustert",
+            "trial": "Probelauf (nicht bestanden)"
         },
         "family": {
             "trend_ema": "Trendfolge EMA",
@@ -179,7 +196,13 @@
             "xsmom": "Relative Stärke",
             "rsi_revert": "RSI-Rücksetzer",
             "bollinger": "Bollinger-Rückkehr",
-            "keltner": "Keltner-Ausbruch"
+            "keltner": "Keltner-Ausbruch",
+            "xs_neutral": "Marktneutral: Stärkste gegen Schwächste",
+            "ratio_revert": "Marktneutral: Verhältnis zu Bitcoin",
+            "mood_revert": "Stimmung gegen den Strich (Angst kaufen, vom Kurs bestätigt)",
+            "mood_trend": "Trend, den die Stimmung trägt",
+            "funding_revert": "Überfüllte Wetten am Terminmarkt (Finanzierungsrate)",
+            "crowd_revert": "Gegen die Masse: Stimmung und Terminmarkt"
         },
         "origin": {
             "seed": "Erkundung",
@@ -270,6 +293,7 @@
             "note": "Die Risk-Engine prüft jede Order gegen diese Grenzen. Die KI kann sie nicht ändern.",
             "max_order_value": "Maximales Ordervolumen (Echtgeld)",
             "max_position_pct": "Maximale Position je Instrument",
+            "max_short_exposure_pct": "Leerverkäufe gesamt, nur Simulation (0 = kein Leerverkauf)",
             "max_gross_exposure_pct": "Maximaler Investitionsgrad",
             "max_daily_loss_pct": "Maximaler Tagesverlust",
             "max_portfolio_drawdown_pct": "Maximaler Portfolioverlust vom Höchststand",
@@ -278,7 +302,8 @@
             "max_price_age_minutes": "Maximales Kursalter",
             "max_price_deviation_pct": "Maximale Kursabweichung zum letzten Schluss",
             "max_consecutive_errors": "Fehler in Folge bis zur Handelssperre",
-            "protective_stop_pct": "Schutzstopp beim Broker unter Einstand (0 = aus)"
+            "protective_stop_pct": "Schutzstopp beim Broker unter Einstand (0 = aus)",
+            "min_margin_level_pct": "Margin-Stand bei Kraken, unter dem kein Leerverkauf eröffnet wird"
         },
         "broker": {
             "title": "Broker-Verbindungen",
@@ -301,7 +326,18 @@
             "apiSecret": "API-Secret",
             "unchanged": "unverändert",
             "capitalLimit": "Höchstbetrag",
-            "capitalLimitHint": "Mehr als diesen Betrag setzt die KI über diese Verbindung nicht ein."
+            "capitalLimitHint": "Mehr als diesen Betrag setzt die KI über diese Verbindung nicht ein.",
+            "margin": "Margin-Handel: Leerverkauf mit geliehenen Stücken",
+            "adapters": {"kraken": "Kraken (Kassamarkt)", "kraken_futures": "Kraken Futures (Terminmarkt)", "alpaca": "Alpaca"},
+            "futuresInfo": "Gehandelt werden Dauerkontrakte in US-Dollar, keine Coins. Der Adapter setzt keinen Hebel ein: Alle Positionen zusammen dürfen höchstens so gross sein wie Ihr Guthaben bei Kraken Futures. In der Testumgebung werden Orders vollständig geprüft, aber nicht gesendet. Noch nie gegen ein echtes Konto gelaufen.",
+            "futuresShort": "Leerverkauf über Dauerkontrakte",
+            "futuresShortWarning": "Mit diesem Schalter darf das System am Terminmarkt auf fallende Kurse setzen. Steigt der Kurs, wächst der Verlust ohne Obergrenze; reichen die Sicherheiten nicht mehr, schliesst Kraken die Position zwangsweise. Als Sicherheit dient Ihr gesamtes Guthaben bei Kraken Futures, nicht nur der Höchstbetrag. Stündlich fliesst die Finanzierungsrate zwischen Käufern und Leerverkäufern. Diese Anbindung ist nach der Kraken-Dokumentation gebaut und noch nie gegen ein echtes Konto gelaufen.",
+            "marginChip": "Margin",
+            "marginWarning": "Mit Margin leiht sich das System Coins bei Kraken und verkauft sie. Steigt der Kurs, wächst der Verlust ohne Obergrenze; reichen die Sicherheiten nicht mehr, schliesst Kraken die Position zwangsweise. Als Sicherheit dient Ihr gesamtes Kraken-Guthaben, nicht nur der Höchstbetrag. Kraken berechnet eine Eröffnungsgebühr und alle vier Stunden eine Leihgebühr. Dieser Teil der Anbindung ist nach der Kraken-Dokumentation gebaut und noch nie gegen ein echtes Konto gelaufen.",
+            "marginConfirmTitle": "Margin-Handel einschalten?",
+            "marginConfirm": "Margin einschalten",
+            "marginStatus": "Margin-Stand {level} % · gebunden {used} · {at}",
+            "marginTest": "Margin: frei {free}, Leerverkauf möglich bei {pairs}"
         },
         "settings": {
             "title": "Einstellungen",
@@ -309,7 +345,8 @@
                 "engine": "Engine",
                 "costs": "Kosten in Simulation und Papierhandel",
                 "research": "Forschung",
-                "gates": "Übernahmekriterien"
+                "gates": "Übernahmekriterien",
+                "news": "Nachrichten"
             },
             "engine_enabled": "Engine eingeschaltet",
             "lab_capital": "Virtuelles Startkapital je Konto",
@@ -318,6 +355,7 @@
             "report_hour": "Tagesbericht ab Stunde (UTC)",
             "fee_bps": "Gebühr (Basispunkte)",
             "slippage_bps": "Slippage (Basispunkte)",
+            "short_borrow_bps_day": "Leihgebühr für Leerverkäufe je Tag (Basispunkte)",
             "rebalance_threshold_pct": "Umschichten ab Abweichung (%)",
             "research_enabled": "Forschung eingeschaltet",
             "research_interval_hours": "Abstand der Zyklen (Stunden)",
@@ -337,7 +375,12 @@
             "gate_live_max_paper_drawdown_pct": "Vorwärtstest: höchster Verlust (%)",
             "gate_live_min_paper_return_pct": "Vorwärtstest: Mindestergebnis (%)",
             "retire_drawdown_factor": "Ausmustern ab Vielfachem des Backtest-Verlusts",
-            "companyWide": "Gilt für die ganze Firma"
+            "companyWide": "Gilt für die ganze Firma",
+            "news_enabled": "Nachrichten lesen und bewerten",
+            "news_interval_hours": "Ohne Stimmungsdienst: Abstand zwischen zwei Abrufen (Stunden)",
+            "news_max_reduction_pct": "Positionen bei hohem Nachrichtenrisiko höchstens verkleinern um (%, 0 = kein Einfluss)",
+            "news_sentiment_url": "Adresse des lokalen Stimmungsdienstes (leer = aus), z. B. http://127.0.0.1:3004",
+            "news_jump_points": "Risikosprung in Punkten, ab dem das Sprachmodell gefragt und sofort verkleinert wird"
         },
         "instruments": {
             "title": "Instrumente",
@@ -352,6 +395,83 @@
             "actor": "Auslöser",
             "event": "Ereignis",
             "details": "Einzelheiten"
+        },
+        "aiInfo": {
+            "title": "Die KI dieses Handelssystems",
+            "loading": "Lade …",
+            "method": "Handelsentscheidungen",
+            "methodText": "Kein Sprachmodell entscheidet über Käufe und Verkäufe. Das System erzeugt Strategievarianten, prüft sie statistisch an alten Kursen und handelt nur die, die alle Prüfungen bestehen.",
+            "engine": "Engine: {state}, letzter Lauf {at}",
+            "research": "Forschung: {experiments} Zyklen, {variants} Varianten geprüft, {running} Strategien laufen",
+            "lastExperiment": "Letzter Zyklus {at}",
+            "data": "Kurse: {source}, Tagesbalken bis {at}",
+            "shortOn": "Leerverkauf: nur Simulation, höchstens {pct} % des Kontowerts",
+            "shortOff": "Leerverkauf: aus",
+            "llm": "Sprachmodell",
+            "provider": {
+                "anthropic": "Claude von Anthropic (Cloud)",
+                "local": "Lokales Modell auf diesem Server (Ollama)"
+            },
+            "llmNewsOn": "Liest alle {hours} Stunden die Nachrichten und schätzt das Risiko ein",
+            "llmNewsOff": "Nachrichten lesen: ausgeschaltet",
+            "llmIdeasOn": "Schlägt der Forschung neue Parameter vor",
+            "llmIdeasOff": "Strategievorschläge: ausgeschaltet",
+            "llmLimits": "Hat keinen Zugriff auf Orders, Grenzen oder Einstellungen",
+            "news": "Nachrichten",
+            "newsLast": "Letzte Einschätzung {at}: {n} Schlagzeilen, Risiko {risk} von 100",
+            "newsNone": "Noch keine Einschätzung",
+            "newsEffect": "Wirkung: verkleinert Positionen bei hohem Risiko um höchstens {pct} %, vergrössert nie",
+            "sources": "Quellen",
+            "newsError": "Letzter Fehler",
+            "llmNewsJump": "Wird zur Nachrichtenlage gefragt, wenn der laufende Risikowert um mindestens {points} Punkte springt oder keine gültige Einschätzung vorliegt – höchstens alle zehn Minuten",
+            "sentimentLast": "Laufender Wert {at}: Risiko {risk} von 100 aus {n} Schlagzeilen der letzten 6 Stunden (lokales Modell {model}, bei jedem Lauf der Engine)",
+            "sentimentWait": "Laufender Wert {at}: noch zu wenig Schlagzeilen für einen Vergleich (lokales Modell {model})",
+            "sentimentNone": "Laufender Wert: noch keiner – entsteht beim nächsten Lauf der Engine",
+            "sentimentError": "Stimmungsdienst",
+            "newsMinute": "Schlagzeilen werden jede Minute gelesen. Steigt das Risiko um mindestens {points} Punkte, werden Positionen im selben Lauf verkleinert – nicht erst mit dem nächsten Tageskurs.",
+            "newsSlow": "Ohne lokalen Stimmungsdienst werden Nachrichten nur alle {hours} Stunden gelesen."
+        },
+        "news": {
+            "title": "Nachrichtenlage",
+            "risk": "Risiko {risk}/100",
+            "meta": "{at} · {n} Schlagzeilen · {model}",
+            "expired": "abgelaufen",
+            "none": "Noch keine Einschätzung. Die Nachrichten werden beim nächsten Lauf der Engine gelesen.",
+            "disabled": "Das Lesen der Nachrichten ist ausgeschaltet.",
+            "latest": "Neueste Schlagzeilen",
+            "effectOn": "Positionen werden derzeit um {pct} % verkleinert.",
+            "effectNone": "Kein Einfluss auf die Positionen (Risiko nicht erhöht).",
+            "effectOff": "Kein Einfluss auf die Positionen (in den Einstellungen abgeschaltet).",
+            "effectExpired": "Einschätzung älter als 24 Stunden – kein Einfluss auf die Positionen.",
+            "sentimentRisk": "Laufend {risk}/100",
+            "sentimentMeta": "{at} · {n} Schlagzeilen der letzten 6 Stunden · {model}"
+        },
+        "newsSources": {
+            "title": "Nachrichtenquellen",
+            "add": "Quelle anlegen",
+            "edit": "Quelle bearbeiten",
+            "none": "Keine Quelle eingerichtet.",
+            "note": "RSS- oder Atom-Feeds. Mit lokalem Stimmungsdienst werden sie jede Minute abgefragt (unveränderte Feeds antworten leer). Der Stimmungsdienst bewertet nur englische Quellen; alle Sprachen gehen an das Sprachmodell.",
+            "name": "Bezeichnung",
+            "url": "Adresse des Feeds",
+            "topic": "Thema",
+            "language": "Sprache (zwei Buchstaben, z. B. en)",
+            "active": "Aktiv",
+            "inactive": "Inaktiv",
+            "topics": {
+                "world": "Weltgeschehen",
+                "economy": "Wirtschaft",
+                "crypto": "Krypto",
+                "central_bank": "Zentralbank"
+            },
+            "test": "Prüfen",
+            "testOk": "{n} Schlagzeilen lesbar",
+            "testEmpty": "Feed lesbar, aber ohne Einträge der letzten drei Tage",
+            "delete": "Quelle löschen",
+            "deleteTitle": "Quelle löschen?",
+            "deleteText": "{name} und die gespeicherten Schlagzeilen dieser Quelle werden gelöscht.",
+            "headlines": "{n} Schlagzeilen",
+            "never": "noch nicht abgerufen"
         }
     }
 }

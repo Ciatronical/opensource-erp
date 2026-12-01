@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Poznámky",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "Data KBA z databáze KBA",
+            "kbaExtra": "Další pole KBA ze skenu",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Šířka v mm (19)",
             "field_20": "Výška v mm (20)",
             "field_21": "Ostatní poznámky (21)",
+            "r": "Barva (R)",
+            "field_22": "Poznámky (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "naskenováno {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

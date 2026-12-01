@@ -67,6 +67,7 @@
         "sessionHint": "Alegerea este valabilă doar pentru sesiunea dumneavoastră și nu se salvează.",
         "serverDefault": "Implicit",
         "hints": {
+            "fable52": "Cel mai nou model de vârf, pentru cele mai dificile sarcini — mai ieftin decât Fable 5.1",
             "fable51": "Cel mai performant, pentru cele mai dificile sarcini — preț maxim",
             "opus5": "Cel mai precis, pentru analize exigente",
             "sonnet5": "Echilibrat între calitate și cost",
@@ -84,6 +85,7 @@
             "callTranscript": "Analiza apelului",
             "banking": "Prognoză de lichiditate",
             "orderConfirm": "Confirmarea comenzii",
+            "tradingResearch": "Tranzacționare AI (analiza știrilor, idei de strategie)",
             "ebay": "eBay (pagină de produs, titlu, caracteristicile articolului)"
         },
         "externalDisabled": "IA externă dezactivată",

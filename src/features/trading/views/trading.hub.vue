@@ -12,10 +12,62 @@
             <v-chip size="small" :color="modeColor" variant="tonal" :prepend-icon="modeIcon">
                 {{ t('TradingView.mode.' + (summary?.mode || 'simulation')) }}
             </v-chip>
-            <v-chip size="small" variant="tonal" :color="engineActive ? 'success' : 'warning'"
-                    :prepend-icon="engineActive ? 'mdi-robot-outline' : 'mdi-robot-off-outline'">
-                {{ engineActive ? t('TradingView.ai.active') : t('TradingView.ai.inactive') }}
-            </v-chip>
+            <v-menu open-on-hover open-on-focus :close-on-content-click="false" location="bottom start" max-width="460"
+                    @update:model-value="open => open && loadAiInfo()">
+                <template #activator="{ props: menu }">
+                    <v-chip v-bind="menu" size="small" variant="tonal" :color="engineActive ? 'success' : 'warning'"
+                            :prepend-icon="engineActive ? 'mdi-robot-outline' : 'mdi-robot-off-outline'" tabindex="0">
+                        {{ engineActive ? t('TradingView.ai.active') : t('TradingView.ai.inactive') }}
+                    </v-chip>
+                </template>
+                <section-card :title="t('TradingView.aiInfo.title')" icon="mdi-robot-outline" class="trading-ai-info">
+                    <div v-if="!aiInfo" class="trading-muted">{{ t('TradingView.aiInfo.loading') }}</div>
+                    <template v-else>
+                        <div class="trading-subtitle">{{ t('TradingView.aiInfo.method') }}</div>
+                        <p>{{ t('TradingView.aiInfo.methodText') }}</p>
+                        <ul class="trading-list">
+                            <li>{{ t('TradingView.aiInfo.engine', { state: engineActive ? t('TradingView.ai.active') : t('TradingView.ai.inactive'), at: fmtDateTime(aiInfo.engine_heartbeat) }) }}</li>
+                            <li>{{ t('TradingView.aiInfo.research', { experiments: aiInfo.experiments, variants: aiInfo.variants_tested, running: aiInfo.strategies_running }) }}</li>
+                            <li v-if="aiInfo.last_experiment">{{ t('TradingView.aiInfo.lastExperiment', { at: fmtDateTime(aiInfo.last_experiment.started_at) }) }}: {{ aiInfo.last_experiment.summary }}</li>
+                            <li>{{ t('TradingView.aiInfo.data', { source: aiInfo.market_data_source, at: fmtDate(aiInfo.last_bar) }) }}</li>
+                            <li>{{ Number(aiInfo.short_limit_pct) > 0 ? t('TradingView.aiInfo.shortOn', { pct: fmtNum(aiInfo.short_limit_pct, 0) }) : t('TradingView.aiInfo.shortOff') }}</li>
+                        </ul>
+
+                        <div class="trading-subtitle">{{ t('TradingView.aiInfo.llm') }}</div>
+                        <p>
+                            {{ t('TradingView.aiInfo.provider.' + aiInfo.llm_provider) }}: <code>{{ aiInfo.llm_model }}</code>
+                        </p>
+                        <ul class="trading-list">
+                            <li v-if="!aiInfo.news?.enabled">{{ t('TradingView.aiInfo.llmNewsOff') }}</li>
+                            <li v-else-if="aiInfo.news_sentiment_on">{{ t('TradingView.aiInfo.llmNewsJump', { points: fmtNum(aiInfo.news_jump_points, 0) }) }}</li>
+                            <li v-else>{{ t('TradingView.aiInfo.llmNewsOn', { hours: fmtNum(aiInfo.news_interval_hours, 0) }) }}</li>
+                            <li v-if="aiInfo.news?.enabled && aiInfo.news_sentiment_on">{{ t('TradingView.aiInfo.newsMinute', { points: fmtNum(aiInfo.news_jump_points, 0) }) }}</li>
+                            <li v-else-if="aiInfo.news?.enabled">{{ t('TradingView.aiInfo.newsSlow', { hours: fmtNum(aiInfo.news_interval_hours, 0) }) }}</li>
+                            <li>{{ aiInfo.research_llm_enabled ? t('TradingView.aiInfo.llmIdeasOn') : t('TradingView.aiInfo.llmIdeasOff') }}</li>
+                            <li>{{ t('TradingView.aiInfo.llmLimits') }}</li>
+                        </ul>
+
+                        <div class="trading-subtitle">{{ t('TradingView.aiInfo.news') }}</div>
+                        <ul class="trading-list">
+                            <li v-if="aiInfo.news?.assessment">
+                                {{ t('TradingView.aiInfo.newsLast', { at: fmtDateTime(aiInfo.news.assessment.ts), n: aiInfo.news.assessment.headlines, risk: aiInfo.news.assessment.market_risk }) }}
+                            </li>
+                            <li v-else>{{ t('TradingView.aiInfo.newsNone') }}</li>
+                            <li v-if="aiInfo.news_sentiment_on && aiInfo.news?.sentiment">
+                                {{ aiInfo.news.sentiment.risk === null
+                                    ? t('TradingView.aiInfo.sentimentWait', { at: fmtDateTime(aiInfo.news.sentiment.ts), model: aiInfo.news.sentiment.model })
+                                    : t('TradingView.aiInfo.sentimentLast', { at: fmtDateTime(aiInfo.news.sentiment.ts), n: aiInfo.news.sentiment.headlines, risk: aiInfo.news.sentiment.risk, model: aiInfo.news.sentiment.model }) }}
+                            </li>
+                            <li v-else-if="aiInfo.news_sentiment_on">{{ t('TradingView.aiInfo.sentimentNone') }}</li>
+                            <li>{{ t('TradingView.aiInfo.newsEffect', { pct: fmtNum(aiInfo.news?.max_reduction_pct, 0) }) }}</li>
+                            <li>{{ t('TradingView.aiInfo.sources') }}: {{ (aiInfo.news_sources || []).map(s => s.name).join(', ') }}</li>
+                            <li v-if="aiInfo.news_last_error" class="text-error">{{ t('TradingView.aiInfo.newsError') }}: {{ aiInfo.news_last_error }}</li>
+                            <li v-if="aiInfo.news_sentiment_error" class="text-error">{{ t('TradingView.aiInfo.sentimentError') }}: {{ aiInfo.news_sentiment_error }}</li>
+                            <li v-for="s in (aiInfo.news_sources || []).filter(s => s.last_error)" :key="s.name" class="text-error">{{ s.name }}: {{ s.last_error }}</li>
+                        </ul>
+                    </template>
+                </section-card>
+            </v-menu>
             <template #actions>
                 <v-btn variant="outlined" prepend-icon="mdi-book-open-page-variant-outline"
                        :to="{ name: 'docs', params: { slug: 'trading' } }">
@@ -119,6 +171,41 @@
                         </section-card>
                     </v-col>
                     <v-col cols="12" lg="6">
+                        <section-card :title="t('TradingView.news.title')" icon="mdi-newspaper-variant-outline" class="mb-3">
+                            <p v-if="sentimentRisk !== null">
+                                <v-chip size="small" variant="tonal" :color="riskColor(sentimentRisk)" class="mr-2">{{ t('TradingView.news.sentimentRisk', { risk: sentimentRisk }) }}</v-chip>
+                                <span class="trading-muted">{{ t('TradingView.news.sentimentMeta', { at: fmtDateTime(news.sentiment.ts), n: news.sentiment.headlines, model: news.sentiment.model }) }}</span>
+                            </p>
+                            <template v-if="news?.assessment">
+                                <p>
+                                    <v-chip size="small" variant="tonal" :color="newsColor" class="mr-2">{{ t('TradingView.news.risk', { risk: news.assessment.market_risk }) }}</v-chip>
+                                    <span class="trading-muted">
+                                        {{ t('TradingView.news.meta', { at: fmtDateTime(news.assessment.ts), n: news.assessment.headlines, model: news.assessment.model }) }}
+                                        <template v-if="!news.assessment.valid"> · {{ t('TradingView.news.expired') }}</template>
+                                    </span>
+                                </p>
+                                <p>{{ news.assessment.summary }}</p>
+                                <p class="trading-muted">{{ newsEffectText }}</p>
+                                <ul class="trading-list">
+                                    <li v-for="(e, i) in news.assessment.details?.events || []" :key="'e' + i">{{ e }}</li>
+                                    <li v-for="(v, symbol) in news.assessment.details?.instruments || {}" :key="symbol">
+                                        <strong>{{ symbol }}</strong> ({{ t('TradingView.news.risk', { risk: v.risk }) }}): {{ v.reason }}
+                                    </li>
+                                </ul>
+                            </template>
+                            <template v-else>
+                                <p v-if="sentimentRisk !== null" class="trading-muted">{{ newsEffectText }}</p>
+                                <div class="trading-muted">{{ news?.enabled ? t('TradingView.news.none') : t('TradingView.news.disabled') }}</div>
+                            </template>
+                            <div v-if="(news?.headlines || []).length" class="trading-subtitle">{{ t('TradingView.news.latest') }}</div>
+                            <ul class="trading-list trading-headlines">
+                                <li v-for="(h, i) in news?.headlines || []" :key="'h' + i">
+                                    <a v-if="h.url" :href="h.url" target="_blank" rel="noopener noreferrer">{{ h.title }}</a>
+                                    <span v-else>{{ h.title }}</span>
+                                    <span class="trading-muted"> · {{ h.source }}</span>
+                                </li>
+                            </ul>
+                        </section-card>
                         <section-card :title="t('TradingView.alerts.title')" icon="mdi-bell-outline" plain>
                             <v-list density="compact" lines="two">
                                 <v-list-item v-for="a in dashboard?.alerts || []" :key="a.id"
@@ -142,7 +229,10 @@
                         <template #item.status="{ item }">
                             <v-chip size="x-small" variant="tonal" :color="statusColor(item.status)" :prepend-icon="statusIcon(item.status)">{{ t('TradingView.status.' + item.status) }}</v-chip>
                         </template>
-                        <template #item.family="{ item }">{{ t('TradingView.family.' + item.family, item.family) }}</template>
+                        <template #item.family="{ item }">
+                            {{ t('TradingView.family.' + item.family, item.family) }}
+                            <v-chip v-if="Number(item.params?.allow_short) > 0" size="x-small" variant="tonal" class="ml-1">{{ t('TradingView.strategies.short') }}</v-chip>
+                        </template>
                         <template #item.origin="{ item }">{{ t('TradingView.origin.' + item.origin, item.origin) }}</template>
                         <template #item.train="{ item }">{{ fmtNum(item.backtests?.train?.sharpe) }}</template>
                         <template #item.validation="{ item }">{{ fmtNum(item.backtests?.validation?.sharpe) }}</template>
@@ -284,7 +374,14 @@
                             <v-table density="compact">
                                 <tbody>
                                     <tr v-for="c in control?.connections || []" :key="c.id">
-                                        <td>{{ c.name }}<div class="trading-muted">{{ c.adapter }} · {{ t('TradingView.broker.env.' + c.environment) }}</div></td>
+                                        <td>
+                                            {{ c.name }}
+                                            <v-chip v-if="c.margin_enabled" size="x-small" variant="tonal" color="warning" class="ml-1">{{ t('TradingView.broker.marginChip') }}</v-chip>
+                                            <div class="trading-muted">{{ t('TradingView.broker.adapters.' + c.adapter, c.adapter) }} · {{ t('TradingView.broker.env.' + c.environment) }}</div>
+                                            <div v-if="c.margin_enabled && c.margin_status" class="trading-muted">
+                                                {{ t('TradingView.broker.marginStatus', { level: c.margin_status.margin_level === null ? '–' : fmtNum(c.margin_status.margin_level, 0), used: fmtNum(c.margin_status.margin, 2), at: fmtDateTime(c.margin_status.ts) }) }}
+                                            </div>
+                                        </td>
                                         <td class="text-right">{{ fmtNum(c.capital_limit, 0) }}</td>
                                         <td><v-chip size="x-small" variant="tonal" :color="c.active ? 'success' : 'default'">{{ c.active ? t('TradingView.broker.active') : t('TradingView.broker.inactive') }}</v-chip></td>
                                         <td class="text-right text-no-wrap">
@@ -315,6 +412,35 @@
                             <template #actions>
                                 <v-btn size="small" variant="tonal" prepend-icon="mdi-content-save" @click="saveSettings">{{ t('TradingView.save') }}</v-btn>
                             </template>
+                        </section-card>
+
+                        <section-card :title="t('TradingView.newsSources.title')" icon="mdi-rss" plain class="mt-3">
+                            <template #actions>
+                                <v-btn v-if="isAdmin" size="small" variant="tonal" prepend-icon="mdi-plus" @click="editSource()">{{ t('TradingView.newsSources.add') }}</v-btn>
+                            </template>
+                            <p class="trading-muted">{{ t('TradingView.newsSources.note') }} {{ t('TradingView.control.adminOnly') }}</p>
+                            <v-table density="compact">
+                                <tbody>
+                                    <tr v-for="n in control?.news_sources || []" :key="n.id">
+                                        <td>
+                                            {{ n.name }}
+                                            <div class="trading-muted trading-break">{{ n.url }}</div>
+                                            <div v-if="n.last_error" class="text-error trading-break">{{ n.last_error }}</div>
+                                        </td>
+                                        <td class="trading-muted">
+                                            {{ t('TradingView.newsSources.topics.' + n.topic, n.topic) }} · {{ n.language }}
+                                            <div>{{ t('TradingView.newsSources.headlines', { n: n.headlines }) }} · {{ n.last_fetch ? fmtDateTime(n.last_fetch) : t('TradingView.newsSources.never') }}</div>
+                                        </td>
+                                        <td><v-chip size="x-small" variant="tonal" :color="n.active ? 'success' : 'default'">{{ n.active ? t('TradingView.newsSources.active') : t('TradingView.newsSources.inactive') }}</v-chip></td>
+                                        <td v-if="isAdmin" class="text-right text-no-wrap">
+                                            <v-btn size="x-small" variant="text" :loading="testingSource === n.id" @click="testSource(n)">{{ t('TradingView.newsSources.test') }}</v-btn>
+                                            <v-btn size="x-small" variant="text" icon="mdi-pencil" :aria-label="t('TradingView.newsSources.edit')" @click="editSource(n)" />
+                                            <v-btn size="x-small" variant="text" icon="mdi-delete-outline" :aria-label="t('TradingView.newsSources.delete')" @click="deleteSource(n)" />
+                                        </td>
+                                    </tr>
+                                    <tr v-if="!(control?.news_sources || []).length"><td class="trading-muted">{{ t('TradingView.newsSources.none') }}</td></tr>
+                                </tbody>
+                            </v-table>
                         </section-card>
 
                         <section-card :title="t('TradingView.instruments.title')" icon="mdi-format-list-bulleted" plain class="mt-3">
@@ -359,6 +485,7 @@
                 <v-card-text>
                     <p>{{ detail.strategy.hypothesis }}</p>
                     <p class="trading-muted">{{ detail.strategy.status_reason }}</p>
+                    <v-alert v-if="detail.strategy.status === 'trial'" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('TradingView.strategies.trialNote') }}</v-alert>
                     <trading-line-chart :series="detailSeries" indexed :height="240" :empty-text="t('TradingView.strategies.noCurve')" />
                     <div v-for="v in detail.versions" :key="v.id" class="mt-4">
                         <div class="trading-subtitle">{{ t('TradingView.strategies.version', { n: v.version }) }} · {{ fmtDate(v.itime) }} <span v-if="v.change_note" class="trading-muted">— {{ v.change_note }}</span></div>
@@ -391,7 +518,16 @@
                         </v-table>
                     </div>
                 </v-card-text>
-                <v-card-actions><v-spacer /><v-btn variant="text" @click="strategyDialog = false">{{ t('TradingView.close') }}</v-btn></v-card-actions>
+                <v-card-actions>
+                    <v-btn v-if="['rejected', 'retired'].includes(detail.strategy.status)" variant="tonal" prepend-icon="mdi-test-tube" @click="startTrial(detail.strategy)">
+                        {{ t('TradingView.strategies.trialStart') }}
+                    </v-btn>
+                    <v-btn v-if="detail.strategy.status === 'trial'" variant="tonal" color="warning" prepend-icon="mdi-stop" @click="stopTrial(detail.strategy)">
+                        {{ t('TradingView.strategies.trialStop') }}
+                    </v-btn>
+                    <v-spacer />
+                    <v-btn variant="text" @click="strategyDialog = false">{{ t('TradingView.close') }}</v-btn>
+                </v-card-actions>
             </v-card>
         </v-dialog>
 
@@ -420,19 +556,49 @@
                 <v-card-text>
                     <v-defaults-provider :defaults="{ VTextField: { variant: 'outlined', density: 'compact', hideDetails: 'auto', class: 'mb-3' }, VSelect: { variant: 'outlined', density: 'compact', hideDetails: 'auto', class: 'mb-3' } }">
                         <v-text-field v-model="conn.name" :label="t('TradingView.broker.name')" />
-                        <v-select v-model="conn.adapter" :items="control?.adapters || []" :label="t('TradingView.broker.adapter')" :disabled="!!conn.id" />
+                        <v-select v-model="conn.adapter" :label="t('TradingView.broker.adapter')" :disabled="!!conn.id"
+                                  :items="(control?.adapters || []).map(v => ({ value: v, title: t('TradingView.broker.adapters.' + v, v) }))" />
+                        <v-alert v-if="conn.adapter === 'kraken_futures'" type="info" variant="tonal" density="compact" class="mb-3">{{ t('TradingView.broker.futuresInfo') }}</v-alert>
                         <v-select v-model="conn.environment" :disabled="!!conn.id" :label="t('TradingView.broker.environment')"
                                   :items="['sandbox', 'live'].map(v => ({ value: v, title: t('TradingView.broker.env.' + v) }))" />
                         <v-text-field v-model="conn.api_key" :label="t('TradingView.broker.apiKey')" :placeholder="conn.id ? t('TradingView.broker.unchanged') : ''" autocomplete="off" />
                         <v-text-field v-model="conn.api_secret" type="password" :label="t('TradingView.broker.apiSecret')" :placeholder="conn.id ? t('TradingView.broker.unchanged') : ''" autocomplete="new-password" />
                         <v-text-field v-model="conn.capital_limit" type="number" min="0" :label="t('TradingView.broker.capitalLimit')" :hint="t('TradingView.broker.capitalLimitHint')" persistent-hint />
                         <v-switch v-model="conn.active" color="primary" density="compact" hide-details :label="t('TradingView.broker.active')" />
+                        <template v-if="shortAdapters.includes(conn.adapter)">
+                            <v-switch v-model="conn.margin_enabled" color="warning" density="compact" hide-details
+                                      :label="t(conn.adapter === 'kraken_futures' ? 'TradingView.broker.futuresShort' : 'TradingView.broker.margin')" />
+                            <v-alert v-if="conn.margin_enabled" type="warning" variant="tonal" density="compact" class="mt-2">{{ shortWarning(conn.adapter) }}</v-alert>
+                        </template>
                     </v-defaults-provider>
                 </v-card-text>
                 <v-card-actions>
                     <v-spacer />
                     <v-btn variant="text" @click="connDialog = false">{{ t('TradingView.cancel') }}</v-btn>
                     <v-btn color="primary" variant="flat" @click="saveConnection">{{ t('TradingView.save') }}</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
+
+        <!-- Nachrichtenquelle -->
+        <v-dialog v-model="sourceDialog" max-width="560">
+            <v-card>
+                <v-card-title>{{ source.id ? t('TradingView.newsSources.edit') : t('TradingView.newsSources.add') }}</v-card-title>
+                <v-card-text>
+                    <v-defaults-provider :defaults="{ VTextField: { variant: 'outlined', density: 'compact', hideDetails: 'auto', class: 'mb-3' }, VSelect: { variant: 'outlined', density: 'compact', hideDetails: 'auto', class: 'mb-3' } }">
+                        <v-text-field v-model="source.name" :label="t('TradingView.newsSources.name')" />
+                        <v-text-field v-model="source.url" :label="t('TradingView.newsSources.url')" placeholder="https://…" />
+                        <v-select v-model="source.topic" :label="t('TradingView.newsSources.topic')"
+                                  :items="(control?.news_topics || []).map(v => ({ value: v, title: t('TradingView.newsSources.topics.' + v, v) }))" />
+                        <v-text-field v-model="source.language" :label="t('TradingView.newsSources.language')" maxlength="2" />
+                        <v-switch v-model="source.active" color="primary" density="compact" hide-details :label="t('TradingView.newsSources.active')" />
+                    </v-defaults-provider>
+                </v-card-text>
+                <v-card-actions>
+                    <v-btn variant="text" :loading="testingSource === 'dialog'" :disabled="!sourceValid" @click="testSource(source, 'dialog')">{{ t('TradingView.newsSources.test') }}</v-btn>
+                    <v-spacer />
+                    <v-btn variant="text" @click="sourceDialog = false">{{ t('TradingView.cancel') }}</v-btn>
+                    <v-btn color="primary" variant="flat" :disabled="!sourceValid" @click="saveSource">{{ t('TradingView.save') }}</v-btn>
                 </v-card-actions>
             </v-card>
         </v-dialog>
@@ -472,6 +638,39 @@ const isAdmin = computed(() => !!(dashboard.value?.is_admin || control.value?.is
 const report = computed(() => dashboard.value?.report || null)
 const { fmtMoney, fmtPct, fmtNum, fmtDate, fmtDateTime, engineAlive } = useTradingFormat(() => summary.value?.currency || 'EUR')
 const engineActive = computed(() => engineAlive(summary.value))
+const aiInfo = computed(() => store.ai_info)
+const news = computed(() => dashboard.value?.news || null)
+// Laufender Wert des lokalen Stimmungsdienstes — wirkt nur, solange er frisch ist
+const sentimentRisk = computed(() => {
+    const l = news.value?.sentiment
+    return l?.fresh && l.risk !== null && l.risk !== undefined ? Number(l.risk) : null
+})
+// Wirksames Risiko: der höhere Wert aus gültiger Einschätzung und laufendem Wert; null = nichts wirkt
+const newsRisk = computed(() => {
+    const a = news.value?.assessment
+    if (!a?.valid && sentimentRisk.value === null) return null
+    return Math.max(a?.valid ? Number(a.market_risk) : 0, sentimentRisk.value ?? 0)
+})
+// Dämpfung der Positionsgrössen aus dem Risikowert — dieselbe Formel wie TradingNews::factor
+const newsReduction = computed(() => {
+    if (newsRisk.value === null) return 0
+    const excess = Math.min(Math.max((newsRisk.value - 50) / 50, 0), 1)
+    return Number(news.value?.max_reduction_pct || 0) * excess
+})
+function riskColor(risk) {
+    return risk >= 80 ? 'error' : risk > 50 ? 'warning' : 'success'
+}
+const newsColor = computed(() => riskColor(Number(news.value?.assessment?.market_risk || 0)))
+const newsEffectText = computed(() => {
+    if (newsRisk.value === null) return t('TradingView.news.effectExpired')
+    if (!Number(news.value?.max_reduction_pct)) return t('TradingView.news.effectOff')
+    return newsReduction.value > 0
+        ? t('TradingView.news.effectOn', { pct: fmtNum(newsReduction.value, 0) })
+        : t('TradingView.news.effectNone')
+})
+function loadAiInfo() {
+    return guarded(() => store.loadAiInfo())
+}
 
 const strategies = ref([])
 const showAll = ref(false)
@@ -558,10 +757,10 @@ const logHeaders = computed(() => [
 const settingSections = computed(() => [...new Set((control.value?.settings || []).map(s => s.section))])
 
 function statusColor(s) {
-    return { live: 'error', live_eligible: 'success', paper: 'info', queued: 'default', retired: 'warning', rejected: 'default' }[s] || 'default'
+    return { live: 'error', live_eligible: 'success', paper: 'info', trial: 'warning', queued: 'default', retired: 'warning', rejected: 'default' }[s] || 'default'
 }
 function statusIcon(s) {
-    return { live: 'mdi-cash', live_eligible: 'mdi-check-decagram', paper: 'mdi-test-tube', queued: 'mdi-timer-sand', retired: 'mdi-archive-outline', rejected: 'mdi-close' }[s] || 'mdi-help'
+    return { live: 'mdi-cash', live_eligible: 'mdi-check-decagram', paper: 'mdi-test-tube', trial: 'mdi-flask-empty-outline', queued: 'mdi-timer-sand', retired: 'mdi-archive-outline', rejected: 'mdi-close' }[s] || 'mdi-help'
 }
 function orderColor(s) {
     return { filled: 'success', partially_filled: 'info', submitted: 'info', submitting: 'info', risk_rejected: 'warning', rejected: 'warning', error: 'error' }[s] || 'default'
@@ -638,6 +837,29 @@ const detailSeries = computed(() => {
     const start = new Date(full.from_ts).getTime()
     return [{ label: t('TradingView.strategies.backtestCurve'), points: full.equity_curve.map((y, i) => ({ x: new Date(start + i * 86400000).toISOString().slice(0, 10), y })) }]
 })
+
+// ── Probelauf: verworfene Strategie mit virtuellem Geld laufen lassen ──
+async function startTrial(strategy) {
+    const answer = await Swal.fire({
+        icon: 'warning', title: t('TradingView.strategies.trialTitle'), text: t('TradingView.strategies.trialText'),
+        showCancelButton: true, confirmButtonText: t('TradingView.strategies.trialStart'), cancelButtonText: t('TradingView.cancel'),
+    })
+    if (!answer.isConfirmed) return
+    await guarded(async () => {
+        await store.call('startTradingTrial', { id: strategy.id })
+        notify(t('TradingView.strategies.trialStarted'))
+        strategyDialog.value = false
+    })
+    reload()
+}
+async function stopTrial(strategy) {
+    await guarded(async () => {
+        await store.call('stopTradingTrial', { id: strategy.id })
+        notify(t('TradingView.strategies.trialStopped'))
+        strategyDialog.value = false
+    })
+    reload()
+}
 
 // ── Not-Aus und Sperren ──
 async function killSwitch() {
@@ -723,15 +945,28 @@ async function runEngine(research) {
 }
 
 // ── Broker ──
+// Adapter, bei denen der Benutzer den Leerverkauf beim Broker einschalten kann
+const shortAdapters = ['kraken', 'kraken_futures']
+const shortWarning = adapter => t(adapter === 'kraken_futures' ? 'TradingView.broker.futuresShortWarning' : 'TradingView.broker.marginWarning')
 const connDialog = ref(false)
 const conn = ref({})
 function editConnection(c = null) {
     conn.value = c
-        ? { id: c.id, name: c.name, adapter: c.adapter, environment: c.environment, capital_limit: Number(c.capital_limit), active: c.active, api_key: '', api_secret: '' }
-        : { id: 0, name: '', adapter: control.value?.adapters?.[0] || 'kraken', environment: 'sandbox', capital_limit: 0, active: true, api_key: '', api_secret: '' }
+        ? { id: c.id, name: c.name, adapter: c.adapter, environment: c.environment, capital_limit: Number(c.capital_limit), active: c.active, margin_enabled: !!c.margin_enabled, api_key: '', api_secret: '' }
+        : { id: 0, name: '', adapter: control.value?.adapters?.[0] || 'kraken', environment: 'sandbox', capital_limit: 0, active: true, margin_enabled: false, api_key: '', api_secret: '' }
     connDialog.value = true
 }
 async function saveConnection() {
+    // Margin neu einschalten: ausdrücklich bestätigen lassen
+    const was = (control.value?.connections || []).find(c => c.id === conn.value.id)?.margin_enabled
+    if (conn.value.margin_enabled && shortAdapters.includes(conn.value.adapter) && !was) {
+        const answer = await Swal.fire({
+            icon: 'warning', title: t('TradingView.broker.marginConfirmTitle'), text: shortWarning(conn.value.adapter),
+            showCancelButton: true, confirmButtonText: t('TradingView.broker.marginConfirm'), cancelButtonText: t('TradingView.cancel'),
+        })
+        if (!answer.isConfirmed) return
+    }
+    if (!shortAdapters.includes(conn.value.adapter)) conn.value.margin_enabled = false
     await guarded(async () => {
         await store.call('saveTradingBrokerConnection', conn.value)
         connDialog.value = false
@@ -739,11 +974,52 @@ async function saveConnection() {
     })
     loadControl()
 }
+// ── Nachrichtenquellen (firmenweit, nur Administratoren) ──
+const sourceDialog = ref(false)
+const source = ref({})
+const testingSource = ref(null)
+// Vorprüfung im Formular; die massgebliche Prüfung (öffentliche Adresse) macht der Server
+const sourceValid = computed(() => !!source.value.name?.trim() && /^https?:\/\/\S+$/i.test(source.value.url || '') && /^[a-z]{2}$/i.test(source.value.language || ''))
+function editSource(n = null) {
+    source.value = n
+        ? { id: n.id, name: n.name, url: n.url, topic: n.topic, language: n.language, active: n.active }
+        : { id: 0, name: '', url: '', topic: control.value?.news_topics?.[0] || 'world', language: 'en', active: true }
+    sourceDialog.value = true
+}
+async function saveSource() {
+    await guarded(async () => {
+        await store.call('saveTradingNewsSource', source.value)
+        sourceDialog.value = false
+        notify(t('TradingView.saved'))
+    })
+    loadControl()
+}
+async function testSource(n, marker = null) {
+    testingSource.value = marker || n.id
+    await guarded(async () => {
+        const r = await store.call('testTradingNewsSource', { url: n.url })
+        notify(r?.headlines ? t('TradingView.newsSources.testOk', { n: r.headlines }) + ': ' + (r.sample || []).join(' · ') : t('TradingView.newsSources.testEmpty'))
+    })
+    testingSource.value = null
+}
+async function deleteSource(n) {
+    const answer = await Swal.fire({
+        icon: 'warning', title: t('TradingView.newsSources.deleteTitle'), text: t('TradingView.newsSources.deleteText', { name: n.name }),
+        showCancelButton: true, confirmButtonText: t('TradingView.newsSources.delete'), cancelButtonText: t('TradingView.cancel'),
+    })
+    if (!answer.isConfirmed) return
+    await guarded(() => store.call('deleteTradingNewsSource', { id: n.id }))
+    loadControl()
+}
+
 async function testConnection(c) {
     testing.value = c.id
     await guarded(async () => {
         const r = await store.call('testTradingBrokerConnection', { id: c.id })
-        notify(t('TradingView.broker.testOk') + ' ' + Object.entries(r?.balances || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${fmtNum(v, 4)}`).join(', '))
+        const margin = r?.margin
+            ? ' · ' + t('TradingView.broker.marginTest', { free: fmtNum(r.margin.free_margin, 2), pairs: Object.entries(r.margin.pairs || {}).filter(([, v]) => v).map(([k]) => k).join(', ') || '–' })
+            : ''
+        notify(t('TradingView.broker.testOk') + ' ' + Object.entries(r?.balances || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${fmtNum(v, 4)}`).join(', ') + margin)
     })
     testing.value = null
 }
@@ -768,5 +1044,8 @@ async function testConnection(c) {
 .trading-muted { color: var(--oserp-text-muted); font-size: 0.85rem; }
 .trading-subtitle { font-weight: var(--oserp-section-title-weight); margin: var(--oserp-gap) 0 var(--oserp-gap-xs); }
 .trading-list { padding-left: var(--oserp-gap-xl); }
+.trading-headlines { font-size: 0.85rem; }
+.trading-break { overflow-wrap: anywhere; }
+.trading-ai-info { max-height: 80vh; overflow-y: auto; }
 .trading-params { display: block; margin-bottom: var(--oserp-gap-sm); white-space: pre-wrap; font-size: 0.8rem; }
 </style>

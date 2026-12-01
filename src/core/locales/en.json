@@ -67,6 +67,7 @@
         "sessionHint": "The choice applies to your session only and is not saved.",
         "serverDefault": "Default",
         "hints": {
+            "fable52": "Newest top model, for the hardest tasks — cheaper than Fable 5.1",
             "fable51": "Most capable, for the hardest tasks — highest price",
             "opus5": "Most accurate, for demanding analyses",
             "sonnet5": "Balanced between quality and cost",
@@ -88,7 +89,8 @@
             "phoneSearch": "Phone lookup",
             "callTranscript": "Call analysis",
             "banking": "Liquidity forecast",
-            "orderConfirm": "Order confirmation"
+            "orderConfirm": "Order confirmation",
+            "tradingResearch": "AI trading (news assessment, strategy ideas)"
         },
         "externalDisabled": "External AI off",
         "externalDisabledHint": "External AI (cloud) is switched off in the company configuration under “AI and Health” – this assistant is not available."

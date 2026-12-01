@@ -1,0 +1,24 @@
+[Unit]
+Description=OpensourceERP Stimmungsdienst des Handelssystems (FinBERT, lokal/CPU)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/work/opensource-erp/backend/trading-sentiment
+# Nutzt das venv aus install.sh. Pfad ggf. an die Installation anpassen.
+ExecStart=/home/work/opensource-erp/backend/trading-sentiment/.venv/bin/python sentiment-server.py
+Restart=always
+RestartSec=5
+# Modell-Laden braucht beim ersten Start Zeit (Download) -> grosszuegig.
+TimeoutStartSec=600
+Environment=SENTIMENT_PORT=3004
+Environment=SENTIMENT_MODEL=ProsusAI/finbert
+# Bewusst wenig Kerne und niedrige Priorität: der Dienst darf Kameras und Datenbank nicht ausbremsen.
+Environment=SENTIMENT_THREADS=2
+Nice=10
+MemoryMax=2G
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

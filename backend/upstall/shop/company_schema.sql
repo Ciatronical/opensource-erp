@@ -2832,6 +2832,26 @@ DO $$ BEGIN
     END IF;
 END $$;
 
+-- Veröffentlichung von selbst (backend/api/shop/lib/autorun.php): Jeder neue
+-- Auftrag wird in der DB-Sitzung vermerkt. Der Verteiler der API liest den
+-- Vermerk am Ende der Anfrage und startet dann den Läufer; DbhCompany::begin()
+-- leert ihn zu Beginn der nächsten. Mit der Transaktion rollt auch der Vermerk
+-- zurück — ein verworfener Auftrag startet nichts.
+CREATE OR REPLACE FUNCTION mark_queued_batchjob_hugoshop() RETURNS trigger AS $$
+BEGIN
+    PERFORM set_config('oserp.shop_job_queued', '1', false);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trigger_mark_queued_batchjob_hugoshop') THEN
+        CREATE TRIGGER trigger_mark_queued_batchjob_hugoshop
+            AFTER INSERT ON batchjob_hugoshop
+            FOR EACH ROW EXECUTE FUNCTION mark_queued_batchjob_hugoshop();
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS redirect_pages_hugoshop
 (
     id            integer NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -3253,6 +3273,10 @@ DELETE FROM defaults_oserp WHERE key IN ('shop_sites_dir', 'shop_publish_command
 -- aus batchjob_hugoshop, sobald sie so viele Tage alt sind. 0 schaltet das ab;
 -- fehlgeschlagene Auftraege bleiben immer stehen.
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_retention_days', '30') ON CONFLICT (key) DO NOTHING;
+-- shop_job_autorun: Neue Auftraege arbeitet das ERP von selbst ab, sobald sie
+-- entstehen (backend/api/shop/lib/autorun.php). 0 schaltet das ab; dann
+-- bleibt es bei Cron und „Jetzt ausführen“.
+INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_autorun', '1') ON CONFLICT (key) DO NOTHING;
 -- Groesse der Vorschaubilder (laengste Seite in Pixeln), fuer alle HugoShops
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_thumbnail_size', '200') ON CONFLICT (key) DO NOTHING;
 -- Bildformat beim Hochladen von Produktbildern (Vorbelegung im Dialog):

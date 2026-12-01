@@ -241,6 +241,17 @@ function smsDeliver($db, string $phone, string $text, array $opts = []): array {
     if ($to === '') return $fail('SMS_INVALID_NUMBER', 'Ungültige Rufnummer');
     $text = trim(str_replace("\r\n", "\n", $text));
 
+    // {portal_link} bzw. {{portal_link}}: persönlicher Link ins Kundenportal —
+    // für den Kunden, der mitkommt, sonst für den Kunden zur Rufnummer
+    if (portalLinkWanted($text)) {
+        $kunde = !empty($opts['customer_id']) ? (int)$opts['customer_id'] : 0;
+        if ($kunde <= 0) {
+            $cv = smsFindCv($db, $to);
+            $kunde = ($cv && 'C' === ($cv['cv_src'] ?? '')) ? (int)$cv['cv_id'] : 0;
+        }
+        $text = trim(portalLinkFill($db, $text, $kunde));
+    }
+
     // Datei als Link
     $token = null;
     $link = '';

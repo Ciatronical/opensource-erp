@@ -138,21 +138,60 @@ Ein Mechaniker kann Teile anfordern:
 
 Offene Anforderungen erscheinen als rote Chips in der **Infoleiste** — so sieht das Büro sofort wenn ein Mechaniker Teile braucht.
 
-### Bilder am Auftrag
+### Bilder und Videos am Auftrag
 
-Fotos zum Auftrag – Schadstellen, verschlissene Teile, der Zustand bei Annahme – direkt aus der Auftragsmaske, im Büro wie am Tablet in der Werkstatt. Nur bei aktivem LxCars und nur bei Aufträgen.
+Fotos und Videos zum Auftrag – Schadstellen, verschlissene Teile, ein Geräusch, der Zustand bei Annahme – direkt aus der Auftragsmaske, im Büro wie am Tablet in der Werkstatt. Nur bei aktivem LxCars und nur bei Aufträgen.
 
-- Karte **Bilder** unter den Arbeitsanweisungen (Auftragsmaske und Mechaniker-Ansicht)
-- **Foto aufnehmen** öffnet die Kamera in der Anwendung: Das Kamerabild bleibt nach dem Auslösen stehen, mehrere Fotos lassen sich hintereinander aufnehmen und laden im Hintergrund hoch; **Fertig** schließt die Kamera. Der Browser fragt beim ersten Mal nach dem Kamerazugriff. Voraussetzung ist HTTPS – ohne HTTPS oder bei verweigertem Zugriff öffnet sich wie früher die Kamera-App des Geräts (ein Foto je Aufruf)
-- **Bilder wählen** öffnet die Galerie bzw. den Dateidialog (mehrere Bilder auf einmal)
-- Jedes Bild wird im Browser auf höchstens 2000 Pixel Kante verkleinert (JPEG, Drehung nach EXIF) und sofort hochgeladen – auch mit der üblichen 2-MB-Grenze von php-fpm
-- **Ablage** im Dokumentenordner des Kunden unter `auftraege/{Auftragsnummer}/` mit neutralem Dateinamen (Zeitstempel); die Bilder erscheinen damit auch im Reiter **Dateien** der Kundenakte. Ein Auftrag ohne Kunde kann keine Bilder aufnehmen
-- Klick auf ein Bild öffnet den Betrachter mit **Bildunterschrift** und, sobald ein Kundenportal eingeschaltet ist, dem Schalter **Für den Kunden sichtbar**
-- **Kundenportal**: Der angemeldete Kunde sieht die Bilder im Kundenkonto unter **Belege → Aufträge** – in der Liste die Anzahl, in der Ansicht des Auftrags die Bilder als Kacheln mit Unterschrift, ein Klick zeigt das Bild groß. Voraussetzung: Die Webseite zeigt Aufträge im Kundenkonto (Firmenkonfiguration → Kundenportal → Belege im Kundenkonto → **Aufträge**). An Rechnungen erscheinen die Bilder nicht
-- **Jedes neue Bild ist für den Kunden freigegeben.** Soll der Kunde ein Bild nicht sehen (interne Notiz, fremdes Kennzeichen im Bild), den Schalter **Für den Kunden sichtbar** im Betrachter abschalten. Bilder, die vor dieser Regel hochgeladen wurden, bleiben, wie sie waren
+**Aufnehmen und hochladen**
+
+- Karte **Bilder und Videos** unter den Arbeitsanweisungen (Auftragsmaske und Mechaniker-Ansicht)
+- **Foto aufnehmen** öffnet die Kamera in der Anwendung: Das Kamerabild bleibt nach dem Auslösen stehen, mehrere Fotos lassen sich hintereinander aufnehmen und laden im Hintergrund hoch; **Fertig** schließt die Kamera. Der Browser fragt beim ersten Mal nach dem Kamerazugriff. Voraussetzung ist HTTPS – ohne HTTPS oder bei verweigertem Zugriff öffnet sich die Kamera-App des Geräts (ein Foto je Aufruf)
+- **Video aufnehmen** öffnet dieselbe Kamera im Videomodus: Der rote Knopf startet und beendet die Aufnahme, eine Uhr zeigt die Länge; jeder Clip lädt sofort im Hintergrund hoch, die Kamera bleibt für den nächsten offen. Der Umschalter **Foto | Video** wechselt jederzeit zwischen beiden. Der Browser fragt beim ersten Mal nach dem Mikrofon – ohne Freigabe läuft die Aufnahme ohne Ton. Wird die Kamera während einer Aufnahme geschlossen, bleibt der Clip erhalten. Kann der Browser nicht filmen (kein HTTPS, sehr alter Browser), öffnet sich auf Tablet und Handy die Kamera-App des Geräts
+- **Dateien wählen** öffnet die Galerie bzw. den Dateidialog für Bilder und Videos (mehrere auf einmal). Am Schreibtisch lassen sich Dateien auch einfach auf die Karte ziehen
+- Jedes Bild wird im Browser auf höchstens 2000 Pixel Kante verkleinert (JPEG, Drehung nach EXIF) und sofort hochgeladen
+- Videos (MP4, MOV, WebM, 3GP bis 1 GB) gehen in Stücken von 1 MB hoch – das funktioniert auch mit der üblichen 2-MB-Grenze von php-fpm; die Kachel zeigt den Fortschritt in Prozent
+- Nach dem Hochladen verkleinert der Server jedes Video im Hintergrund auf höchstens 1280 Pixel Kante (H.264/AAC als MP4). Damit spielt es in jedem Browser, passt meist in eine WhatsApp-Nachricht und braucht einen Bruchteil des Platzes. **Das große Original wird dabei ersetzt.** Solange das läuft, zeigt die Kachel ein Zahnrad; das Video ist schon abspielbar. Voraussetzung: `ffmpeg` auf dem Server – ohne ffmpeg bleibt das Video, wie es hochgeladen wurde, und die Kachel zeigt ein Symbol statt eines Standbilds
+
+**Ablage**
+
+- Unter dem Fahrzeug: `fahrzeuge/{Fahrzeug}/auftraege/{Auftragsnummer}/` – hat der Auftrag noch keine Nummer, heißt der Ordner nach dem Belegdatum (`2026-11-27`). Die Dateien erscheinen damit im Dateidialog des Fahrzeugs und, über die Verknüpfung des Fahrzeugs, im Reiter **Dateien** der Kundenakte
+- Neutraler Dateiname (Zeitstempel), weil der Kunde ihn beim Versand und im Kundenportal sieht
+- Nur ein Auftrag ohne Fahrzeug legt im Dokumentenordner des Kunden unter `auftraege/{Auftragsnummer}/` ab
+- Eine Datei bleibt, wo sie abgelegt wurde, auch wenn am Auftrag später Fahrzeug oder Nummer wechseln. Bilder aus der Zeit vor dieser Regel liegen weiter im Kundenordner und funktionieren unverändert
+
+**Betrachter**
+
+- Klick auf eine Kachel öffnet den Betrachter; Videos spielen dort mit Vorspulen
+- **Bildunterschrift** und, sobald ein Kundenportal eingeschaltet ist, der Schalter **Für den Kunden sichtbar** (nur Bilder)
+- Menü **⋮**: **Herunterladen**, **Original wiederherstellen** (bei markierten Bildern), **Löschen**
+
+**Markieren**
+
+- **Markieren** im Betrachter öffnet das Bild zum Einzeichnen: **Pfeil**, **Kreis**, **Rechteck** und **Stift** in vier Farben und zwei Strichstärken, mit Maus, Finger oder Stift. **Rückgängig** (auch Strg+Z) nimmt die letzte Markierung zurück
+- **Speichern** ersetzt das Bild am Auftrag; die Kachel trägt dann ein Stift-Symbol. Das unbearbeitete Bild hebt der Server unter `.orig/` auf – **Original wiederherstellen** holt es zurück
+
+**Senden**
+
+- **Senden** in der Karte (alle Dateien zur Auswahl) oder im Betrachter (diese eine Datei) öffnet den Versand: Dateien an- und abwählen, Weg wählen, Empfänger und Text prüfen, senden
+- Wege: **WhatsApp**, **Telegram**, **E-Mail**, **SMS**. Nicht eingerichtete Wege sind ausgegraut; Telegram geht nur an Kunden, die mit dem Bot verknüpft sind. Der zuletzt benutzte Weg ist beim nächsten Mal vorgewählt
+- Der Empfänger ist aus dem Kunden des Auftrags vorbelegt (zuerst die Nummer, mit der er zuletzt per WhatsApp geschrieben hat, dann Stammnummer, Zusatznummern und Ansprechpartner) und lässt sich frei überschreiben
+- WhatsApp und Telegram: jede Datei als eigene Nachricht, der Text steht an der ersten. Außerhalb des 24-Stunden-Fensters von WhatsApp gehen Dateien wie bei Belegen über die hinterlegte Vorlage
+- E-Mail: alle Dateien als Anhang einer Nachricht, mit Eintrag im E-Mail-Journal des Auftrags
+- SMS: je Datei eine SMS mit Link (gültig laut SMS-Einstellung, Vorgabe 90 Tage) – der einzige Weg ohne Größengrenze
+- Grenzen je Datei: WhatsApp 5 MB je Bild und 16 MB je Video, Telegram 10 MB je Foto und 50 MB je Video, E-Mail nach **Maximale Nachrichtengröße** der Firmenkonfiguration. Zu große Dateien markiert der Dialog vor dem Senden und bietet an, sie abzuwählen
+- Die Dateien gehen vom Server an den Dienst, nicht durch den Browser
+
+**Kundenportal**
+
+- Der angemeldete Kunde sieht die Bilder im Kundenkonto unter **Belege → Aufträge** – in der Liste die Anzahl, in der Ansicht des Auftrags die Bilder als Kacheln mit Unterschrift, ein Klick zeigt das Bild groß. Voraussetzung: Die Webseite zeigt Aufträge im Kundenkonto (Firmenkonfiguration → Kundenportal → Belege im Kundenkonto → **Aufträge**). An Rechnungen erscheinen die Bilder nicht. **Videos zeigt das Kundenkonto noch nicht**
+- **Jedes neue Bild ist für den Kunden freigegeben.** Soll der Kunde ein Bild nicht sehen (interne Notiz, fremdes Kennzeichen im Bild), den Schalter **Für den Kunden sichtbar** im Betrachter abschalten
 - Der Kunde bekommt nur Bilder seiner eigenen Aufträge: Kunde und Freigabe werden bei jedem Abruf geprüft
-- Tabelle `oe_images_lxcars` hält je Bild Unterschrift, Freigabe und Uploader; Vorschaubilder liegen versteckt unter `.thumbs/` neben dem Original
-- Lädt der Mechaniker am Tablet ein Bild hoch, lädt die im Büro offene Auftragsmaske die Karte automatisch nach (SSE)
+
+**Technik**
+
+- Tabelle `oe_images_lxcars` hält je Datei Ordner (`rel_dir`), Art (`media_type`), Größe, Unterschrift, Freigabe, Uploader und Bearbeitungsstand; Vorschaubilder liegen versteckt unter `.thumbs/`, Originale markierter Bilder unter `.orig/` neben der Datei
+- Das Verkleinern eines Videos startet `uploadOrderVideoChunk` als Hintergrundlauf (`backend/cli/order-video-transcode.php`, niedrige Priorität, zwei Threads); ist es fertig, lädt die offene Auftragsmaske die Karte automatisch nach
+- Lädt der Mechaniker am Tablet eine Datei hoch, lädt die im Büro offene Auftragsmaske die Karte automatisch nach (SSE)
 
 ## KI-Funktionen
 

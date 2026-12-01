@@ -76,7 +76,7 @@ function portalOrderImage($db, string $uuid, array $daten, int $website) {
            FROM oe_images_lxcars i
            JOIN oe o ON o.id = i.oe_id
           WHERE i.id = :id AND o.customer_id = :customer_id AND o.vendor_id IS NULL
-            AND i.portal_visible",
+            AND i.portal_visible AND i.media_type = 'image'",
         [':id' => portalVarInt($daten, 'id'), ':customer_id' => $customerId]
     ) : null;
     $abs = $bild ? fmDataDir() . '/' . $bild['rel_dir'] . '/' . basename($bild['filename']) : '';

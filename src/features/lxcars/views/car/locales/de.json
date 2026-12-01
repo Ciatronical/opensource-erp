@@ -15,8 +15,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Notizen",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA-Daten aus der KBA-Datenbank",
+            "kbaExtra": "Weitere KBA-Felder aus dem Scan",
             "debug": "Debug-Infos"
         },
         "voice": {
@@ -139,6 +139,8 @@
             "field_19": "Breite in mm (19)",
             "field_20": "Höhe in mm (20)",
             "field_21": "Sonstige Vermerke (21)",
+            "r": "Farbe (R)",
+            "field_22": "Bemerkungen (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -249,6 +251,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "gescannt am {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

@@ -2,6 +2,7 @@
 // backend/api/email/email.php
 
 require_once __DIR__.'/mailer.php';
+require_once __DIR__.'/../portal/lib/customer_link.php';
 
 /**
  * RuntimeException in ApiError umwandeln (für saubere JSON-Responses)
@@ -299,6 +300,9 @@ function getEmail($data) {
  *   record_type: email_journal_record_type (optional, z.B. invoice, sales_order)
  *   record_table / record_id: Beleg (oe, ar, ap, delivery_orders + ID) für die
  *                 Versandanzeige in der Faktura (optional)
+ *   customer_id: Kunde (optional) – für {{portal_link}} in Betreff und Text, den
+ *                 persönlichen Link ins Kundenportal; fehlt er, gilt der Kunde
+ *                 zur Adresse des einzigen Empfängers
  */
 function sendEmail($data) {
     _emailApiCall(function($data) {
@@ -323,6 +327,20 @@ function sendEmail($data) {
         }
         if (empty($subject) && empty($bodyHtml) && empty($bodyText)) {
             throw new ApiError('EMAIL_EMPTY', 'Betreff und Nachricht sind leer');
+        }
+
+        // {{portal_link}}: persönlicher Link ins Kundenportal. Bei mehreren
+        // Empfängern ohne genannten Kunden entfällt er — er gälte nur für einen
+        if (portalLinkWanted((string)$subject, (string)$bodyHtml, (string)$bodyText)) {
+            $db = DbhCompany::begin();
+            $kunde = (int)($data['customer_id'] ?? 0);
+            if ($kunde <= 0 && 1 === count($to) && empty($cc)) {
+                $erster = reset($to);
+                $kunde = portalLinkCustomerByEmail($db, (string)(is_array($erster) ? ($erster['email'] ?? '') : $erster));
+            }
+            $subject  = portalLinkFill($db, (string)$subject, $kunde);
+            $bodyHtml = portalLinkFill($db, (string)$bodyHtml, $kunde);
+            $bodyText = portalLinkFill($db, (string)$bodyText, $kunde);
         }
 
         // Fallback: Text aus HTML generieren

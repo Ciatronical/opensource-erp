@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Noteen",
             "orders": "Nyste Ordrer",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA-data fra KBA-databasen",
+            "kbaExtra": "Flere KBA-felter fra scanningen",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Bredde i mm (19)",
             "field_20": "Højde i mm (20)",
             "field_21": "Andre bemærkninger (21)",
+            "r": "Farve (R)",
+            "field_22": "Bemærkninger (22)",
             "noData": "Ingen KBA-Daten tilgaengelig",
             "showMore": "Mehr vis",
             "showLess": "Weniger vis",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Koeretoejs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "scannet den {date}"
         },
         "scanImages": {
             "button": "Koeretoejschein",

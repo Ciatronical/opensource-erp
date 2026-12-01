@@ -12,8 +12,8 @@
             "maintenance": "Konserwacja i serwis",
             "notes": "Notatki",
             "orders": "Najnowsze zlecenia",
-            "kba": "Dane KBA",
-            "kbaExtra": "Dodatkowe pola KBA",
+            "kba": "Dane KBA z bazy danych KBA",
+            "kbaExtra": "Dodatkowe pola KBA ze skanu",
             "debug": "Informacje debugowania"
         },
         "fields": {
@@ -123,6 +123,8 @@
             "field_19": "Szerokość w mm (19)",
             "field_20": "Wysokość w mm (20)",
             "field_21": "Inne uwagi (21)",
+            "r": "Kolor (R)",
+            "field_22": "Uwagi (22)",
             "noData": "Brak danych KBA",
             "showMore": "Pokaż więcej",
             "showLess": "Pokaż mniej",
@@ -199,6 +201,9 @@
             "field9": "Podpis posiadacza i potwierdzenie zgodności pojazdu z przepisami",
             "field9Hint": "Podpisywać mogą tylko uprawnione osoby!",
             "noData": "BRAK"
+        },
+        "scan": {
+            "scannedAt": "zeskanowano {date}"
         },
         "scanImages": {
             "button": "Dowód rejestracyjny",

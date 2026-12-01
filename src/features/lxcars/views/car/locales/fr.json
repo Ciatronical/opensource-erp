@@ -12,8 +12,8 @@
             "maintenance": "Entretien et service",
             "notes": "Notes",
             "orders": "Dernieres commandes",
-            "kba": "Donnees KBA",
-            "kbaExtra": "Champs KBA supplementaires",
+            "kba": "Données KBA de la base de données KBA",
+            "kbaExtra": "Autres champs KBA issus du scan",
             "debug": "Infos de debogage"
         },
         "fields": {
@@ -123,6 +123,8 @@
             "field_19": "Largeur en mm (19)",
             "field_20": "Hauteur en mm (20)",
             "field_21": "Autres mentions (21)",
+            "r": "Couleur (R)",
+            "field_22": "Remarques (22)",
             "noData": "Aucune donnee KBA disponible",
             "showMore": "Afficher plus",
             "showLess": "Afficher moins",
@@ -199,6 +201,9 @@
             "field9": "Signature du titulaire et confirmation de la conformite du vehicule",
             "field9Hint": "A signer uniquement par des personnes autorisees !",
             "noData": "MANQUANT"
+        },
+        "scan": {
+            "scannedAt": "scanné le {date}"
         },
         "scanImages": {
             "button": "Carte grise",

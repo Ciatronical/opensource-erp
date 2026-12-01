@@ -67,6 +67,7 @@
         "sessionHint": "Seçim yalnızca oturumunuz için geçerlidir ve kaydedilmez.",
         "serverDefault": "Varsayılan",
         "hints": {
+            "fable52": "En yeni üst düzey model, en zor görevler için — Fable 5.1'den daha ucuz",
             "fable51": "En yetenekli, en zor görevler için — en yüksek fiyat",
             "opus5": "En doğru sonuç, zorlu değerlendirmeler için",
             "sonnet5": "Kalite ve maliyet arasında dengeli",
@@ -84,6 +85,7 @@
             "callTranscript": "Çağrı değerlendirmesi",
             "banking": "Likidite tahmini",
             "orderConfirm": "Sipariş onayı",
+            "tradingResearch": "Yapay zekâ ticareti (haber değerlendirmesi, strateji önerileri)",
             "ebay": "eBay (ürün sayfası, başlık, ürün özellikleri)"
         },
         "externalDisabled": "Harici yapay zekâ kapalı",

@@ -67,6 +67,7 @@
         "sessionHint": "Valet gäller bara din session och sparas inte.",
         "serverDefault": "Standard",
         "hints": {
+            "fable52": "Nyaste toppmodellen, för de svåraste uppgifterna — billigare än Fable 5.1",
             "fable51": "Mest kapabel, för de svåraste uppgifterna — högsta pris",
             "opus5": "Mest exakt, för krävande analyser",
             "sonnet5": "Balanserad mellan kvalitet och kostnad",
@@ -84,6 +85,7 @@
             "callTranscript": "Analys av samtal",
             "banking": "Likviditetsprognos",
             "orderConfirm": "Orderbekräftelse",
+            "tradingResearch": "AI-handel (nyhetsläge, strategiförslag)",
             "ebay": "eBay (produktsida, titel, artikelegenskaper)"
         },
         "externalDisabled": "Extern AI av",

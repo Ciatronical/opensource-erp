@@ -67,6 +67,7 @@
         "sessionHint": "De keuze geldt alleen voor uw sessie en wordt niet opgeslagen.",
         "serverDefault": "Standaard",
         "hints": {
+            "fable52": "Nieuwste topmodel, voor de moeilijkste taken — goedkoper dan Fable 5.1",
             "fable51": "Het krachtigst, voor de moeilijkste taken — hoogste prijs",
             "opus5": "Het nauwkeurigst, voor veeleisende analyses",
             "sonnet5": "In balans tussen kwaliteit en kosten",
@@ -84,6 +85,7 @@
             "callTranscript": "Gespreksanalyse",
             "banking": "Liquiditeitsprognose",
             "orderConfirm": "Orderbevestiging",
+            "tradingResearch": "AI-trading (nieuwsbeoordeling, strategie-ideeën)",
             "ebay": "eBay (productpagina, titel, artikelkenmerken)"
         },
         "externalDisabled": "Externe AI uit",

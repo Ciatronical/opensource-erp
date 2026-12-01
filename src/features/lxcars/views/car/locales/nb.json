@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Notaten",
             "orders": "Neuste Ordrer",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA-data fra KBA-databasen",
+            "kbaExtra": "Flere KBA-felt fra skanningen",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Bredde i mm (19)",
             "field_20": "Høyde i mm (20)",
             "field_21": "Andre merknader (21)",
+            "r": "Farge (R)",
+            "field_22": "Merknader (22)",
             "noData": "ingen KBA-Daten vorhanden",
             "showMore": "Mehr vis",
             "showLess": "Weniger vis",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Kjoeretoeyers",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "skannet {date}"
         },
         "scanImages": {
             "button": "Kjoeretoeyerschein",

@@ -1380,7 +1380,7 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         return response.data.payload
     }
 
-    // ===== Bilder am Auftrag (docs/features/lxcars.md → Bilder am Auftrag) =====
+    // ===== Bilder am Auftrag (docs/features/lxcars.md → Bilder und Videos am Auftrag) =====
 
     async function loadOrderImages(oeId) {
         const response = await axios.post('/api/lxcars/', { action: 'getOrderImages', oe_id: oeId });
@@ -1429,9 +1429,108 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         return response.data.payload.results;
     }
 
-    /** Bildquelle für <img>: Original oder Vorschaubild */
-    function orderImageUrl(id, thumb = false) {
-        return '/api/lxcars/?action=getOrderImage&id=' + encodeURIComponent(id) + (thumb ? '&thumb=1' : '');
+    /**
+     * Lädt ein Video in Stücken hoch: php-fpm nimmt je Anfrage oft nur 2 MB an.
+     * Mit dem letzten Stück legt der Server das Video ab und verkleinert es
+     * danach im Hintergrund (Zeile kommt mit processing = true zurück).
+     *
+     * @param {number} oeId Auftrag
+     * @param {File} file Video
+     * @param {(percent: number) => void} [onProgress] Fortschritt 0–100
+     * @return {Promise<Object>} die neue Zeile
+     */
+    async function uploadOrderVideo(oeId, file, onProgress) {
+        const CHUNK_BYTES = 1024 * 1024;
+        const uploadId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+        const employeeId = oserpStore().session?.logged_in_employee?.id;
+        let offset = 0;
+        let row = null;
+        do {
+            const end = Math.min(offset + CHUNK_BYTES, file.size);
+            const formData = new FormData();
+            formData.append('action', 'uploadOrderVideoChunk');
+            formData.append('oe_id', oeId);
+            formData.append('upload_id', uploadId);
+            formData.append('offset', offset);
+            formData.append('total_size', file.size);
+            formData.append('last', end >= file.size ? 1 : 0);
+            if (employeeId) formData.append('employee_id', employeeId);
+            formData.append('file', file.slice(offset, end), 'chunk');
+            const base = offset;
+            const response = await axios.post('/api/lxcars/', formData, {
+                onUploadProgress: ev => onProgress?.(Math.min(99, Math.round((base + (ev.loaded || 0)) / file.size * 100))),
+            });
+            if (!response.data.success) {
+                throw new ApiError('ApiError', response.data.payload || response.data.text, 'Error uploading order video: ' + response.data.text);
+            }
+            row = response.data.payload.results;
+            offset = end;
+        } while (offset < file.size);
+        onProgress?.(100);
+        return row;
+    }
+
+    /** Speichert ein bearbeitetes Bild (Markierungen) über das bisherige; das Original bleibt auf dem Server erhalten */
+    async function saveOrderImageEdit(id, blob) {
+        const formData = new FormData();
+        formData.append('action', 'saveOrderImageEdit');
+        formData.append('id', id);
+        formData.append('file', blob, 'bild');
+        const response = await axios.post('/api/lxcars/', formData);
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.payload || response.data.text, 'Error saving edited order image: ' + response.data.text);
+        }
+        return response.data.payload.results;
+    }
+
+    /** Holt das unbearbeitete Bild zurück */
+    async function restoreOrderImage(id) {
+        const response = await axios.post('/api/lxcars/', { action: 'restoreOrderImage', id });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.payload || response.data.text, 'Error restoring order image: ' + response.data.text);
+        }
+        return response.data.payload.results;
+    }
+
+    /** Empfänger und eingerichtete Versandwege für die Bilder und Videos eines Auftrags */
+    async function getOrderMediaSendOptions(oeId) {
+        const response = await axios.post('/api/lxcars/', { action: 'getOrderMediaSendOptions', oe_id: oeId });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.payload || response.data.text, 'Error loading send options: ' + response.data.text);
+        }
+        return response.data.payload.results;
+    }
+
+    /**
+     * Sendet Bilder und Videos eines Auftrags (WhatsApp, Telegram, SMS-Link, E-Mail)
+     *
+     * @param {Object} data oe_id, ids, channel, to, message, subject
+     * @return {Promise<{sent: number, failed: Array}>}
+     */
+    async function sendOrderMedia(data) {
+        const response = await axios.post('/api/lxcars/', { action: 'sendOrderMedia', ...data });
+        if (!response.data.success) {
+            const reason = typeof response.data.payload === 'string' ? response.data.payload : response.data.text;
+            throw new ApiError('ApiError', reason, 'Error sending order media: ' + response.data.text);
+        }
+        return response.data.payload.results;
+    }
+
+    /**
+     * Quelle für <img>/<video>: Original oder Vorschaubild. Mit der Zeile
+     * hängt eine Versionsangabe an, damit der Browser nach dem Bearbeiten
+     * oder Verkleinern nicht die alte Fassung aus dem Cache zeigt.
+     *
+     * @param {number|Object} image ID oder Zeile aus oe_images_lxcars
+     * @param {boolean} thumb Vorschaubild
+     * @param {boolean} download als Download ausliefern
+     */
+    function orderImageUrl(image, thumb = false, download = false) {
+        const id = typeof image === 'object' ? image.id : image;
+        const version = typeof image === 'object' ? (image.filename || '') + (image.edited_at || '') : '';
+        return '/api/lxcars/?action=getOrderImage&id=' + encodeURIComponent(id)
+            + (thumb ? '&thumb=1' : '') + (download ? '&download=1' : '')
+            + (version ? '&v=' + encodeURIComponent(version) : '');
     }
 
     return {
@@ -1539,6 +1638,11 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         uploadOrderImage,
         updateOrderImage,
         deleteOrderImage,
+        uploadOrderVideo,
+        saveOrderImageEdit,
+        restoreOrderImage,
+        getOrderMediaSendOptions,
+        sendOrderMedia,
         orderImageUrl,
         data
     };

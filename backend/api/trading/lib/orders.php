@@ -47,8 +47,8 @@ class TradingOrders {
         $clientId = sprintf('oserp-%d-%d-%s-%s', $account['id'], $instrumentId, $signalKey, $side[0]);
         $row = $db->getOne(
             "INSERT INTO my_orders_trading (account_id, strategy_version_id, instrument_id, client_order_id, side, order_type, qty,
-                                         limit_price, stop_price, trail_percent, reference_price, reason)
-             VALUES (:aid, :svid, :iid, :cid, :side, :type, :qty, :limit, :stop, :trail, :ref, :reason)
+                                         limit_price, stop_price, trail_percent, reference_price, reason, position_effect)
+             VALUES (:aid, :svid, :iid, :cid, :side, :type, :qty, :limit, :stop, :trail, :ref, :reason, :effect)
              ON CONFLICT (client_order_id) DO NOTHING
              RETURNING *",
             [
@@ -59,6 +59,7 @@ class TradingOrders {
                 ':trail' => isset($opts['trail_percent']) ? self::dec($opts['trail_percent']) : null,
                 ':ref' => isset($opts['reference_price']) ? self::dec($opts['reference_price']) : null,
                 ':reason' => $opts['reason'] ?? null,
+                ':effect' => $opts['position_effect'] ?? null,
             ]
         );
         if (!$row) {
@@ -195,28 +196,38 @@ class TradingOrders {
      */
     private static function book($db, array $order, float $qty, float $price, float $fee): void {
         $value = $qty * $price;
-        if ($order['side'] === 'buy') {
-            $db->execute("UPDATE my_accounts_trading SET cash = cash - :v WHERE id = :id", [':v' => self::dec($value + $fee), ':id' => $order['account_id']]);
-            $db->execute(
-                "INSERT INTO my_positions_trading (account_id, instrument_id, qty, avg_price, mtime)
-                 VALUES (:aid, :iid, :qty, :price, now())
-                 ON CONFLICT (account_id, instrument_id) DO UPDATE SET
-                    avg_price = CASE WHEN my_positions_trading.qty + EXCLUDED.qty > 0
-                                     THEN (my_positions_trading.qty * my_positions_trading.avg_price + EXCLUDED.qty * EXCLUDED.avg_price)
-                                          / (my_positions_trading.qty + EXCLUDED.qty) ELSE 0 END,
-                    qty = my_positions_trading.qty + EXCLUDED.qty, mtime = now()",
-                [':aid' => $order['account_id'], ':iid' => $order['instrument_id'], ':qty' => self::dec($qty), ':price' => self::dec(($value + $fee) / $qty)]
-            );
+        $buy = $order['side'] === 'buy';
+        $db->execute("UPDATE my_accounts_trading SET cash = cash + :v WHERE id = :id",
+            [':v' => self::dec($buy ? -($value + $fee) : $value - $fee), ':id' => $order['account_id']]);
+
+        // Bestand mit Vorzeichen: negativ = leerverkauft. Ein Kauf deckt zuerst einen
+        // Leerverkauf ein, ein Verkauf baut zuerst Bestand ab; der Rest eröffnet.
+        // avg_price ist der Einstand je Stück einschliesslich Gebühr (leerverkauft: Erlös nach Gebühr).
+        $pos = $db->getOne("SELECT qty, avg_price FROM my_positions_trading WHERE account_id = :aid AND instrument_id = :iid FOR UPDATE",
+            [':aid' => $order['account_id'], ':iid' => $order['instrument_id']]);
+        $q0 = (float)($pos['qty'] ?? 0);
+        $a0 = (float)($pos['avg_price'] ?? 0);
+        $net = ($buy ? $value + $fee : $value - $fee) / $qty;   // je Stück gezahlt bzw. erhalten
+        $closeQty = ($q0 != 0.0 && ($q0 > 0) !== $buy) ? min($qty, abs($q0)) : 0.0;
+        $openQty = $qty - $closeQty;
+        $realized = $closeQty * ($buy ? $a0 - $net : $net - $a0);
+        $q1 = $q0 + ($buy ? $qty : -$qty);
+        if (abs($q1) < 1e-10) $q1 = 0.0;
+        if ($q1 == 0.0) {
+            $a1 = $a0;
+        } elseif ($closeQty > 0) {
+            $a1 = $openQty > 1e-12 ? $net : $a0;          // Seitenwechsel: neuer Einstand; sonst unverändert
         } else {
-            $db->execute("UPDATE my_accounts_trading SET cash = cash + :v WHERE id = :id", [':v' => self::dec($value - $fee), ':id' => $order['account_id']]);
-            $db->execute(
-                "UPDATE my_positions_trading SET
-                    realized_pnl = realized_pnl + (:value::numeric - avg_price * LEAST(qty, :qty::numeric)),
-                    qty = GREATEST(qty - :qty2::numeric, 0), mtime = now()
-                 WHERE account_id = :aid AND instrument_id = :iid",
-                [':value' => self::dec($value - $fee), ':qty' => self::dec($qty), ':qty2' => self::dec($qty), ':aid' => $order['account_id'], ':iid' => $order['instrument_id']]
-            );
+            $a1 = (abs($q0) * $a0 + $qty * $net) / (abs($q0) + $qty);
         }
+        $db->execute(
+            "INSERT INTO my_positions_trading (account_id, instrument_id, qty, avg_price, realized_pnl, mtime)
+             VALUES (:aid, :iid, :qty, :avg, :pnl, now())
+             ON CONFLICT (account_id, instrument_id) DO UPDATE SET
+                qty = EXCLUDED.qty, avg_price = EXCLUDED.avg_price,
+                realized_pnl = my_positions_trading.realized_pnl + EXCLUDED.realized_pnl, mtime = now()",
+            [':aid' => $order['account_id'], ':iid' => $order['instrument_id'], ':qty' => self::dec($q1), ':avg' => self::dec($a1), ':pnl' => self::dec($realized)]
+        );
     }
 
     /**

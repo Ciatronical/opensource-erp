@@ -67,6 +67,7 @@
         "sessionHint": "Die Wahl gilt nur für Ihre Sitzung und wird nicht gespeichert.",
         "serverDefault": "Standard",
         "hints": {
+            "fable52": "Neuestes Spitzenmodell, für die schwierigsten Aufgaben — günstiger als Fable 5.1",
             "fable51": "Am leistungsfähigsten, für die schwierigsten Aufgaben — höchster Preis",
             "opus5": "Am genauesten, für anspruchsvolle Auswertungen",
             "sonnet5": "Ausgewogen zwischen Güte und Kosten",
@@ -88,7 +89,8 @@
             "phoneSearch": "Telefonsuche",
             "callTranscript": "Anruf-Auswertung",
             "banking": "Liquiditätsprognose",
-            "orderConfirm": "Auftragsbestätigung"
+            "orderConfirm": "Auftragsbestätigung",
+            "tradingResearch": "KI-Trading (Nachrichtenlage, Strategievorschläge)"
         },
         "externalDisabled": "Externe KI aus",
         "externalDisabledHint": "Externe KI (Cloud) ist in der Firmenkonfiguration unter „KI und Gesundheit“ abgeschaltet – dieser Assistent steht nicht zur Verfügung."

@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Notizen",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "Date KBA din baza de date KBA",
+            "kbaExtra": "Alte câmpuri KBA din scanare",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Lățime mm (19)",
             "field_20": "Înălțime mm (20)",
             "field_21": "Alte mențiuni (21)",
+            "r": "Culoare (R)",
+            "field_22": "Observații (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "scanat la {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

@@ -10,7 +10,8 @@
  *   c_ln: 'B-AB1234',
  *   original_image: '<base64>',   (optional)
  *   is_pdf: false,                 (optional)
- *   field_images: { hsnImg: '<base64>', vinImg: '<base64>', ... }
+ *   field_images: { hsnImg: '<base64>', vinImg: '<base64>', ... },
+ *   scan_id: '...'                 (optional — Scan wird dauerhaft mit c_id verknüpft)
  * }
  *
  * Speichert in: {fmDataDir}/fahrzeuge/{c_id}/fahrzeugschein/
@@ -154,9 +155,14 @@ function saveScanImages($data) {
         "c_id = " . intval($cId)
     );
 
+    // Scan-Daten dauerhaft an das Fahrzeug binden (car_scans_lxcars). Jeder Weg vom
+    // Scan zum Fahrzeug (neu anlegen, bestehendes aktualisieren) endet hier.
+    linkScanToCar($db, $cId, $scanId);
+
     resultInfo(true, 'OK', [
         'path' => 'fahrzeuge/' . $cId . '/fahrzeugschein',
-        'files' => $savedFiles
+        'files' => $savedFiles,
+        'scan' => getCarScan($db, $cId)
     ]);
 }
 

@@ -405,7 +405,7 @@ function quickCreateCar($data) {
 
     // Gleiche Spaltenliste wie getCustomerCars, damit das Frontend die Zeile direkt in die Liste übernehmen kann
     $carColumns = "c.c_id, c.c_ln, c.c_m, c.c_mt, c.c_2, c.c_3, c.c_fin, c.c_ktype, COALESCE(c.c_text, '') AS c_text,
-                   COALESCE(k.fhzart, '') AS fhzart";
+                   " . carFhzartSql($db) . " AS fhzart";
 
     $existing = $db->getOne(
         "SELECT $carColumns, c.c_ow, COALESCE(cu.name, '') AS owner_name
@@ -578,6 +578,50 @@ function checkCarFin($data) {
 }
 
 /**
+ * SQL-Ausdruck für die Fahrzeugart (car, truck, trailer, …) eines Fahrzeugs.
+ *
+ * kba_lxcars.fhzart allein reicht nicht: Fahrzeuge mit TSN-Platzhalter (000…, typisch
+ * für Anhänger) hängen an einem per Scan angelegten KBA-Datensatz ohne Fahrzeugart oder
+ * an special_kba_lxcars. Dann galt z. B. ein Verkaufsanhänger nicht als Anhänger und
+ * Auftrag wie Fahrzeugmaske verlangten Wartungsdaten.
+ *
+ * Reihenfolge: Fahrzeugart aus special_kba_lxcars, aus kba_lxcars, sonst abgeleitet aus
+ * der Fahrzeugklasse (Feld J bzw. alte Schlüsselnummer, z. B. O1–O4, 85): die Fahrzeugart,
+ * die in der KBA-Datenbank bei dieser Klasse am häufigsten steht. Die Klasse kommt aus
+ * special_kba_lxcars, kba_lxcars oder dem Fahrzeugschein-Scan des Fahrzeugs.
+ *
+ * Erwartet in der Abfrage die Aliase c (cars_lxcars) und k (kba_lxcars, LEFT JOIN über c.kba_id).
+ *
+ * @param object $db DbhCompany-Instanz
+ * @return string SQL-Ausdruck (ohne Alias)
+ */
+function carFhzartSql($db) {
+    $tables = existingTables($db, ['special_kba_lxcars', 'car_scans_lxcars']);
+    $special = in_array('special_kba_lxcars', $tables, true);
+    $scan    = in_array('car_scans_lxcars', $tables, true);
+
+    $specialFhzart = $special
+        ? "(SELECT NULLIF(trim(sk.fhzart), '') FROM special_kba_lxcars sk WHERE sk.c_id = c.c_id)"
+        : "NULL";
+    $specialKlasse = $special
+        ? "(SELECT COALESCE(NULLIF(trim(sk.klasse), ''), NULLIF(trim(sk.j), '')) FROM special_kba_lxcars sk WHERE sk.c_id = c.c_id)"
+        : "NULL";
+    $scanKlasse = $scan
+        ? "(SELECT NULLIF(trim(cs.j), '') FROM car_scans_lxcars cs WHERE cs.c_id = c.c_id
+             ORDER BY cs.itime DESC NULLS LAST, cs.id DESC LIMIT 1)"
+        : "NULL";
+
+    return "COALESCE(
+                $specialFhzart,
+                NULLIF(trim(k.fhzart), ''),
+                (SELECT kk.fhzart FROM kba_lxcars kk
+                  WHERE kk.fhzart <> ''
+                    AND kk.klasse = COALESCE($specialKlasse, NULLIF(trim(k.klasse), ''), NULLIF(trim(k.j), ''), $scanKlasse)
+                  GROUP BY kk.fhzart ORDER BY count(*) DESC LIMIT 1),
+                '')";
+}
+
+/**
  * Baut das KBA-Anzeigeobjekt eines Fahrzeugs auf
  *
  * Priorität: special_kba_lxcars vor kba_lxcars. Fehlende Stammdaten
@@ -630,7 +674,67 @@ function resolveDisplayKba($db, $car) {
         }
     }
 
+    // Fahrzeugart weiterhin unbekannt (TSN-Platzhalter, Sonder-KBA): aus der Fahrzeugklasse
+    // ableiten — sonst gilt z. B. ein Anhänger nicht als Anhänger (Wartungsfelder).
+    if ($kba && empty($kba['fhzart'])) {
+        $derived = $db->getOne(
+            "SELECT " . carFhzartSql($db) . " AS fhzart
+             FROM cars_lxcars c
+             LEFT JOIN kba_lxcars k ON k.id = c.kba_id
+             WHERE c.c_id = :c_id",
+            [':c_id' => $carId]
+        );
+        if (!empty($derived['fhzart'])) $kba['fhzart'] = $derived['fhzart'];
+    }
+
     return $kba;
+}
+
+/**
+ * Liefert den zum Fahrzeug gespeicherten Fahrzeugschein-Scan (jüngster Eintrag aus
+ * car_scans_lxcars). Diese Daten hängen an der Fahrzeug-ID, nicht an HSN/TSN — sie
+ * bleiben stehen, wenn sich die KBA-Zuordnung ändert.
+ *
+ * field_5 (beide Zeilen von Feld 5) und d2 werden wie in kba_lxcars benannt, damit die Anzeige dieselben
+ * Feldnamen nutzen kann.
+ *
+ * @param object $db    DbhCompany-Instanz
+ * @param int    $carId Fahrzeug-ID
+ * @return array|null Scan-Zeile oder null (kein Scan / Tabelle noch nicht ausgerollt)
+ */
+function getCarScan($db, $carId) {
+    if (!existingTables($db, ['car_scans_lxcars'])) return null;
+
+    $scan = $db->getOne(
+        "SELECT s.*,
+                concat_ws(' ', NULLIF(trim(s.field_5_1), ''), NULLIF(NULLIF(trim(s.field_5_2), ''), '-')) AS field_5,
+                concat(s.d2_1, s.d2_2, s.d2_3, s.d2_4) AS d2
+         FROM car_scans_lxcars s
+         WHERE s.c_id = :c_id
+         ORDER BY s.itime DESC NULLS LAST, s.id DESC
+         LIMIT 1",
+        [':c_id' => intval($carId)]
+    );
+    return $scan ?: null;
+}
+
+/**
+ * Verknüpft einen Scan der Scanliste dauerhaft mit einem Fahrzeug
+ * (Kopie nach car_scans_lxcars über die DB-Funktion car_scan_link_lxcars).
+ *
+ * @param object $db     DbhCompany-Instanz
+ * @param int    $carId  Fahrzeug-ID
+ * @param string $scanId Scan-ID aus fs_scans_lxcars
+ */
+function linkScanToCar($db, $carId, $scanId) {
+    $scanId = trim((string)$scanId);
+    if ($carId <= 0 || $scanId === '') return;
+    if (!existingTables($db, ['car_scans_lxcars'])) return;
+
+    $db->getOne(
+        "SELECT car_scan_link_lxcars(:c_id, :scan_id)",
+        [':c_id' => intval($carId), ':scan_id' => $scanId]
+    );
 }
 
 /**
@@ -655,6 +759,9 @@ function getCar($data) {
     }
 
     $car['kba'] = resolveDisplayKba($db, $car);
+
+    // Fahrzeugschein-Scan dieses Fahrzeugs (unabhängig von der KBA-Zuordnung)
+    $car['scan'] = getCarScan($db, $carId);
 
     // Pfade & Symlinks fuer das Fahrzeug sicherstellen (idempotent):
     //   - fahrzeuge/{c_id}/ inkl. fahrzeugschein/ + Auto-Folder
@@ -765,7 +872,7 @@ function getCustomerCars($data) {
 
     $cars = $db->getAll(
         "SELECT c.c_id, c.c_ln, c.c_m, c.c_mt, c.c_2, c.c_3, c.c_fin, c.c_ktype, COALESCE(c.c_text, '') AS c_text,
-                COALESCE(k.fhzart, '') AS fhzart, c.phone_order
+                " . carFhzartSql($db) . " AS fhzart, c.phone_order
          FROM cars_lxcars c
          LEFT JOIN kba_lxcars k ON k.id = c.kba_id
          WHERE c.c_ow = :customer_id
@@ -803,7 +910,7 @@ function getLxCarsFakturaInit($data) {
     $customerCars = $customerId
         ? $db->getAll(
             "SELECT c.c_id, c.c_ln, c.c_m, c.c_mt, c.c_2, c.c_3, c.c_fin, c.c_ktype, COALESCE(c.c_text, '') AS c_text,
-                    COALESCE(k.fhzart, '') AS fhzart, c.phone_order
+                    " . carFhzartSql($db) . " AS fhzart, c.phone_order
              FROM cars_lxcars c
              LEFT JOIN kba_lxcars k ON k.id = c.kba_id
              WHERE c.c_ow = :customer_id ORDER BY c.c_ln",
@@ -815,7 +922,7 @@ function getLxCarsFakturaInit($data) {
         if ($isInvoice) {
             $carData = $db->getOne(
                 "SELECT c.c_id, c.c_ln, COALESCE(c.c_text, '') AS c_text,
-                        e.km_stand, e.fertigstellung, COALESCE(k.fhzart, '') AS fhzart,
+                        e.km_stand, e.fertigstellung, " . carFhzartSql($db) . " AS fhzart,
                         c.c_sk, to_char(c.c_zrd, 'YYYY-MM-DD') AS c_zrd, c.c_zrk,
                         to_char(c.c_bf, 'YYYY-MM-DD') AS c_bf, to_char(c.c_wd, 'YYYY-MM-DD') AS c_wd,
                         c.c_zrd_due, c.c_zrk_due, c.c_bf_due, c.c_wd_due, c.c_km, to_char(c.c_hu, 'YYYY-MM-DD') AS c_hu,
@@ -834,7 +941,7 @@ function getLxCarsFakturaInit($data) {
                         c.c_sk, to_char(c.c_zrd, 'YYYY-MM-DD') AS c_zrd, c.c_zrk,
                         to_char(c.c_bf, 'YYYY-MM-DD') AS c_bf, to_char(c.c_wd, 'YYYY-MM-DD') AS c_wd,
                         c.c_zrd_due, c.c_zrk_due, c.c_bf_due, c.c_wd_due, c.c_km, to_char(c.c_hu, 'YYYY-MM-DD') AS c_hu,
-                        COALESCE(k.fhzart, '') AS fhzart,
+                        " . carFhzartSql($db) . " AS fhzart,
                         e.reparaturzeit_minuten, e.reparaturzeit_drucken, e.reparaturzeit_quelle,
                         CASE WHEN EXISTS (SELECT 1 FROM oe_instructions_lxcars i WHERE i.oe_id = e.oe_id)
                               AND NOT EXISTS (SELECT 1 FROM oe_instructions_lxcars i WHERE i.oe_id = e.oe_id AND NOT i.done)
@@ -912,7 +1019,7 @@ function getCarForOrder($data) {
                 c.c_sk, to_char(c.c_zrd, 'YYYY-MM-DD') AS c_zrd, c.c_zrk,
                 to_char(c.c_bf, 'YYYY-MM-DD') AS c_bf, to_char(c.c_wd, 'YYYY-MM-DD') AS c_wd,
                 c.c_zrd_due, c.c_zrk_due, c.c_bf_due, c.c_wd_due, c.c_km, to_char(c.c_hu, 'YYYY-MM-DD') AS c_hu,
-                COALESCE(k.fhzart, '') AS fhzart,
+                " . carFhzartSql($db) . " AS fhzart,
                 e.reparaturzeit_minuten, e.reparaturzeit_drucken, e.reparaturzeit_quelle,
                 CASE WHEN EXISTS (SELECT 1 FROM oe_instructions_lxcars i WHERE i.oe_id = e.oe_id)
                       AND NOT EXISTS (SELECT 1 FROM oe_instructions_lxcars i WHERE i.oe_id = e.oe_id AND NOT i.done)
@@ -1395,7 +1502,7 @@ function getCarForInvoice($data) {
     $row = $db->getOne(
         "SELECT c.c_id, c.c_ln, COALESCE(c.c_text, '') AS c_text,
                 e.km_stand, e.fertigstellung,
-                COALESCE(k.fhzart, '') AS fhzart,
+                " . carFhzartSql($db) . " AS fhzart,
                 c.c_sk, to_char(c.c_zrd, 'YYYY-MM-DD') AS c_zrd, c.c_zrk,
                 to_char(c.c_bf, 'YYYY-MM-DD') AS c_bf, to_char(c.c_wd, 'YYYY-MM-DD') AS c_wd,
                 c.c_zrd_due, c.c_zrk_due, c.c_bf_due, c.c_wd_due, c.c_km, to_char(c.c_hu, 'YYYY-MM-DD') AS c_hu,

@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Notizen",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA veritabanından KBA verileri",
+            "kbaExtra": "Taramadan diğer KBA alanları",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Genişlik mm (19)",
             "field_20": "Yükseklik mm (20)",
             "field_21": "Diğer notlar (21)",
+            "r": "Renk (R)",
+            "field_22": "Açıklamalar (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "{date} tarihinde tarandı"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

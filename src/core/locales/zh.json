@@ -67,6 +67,7 @@
         "sessionHint": "该选择仅在您的会话中有效，不会被保存。",
         "serverDefault": "默认",
         "hints": {
+            "fable52": "最新的顶级模型，适用于最困难的任务 — 比 Fable 5.1 便宜",
             "fable51": "能力最强，适用于最困难的任务 — 价格最高",
             "opus5": "最准确，适用于复杂分析",
             "sonnet5": "在质量与成本之间取得平衡",
@@ -84,6 +85,7 @@
             "callTranscript": "通话分析",
             "banking": "流动性预测",
             "orderConfirm": "订单确认",
+            "tradingResearch": "AI 交易（新闻形势评估、策略建议）",
             "ebay": "eBay（商品页面、标题、商品属性）"
         },
         "externalDisabled": "外部 AI 已关闭",

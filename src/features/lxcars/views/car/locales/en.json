@@ -12,8 +12,8 @@
             "maintenance": "Maintenance & Service",
             "notes": "Notes",
             "orders": "Recent orders",
-            "kba": "KBA Data",
-            "kbaExtra": "More KBA fields",
+            "kba": "KBA data from the KBA database",
+            "kbaExtra": "More KBA fields from the scan",
             "debug": "Debug info"
         },
         "voice": {
@@ -130,6 +130,8 @@
             "field_19": "Width in mm (19)",
             "field_20": "Height in mm (20)",
             "field_21": "Other notes (21)",
+            "r": "Colour (R)",
+            "field_22": "Remarks (22)",
             "noData": "No KBA data available",
             "showMore": "Show more",
             "showLess": "Show less",
@@ -236,6 +238,9 @@
             "field9": "Signature of the holder and confirmation of the vehicle's roadworthiness",
             "field9Hint": "Only to be signed by authorized persons!",
             "noData": "MISSING"
+        },
+        "scan": {
+            "scannedAt": "scanned on {date}"
         },
         "scanImages": {
             "button": "Registration doc",

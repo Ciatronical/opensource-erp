@@ -12,6 +12,8 @@
 
 const TELEGRAM_API = 'https://api.telegram.org/bot';
 
+require_once __DIR__.'/../portal/lib/customer_link.php';
+
 /**
  * Bot-Zugang in einer Abfrage; lernt den Bot-Namen einmalig per getMe
  *
@@ -101,6 +103,16 @@ function tgDeliver($db, string $chatId, string $text, array $opts = []): array {
     if ($text === '' && $media === '') return ['success' => false, 'code' => 'TELEGRAM_EMPTY', 'error' => 'Kein Text'];
     $mediaName = $media !== '' ? (string)($opts['media_name'] ?? basename($media)) : null;
     $isPhoto = $media !== '' && preg_match('/\.(jpe?g|png|webp)$/i', $media);
+
+    // {{portal_link}}: persönlicher Link ins Kundenportal — für den Kunden, der
+    // mitkommt, sonst für den mit dieser Chat-ID verknüpften
+    if (portalLinkWanted($text)) {
+        $kunde = !empty($opts['customer_id']) ? (int)$opts['customer_id'] : (int)($db->getOne(
+            "SELECT customer_id FROM customer_ext WHERE telegram_chat_id = CAST(:chat AS text) LIMIT 1",
+            [':chat' => $chatId]
+        )['customer_id'] ?? 0);
+        $text = trim(portalLinkFill($db, $text, $kunde));
+    }
 
     // Kunde: mitgegeben oder über die verknüpfte Chat-ID
     $row = $db->getOne(

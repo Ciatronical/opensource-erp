@@ -47,7 +47,7 @@ class TradingReport {
                    (SELECT e.equity FROM my_equity_trading e WHERE e.account_id = a.id AND e.day < CURRENT_DATE ORDER BY e.day DESC LIMIT 1) AS prev_equity
             FROM my_strategies_trading s
             JOIN my_accounts_trading a ON a.strategy_id = s.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL
-            WHERE s.status IN ('paper', 'live_eligible', 'live')
+            WHERE s.status IN ('trial', 'paper', 'live_eligible', 'live')
         ),
         ranked AS (
             SELECT code, name, status, round(((equity / start_capital - 1) * 100)::numeric, 2) AS return_pct,
@@ -108,7 +108,7 @@ class TradingReport {
                     FROM my_strategies_trading st
                     JOIN my_accounts_trading a ON a.strategy_id = st.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL
                     JOIN LATERAL (SELECT equity FROM my_equity_trading WHERE account_id = a.id ORDER BY day DESC LIMIT 1) e ON true
-                    WHERE st.status IN ('paper', 'live_eligible', 'live')),
+                    WHERE st.status IN ('trial', 'paper', 'live_eligible', 'live')),
                 'experiments', (
                     SELECT COALESCE(json_agg(json_build_object('id', x.id, 'kind', x.kind, 'hypothesis', x.hypothesis, 'summary', x.summary,
                                'tested', x.candidates_tested, 'passed', x.candidates_passed) ORDER BY x.id), '[]'::json)
@@ -116,7 +116,7 @@ class TradingReport {
                 'status_changes', (
                     SELECT COALESCE(json_agg(json_build_object('code', st.code, 'status', st.status, 'reason', st.status_reason) ORDER BY st.mtime), '[]'::json)
                     FROM my_strategies_trading st
-                    WHERE st.mtime >= now() - interval '24 hours' AND st.status IN ('paper', 'queued', 'live_eligible', 'live', 'retired')),
+                    WHERE st.mtime >= now() - interval '24 hours' AND st.status IN ('trial', 'paper', 'queued', 'live_eligible', 'live', 'retired')),
                 'orders', (
                     SELECT json_build_object('filled', count(*) FILTER (WHERE status = 'filled'),
                                              'rejected', count(*) FILTER (WHERE status IN ('risk_rejected', 'rejected', 'error')),

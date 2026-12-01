@@ -2,7 +2,7 @@
 
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 
-export function useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData, carsStore, router, props, t, orders, validationCleanup, initialLoaded, pendingKbaData, kbaData, pendingScanImages, useSpecialKba, kbaSelectDialog, readonly, savedCarId: savedCarIdRef }) {
+export function useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData, carsStore, router, props, t, orders, validationCleanup, initialLoaded, pendingKbaData, kbaData, carScan, pendingScanImages, useSpecialKba, kbaSelectDialog, readonly, savedCarId: savedCarIdRef }) {
     const saving = ref(false)
     const loading = ref(false)
     const error = ref('')
@@ -165,8 +165,10 @@ export function useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData
                             false,
                             imgs.tempImageId || null,
                             imgs.scanId || null
-                        ).then(() => {
+                        ).then((res) => {
                             car.value.filename = 'fahrzeuge/' + cId + '/fahrzeugschein'
+                            // Scan ist jetzt dauerhaft mit dem Fahrzeug verknüpft → unten anzeigen
+                            if (carScan && res?.payload?.scan) carScan.value = res.payload.scan
                         }).catch(err => console.error('Error saving scan images:', err))
                     }
                 }
@@ -188,11 +190,13 @@ export function useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData
             const result = await carsStore.loadCar(carId)
             if (result.payload) {
                 // KBA-Daten aus Response extrahieren
-                const { kba, ...carFields } = result.payload
+                // scan = Fahrzeugschein-Scan dieses Fahrzeugs (car_scans_lxcars), keine Fahrzeugspalte
+                const { kba, scan, ...carFields } = result.payload
                 car.value = { ...car.value, ...carFields }
                 if (kba && kbaData) {
                     kbaData.value = kba
                 }
+                if (carScan) carScan.value = scan || null
                 // D2 aus KBA-Daten übernehmen (nicht aus cars_lxcars)
                 car.value.c_d2 = kba?.d2 || ''
 

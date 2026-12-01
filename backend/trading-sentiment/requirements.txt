@@ -1,0 +1,5 @@
+# Stimmungsdienst des Handelssystems (FinBERT, lokal, CPU)
+# torch kommt als reine CPU-Variante aus dem PyTorch-Index (siehe install.sh) —
+# die Vorgabe von PyPI brächte mehrere GB CUDA-Bibliotheken mit.
+torch
+transformers

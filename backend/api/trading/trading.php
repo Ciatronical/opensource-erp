@@ -39,7 +39,7 @@ class TradingApi {
     }
 
     /** Einstellungen, die für die ganze Firma gelten (Sicht my_settings_trading, Spalte company_wide) */
-    const COMPANY_SETTINGS = ['market_data_source'];
+    const COMPANY_SETTINGS = ['market_data_source', 'news_enabled', 'news_interval_hours', 'news_sentiment_url', 'news_jump_points'];
 
     /**
      * Firmen-Datenbank; bricht ab, wenn die Erweiterung nicht aktiv ist oder
@@ -107,6 +107,34 @@ class TradingApi {
     }
 
     /**
+     * SQL-Ausdruck: Nachrichtenlage (gültige Einschätzung, laufender Wert des Stimmungsdienstes, eigene Dämpfung, neueste Schlagzeilen)
+     *
+     * @param object $db ApiDatabase
+     * @return string JSON-Ausdruck für json_build_object
+     */
+    public static function newsSql($db): string {
+        // Die Tabelle des Stimmungsdienstes fehlt, solange das Schema-Update aussteht
+        $sentiment = existingTables($db, ['news_sentiment_trading'])
+            ? "(SELECT json_build_object('ts', l.ts, 'risk', l.risk, 'headlines', l.headlines, 'model', l.model,
+                           'fresh', l.ts > now() - interval '" . TradingNews::SENTIMENT_VALID_MINUTES . " minutes')
+                FROM news_sentiment_trading l ORDER BY l.id DESC LIMIT 1)"
+            : "NULL::json";
+        return "(SELECT json_build_object(
+                    'sentiment', " . $sentiment . ",
+                    'enabled', (SELECT value IN ('1', 'true', 't') FROM settings_trading WHERE key = 'news_enabled'),
+                    'max_reduction_pct', (SELECT value::numeric FROM my_settings_trading WHERE key = 'news_max_reduction_pct'),
+                    'assessment', (SELECT json_build_object('ts', a.ts, 'valid_until', a.valid_until, 'valid', a.valid_until > now(),
+                                          'provider', a.provider, 'model', a.model, 'headlines', a.headlines,
+                                          'market_risk', a.market_risk, 'summary', a.summary, 'details', a.details)
+                                   FROM news_assessments_trading a ORDER BY a.id DESC LIMIT 1),
+                    'headlines', (SELECT COALESCE(json_agg(json_build_object('title', h.title, 'url', h.url, 'source', h.source, 'published_at', h.published_at)
+                                                           ORDER BY h.published_at DESC), '[]'::json)
+                                  FROM (SELECT n.title, n.url, s.name AS source, n.published_at
+                                        FROM news_trading n JOIN news_sources_trading s ON s.id = n.source_id
+                                        ORDER BY n.published_at DESC LIMIT 12) h)))";
+    }
+
+    /**
      * Führt eine Abfrage aus, die genau eine JSON-Spalte "result" liefert
      *
      * @param object $db     ApiDatabase
@@ -160,12 +188,12 @@ function getTradingDashboard($data) {
                        ) ORDER BY st.code), '[]'::json)
                 FROM my_strategies_trading st
                 JOIN my_accounts_trading a ON a.strategy_id = st.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL
-                WHERE st.status IN ('paper', 'live_eligible', 'live')),
+                WHERE st.status IN ('trial', 'paper', 'live_eligible', 'live')),
             'positions', (
                 SELECT COALESCE(json_agg(json_build_object('symbol', i.symbol, 'name', i.name, 'qty', p.qty, 'avg_price', p.avg_price,
                            'last_close', (SELECT b.close FROM bars_trading b WHERE b.instrument_id = i.id ORDER BY b.ts DESC LIMIT 1)) ORDER BY i.symbol), '[]'::json)
                 FROM my_positions_trading p JOIN pf ON pf.id = p.account_id JOIN instruments_trading i ON i.id = p.instrument_id
-                WHERE p.qty > 0),
+                WHERE p.qty <> 0),
             'alerts', (
                 SELECT COALESCE(json_agg(json_build_object('id', au.id, 'ts', au.ts, 'event', au.event, 'severity', au.severity, 'details', au.details) ORDER BY au.ts DESC), '[]'::json)
                 FROM (SELECT * FROM my_audit_trading WHERE severity IN ('warning', 'critical') AND ts >= now() - interval '7 days'
@@ -176,7 +204,8 @@ function getTradingDashboard($data) {
                             'tested', (SELECT count(*) FROM my_strategy_versions_trading),
                             'last', (SELECT json_build_object('id', x.id, 'started_at', x.started_at, 'summary', x.summary)
                                      FROM my_experiments_trading x ORDER BY x.id DESC LIMIT 1))),
-            'has_live_connection', EXISTS (SELECT 1 FROM my_broker_connections_trading WHERE environment = 'live' AND active)
+            'has_live_connection', EXISTS (SELECT 1 FROM my_broker_connections_trading WHERE environment = 'live' AND active),
+            'news', " . TradingApi::newsSql($db) . "
          ) AS result",
         [':is_admin' => TradingApi::isAdmin(), ':days' => $days, ':days2' => $days]
     );
@@ -195,6 +224,46 @@ function getTradingSummary($data) {
 }
 
 /**
+ * Auskunft über die KI des Handelssystems: Verfahren, Sprachmodell, letzte Läufe, Nachrichtenquellen
+ *
+ * @testdata {}
+ */
+function getTradingAiInfo($data) {
+    $db = TradingApi::db();
+    $ai = TradingAi::config($db);
+    $result = TradingApi::json($db,
+        "SELECT json_build_object(
+            'llm_provider', :provider::text,
+            'llm_model', :model::text,
+            'engine_enabled', (SELECT value IN ('1', 'true', 't') FROM my_settings_trading WHERE key = 'engine_enabled'),
+            'engine_heartbeat', (SELECT value FROM state_trading WHERE key = 'engine_heartbeat'),
+            'research_enabled', (SELECT value IN ('1', 'true', 't') FROM my_settings_trading WHERE key = 'research_enabled'),
+            'research_llm_enabled', (SELECT value IN ('1', 'true', 't') FROM my_settings_trading WHERE key = 'research_llm_enabled'),
+            'research_interval_hours', (SELECT value::numeric FROM my_settings_trading WHERE key = 'research_interval_hours'),
+            'experiments', (SELECT count(*) FROM my_experiments_trading),
+            'variants_tested', (SELECT count(*) FROM my_strategy_versions_trading),
+            'strategies_running', (SELECT count(*) FROM my_strategies_trading WHERE status IN ('trial', 'paper', 'live_eligible', 'live')),
+            'last_experiment', (SELECT json_build_object('started_at', x.started_at, 'summary', x.summary)
+                                FROM my_experiments_trading x ORDER BY x.id DESC LIMIT 1),
+            'short_limit_pct', (SELECT value FROM my_risk_limits_trading WHERE key = 'max_short_exposure_pct'),
+            'market_data_source', (SELECT value FROM settings_trading WHERE key = 'market_data_source'),
+            'last_bar', (SELECT max(ts) FROM bars_trading),
+            'news_interval_hours', (SELECT value::numeric FROM settings_trading WHERE key = 'news_interval_hours'),
+            'news_last_ts', (SELECT to_timestamp(value::bigint) FROM state_trading WHERE key = 'news_last_ts' AND value ~ '^[0-9]+$'),
+            'news_last_error', (SELECT NULLIF(value, '') FROM state_trading WHERE key = 'news_last_error'),
+            'news_sentiment_on', (SELECT value ~* '^https?://' FROM settings_trading WHERE key = 'news_sentiment_url'),
+            'news_sentiment_error', (SELECT NULLIF(value, '') FROM state_trading WHERE key = 'news_sentiment_error'),
+            'news_jump_points', (SELECT value::numeric FROM settings_trading WHERE key = 'news_jump_points'),
+            'news_sources', (SELECT COALESCE(json_agg(json_build_object('name', s.name, 'topic', s.topic, 'last_fetch', s.last_fetch, 'last_error', s.last_error) ORDER BY s.id), '[]'::json)
+                             FROM news_sources_trading s WHERE s.active),
+            'news', " . TradingApi::newsSql($db) . "
+         ) AS result",
+        [':provider' => $ai['provider'], ':model' => $ai['model']]
+    );
+    resultInfo(true, '', ['results' => $result]);
+}
+
+/**
  * Strategien mit Backtest-Kennzahlen je Datenabschnitt
  *
  * @param string $data['scope'] running (laufende), all (auch verworfene) — optional, Standard running
@@ -208,7 +277,7 @@ function getTradingStrategies($data) {
          FROM (
             SELECT s.id, s.code, s.name, s.family, s.status, s.origin, s.parent_id, s.hypothesis, s.status_reason, s.paper_since, s.itime,
                    v.version, v.params,
-                   array_position(ARRAY['live', 'live_eligible', 'paper', 'queued', 'retired', 'rejected', 'candidate'], s.status) AS sort_status,
+                   array_position(ARRAY['live', 'live_eligible', 'paper', 'trial', 'queued', 'retired', 'rejected', 'candidate'], s.status) AS sort_status,
                    (SELECT json_object_agg(b.segment, json_build_object('sharpe', b.sharpe, 'total_return', b.total_return,
                                'max_drawdown', b.max_drawdown, 'trades', b.trades, 'benchmark_return', b.benchmark_return,
                                'p_value', b.p_value, 'deflated_sharpe', b.deflated_sharpe, 'stability', b.stability, 'exposure', b.exposure))
@@ -220,8 +289,8 @@ function getTradingStrategies($data) {
                     FROM my_accounts_trading a WHERE a.strategy_id = s.id AND a.kind = 'strategy_paper' ORDER BY a.id DESC LIMIT 1) AS paper
             FROM my_strategies_trading s
             LEFT JOIN my_strategy_versions_trading v ON v.id = s.current_version_id
-            WHERE (:scope = 'all' OR s.status IN ('paper', 'live_eligible', 'live', 'queued', 'retired'))
-            ORDER BY array_position(ARRAY['live', 'live_eligible', 'paper', 'queued', 'retired', 'rejected', 'candidate'], s.status), s.id DESC
+            WHERE (:scope = 'all' OR s.status IN ('trial', 'paper', 'live_eligible', 'live', 'queued', 'retired'))
+            ORDER BY array_position(ARRAY['live', 'live_eligible', 'paper', 'trial', 'queued', 'retired', 'rejected', 'candidate'], s.status), s.id DESC
             LIMIT :limit
          ) t",
         [':scope' => ($data['scope'] ?? 'running') === 'all' ? 'all' : 'running', ':limit' => max(1, min(1000, (int)($data['limit'] ?? 200)))]
@@ -345,7 +414,10 @@ function getTradingControl($data) {
                                FROM (SELECT * FROM my_live_authorizations_trading ORDER BY id DESC LIMIT 20) la),
             'live_authorized', COALESCE((SELECT action = 'enable' FROM my_live_authorizations_trading ORDER BY id DESC LIMIT 1), false),
             'connections', (SELECT COALESCE(json_agg(json_build_object('id', c.id, 'name', c.name, 'adapter', c.adapter, 'environment', c.environment,
-                                   'capital_limit', c.capital_limit, 'active', c.active, 'has_key', c.api_key_enc IS NOT NULL AND c.api_key_enc <> '',
+                                   'capital_limit', c.capital_limit, 'active', c.active, 'margin_enabled', c.margin_enabled,
+                                   'margin_status', (SELECT st.value::json FROM state_trading st JOIN my_accounts_trading ma ON ma.broker_connection_id = c.id AND ma.closed_at IS NULL
+                                                     WHERE st.key = 'u' || c.employee_id || ':margin_status_' || ma.id LIMIT 1),
+                                   'has_key', c.api_key_enc IS NOT NULL AND c.api_key_enc <> '',
                                    'status', (SELECT value FROM state_trading WHERE key = 'u' || c.employee_id || ':broker_status_' || c.id)) ORDER BY c.id), '[]'::json)
                             FROM my_broker_connections_trading c),
             'accounts', (SELECT COALESCE(json_agg(json_build_object('id', a.id, 'kind', a.kind, 'name', a.name, 'currency', a.currency,
@@ -359,9 +431,14 @@ function getTradingControl($data) {
                                    'last_bar', (SELECT max(ts) FROM bars_trading b WHERE b.instrument_id = i.id),
                                    'venues', (SELECT COALESCE(json_agg(s.venue ORDER BY s.venue), '[]'::json) FROM instrument_symbols_trading s WHERE s.instrument_id = i.id)) ORDER BY i.id), '[]'::json)
                             FROM instruments_trading i),
+            'news_sources', (SELECT COALESCE(json_agg(json_build_object('id', n.id, 'name', n.name, 'url', n.url, 'topic', n.topic, 'language', n.language,
+                                   'active', n.active, 'last_fetch', n.last_fetch, 'last_error', n.last_error,
+                                   'headlines', (SELECT count(*) FROM news_trading h WHERE h.source_id = n.id)) ORDER BY n.id), '[]'::json)
+                             FROM news_sources_trading n),
+            'news_topics', :topics::json,
             'adapters', :adapters::json
          ) AS result",
-        [':is_admin' => TradingApi::isAdmin(), ':adapters' => json_encode(array_values(array_diff(array_keys(TradingBrokers::ADAPTERS), ['paper'])))]
+        [':is_admin' => TradingApi::isAdmin(), ':topics' => json_encode(TradingNews::TOPICS), ':adapters' => json_encode(array_values(array_diff(array_keys(TradingBrokers::ADAPTERS), ['paper'])))]
     );
     resultInfo(true, '', ['results' => $result]);
 }
@@ -587,12 +664,15 @@ function saveTradingSettings($data) {
  *
  * @param int    $data['id']            ID (leer = neu)
  * @param string $data['name']          Bezeichnung
- * @param string $data['adapter']       kraken | alpaca
+ * @param string $data['adapter']       kraken | kraken_futures | alpaca
  * @param string $data['environment']   sandbox | live
  * @param string $data['api_key']       API-Schlüssel (optional bei Änderung)
  * @param string $data['api_secret']    API-Secret (optional bei Änderung)
  * @param float  $data['capital_limit'] Höchstbetrag, den die KI einsetzen darf
  * @param bool   $data['active']        Verbindung aktiv
+ * @param bool   $data['margin_enabled'] Leerverkauf beim Broker: kraken = mit geliehenen Stücken (Margin), kraken_futures = über
+ *                                       Dauerkontrakte; Vorgabe aus.
+ *                                       Schaltet nur der Besitzer hier ein — die Engine kann es nicht.
  * @testdata {"name": "Alpaca Papierkonto", "adapter": "alpaca", "environment": "sandbox", "api_key": "PK...", "api_secret": "...", "capital_limit": 1000, "active": true}
  */
 function saveTradingBrokerConnection($data) {
@@ -614,13 +694,18 @@ function saveTradingBrokerConnection($data) {
         throw new ApiError('VALIDATION_ERROR', 'API-Schlüssel und Secret sind erforderlich');
     }
     $active = filter_var($data['active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+    $margin = filter_var($data['margin_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    if ($margin && !is_subclass_of(TradingBrokers::ADAPTERS[$adapter], 'TradingMarginBroker')) {
+        throw new ApiError('VALIDATION_ERROR', 'Leerverkauf beim Broker gibt es nur für Kraken und Kraken Futures');
+    }
+    $margin = $margin ? 't' : 'f';
 
-    $id = TradingGuard::asUser($db, function ($db) use ($id, $data, $adapter, $environment, $capital, $key, $secret, $active) {
+    $id = TradingGuard::asUser($db, function ($db) use ($id, $data, $adapter, $environment, $capital, $key, $secret, $active, $margin) {
         if ($id === 0) {
             $row = $db->getOne(
-                "INSERT INTO my_broker_connections_trading (name, adapter, environment, api_key_enc, api_secret_enc, capital_limit, active)
-                 VALUES (:name, :adapter, :env, :key, :secret, :cap, :active) RETURNING id",
-                [':name' => trim((string)($data['name'] ?? $adapter)), ':adapter' => $adapter, ':env' => $environment,
+                "INSERT INTO my_broker_connections_trading (name, adapter, environment, api_key_enc, api_secret_enc, capital_limit, active, margin_enabled)
+                 VALUES (:name, :adapter, :env, :key, :secret, :cap, :active, :margin::boolean) RETURNING id",
+                [':margin' => $margin, ':name' => trim((string)($data['name'] ?? $adapter)), ':adapter' => $adapter, ':env' => $environment,
                  ':key' => secretEncrypt($key), ':secret' => secretEncrypt($secret), ':cap' => TradingOrders::dec($capital), ':active' => $active]
             );
             return (int)$row['id'];
@@ -628,11 +713,11 @@ function saveTradingBrokerConnection($data) {
         // Umgebung und Broker einer bestehenden Verbindung bleiben fest: ein Papierkonto
         // darf nicht durch eine Änderung zum Echtgeldkonto werden
         $db->execute(
-            "UPDATE my_broker_connections_trading SET name = :name, capital_limit = :cap, active = :active, mtime = now(),
+            "UPDATE my_broker_connections_trading SET name = :name, capital_limit = :cap, active = :active, mtime = now(), margin_enabled = :margin::boolean,
                     api_key_enc = CASE WHEN :key = '' THEN api_key_enc ELSE :key2 END,
                     api_secret_enc = CASE WHEN :secret = '' THEN api_secret_enc ELSE :secret2 END
              WHERE id = :id",
-            [':name' => trim((string)($data['name'] ?? $adapter)), ':cap' => TradingOrders::dec($capital), ':active' => $active,
+            [':margin' => $margin, ':name' => trim((string)($data['name'] ?? $adapter)), ':cap' => TradingOrders::dec($capital), ':active' => $active,
              ':key' => $key, ':key2' => secretEncrypt($key), ':secret' => $secret, ':secret2' => secretEncrypt($secret), ':id' => $id]
         );
         return $id;
@@ -659,7 +744,8 @@ function saveTradingBrokerConnection($data) {
         );
     }
     TradingAudit::log($db, 'user:' . $login, 'broker_connection_saved',
-        ['id' => $id, 'adapter' => $conn['adapter'], 'environment' => $conn['environment'], 'capital_limit' => $capital, 'active' => $active], 'warning');
+        ['id' => $id, 'adapter' => $conn['adapter'], 'environment' => $conn['environment'], 'capital_limit' => $capital, 'active' => $active,
+         'margin_enabled' => $margin === 't'], 'warning');
     resultInfo(true, '', ['results' => ['id' => $id]]);
 }
 
@@ -677,9 +763,23 @@ function testTradingBrokerConnection($data) {
     $conn = $db->getOne("SELECT * FROM my_broker_connections_trading WHERE id = :id", [':id' => (int)($data['id'] ?? 0)]);
     if (!$conn) throw new ApiError('DATA_NOT_FOUND', 'Verbindung nicht gefunden');
     try {
-        $balances = TradingBrokers::fromConnection($conn)->getBalances();
+        $broker = TradingBrokers::fromConnection($conn);
+        $balances = $broker->getBalances();
+        // Margin: zusätzlich Stand der Sicherheiten und je Instrument, ob Kraken den Leerverkauf anbietet
+        $margin = null;
+        if ($broker instanceof TradingMarginBroker && $broker->marginEnabled()) {
+            $margin = $broker->marginStatus() + ['pairs' => []];
+            foreach ($db->getAll("SELECT i.symbol, s.venue_symbol FROM instruments_trading i JOIN instrument_symbols_trading s ON s.instrument_id = i.id AND s.venue = :v WHERE i.active ORDER BY i.id",
+                                 [':v' => $conn['adapter']]) ?: [] as $i) {
+                try {
+                    $margin['pairs'][$i['symbol']] = $broker->minLeverage($i['venue_symbol'], 'sell');
+                } catch (Throwable $e) {
+                    $margin['pairs'][$i['symbol']] = null;
+                }
+            }
+        }
         TradingState::set($db, 'broker_status_' . $conn['id'], 'ok ' . gmdate('c'));
-        resultInfo(true, '', ['results' => ['balances' => $balances]]);
+        resultInfo(true, '', ['results' => ['balances' => $balances, 'margin' => $margin]]);
     } catch (Throwable $e) {
         TradingState::set($db, 'broker_status_' . $conn['id'], 'error ' . gmdate('c'));
         resultInfo(false, 'BROKER_CONNECTION_FAILED', $e->getMessage());
@@ -700,6 +800,120 @@ function saveTradingInstrument($data) {
         [':active' => filter_var($data['active'] ?? true, FILTER_VALIDATE_BOOLEAN), ':id' => (int)($data['id'] ?? 0)]);
     TradingAudit::log($db, 'user:' . TradingApi::login(), 'instrument_changed', ['id' => (int)($data['id'] ?? 0), 'active' => $data['active'] ?? true]);
     resultInfo(true);
+}
+
+/**
+ * Legt eine Nachrichtenquelle (RSS/Atom) an oder ändert sie — firmenweit, nur Administratoren
+ *
+ * @param int    $data['id']       ID (leer = neu)
+ * @param string $data['name']     Bezeichnung
+ * @param string $data['url']      Adresse des Feeds (http/https, öffentlich erreichbar)
+ * @param string $data['topic']    world | economy | crypto | central_bank
+ * @param string $data['language'] Sprache der Quelle, zwei Buchstaben (der Stimmungsdienst bewertet nur en)
+ * @param bool   $data['active']   Quelle wird abgerufen
+ * @testdata {"name": "BBC Technology", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml", "topic": "economy", "language": "en", "active": true}
+ */
+function saveTradingNewsSource($data) {
+    $db = TradingApi::db();
+    TradingApi::requireAdmin();
+    $name = mb_substr(trim(strip_tags((string)($data['name'] ?? ''))), 0, 100);
+    $topic = (string)($data['topic'] ?? 'world');
+    $language = strtolower(trim((string)($data['language'] ?? 'en')));
+    if ($name === '' || !in_array($topic, TradingNews::TOPICS, true) || !preg_match('/^[a-z]{2}$/', $language)) {
+        throw new ApiError('VALIDATION_ERROR', 'Bezeichnung, Thema und Sprache (zwei Buchstaben) sind erforderlich');
+    }
+    $url = TradingNews::checkUrl((string)($data['url'] ?? ''));
+    try {
+        $params = [':name' => $name, ':url' => $url, ':topic' => $topic, ':language' => $language,
+                   ':active' => filter_var($data['active'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 't' : 'f'];
+        if ((int)($data['id'] ?? 0) > 0) {
+            // Bei geänderter Adresse gelten die gemerkten Kennungen des alten Feeds nicht mehr
+            $row = $db->getOne(
+                "UPDATE news_sources_trading n SET name = :name, topic = :topic, language = :language, active = :active::boolean, url = :url,
+                        etag = CASE WHEN n.url = :url2 THEN n.etag END,
+                        last_modified = CASE WHEN n.url = :url3 THEN n.last_modified END,
+                        last_error = CASE WHEN n.url = :url4 THEN n.last_error END
+                 WHERE n.id = :id RETURNING n.id",
+                $params + [':url2' => $url, ':url3' => $url, ':url4' => $url, ':id' => (int)$data['id']]
+            );
+            if (!$row) throw new ApiError('NOT_FOUND', 'Quelle nicht gefunden');
+        } else {
+            $row = $db->getOne(
+                "INSERT INTO news_sources_trading (name, url, topic, language, active)
+                 VALUES (:name, :url, :topic, :language, :active::boolean) RETURNING id", $params
+            );
+        }
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23505') throw new ApiError('VALIDATION_ERROR', 'Diese Adresse ist bereits als Quelle eingetragen');
+        throw $e;
+    }
+    TradingAudit::log($db, 'user:' . TradingApi::login(), 'news_source_changed', ['id' => (int)$row['id'], 'name' => $name, 'url' => $url]);
+    resultInfo(true, '', ['results' => ['id' => (int)$row['id']]]);
+}
+
+/**
+ * Löscht eine Nachrichtenquelle samt ihren gespeicherten Schlagzeilen — firmenweit, nur Administratoren
+ *
+ * @param int $data['id'] ID der Quelle
+ * @testdata {"id": 8}
+ */
+function deleteTradingNewsSource($data) {
+    $db = TradingApi::db();
+    TradingApi::requireAdmin();
+    $row = $db->getOne("DELETE FROM news_sources_trading WHERE id = :id RETURNING name, url", [':id' => (int)($data['id'] ?? 0)]);
+    if (!$row) throw new ApiError('NOT_FOUND', 'Quelle nicht gefunden');
+    TradingAudit::log($db, 'user:' . TradingApi::login(), 'news_source_deleted', ['name' => $row['name'], 'url' => $row['url']]);
+    resultInfo(true);
+}
+
+/**
+ * Ruft einen Feed zur Probe ab und meldet, wie viele Schlagzeilen lesbar sind — speichert nichts, nur Administratoren
+ *
+ * @param string $data['url'] Adresse des Feeds
+ * @testdata {"url": "https://feeds.bbci.co.uk/news/business/rss.xml"}
+ */
+function testTradingNewsSource($data) {
+    TradingApi::db();
+    TradingApi::requireAdmin();
+    try {
+        $result = TradingNews::probe((string)($data['url'] ?? ''));
+    } catch (ApiError $e) {
+        throw $e;
+    } catch (Throwable $e) {
+        throw new ApiError('FEED_ERROR', 'Feed nicht lesbar: ' . mb_substr($e->getMessage(), 0, 200));
+    }
+    resultInfo(true, '', ['results' => $result]);
+}
+
+/**
+ * Startet den Probelauf einer verworfenen Strategie mit virtuellem Geld
+ *
+ * Für Strategien, die die Prüfungen NICHT bestanden haben. Der Probelauf handelt nur
+ * auf virtuellen Konten, zählt nicht als Vorwärtstest und führt nie zu Echtgeld.
+ *
+ * @param int $data['id'] ID der eigenen Strategie (Zustand rejected oder retired)
+ * @testdata {"id": 32}
+ */
+function startTradingTrial($data) {
+    $db = TradingApi::db();
+    TradingApi::ensureUser($db);
+    $result = TradingResearch::startTrial($db, (int)($data['id'] ?? 0));
+    TradingAudit::log($db, 'user:' . TradingApi::login(), 'strategy_trial_started', ['strategy' => $result['code']], 'warning');
+    resultInfo(true, '', ['results' => $result]);
+}
+
+/**
+ * Beendet den Probelauf einer Strategie; ihre virtuellen Bestände werden beim nächsten Lauf verkauft
+ *
+ * @param int $data['id'] ID der eigenen Strategie (Zustand trial)
+ * @testdata {"id": 32}
+ */
+function stopTradingTrial($data) {
+    $db = TradingApi::db();
+    TradingApi::ensureUser($db);
+    $result = TradingResearch::stopTrial($db, (int)($data['id'] ?? 0));
+    TradingAudit::log($db, 'user:' . TradingApi::login(), 'strategy_trial_stopped', ['strategy' => $result['code']]);
+    resultInfo(true, '', ['results' => $result]);
 }
 
 /**

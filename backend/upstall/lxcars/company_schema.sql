@@ -271,6 +271,152 @@ DO $$ BEGIN
     END IF;
 END $$;
 
+-- Fahrzeugschein-Scan je Fahrzeug: dauerhafte Kopie der Scan-Rohdaten, fest mit der
+-- Fahrzeug-ID verknüpft. fs_scans_lxcars ist nur die Scanliste (Eingang), kba_lxcars
+-- gilt je HSN/TSN/D2 für alle Fahrzeuge eines Typs — wechselt die TSN, wechselt dort
+-- der Datensatz. Was auf dem Schein DIESES Fahrzeugs steht, bleibt hier erhalten.
+-- Ein erneuter Scan desselben Fahrzeugs ergibt eine weitere Zeile, angezeigt wird der jüngste.
+CREATE TABLE IF NOT EXISTS car_scans_lxcars (
+    id                    INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    c_id                  INTEGER NOT NULL REFERENCES cars_lxcars(c_id) ON DELETE CASCADE,
+    linked_at             TIMESTAMP WITHOUT TIME ZONE DEFAULT (NOW() AT TIME ZONE 'utc'),
+    itime                 TIMESTAMP WITHOUT TIME ZONE,
+    scan_detail_id        TEXT,
+    scan_id               TEXT,
+    ez                    TEXT,
+    ez_string             TEXT,
+    hsn                   TEXT,
+    tsn                   TEXT,
+    vsn                   TEXT,
+    field_2_2             TEXT,
+    vin                   TEXT,
+    d3                    TEXT,
+    registrationnumber    TEXT,
+    name1                 TEXT,
+    name2                 TEXT,
+    firstname             TEXT,
+    address1              TEXT,
+    address2              TEXT,
+    j                     TEXT,
+    field_4               TEXT,
+    field_3               TEXT,
+    d1                    TEXT,
+    d2_1                  TEXT,
+    d2_2                  TEXT,
+    d2_3                  TEXT,
+    d2_4                  TEXT,
+    field_2               TEXT,
+    field_5_1             TEXT,
+    field_5_2             TEXT,
+    v9                    TEXT,
+    field_14              TEXT,
+    p3                    TEXT,
+    field_10              TEXT,
+    field_14_1            TEXT,
+    p1                    TEXT,
+    l                     TEXT,
+    field_9               TEXT,
+    p2_p4                 TEXT,
+    t                     TEXT,
+    field_18              TEXT,
+    field_19              TEXT,
+    field_20              TEXT,
+    g                     TEXT,
+    field_12              TEXT,
+    field_13              TEXT,
+    q                     TEXT,
+    v7                    TEXT,
+    f1                    TEXT,
+    f2                    TEXT,
+    field_7_1             TEXT,
+    field_7_2             TEXT,
+    field_7_3             TEXT,
+    field_8_1             TEXT,
+    field_8_2             TEXT,
+    field_8_3             TEXT,
+    u1                    TEXT,
+    u2                    TEXT,
+    u3                    TEXT,
+    o1                    TEXT,
+    o2                    TEXT,
+    s1                    TEXT,
+    s2                    TEXT,
+    field_15_1            TEXT,
+    field_15_2            TEXT,
+    field_15_3            TEXT,
+    r                     TEXT,
+    field_11              TEXT,
+    k                     TEXT,
+    field_6               TEXT,
+    field_17              TEXT,
+    field_16              TEXT,
+    field_21              TEXT,
+    field_22              TEXT,
+    hu                    TEXT,
+    creation_date         TEXT,
+    creation_city         TEXT,
+    document_id           TEXT,
+    maker                 TEXT,
+    model                 TEXT,
+    powerkw               TEXT,
+    powerhpkw             TEXT,
+    ccm                   TEXT,
+    fuel                  TEXT,
+    fuelcode              TEXT,
+    filename              TEXT,
+    CONSTRAINT car_scans_lxcars_unique UNIQUE (c_id, scan_id)
+);
+
+COMMENT ON TABLE car_scans_lxcars IS 'Fahrzeugschein-Scan je Fahrzeug (dauerhafte Kopie aus fs_scans_lxcars, unabhängig von kba_lxcars)';
+
+-- Verknüpft einen Scan der Scanliste dauerhaft mit einem Fahrzeug (idempotent).
+CREATE OR REPLACE FUNCTION car_scan_link_lxcars(p_c_id INTEGER, p_scan_id TEXT) RETURNS void AS $$
+    INSERT INTO car_scans_lxcars (c_id,
+        itime, scan_detail_id, scan_id, ez, ez_string, hsn, tsn, vsn,
+        field_2_2, vin, d3, registrationnumber, name1, name2, firstname, address1,
+        address2, j, field_4, field_3, d1, d2_1, d2_2, d2_3,
+        d2_4, field_2, field_5_1, field_5_2, v9, field_14, p3, field_10,
+        field_14_1, p1, l, field_9, p2_p4, t, field_18, field_19,
+        field_20, g, field_12, field_13, q, v7, f1, f2,
+        field_7_1, field_7_2, field_7_3, field_8_1, field_8_2, field_8_3, u1, u2,
+        u3, o1, o2, s1, s2, field_15_1, field_15_2, field_15_3,
+        r, field_11, k, field_6, field_17, field_16, field_21, field_22,
+        hu, creation_date, creation_city, document_id, maker, model, powerkw, powerhpkw,
+        ccm, fuel, fuelcode, filename)
+    SELECT p_c_id,
+        s.itime, s.scan_detail_id, s.scan_id, s.ez, s.ez_string, s.hsn, s.tsn, s.vsn,
+        s.field_2_2, s.vin, s.d3, s.registrationnumber, s.name1, s.name2, s.firstname, s.address1,
+        s.address2, s.j, s.field_4, s.field_3, s.d1, s.d2_1, s.d2_2, s.d2_3,
+        s.d2_4, s.field_2, s.field_5_1, s.field_5_2, s.v9, s.field_14, s.p3, s.field_10,
+        s.field_14_1, s.p1, s.l, s.field_9, s.p2_p4, s.t, s.field_18, s.field_19,
+        s.field_20, s.g, s.field_12, s.field_13, s.q, s.v7, s.f1, s.f2,
+        s.field_7_1, s.field_7_2, s.field_7_3, s.field_8_1, s.field_8_2, s.field_8_3, s.u1, s.u2,
+        s.u3, s.o1, s.o2, s.s1, s.s2, s.field_15_1, s.field_15_2, s.field_15_3,
+        s.r, s.field_11, s.k, s.field_6, s.field_17, s.field_16, s.field_21, s.field_22,
+        s.hu, s.creation_date, s.creation_city, s.document_id, s.maker, s.model, s.powerkw, s.powerhpkw,
+        s.ccm, s.fuel, s.fuelcode, s.filename
+    FROM fs_scans_lxcars s
+    WHERE s.scan_id = p_scan_id
+    ON CONFLICT (c_id, scan_id) DO NOTHING;
+$$ LANGUAGE sql;
+
+-- Nachtrag für Fahrzeuge, die vor Einführung der Tabelle gescannt wurden: jüngster Scan
+-- mit derselben FIN. Nur für Fahrzeuge ohne eigenen Scan, daher beliebig oft ausführbar.
+DO $$ BEGIN
+    PERFORM car_scan_link_lxcars(m.c_id, m.scan_id)
+    FROM (
+        SELECT DISTINCT ON (c.c_id) c.c_id, s.scan_id
+        FROM cars_lxcars c
+        JOIN fs_scans_lxcars s ON upper(trim(s.vin)) = upper(trim(c.c_fin))
+        WHERE trim(coalesce(c.c_fin, '')) <> ''
+          AND s.scan_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM car_scans_lxcars x WHERE x.c_id = c.c_id)
+        ORDER BY c.c_id, s.itime DESC NULLS LAST
+    ) m;
+EXCEPTION WHEN others THEN
+    RAISE NOTICE 'car_scans_lxcars: Nachtrag übersprungen: %', SQLERRM;
+END $$;
+
 CREATE TABLE kba_lxcars (
     id                INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     hsn                TEXT NOT NULL CHECK (hsn ~ '^\d{4}$'),
@@ -338,6 +484,9 @@ CREATE TABLE kba_lxcars (
     field_21        TEXT,
     CONSTRAINT kba_lxcars_unique UNIQUE (hsn, tsn, d2)
 );
+
+-- Fahrzeugart aus der Fahrzeugklasse ableiten (carFhzartSql in cars.php)
+CREATE INDEX IF NOT EXISTS idx_kba_lxcars_klasse ON kba_lxcars (klasse);
 
 CREATE TABLE IF NOT EXISTS special_kba_lxcars (
     id                INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -926,12 +1075,15 @@ INSERT INTO defaults_oserp (key, value) VALUES ('lxcars_pausen', '09:00-09:30, 1
 INSERT INTO defaults_oserp (key, value) VALUES ('lxcars_mechanic_mode', '0') ON CONFLICT (key) DO NOTHING;
 
 -- ============================================================================
--- BILDER AM AUFTRAG (docs/features/lxcars.md → Bilder am Auftrag)
+-- BILDER AM AUFTRAG (docs/features/lxcars.md → Bilder und Videos am Auftrag)
 -- ============================================================================
--- Fotos, die im Auftrag mit der Kamera aufgenommen oder vom Gerät gewählt
--- werden. Die Datei liegt im Dokumentenordner des Kunden unter
--- customers/{customer_id}/auftraege/{ordnumber}/, die Zeile hier trägt
--- Bildunterschrift, Freigabe für das Kundenportal und wer es hochgeladen hat.
+-- Fotos und Videos, die im Auftrag mit der Kamera aufgenommen oder vom Gerät
+-- gewählt werden. Die Datei liegt unter dem Fahrzeug:
+-- fahrzeuge/{c_id}/auftraege/{Auftragsnummer oder Datum}/ – ohne Fahrzeug im
+-- Dokumentenordner des Kunden (customers/{customer_id}/auftraege/…). Der
+-- Ordner steht je Zeile in rel_dir; Zeilen ohne rel_dir sind Bilder aus der
+-- Zeit, als alles beim Kunden lag. Die Zeile trägt außerdem Unterschrift,
+-- Freigabe für das Kundenportal und wer die Datei hochgeladen hat.
 
 CREATE TABLE IF NOT EXISTS oe_images_lxcars (
     id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -941,12 +1093,22 @@ CREATE TABLE IF NOT EXISTS oe_images_lxcars (
     portal_visible  BOOLEAN NOT NULL DEFAULT false,
     employee_id     INTEGER REFERENCES employee(id) ON DELETE SET NULL,
     created_at      TIMESTAMP NOT NULL DEFAULT now(),
+    rel_dir         TEXT,
+    media_type      TEXT NOT NULL DEFAULT 'image',
+    filesize        BIGINT,
+    processing      BOOLEAN NOT NULL DEFAULT false,
+    edited_at       TIMESTAMP,
     CONSTRAINT oe_images_lxcars_oe_filename_unique UNIQUE (oe_id, filename)
 );
 
 CREATE INDEX IF NOT EXISTS idx_oe_images_lxcars_oe_id ON oe_images_lxcars (oe_id);
 
-COMMENT ON TABLE oe_images_lxcars IS 'Bilder am Auftrag; Datei unter customers/{customer_id}/auftraege/{ordnumber}/';
+COMMENT ON TABLE oe_images_lxcars IS 'Bilder und Videos am Auftrag; Datei unter rel_dir (fahrzeuge/{c_id}/auftraege/{Auftragsnummer}/)';
+COMMENT ON COLUMN oe_images_lxcars.rel_dir IS 'Ordner relativ zum Datenverzeichnis; NULL = alter Ablageort customers/{customer_id}/auftraege/{ordnumber}';
+COMMENT ON COLUMN oe_images_lxcars.media_type IS 'image | video';
+COMMENT ON COLUMN oe_images_lxcars.filesize IS 'Dateigröße in Bytes (für die Grenzen der Versandwege)';
+COMMENT ON COLUMN oe_images_lxcars.processing IS 'true = Video wird gerade im Hintergrund verkleinert (backend/cli/order-video-transcode.php)';
+COMMENT ON COLUMN oe_images_lxcars.edited_at IS 'Zeitpunkt der letzten Bearbeitung (Markierungen); das Original liegt unter .orig/';
 COMMENT ON COLUMN oe_images_lxcars.filename IS 'Dateiname im Auftragsordner, ohne Pfad';
 COMMENT ON COLUMN oe_images_lxcars.caption IS 'Bildunterschrift, sieht der Kunde später im Kundenportal';
 COMMENT ON COLUMN oe_images_lxcars.portal_visible IS 'true = für den Kunden im Kundenportal freigegeben';

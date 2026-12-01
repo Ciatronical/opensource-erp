@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Anteckningen",
             "orders": "Neuste Ordrar",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA-data från KBA-databasen",
+            "kbaExtra": "Fler KBA-fält från skanningen",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Bredd i mm (19)",
             "field_20": "Höjd i mm (20)",
             "field_21": "Övriga anteckningar (21)",
+            "r": "Färg (R)",
+            "field_22": "Anmärkningar (22)",
             "noData": "inga KBA-Daten vorhanden",
             "showMore": "Mehr visa",
             "showLess": "Weniger visa",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fordons",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "skannat {date}"
         },
         "scanImages": {
             "button": "Fordonschein",

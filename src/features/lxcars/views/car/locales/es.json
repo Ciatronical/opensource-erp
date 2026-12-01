@@ -12,8 +12,8 @@
             "maintenance": "Mantenimiento y servicio",
             "notes": "Notas",
             "orders": "Últimos pedidos",
-            "kba": "Datos KBA",
-            "kbaExtra": "Más campos KBA",
+            "kba": "Datos KBA de la base de datos KBA",
+            "kbaExtra": "Más campos KBA del escaneo",
             "debug": "Información de depuración"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Anchura en mm (19)",
             "field_20": "Altura en mm (20)",
             "field_21": "Otras observaciones (21)",
+            "r": "Color (R)",
+            "field_22": "Observaciones (22)",
             "noData": "Sin datos KBA disponibles",
             "showMore": "Mostrar más",
             "showLess": "Mostrar menos",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "escaneado el {date}"
         },
         "scanImages": {
             "button": "Permiso de circulación",

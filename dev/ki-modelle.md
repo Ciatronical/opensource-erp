@@ -41,6 +41,8 @@ benutzt.
 | Visitenkarten-Scan | `business_card_ai_model` | Haiku 4.5 | nein |
 | Telefonsuche | `phone_search_ai_model` | Sonnet 5 | nein |
 | Anruf-Auswertung | `call_transcript_ai_model` | Haiku 4.5 | nein |
+| Auftragsbestätigung | `order_confirm_ai_model` | Sonnet 5 | nein |
+| KI-Trading (Nachrichtenlage, Strategievorschläge) | `trading_research_ai_model` | Sonnet 5 | nein |
 | Liquiditätsprognose | `banking_ai_model` | Opus 5 | nein |
 
 „Prompt" heisst: Der Assistent hat eine Benutzereingabe, an der die Modellwahl
@@ -69,7 +71,7 @@ Nicht jedes Modell verträgt jeden Aufruf. Die Registry hat dafür je Assistent
 ein Feld `unsupported`; was dort steht, ist für diesen Assistenten weder
 auswählbar noch über die Datenbank erzwingbar.
 
-### Claude Fable 5.1 und die Liquiditätsprognose
+### Claude Fable 5.1/5.2 und die Liquiditätsprognose
 
 Die Liquiditätsprognose (`backend/api/banking/banking_ai.php`) erzwingt den
 Aufruf ihres Werkzeugs:
@@ -79,9 +81,9 @@ Aufruf ihres Werkzeugs:
 ```
 
 Damit bekommt sie die Prognose als geprüftes JSON zurück statt als Fliesstext.
-**Claude Fable 5.1 lehnt einen erzwungenen Werkzeugaufruf mit HTTP 400 ab** —
+**Claude Fable 5.1 und 5.2 lehnen einen erzwungenen Werkzeugaufruf mit HTTP 400 ab** —
 `tool_choice` `any` und `tool` gibt es dort nicht mehr. Deshalb steht bei
-`banking` in beiden Registries `unsupported: ['claude-fable-5-1']`.
+`banking` in beiden Registries `unsupported: ['claude-fable-5-2', 'claude-fable-5-1']`.
 
 Wer Fable auch dort benutzen will, muss den Aufruf umbauen: `tool_choice` auf
 `auto` setzen und im Prompt ausdrücklich auf das Werkzeug hinweisen, wahlweise
@@ -115,7 +117,19 @@ verhindern aber Fable, sobald sie jemand ergänzt:
 Ausserdem: Fable kann eine Anfrage aus Sicherheitsgründen ablehnen. Die Antwort
 kommt dann mit HTTP 200 und `stop_reason: "refusal"` ohne Inhalt. Die
 Assistenten werten das derzeit nicht eigens aus — beim Benutzer käme eine leere
-Antwort an.
+Antwort an. Ausnahme: das KI-Trading (`TradingAi::ask`) meldet die Ablehnung als
+Fehler und behält die letzte Einschätzung.
+
+### KI-Trading
+
+Das Sprachmodell bewertet dort nur die Nachrichtenlage (Risikowert, der
+Positionen ausschliesslich verkleinern kann) und schlägt Parameter für die
+Forschung vor; über Käufe und Verkäufe entscheidet es nicht. Fable denkt immer
+nach und zählt das Nachdenken zu `max_tokens`, deshalb setzt `TradingAi::ask`
+eine Untergrenze von 16000. Gemessen am 27.11.2026 mit 80 Schlagzeilen (rund
+8.400 Token Eingabe, 1.000–1.500 Ausgabe): Fable 5.2 9,6 s und etwa 0,11 USD je
+Abfrage, Sonnet 5 15,2 s und etwa 0,03 USD. Gefragt wird höchstens alle zehn
+Minuten.
 
 ## Ein neues Modell aufnehmen
 
@@ -130,11 +144,12 @@ Antwort an.
 5. Modell-IDs tragen **kein** Datums-Suffix. `claude-haiku-4-5-20251001` und
    Ähnliches liefert HTTP 404.
 
-Modelle der Anthropic-API, Stand September 2026, Preise je Million Token
+Modelle der Anthropic-API, Stand November 2026, Preise je Million Token
 Eingabe/Ausgabe:
 
 | Modell | ID | Preis |
 |---|---|---|
+| Claude Fable 5.2 | `claude-fable-5-2` | 8 / 40 USD |
 | Claude Fable 5.1 | `claude-fable-5-1` | 10 / 50 USD |
 | Claude Opus 5 | `claude-opus-5` | 5 / 25 USD |
 | Claude Sonnet 5 | `claude-sonnet-5` | 2 / 10 USD |

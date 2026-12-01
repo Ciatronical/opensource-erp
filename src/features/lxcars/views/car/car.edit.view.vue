@@ -163,8 +163,8 @@
         >
             <v-row>
 
-                <!-- ========== LINKE SPALTE ========== -->
-                <v-col cols="12" lg="6">
+                <!-- ========== LINKE SPALTE: Arbeitsspalte (Identifikation, Aufträge, Reifen, Wartung) ========== -->
+                <v-col cols="12" lg="7">
 
                     <!-- Identifikation -->
                     <v-card variant="outlined" elevation="1">
@@ -593,301 +593,152 @@
                     </v-card>
 
 
+                    <!-- Neuste Aufträge: als letzte Karte der Arbeitsspalte — die Liste kann lang werden
+                         und darf Reifen, Wartung und Notizen nicht aus dem Blick schieben. -->
+                    <section-card v-if="isEditMode" plain class="car-block" icon="mdi-file-document-multiple-outline">
+                        <template #title>
+                            {{ t('CarEditView.sections.orders') }}
+                            <v-chip v-if="orders.length" size="x-small" variant="tonal" color="primary" class="car-orders-count">{{ orders.length }}</v-chip>
+                        </template>
+                        <template #actions>
+                            <v-text-field
+                                v-if="orders.length > 2"
+                                v-model="orderFilter"
+                                prepend-inner-icon="mdi-magnify"
+                                :placeholder="t('CarEditView.orderTable.filterPlaceholder')"
+                                :title="t('CarEditView.orderTable.filterHint')"
+                                variant="solo-filled"
+                                density="compact"
+                                flat
+                                hide-details
+                                single-line
+                                clearable
+                                class="car-orders-filter"
+                                tabindex="-1"
+                            />
+                            <v-btn
+                                v-if="!readonly"
+                                ref="newOrderBtn"
+                                size="small"
+                                variant="tonal"
+                                color="primary"
+                                prepend-icon="mdi-plus"
+                                @click.stop="createNewOrder"
+                            >
+                                {{ t('CarEditView.orderTable.newOrder') }}
+                            </v-btn>
+                        </template>
+                        <v-data-table
+                            :headers="orderHeaders"
+                            :items="filteredOrders"
+                            :sort-by="[{ key: 'transdate', order: 'desc' }]"
+                            :items-per-page="10"
+                            :hide-default-footer="filteredOrders.length <= 10"
+                            :no-data-text="t('CarEditView.orderTable.noOrders')"
+                            density="compact"
+                            hover
+                            :row-props="() => ({ class: readonly ? 'zebra-row' : 'zebra-row cursor-pointer' })"
+                            class="orders-table zebra-table"
+                            @click:row="(event, { item }) => readonly ? null : openOrder(item.id)"
+                        >
+                            <template #item.ordnumber="{ item }">
+                                <span class="font-weight-medium text-no-wrap">{{ item.ordnumber }}</span>
+                            </template>
+                            <template #item.transdate="{ item }">
+                                <span class="text-medium-emphasis text-no-wrap">{{ item.transdate }}</span>
+                            </template>
+                            <template #item.record_type="{ item }">
+                                <v-icon v-if="item.record_type === 'sales_order'" color="success" size="small" :title="t('CarEditView.orderTable.confirmed')">mdi-check-circle</v-icon>
+                                <v-icon v-else color="grey" size="small" :title="t('CarEditView.orderTable.notConfirmed')">mdi-clock-outline</v-icon>
+                            </template>
+                            <template #item.amount="{ item }">
+                                <span class="font-weight-medium text-no-wrap">{{ formatAmount(item.amount) }}</span>
+                            </template>
+                        </v-data-table>
+                    </section-card>
+
                 </v-col>
 
-                <!-- ========== RECHTE SPALTE ========== -->
-                <v-col cols="12" lg="6">
+                <!-- ========== RECHTE SPALTE: Nachschlagen (KBA, Scan, KI-Chat, Spezialwerkzeug) ========== -->
+                <v-col cols="12" lg="5">
 
-                    <!-- KBA-Stammdaten (read-only) -->
-                    <v-card variant="outlined" elevation="1">
-                        <v-card-title class="py-2 px-3 bg-blue-lighten-5 d-flex align-center">
-                            <v-icon class="mr-2" size="small" color="blue-darken-2">mdi-database-outline</v-icon>
-                            <span class="text-subtitle-1 font-weight-medium text-blue-darken-2">{{ t('CarEditView.sections.kba') }}</span>
+                    <!-- KBA-Daten aus der KBA-Datenbank (wechseln mit HSN/TSN/D2). Reine Lesedaten:
+                         kompaktes Raster statt Pseudo-Eingabefeldern, leere Felder entfallen. -->
+                    <section-card :title="t('CarEditView.sections.kba')" icon="mdi-database-outline">
+                        <dl v-if="kbaFacts.length" class="car-facts">
+                            <div v-for="fact in kbaFacts" :key="fact.key" class="car-facts__item" :class="{ 'car-facts__item--wide': fact.wide }">
+                                <dt>{{ fact.label }}</dt>
+                                <dd>{{ fact.value }}</dd>
+                            </div>
+                        </dl>
+                        <div v-else class="car-facts-empty">
+                            <v-icon size="small">mdi-database-off-outline</v-icon>
+                            {{ t('CarEditView.kba.noData') }}
+                        </div>
+                    </section-card>
+
+                    <!-- Fahrzeugschein-Scan dieses Fahrzeugs (car_scans_lxcars): hängt an der Fahrzeug-ID
+                         und bleibt stehen, wenn sich HSN/TSN und damit der KBA-Datensatz ändern.
+                         Ohne gespeicherten Scan stehen hier die Felder des KBA-Datensatzes. -->
+                    <section-card
+                        v-if="scanFacts.length"
+                        class="car-block"
+                        :title="t('CarEditView.sections.kbaExtra')"
+                        :subtitle="scanSubtitle"
+                        icon="mdi-card-account-details-outline"
+                    >
+                        <dl class="car-facts">
+                            <div v-for="fact in scanFacts" :key="fact.key" class="car-facts__item" :class="{ 'car-facts__item--wide': fact.wide }">
+                                <dt>{{ fact.label }}</dt>
+                                <dd>{{ fact.value }}</dd>
+                            </div>
+                        </dl>
+                    </section-card>
+
+                    <!-- KI-Werkstattmeister-Chat: auch in Readonly bedienbar (eigener v-form-Kontext) -->
+                    <template v-if="isEditMode && oserpData.isLxCars()">
+                        <v-form :readonly="false" autocomplete="off" class="car-block" @submit.prevent>
+                            <CarChatCard :car-id="Number(carId)" />
+                        </v-form>
+                        <!-- Passendes Spezialwerkzeug samt Lagerort -->
+                        <SpecialToolsSectionCard :c-id="Number(carId)" class="car-block" />
+                    </template>
+
+                    <!-- Wiki-Wissensartikel fuer diesen Fahrzeugtyp -->
+                    <v-card v-if="isEditMode && car.c_2 && car.c_3 && car.c_3.length >= 3" class="mt-3" variant="outlined" elevation="1">
+                        <v-card-title class="py-2 px-3 bg-amber-lighten-5 d-flex align-center">
+                            <v-icon class="mr-2" size="small" color="amber-darken-2">mdi-book-open-variant</v-icon>
+                            <span class="text-subtitle-1 font-weight-medium">{{ t('CarEditView.wiki.title') }} ({{ car.c_2 }}/{{ car.c_3.substring(0, 3) }})</span>
+                            <v-chip v-if="wikiArticles.length" size="x-small" variant="tonal" color="amber" class="ml-2">{{ wikiArticles.length }}</v-chip>
+                            <v-btn v-if="!readonly" size="small" variant="outlined" color="amber-darken-2" prepend-icon="mdi-plus" class="ml-3" tabindex="-1" @click="createKbaArticle">
+                                {{ t('CarEditView.wiki.newArticle') }}
+                            </v-btn>
+                            <v-spacer />
                         </v-card-title>
                         <v-divider />
-                        <v-card-text v-if="kbaData" class="py-2 px-2 px-sm-3">
-                            <!-- Hauptfelder -->
-                            <v-row dense>
-                                <v-col cols="12" class="py-1">
-                                    <v-text-field :model-value="kbaData.hersteller" :label="t('CarEditView.kba.hersteller')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-                            <v-row dense>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.fhzart" :label="t('CarEditView.kba.fhzart')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.d2" :label="t('CarEditView.kba.d2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-                            <v-row dense>
-                                <v-col cols="12" class="py-1">
-                                    <v-text-field :model-value="kbaData.name" :label="t('CarEditView.kba.name')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-
-                            <v-divider class="my-1" />
-
-                            <v-row dense>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.hubraum ? kbaData.hubraum + ' ccm' : ''" :label="t('CarEditView.kba.hubraum')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.leistung ? kbaData.leistung + ' kW / ' + Math.round(kbaData.leistung * 1.35962) + ' PS' : ''" :label="t('CarEditView.kba.leistung')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-                            <v-row dense>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.kraftstoff" :label="t('CarEditView.kba.kraftstoff')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.t" :label="t('CarEditView.kba.t')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-                            <v-row dense>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.masse" :label="t('CarEditView.kba.masse')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.achsen" :label="t('CarEditView.kba.achsen')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-                            <v-row dense>
-                                <v-col cols="6" class="py-1">
-                                    <v-text-field :model-value="kbaData.field_14_1" :label="t('CarEditView.kba.field_14_1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                </v-col>
-                            </v-row>
-
-                            <!-- Erweiterte Felder -->
-                                    <v-divider class="my-1" />
-
-                                    <!-- Achslasten -->
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_7_1" :label="t('CarEditView.kba.field_7_1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_7_2" :label="t('CarEditView.kba.field_7_2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_7_3" :label="t('CarEditView.kba.field_7_3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Marke, Klasse, Aufbau, Antrieb -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.marke" :label="t('CarEditView.kba.marke')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.klasse" :label="t('CarEditView.kba.klasse')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.aufbau" :label="t('CarEditView.kba.aufbau')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.antrieb" :label="t('CarEditView.kba.antrieb')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.sitze" :label="t('CarEditView.kba.sitze')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.datum" :label="t('CarEditView.kba.datum')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <v-divider class="my-1" />
-
-                                    <!-- D-Felder / Handelsbezeichnung -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.d1" :label="t('CarEditView.kba.d1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.d3" :label="t('CarEditView.kba.d3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- J, 4, 2, 5 -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.j" :label="t('CarEditView.kba.j')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_4" :label="t('CarEditView.kba.field_4')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_2" :label="t('CarEditView.kba.field_2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_5" :label="t('CarEditView.kba.field_5')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Leistung / Motor -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.p1" :label="t('CarEditView.kba.p1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.p2_p4" :label="t('CarEditView.kba.p2_p4')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.p3" :label="t('CarEditView.kba.p3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.l" :label="t('CarEditView.kba.l')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Emissionen / Umwelt -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.v9" :label="t('CarEditView.kba.v9')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.v7" :label="t('CarEditView.kba.v7')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_14" :label="t('CarEditView.kba.field_14')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_9" :label="t('CarEditView.kba.field_9')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_10" :label="t('CarEditView.kba.field_10')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Massen -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.g" :label="t('CarEditView.kba.g')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.q" :label="t('CarEditView.kba.q')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.f1" :label="t('CarEditView.kba.f1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.f2" :label="t('CarEditView.kba.f2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Bereifung -->
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_8_1" :label="t('CarEditView.kba.field_8_1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_8_2" :label="t('CarEditView.kba.field_8_2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_8_3" :label="t('CarEditView.kba.field_8_3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Geräusch / Abgas -->
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.u1" :label="t('CarEditView.kba.u1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.u2" :label="t('CarEditView.kba.u2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.u3" :label="t('CarEditView.kba.u3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Anhängelast -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.o1" :label="t('CarEditView.kba.o1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.o2" :label="t('CarEditView.kba.o2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Sitzplätze -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.s1" :label="t('CarEditView.kba.s1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.s2" :label="t('CarEditView.kba.s2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Bereifung Achsen -->
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_15_1" :label="t('CarEditView.kba.field_15_1')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_15_2" :label="t('CarEditView.kba.field_15_2')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_15_3" :label="t('CarEditView.kba.field_15_3')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-
-                                    <!-- Sonstige -->
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.k" :label="t('CarEditView.kba.k')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_6" :label="t('CarEditView.kba.field_6')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_12" :label="t('CarEditView.kba.field_12')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_13" :label="t('CarEditView.kba.field_13')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_17" :label="t('CarEditView.kba.field_17')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_18" :label="t('CarEditView.kba.field_18')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_19" :label="t('CarEditView.kba.field_19')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                        <v-col cols="4" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_20" :label="t('CarEditView.kba.field_20')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
-                                    <v-row dense>
-                                        <v-col cols="6" class="py-1">
-                                            <v-text-field :model-value="kbaData.field_21" :label="t('CarEditView.kba.field_21')" variant="plain" density="compact" hide-details readonly tabindex="-1" class="kba-field" />
-                                        </v-col>
-                                    </v-row>
+                        <v-card-text v-if="wikiArticles.length" class="pa-0">
+                            <v-expansion-panels variant="accordion">
+                                <v-expansion-panel v-for="article in wikiArticles" :key="article.id">
+                                    <v-expansion-panel-title class="text-body-2">
+                                        <strong>{{ article.title }}</strong>
+                                        <span v-if="article.updated_by_name" class="text-caption text-medium-emphasis ml-2">
+                                            &mdash; {{ article.updated_by_name }}
+                                        </span>
+                                    </v-expansion-panel-title>
+                                    <v-expansion-panel-text>
+                                        <div v-html="article.content" class="wiki-article-content"></div>
+                                        <div v-if="!readonly" class="mt-2">
+                                            <v-btn size="small" variant="text" color="primary" :to="{ name: 'wiki-edit', params: { id: article.id } }" tabindex="-1">
+                                                <v-icon start size="small">mdi-pencil</v-icon>
+                                                {{ t('CarEditView.wiki.edit') }}
+                                            </v-btn>
+                                        </div>
+                                    </v-expansion-panel-text>
+                                </v-expansion-panel>
+                            </v-expansion-panels>
                         </v-card-text>
-                        <v-card-text v-else class="py-4 text-center">
-                            <v-icon size="32" color="grey-lighten-1" class="mb-1">mdi-database-off-outline</v-icon>
-                            <div class="text-body-2 text-medium-emphasis">{{ t('CarEditView.kba.noData') }}</div>
+                        <v-card-text v-else class="text-medium-emphasis text-center py-4">
+                            {{ t('CarEditView.wiki.noArticles') }}
                         </v-card-text>
                     </v-card>
 
@@ -938,124 +789,6 @@
                 </v-col>
 
             </v-row>
-
-            <!-- Aufträge + KI-Chat nebeneinander -->
-            <v-row v-if="isEditMode" class="mt-3">
-                <v-col cols="12" :lg="oserpData.isLxCars() ? 7 : 12">
-                    <!-- Neuste Aufträge -->
-                    <v-card variant="outlined" elevation="1">
-                        <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center">
-                            <v-icon class="mr-2" size="small">mdi-file-document-multiple-outline</v-icon>
-                            <span class="text-subtitle-1 font-weight-medium">{{ t('CarEditView.sections.orders') }}</span>
-                            <v-chip v-if="orders.length" size="x-small" variant="tonal" color="primary" class="ml-2">{{ orders.length }}</v-chip>
-                            <v-btn
-                                v-if="!readonly"
-                                size="small"
-                                variant="outlined"
-                                ref="newOrderBtn"
-                                color="primary"
-                                prepend-icon="mdi-plus"
-                                class="ml-3"
-                                @click.stop="createNewOrder"
-                            >
-                                {{ t('CarEditView.orderTable.newOrder') }}
-                            </v-btn>
-                            <v-spacer />
-                            <v-text-field
-                                v-if="orders.length > 2"
-                                v-model="orderFilter"
-                                prepend-inner-icon="mdi-magnify"
-                                :placeholder="t('CarEditView.orderTable.filterPlaceholder')"
-                                :title="t('CarEditView.orderTable.filterHint')"
-                                variant="solo-filled"
-                                density="compact"
-                                flat
-                                hide-details
-                                single-line
-                                clearable
-                                style="max-width: 240px;"
-                                tabindex="-1"
-                            />
-                        </v-card-title>
-                        <v-divider />
-                        <v-card-text class="pa-0">
-                            <v-data-table
-                                :headers="orderHeaders"
-                                :items="filteredOrders"
-                                :sort-by="[{ key: 'transdate', order: 'desc' }]"
-                                :items-per-page="20"
-                                :no-data-text="t('CarEditView.orderTable.noOrders')"
-                                density="compact"
-                                hover
-                                :row-props="() => ({ class: readonly ? 'zebra-row' : 'zebra-row cursor-pointer' })"
-                                class="orders-table zebra-table"
-                                @click:row="(event, { item }) => readonly ? null : openOrder(item.id)"
-                            >
-                                <template #item.ordnumber="{ item }">
-                                    <span class="font-weight-medium text-no-wrap">{{ item.ordnumber }}</span>
-                                </template>
-                                <template #item.transdate="{ item }">
-                                    <span class="text-medium-emphasis text-no-wrap">{{ item.transdate }}</span>
-                                </template>
-                                <template #item.record_type="{ item }">
-                                    <v-icon v-if="item.record_type === 'sales_order'" color="success" size="small" :title="t('CarEditView.orderTable.confirmed')">mdi-check-circle</v-icon>
-                                    <v-icon v-else color="grey" size="small" :title="t('CarEditView.orderTable.notConfirmed')">mdi-clock-outline</v-icon>
-                                </template>
-                                <template #item.amount="{ item }">
-                                    <span class="font-weight-medium text-no-wrap">{{ formatAmount(item.amount) }}</span>
-                                </template>
-                            </v-data-table>
-                        </v-card-text>
-                    </v-card>
-                </v-col>
-
-                <!-- KI-Werkstattmeister-Chat: auch in Readonly bedienbar (eigener v-form-Kontext) -->
-                <v-col v-if="oserpData.isLxCars()" cols="12" lg="5">
-                    <v-form :readonly="false" autocomplete="off" @submit.prevent>
-                        <CarChatCard :car-id="Number(carId)" />
-                    </v-form>
-                    <!-- Passendes Spezialwerkzeug samt Lagerort -->
-                    <SpecialToolsSectionCard :c-id="Number(carId)" class="mt-3" />
-                </v-col>
-            </v-row>
-
-            <!-- Wiki-Wissensartikel fuer diesen Fahrzeugtyp -->
-            <v-card v-if="isEditMode && car.c_2 && car.c_3 && car.c_3.length >= 3" class="mt-3" variant="outlined" elevation="1">
-                <v-card-title class="py-2 px-3 bg-amber-lighten-5 d-flex align-center">
-                    <v-icon class="mr-2" size="small" color="amber-darken-2">mdi-book-open-variant</v-icon>
-                    <span class="text-subtitle-1 font-weight-medium">{{ t('CarEditView.wiki.title') }} ({{ car.c_2 }}/{{ car.c_3.substring(0, 3) }})</span>
-                    <v-chip v-if="wikiArticles.length" size="x-small" variant="tonal" color="amber" class="ml-2">{{ wikiArticles.length }}</v-chip>
-                    <v-btn v-if="!readonly" size="small" variant="outlined" color="amber-darken-2" prepend-icon="mdi-plus" class="ml-3" tabindex="-1" @click="createKbaArticle">
-                        {{ t('CarEditView.wiki.newArticle') }}
-                    </v-btn>
-                    <v-spacer />
-                </v-card-title>
-                <v-divider />
-                <v-card-text v-if="wikiArticles.length" class="pa-0">
-                    <v-expansion-panels variant="accordion">
-                        <v-expansion-panel v-for="article in wikiArticles" :key="article.id">
-                            <v-expansion-panel-title class="text-body-2">
-                                <strong>{{ article.title }}</strong>
-                                <span v-if="article.updated_by_name" class="text-caption text-medium-emphasis ml-2">
-                                    &mdash; {{ article.updated_by_name }}
-                                </span>
-                            </v-expansion-panel-title>
-                            <v-expansion-panel-text>
-                                <div v-html="article.content" class="wiki-article-content"></div>
-                                <div v-if="!readonly" class="mt-2">
-                                    <v-btn size="small" variant="text" color="primary" :to="{ name: 'wiki-edit', params: { id: article.id } }" tabindex="-1">
-                                        <v-icon start size="small">mdi-pencil</v-icon>
-                                        {{ t('CarEditView.wiki.edit') }}
-                                    </v-btn>
-                                </div>
-                            </v-expansion-panel-text>
-                        </v-expansion-panel>
-                    </v-expansion-panels>
-                </v-card-text>
-                <v-card-text v-else class="text-medium-emphasis text-center py-4">
-                    {{ t('CarEditView.wiki.noArticles') }}
-                </v-card-text>
-            </v-card>
 
         </v-form>
 
@@ -1349,6 +1082,7 @@ import SendEmailDialog from './components/send-email.dialog.vue'
 import CarFilesDialog from './components/car-files.dialog.vue'
 import CarSellDialog from './components/car-sell.dialog.vue'
 import SpecialToolsSectionCard from '@/features/lxcars/components/special-tools.section.card.vue'
+import SectionCard from '@/core/components/layout/section-card.vue'
 import MaintenanceDueButton from '@/features/lxcars/components/maintenance-due-button.vue'
 import DiagPortalButtons from '@/features/lxcars/components/diag-portal-buttons.vue'
 import { maintenanceDueState, maintenanceDueReasons, maintenanceDueAlertItems, huDueState, MAINTENANCE_DUE_FLAGS } from '@/features/lxcars/utils/maintenanceDue.js'
@@ -1357,7 +1091,7 @@ import { maintenanceDueState, maintenanceDueReasons, maintenanceDueAlertItems, h
 
 export default {
     name: 'CarEditView',
-    components: { NavbarView, RotesHeftDialog, CarChatCard, SendEmailDialog, CarFilesDialog, CarSellDialog, SpecialToolsSectionCard, MaintenanceDueButton, DiagPortalButtons /*, SpecialDialog */ },
+    components: { NavbarView, RotesHeftDialog, CarChatCard, SendEmailDialog, CarFilesDialog, CarSellDialog, SpecialToolsSectionCard, SectionCard, MaintenanceDueButton, DiagPortalButtons /*, SpecialDialog */ },
 
     props: {
         id: {
@@ -1449,6 +1183,41 @@ export default {
         // über den Auto-Save mit). Ein neuer Termin/km-Stand löscht die Markierung
         // (useCarDates + Backend), Steuerkette löscht die Zahnriemen-Markierungen.
         const kbaData = ref(null)
+        // Fahrzeugschein-Scan dieses Fahrzeugs (car_scans_lxcars) — unabhängig von der KBA-Zuordnung
+        const carScan = ref(null)
+        // Unterer Teil der rechten Spalte: gescannte Daten; ohne Scan die Felder des KBA-Datensatzes
+        const scanFields = computed(() => carScan.value || kbaData.value || {})
+
+        // Rechte Spalte als Datenraster: Reihenfolge der Felder oben (KBA-Datenbank) und unten (Scan).
+        // Leere Felder und Striche des Scheins („-“) entfallen, damit die Karten nicht höher sind als ihr Inhalt.
+        const kbaFactKeys = ['hersteller', 'fhzart', 'd2', 'name', 'hubraum', 'leistung', 'kraftstoff', 't', 'masse', 'achsen', 'field_14_1', 'field_7_1', 'field_7_2', 'field_7_3', 'marke', 'klasse', 'aufbau', 'antrieb', 'sitze', 'datum']
+        const scanFactKeys = ['d1', 'd3', 'j', 'field_4', 'field_2', 'field_5', 'p1', 'p2_p4', 'p3', 'l', 'v9', 'v7', 'field_14', 'field_9', 'field_10', 'g', 'q', 'f1', 'f2', 'field_8_1', 'field_8_2', 'field_8_3', 'u1', 'u2', 'u3', 'o1', 'o2', 's1', 's2', 'field_15_1', 'field_15_2', 'field_15_3', 'k', 'field_6', 'field_12', 'field_13', 'field_17', 'field_18', 'field_19', 'field_20', 'field_21', 'r', 'field_22']
+        const wideFacts = ['hersteller', 'name', 'field_5', 'field_22']
+        function toFacts(source, keys, format = {}) {
+            if (!source) return []
+            return keys
+                .map(key => ({ key, raw: source[key] === null || source[key] === undefined ? '' : String(source[key]).trim() }))
+                .filter(f => f.raw !== '' && f.raw !== '-')
+                .map(f => ({
+                    key: f.key,
+                    label: t('CarEditView.kba.' + f.key),
+                    value: format[f.key] ? format[f.key](f.raw) : f.raw,
+                    wide: wideFacts.includes(f.key),
+                }))
+        }
+        const kbaFacts = computed(() => toFacts(kbaData.value, kbaFactKeys, {
+            hubraum: v => v + ' ccm',
+            leistung: v => v + ' kW / ' + Math.round(v * 1.35962) + ' PS',
+        }))
+        const scanFacts = computed(() => toFacts(scanFields.value, scanFactKeys))
+        const scanSubtitle = computed(() => {
+            const itime = carScan.value?.itime
+            if (!itime) return ''
+            // itime ist UTC ohne Zeitzone
+            const date = new Date(String(itime).replace(' ', 'T') + 'Z')
+            if (isNaN(date.getTime())) return ''
+            return t('CarEditView.scan.scannedAt', { date: date.toLocaleDateString(locale.value) })
+        })
         // Anhänger haben keine Wartungsfelder (wie im Auftrag: vehicle.isTrailer)
         const isTrailer = computed(() => kbaData.value?.fhzart === 'trailer')
         const maintenanceDue = computed(() => isTrailer.value ? maintenanceDueState({}) : maintenanceDueState(car.value))
@@ -1628,7 +1397,7 @@ export default {
         const {
             saving, loading, error,
             toggleShield, onFocusIn, onFocusOut, triggerSave, markDeleted
-        } = useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData, carsStore, router, props, t, orders, validationCleanup, initialLoaded, pendingKbaData, kbaData, pendingScanImages, useSpecialKba, kbaSelectDialog, readonly, savedCarId })
+        } = useCarAutoSave({ car, isEditMode, hasValidationErrors, oserpData, carsStore, router, props, t, orders, validationCleanup, initialLoaded, pendingKbaData, kbaData, carScan, pendingScanImages, useSpecialKba, kbaSelectDialog, readonly, savedCarId })
 
         // Aufgerufenes Fahrzeug im "Zuletzt besucht"-Verlauf der Schnellsuche merken.
         // Greift bei jedem Öffnen eines Fahrzeugs (nicht nur aus der Fahrzeugsuche),
@@ -2896,7 +2665,7 @@ export default {
             installedEnginesList, triggerSave,
             yellowLabelPrinting, tyreLabelPrinting, onPrintYellowLabel, onPrintTyreLabel,
             onFocusIn, onFocusOut,
-            kbaData, showDebug, rotesHeftDialog, specialDialog, filesDialogOpen, sellDialog,
+            kbaData, carScan, scanSubtitle, kbaFacts, scanFacts, showDebug, rotesHeftDialog, specialDialog, filesDialogOpen, sellDialog,
             deleteConfirmDialog, deleting, executeDeleteCar,
             kbaSelectDialog, kbaSelectOptions, kbaSelectFiltered, kbaSelectFilter, selectKba,
             skipKbaSelect, showSpecialKbaConfirm, confirmSpecialKba, useSpecialKba, specialKbaForm, specialKbaFormValid,
@@ -2942,22 +2711,61 @@ export default {
     white-space: nowrap;
 }
 
-/* ── KBA-Felder (read-only) ── */
+/* ── Dialogköpfe (KBA-Auswahl, Scan-Bilder) ── */
 .bg-blue-lighten-5 {
     background-color: var(--oserp-primary-soft);
 }
-.kba-field :deep(.v-field__input) {
+
+/* ── Abstand zwischen den Karten einer Spalte ── */
+.car-block {
+    margin-top: var(--oserp-gap);
+}
+
+/* ── Neuste Aufträge ── */
+.car-orders-count {
+    margin-left: var(--oserp-gap-sm);
+    vertical-align: middle;
+}
+.car-orders-filter {
+    width: 200px;
+    max-width: 100%;
+}
+
+/* ── KBA-/Scan-Daten: Datenraster (Bezeichnung klein, Wert darunter) ── */
+.car-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: var(--oserp-gap) var(--oserp-gap-lg);
+    margin: 0;
+}
+.car-facts__item {
+    min-width: 0;
+    padding-bottom: var(--oserp-gap-xs);
+    border-bottom: 1px solid var(--oserp-border-soft);
+}
+.car-facts__item--wide {
+    grid-column: 1 / -1;
+}
+.car-facts dt {
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    color: var(--oserp-text-muted);
+}
+.car-facts dd {
+    margin: 0;
+    font-size: 0.875rem;
     font-weight: 500;
-    color: rgba(0, 0, 0, 0.8);
-    padding-top: 0;
-    min-height: 28px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
-.kba-field :deep(.v-field) {
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-.kba-field :deep(.v-label) {
-    font-size: 0.75rem;
-    color: rgba(0, 0, 0, 0.5);
+.car-facts-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--oserp-gap-sm);
+    padding: var(--oserp-gap) 0;
+    font-size: 0.875rem;
+    color: var(--oserp-text-muted);
 }
 
 /* Wiki-Artikel im Fahrzeug */

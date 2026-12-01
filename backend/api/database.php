@@ -793,13 +793,27 @@ class DbhCompany {
     }
 
     /**
+     * Steht die Verbindung zur Firmen-Datenbank schon?
+     *
+     * Für Nacharbeiten am Ende einer Anfrage, die nur etwas zu tun haben, wenn
+     * die Aktion die Firmen-Datenbank benutzt hat — sie sollen keine Verbindung
+     * eigens aufbauen.
+     *
+     * @return bool
+     */
+    public static function connected(): bool {
+        return null !== self::$instance;
+    }
+
+    /**
      * Wer schreibt: Mitarbeiter und Quelle in die DB-Sitzung (oserp.employee_id, oserp.source)
      *
      * Die Änderungs-Trigger (Belegchronik, Zeitreise der Kundenmaske) lesen beides per
      * current_setting(). Die Verbindungen sind persistent: ohne dieses Setzen je Request
      * stünde dort noch der Mitarbeiter eines früheren Requests. Der Mitarbeiter kommt
      * aus dem Login der Sitzung, nie aus dem Request (fälschbar). oserp.cv_src der
-     * Kundenmaske wird mit zurückgesetzt. Schlägt das Setzen fehl, wird wenigstens
+     * Kundenmaske wird mit zurückgesetzt, ebenso der Vermerk oserp.shop_job_queued
+     * (Shop: diese Anfrage hat einen Veröffentlichungsauftrag angelegt). Schlägt das Setzen fehl, wird wenigstens
      * geleert — ein alter Wert darf nie stehen bleiben.
      *
      * @param string|null $login  Login aus der Sitzung, null = kein Mitarbeiter
@@ -810,7 +824,8 @@ class DbhCompany {
             self::$instance->execute(
                 "SELECT set_config('oserp.employee_id', COALESCE((SELECT id::text FROM employee WHERE login = :login), ''), false),
                         set_config('oserp.source', :source, false),
-                        set_config('oserp.cv_src', '', false)",
+                        set_config('oserp.cv_src', '', false),
+                        set_config('oserp.shop_job_queued', '', false)",
                 [':login' => $login, ':source' => $source]
             );
         } catch (Throwable $e) {

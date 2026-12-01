@@ -67,6 +67,7 @@
         "sessionHint": "Izvēle attiecas tikai uz jūsu sesiju un netiek saglabāta.",
         "serverDefault": "Noklusējums",
         "hints": {
+            "fable52": "Jaunākais augstākās klases modelis, sarežģītākajiem uzdevumiem — lētāks nekā Fable 5.1",
             "fable51": "Visjaudīgākais, sarežģītākajiem uzdevumiem — augstākā cena",
             "opus5": "Visprecīzākais, prasīgām analīzēm",
             "sonnet5": "Līdzsvarots starp kvalitāti un izmaksām",
@@ -84,6 +85,7 @@
             "callTranscript": "Zvana analīze",
             "banking": "Likviditātes prognoze",
             "orderConfirm": "Pasūtījumu apstiprināšana",
+            "tradingResearch": "MI tirdzniecība (ziņu novērtējums, stratēģiju ierosinājumi)",
             "ebay": "eBay (produkta lapa, virsraksts, preces īpašības)"
         },
         "externalDisabled": "Ārējais MI izslēgts",

@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Notizen",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA-tiedot KBA-tietokannasta",
+            "kbaExtra": "Lisää KBA-kenttiä skannauksesta",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Leveys mm (19)",
             "field_20": "Korkeus mm (20)",
             "field_21": "Muita merkintöjä (21)",
+            "r": "Väri (R)",
+            "field_22": "Huomautukset (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "skannattu {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

@@ -156,12 +156,13 @@ class TradingConfig {
      * Handelskosten für Simulation und Papierhandel
      *
      * @param array $settings Einstellungen
-     * @return array fee_bps, slippage_bps, rebalance_threshold_pct, capital
+     * @return array fee_bps, slippage_bps, short_borrow_bps_day, rebalance_threshold_pct, capital
      */
     public static function costs(array $settings): array {
         return [
             'fee_bps'                 => (float)($settings['fee_bps'] ?? 40),
             'slippage_bps'            => (float)($settings['slippage_bps'] ?? 10),
+            'short_borrow_bps_day'    => (float)($settings['short_borrow_bps_day'] ?? 12),
             'rebalance_threshold_pct' => (float)($settings['rebalance_threshold_pct'] ?? 5),
             'capital'                 => (float)($settings['lab_capital'] ?? 10000),
         ];
@@ -281,13 +282,19 @@ class TradingHttp {
      * @param array        $headers Kopfzeilen ['Name: Wert']
      * @param string|null  $body    Rumpf
      * @param int          $timeout Sekunden
+     * @param bool         $follow  true = Weiterleitungen folgen (nur Lesezugriffe wie Feeds, nie Broker)
+     * @param array|null   $responseHeaders Rückgabe: Kopfzeilen der Antwort, Namen klein geschrieben (optional)
      * @return array [int Status, string Rumpf]
      * @throws TradingHttpUncertain bei Zeitüberschreitung/Abbruch
      * @throws RuntimeException im Testmodus ohne Ersatztransport
      */
-    public static function request(string $method, string $url, array $headers = [], ?string $body = null, int $timeout = 20): array {
+    public static function request(string $method, string $url, array $headers = [], ?string $body = null, int $timeout = 20, bool $follow = false, ?array &$responseHeaders = null): array {
+        $responseHeaders = [];
         if (self::$transport !== null) {
-            return (self::$transport)($method, $url, $headers, $body);
+            // Ersatztransport der Tests: [Status, Rumpf] oder [Status, Rumpf, Kopfzeilen]
+            $r = (self::$transport)($method, $url, $headers, $body);
+            $responseHeaders = array_change_key_case($r[2] ?? [], CASE_LOWER);
+            return [$r[0], $r[1]];
         }
         if (TradingGuard::isTestMode()) {
             throw new RuntimeException('Testmodus: kein Netzzugriff (' . $method . ' ' . parse_url($url, PHP_URL_HOST) . ')');
@@ -301,7 +308,16 @@ class TradingHttp {
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_HTTPHEADER     => array_merge(['User-Agent: oserp-trading'], $headers),
         ]);
+        if ($follow) {
+            curl_setopt_array($ch, [CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+                                    CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS]);
+        }
         if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, string $line) use (&$responseHeaders) {
+            $parts = explode(':', $line, 2);
+            if (count($parts) === 2) $responseHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+            return strlen($line);
+        });
         $resp  = curl_exec($ch);
         $errno = curl_errno($ch);
         $error = curl_error($ch);

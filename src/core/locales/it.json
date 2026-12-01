@@ -67,6 +67,7 @@
         "sessionHint": "La scelta vale solo per la sua sessione e non viene salvata.",
         "serverDefault": "Predefinito",
         "hints": {
+            "fable52": "Il modello di punta più recente, per i compiti più difficili — più economico di Fable 5.1",
             "fable51": "Il più capace, per i compiti più difficili — prezzo più alto",
             "opus5": "Il più preciso, per analisi impegnative",
             "sonnet5": "Equilibrato tra qualità e costo",
@@ -84,6 +85,7 @@
             "callTranscript": "Analisi della chiamata",
             "banking": "Previsione di liquidità",
             "orderConfirm": "Conferma ordine",
+            "tradingResearch": "Trading IA (analisi delle notizie, idee di strategia)",
             "ebay": "eBay (pagina prodotto, titolo, specifiche dell'oggetto)"
         },
         "externalDisabled": "IA esterna disattivata",

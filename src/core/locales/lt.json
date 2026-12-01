@@ -67,6 +67,7 @@
         "sessionHint": "Pasirinkimas galioja tik jūsų seansui ir nėra išsaugomas.",
         "serverDefault": "Numatytasis",
         "hints": {
+            "fable52": "Naujausias aukščiausios klasės modelis, sudėtingiausioms užduotims — pigesnis nei Fable 5.1",
             "fable51": "Galingiausias, sudėtingiausioms užduotims — didžiausia kaina",
             "opus5": "Tiksliausias, sudėtingoms analizėms",
             "sonnet5": "Subalansuotas tarp kokybės ir kainos",
@@ -84,6 +85,7 @@
             "callTranscript": "Skambučio analizė",
             "banking": "Likvidumo prognozė",
             "orderConfirm": "Užsakymo patvirtinimas",
+            "tradingResearch": "DI prekyba (naujienų vertinimas, strategijų pasiūlymai)",
             "ebay": "eBay (prekės puslapis, pavadinimas, prekės savybės)"
         },
         "externalDisabled": "Išorinis DI išjungtas",

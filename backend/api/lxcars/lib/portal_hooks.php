@@ -24,10 +24,11 @@ portalHookAdd('publish_files', function (array $dateien, $db, int $website, stri
     return $dateien;
 });
 
-// ── Bilder am Auftrag (docs/features/lxcars.md → Bilder am Auftrag) ──
+// ── Bilder am Auftrag (docs/features/lxcars.md → Bilder und Videos am Auftrag) ──
 //
 // Der Kunde sieht im Kundenkonto unter „Aufträge“ die freigegebenen Bilder
-// seiner Aufträge (oe_images_lxcars.portal_visible). Die Kundennummer steht
+// seiner Aufträge (oe_images_lxcars.portal_visible) – nur Bilder, Videos
+// zeigt das Kundenkonto noch nicht. Die Kundennummer steht
 // in jeder Bedingung: ohne sie ließe sich durch Hochzählen der Kennung jedes
 // fremde Bild lesen.
 
@@ -51,7 +52,7 @@ function lxcarsPortalOrderImages($db, int $customerId, int $oeId): array {
            FROM oe_images_lxcars i
            JOIN oe o ON o.id = i.oe_id
           WHERE i.oe_id = :oe_id AND o.customer_id = :customer_id AND o.vendor_id IS NULL
-            AND i.portal_visible
+            AND i.portal_visible AND i.media_type = 'image'
           ORDER BY i.created_at, i.id",
         [':oe_id' => $oeId, ':customer_id' => $customerId]
     ) ?: [];
@@ -66,7 +67,7 @@ portalHookAdd('document_rows', function ($zeilen, $db, int $customerId, string $
         "SELECT i.oe_id, COUNT(*) AS images
            FROM oe_images_lxcars i
            JOIN oe o ON o.id = i.oe_id
-          WHERE o.customer_id = :customer_id AND o.vendor_id IS NULL AND i.portal_visible
+          WHERE o.customer_id = :customer_id AND o.vendor_id IS NULL AND i.portal_visible AND i.media_type = 'image'
           GROUP BY i.oe_id",
         [':customer_id' => $customerId]
     ) ?: [], 'images', 'oe_id');

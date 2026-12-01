@@ -12,8 +12,8 @@
             "maintenance": "Wartung & Service",
             "notes": "Pastabos",
             "orders": "Neuste Aufträge",
-            "kba": "KBA-Daten",
-            "kbaExtra": "Weitere KBA-Felder",
+            "kba": "KBA duomenys iš KBA duomenų bazės",
+            "kbaExtra": "Kiti KBA laukai iš nuskaitymo",
             "debug": "Debug-Infos"
         },
         "fields": {
@@ -121,6 +121,8 @@
             "field_19": "Plotis mm (19)",
             "field_20": "Aukštis mm (20)",
             "field_21": "Kitos pastabos (21)",
+            "r": "Spalva (R)",
+            "field_22": "Pastabos (22)",
             "noData": "Keine KBA-Daten vorhanden",
             "showMore": "Mehr anzeigen",
             "showLess": "Weniger anzeigen",
@@ -197,6 +199,9 @@
             "field9": "Unterschrift des Inhabers und Bestätigung der Vorschriftsmäßigkeit des Fahrzeugs",
             "field9Hint": "Nur von berechtigten Personen zu unterschreiben!",
             "noData": "FEHLT"
+        },
+        "scan": {
+            "scannedAt": "nuskaityta {date}"
         },
         "scanImages": {
             "button": "Fahrzeugschein",

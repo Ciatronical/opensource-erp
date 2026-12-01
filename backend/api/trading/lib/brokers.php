@@ -11,6 +11,7 @@
  * Umgesetzt:
  *   paper   interne Simulation (Markt, Limit, Stop, Stop-Limit, Trailing-Stop)
  *   kraken  Kraken Spot REST API (/0/private/*)
+ *   kraken_futures  Kraken Futures REST API v3, Dauerkontrakte PF_*USD (broker_kraken_futures.php)
  *   alpaca  Alpaca Trading API v2 (Papierkonto und Live)
  *
  * Geprüft, nicht umgesetzt (Begründung in dev/trading.md):
@@ -64,10 +65,33 @@ interface TradingBroker {
 }
 
 /**
+ * Zusatz für Adapter, die mit geliehenen Stücken leerverkaufen können (Margin-Handel)
+ *
+ * Eine Order mit position_effect = 'open_short' eröffnet oder vergrössert einen
+ * Leerverkauf, 'close_short' deckt ihn ein und darf nie eine Kaufposition aufbauen.
+ * Ohne position_effect bleibt jede Order ein Kassageschäft.
+ */
+interface TradingMarginBroker extends TradingBroker {
+    /** Ist der Margin-Handel für diese Verbindung vom Benutzer eingeschaltet? */
+    public function marginEnabled(): bool;
+
+    /** Offene Leerverkaufsmenge eines Instruments beim Broker (Stückzahl, ≥ 0) */
+    public function getShortQty(string $venueSymbol): float;
+
+    /**
+     * Stand des Margin-Kontos
+     *
+     * @return array equity, margin (gebundene Sicherheit), free_margin, margin_level (% | null ohne offene Position)
+     */
+    public function marginStatus(): array;
+}
+
+/**
  * Fabrik und Verzeichnis der Adapter
  */
 class TradingBrokers {
-    const ADAPTERS = ['paper' => 'TradingPaperBroker', 'kraken' => 'TradingKrakenBroker', 'alpaca' => 'TradingAlpacaBroker'];
+    const ADAPTERS = ['paper' => 'TradingPaperBroker', 'kraken' => 'TradingKrakenBroker', 'kraken_futures' => 'TradingKrakenFuturesBroker',
+                      'alpaca' => 'TradingAlpacaBroker'];
 
     /** @var callable|null Ersatzfabrik für Tests: fn(array $account) => TradingBroker */
     public static $factory = null;
@@ -113,7 +137,8 @@ class TradingBrokers {
         if ($class === null || $conn['adapter'] === 'paper') {
             throw new RuntimeException('Unbekannter Broker-Adapter: ' . $conn['adapter']);
         }
-        return new $class(secretDecrypt($conn['api_key_enc']), secretDecrypt($conn['api_secret_enc']), $conn['environment'] === 'live');
+        return new $class(secretDecrypt($conn['api_key_enc']), secretDecrypt($conn['api_secret_enc']), $conn['environment'] === 'live',
+                          !empty($conn['margin_enabled']) && $conn['margin_enabled'] !== 'f');
     }
 }
 
@@ -257,22 +282,96 @@ class TradingPaperBroker implements TradingBroker {
  *
  * Dokumentation: https://docs.kraken.com/api/ — verwendet werden ausschliesslich
  * /0/private/Balance, AddOrder, QueryOrders, OpenOrders, ClosedOrders,
- * CancelOrder, CancelAll sowie /0/public/Ticker und AssetPairs.
+ * CancelOrder, CancelAll, OpenPositions, TradeBalance sowie /0/public/Ticker
+ * und AssetPairs.
  *
  * Kraken hat für den Kassamarkt keine Testumgebung. In der Umgebung „sandbox“
  * gehen Orders deshalb mit validate=true hinaus: Kraken prüft sie vollständig,
  * führt sie aber nicht aus. Unsere Kennung reist als userref (int32) mit, darüber
  * findet findOrder() eine Order wieder, deren Bestätigung verloren ging.
+ *
+ * Margin-Handel (Leerverkauf mit geliehenen Stücken), nur wenn der Benutzer ihn an
+ * der Verbindung eingeschaltet hat. Grundlage laut Kraken-Dokumentation:
+ *   - AddOrder `leverage` („Amount of leverage desired“, Zeichenkette, z. B. "2"):
+ *     ein Verkauf mit Hebel eröffnet den Leerverkauf. Zulässige Stufen je Paar
+ *     stehen in AssetPairs `leverage_sell` / `leverage_buy`; verwendet wird immer
+ *     die kleinste. Wie viel tatsächlich geliehen wird, begrenzt nicht der Hebel,
+ *     sondern unsere Risk-Engine (Summe aller Positionen ≤ Kontowert).
+ *   - AddOrder `reduce_only` („order will only reduce a currently open position,
+ *     not increase it or open a new position“): damit kann eine Eindeckung nie in
+ *     eine Kaufposition auf Kredit umschlagen.
+ *   - OpenPositions (`type` buy/sell, `vol`, `vol_closed`) für den Abgleich,
+ *     TradeBalance (`e`, `m`, `mf`, `ml`) für den Stand der Sicherheiten.
+ * Dass eine gegenläufige Order mit Hebel auf demselben Paar die Position schliesst,
+ * beschreibt Kraken nur im Hilfeartikel „What is closing a position“, nicht in der
+ * API-Referenz. Dieser Teil ist gegen nachgestellte Antworten getestet, NICHT gegen
+ * ein echtes Konto; ob validate=true bei Margin-Orders alles prüft, sagt die
+ * Dokumentation nicht.
  */
-class TradingKrakenBroker implements TradingBroker {
+class TradingKrakenBroker implements TradingMarginBroker {
     private $key;
     private $secret;
     private $live;
+    private $margin;
+    /** @var array AssetPairs je Paar, für die Dauer eines Laufs */
+    private $pairs = [];
 
-    public function __construct(string $key, string $secret, bool $live) {
+    public function __construct(string $key, string $secret, bool $live, bool $margin = false) {
         $this->key = $key;
         $this->secret = $secret;
         $this->live = $live;
+        $this->margin = $margin;
+    }
+
+    public function marginEnabled(): bool {
+        return $this->margin;
+    }
+
+    /**
+     * AssetPairs-Eintrag eines Paars samt seinem Schlüssel (Kraken nennt das Paar je Endpunkt verschieden)
+     *
+     * @param string $venueSymbol Paar, wie wir es führen (altname, z. B. XBTEUR)
+     * @return array Eintrag aus AssetPairs, zusätzlich 'key' (z. B. XXBTZEUR)
+     */
+    private function pairInfo(string $venueSymbol): array {
+        if (!isset($this->pairs[$venueSymbol])) {
+            $pair = TradingHttp::getJson('https://api.kraken.com/0/public/AssetPairs?pair=' . rawurlencode($venueSymbol));
+            $info = current($pair['result'] ?? []);
+            if (!$info) throw new RuntimeException('Kraken: unbekanntes Paar ' . $venueSymbol);
+            $this->pairs[$venueSymbol] = $info + ['key' => (string)key($pair['result'])];
+        }
+        return $this->pairs[$venueSymbol];
+    }
+
+    /**
+     * Kleinste Hebelstufe, die Kraken für diese Seite des Paars anbietet
+     *
+     * @param string $venueSymbol Paar
+     * @param string $side        buy | sell
+     * @return int
+     * @throws RuntimeException wenn das Paar nicht auf Margin handelbar ist
+     */
+    public function minLeverage(string $venueSymbol, string $side): int {
+        $levels = array_filter(array_map('intval', $this->pairInfo($venueSymbol)[$side === 'buy' ? 'leverage_buy' : 'leverage_sell'] ?? []), fn($l) => $l >= 2);
+        if (!$levels) throw new RuntimeException('Kraken: ' . $venueSymbol . ' ist nicht auf Margin handelbar');
+        return min($levels);
+    }
+
+    public function getShortQty(string $venueSymbol): float {
+        $info = $this->pairInfo($venueSymbol);
+        $names = [$venueSymbol, $info['key'], (string)($info['altname'] ?? '')];
+        $qty = 0.0;
+        foreach ($this->call('OpenPositions') as $p) {
+            if (!is_array($p) || ($p['type'] ?? '') !== 'sell' || !in_array((string)($p['pair'] ?? ''), $names, true)) continue;
+            $qty += (float)($p['vol'] ?? 0) - (float)($p['vol_closed'] ?? 0);
+        }
+        return max($qty, 0.0);
+    }
+
+    public function marginStatus(): array {
+        $b = $this->call('TradeBalance', ['asset' => 'ZEUR']);
+        return ['equity' => (float)($b['e'] ?? 0), 'margin' => (float)($b['m'] ?? 0), 'free_margin' => (float)($b['mf'] ?? 0),
+                'margin_level' => isset($b['ml']) && is_numeric($b['ml']) ? (float)$b['ml'] : null];
     }
 
     public function capabilities(string $venueSymbol = ''): array {
@@ -335,10 +434,7 @@ class TradingKrakenBroker implements TradingBroker {
     }
 
     public function getPositionQty(string $venueSymbol): float {
-        $pair = TradingHttp::getJson('https://api.kraken.com/0/public/AssetPairs?pair=' . rawurlencode($venueSymbol));
-        $info = current($pair['result'] ?? []);
-        if (!$info) throw new RuntimeException('Kraken: unbekanntes Paar ' . $venueSymbol);
-        return (float)($this->getBalances()[self::assetName($info['base'])] ?? 0);
+        return (float)($this->getBalances()[self::assetName($this->pairInfo($venueSymbol)['base'])] ?? 0);
     }
 
     public function getQuote(string $venueSymbol): array {
@@ -365,6 +461,16 @@ class TradingKrakenBroker implements TradingBroker {
             case 'stop':          $params['price'] = self::num($order['stop_price']); break;
             case 'stop_limit':    $params['price'] = self::num($order['stop_price']); $params['price2'] = self::num($order['limit_price']); break;
             case 'trailing_stop': $params['price'] = '+' . self::num($order['trail_percent']) . '%'; break;
+        }
+        // Margin: nur mit ausdrücklicher Kennzeichnung der Order und nur, wenn der Benutzer es eingeschaltet hat
+        $effect = (string)($order['position_effect'] ?? '');
+        if ($effect !== '') {
+            if (!$this->margin) throw new RuntimeException('Kraken: Margin-Handel ist für diese Verbindung nicht eingeschaltet');
+            if (!in_array([$effect, $order['side']], [['open_short', 'sell'], ['close_short', 'buy']], true)) {
+                throw new RuntimeException('Kraken: unzulässige Margin-Order (' . $effect . ' / ' . $order['side'] . ')');
+            }
+            $params['leverage'] = (string)$this->minLeverage($order['venue_symbol'], $order['side']);
+            if ($effect === 'close_short') $params['reduce_only'] = 'true';
         }
         if (!$this->live) $params['validate'] = 'true';
 

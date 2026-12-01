@@ -20,17 +20,20 @@
  *   php backend/cli/trading-engine.php                 alle Mandanten
  *   php backend/cli/trading-engine.php --client 10     nur dieser Mandant
  *   php backend/cli/trading-engine.php --research      Forschungszyklus erzwingen
+ *   php backend/cli/trading-engine.php --research --families mood_revert,mood_trend
+ *                                                      … und dabei nur diese Familien erkunden
  *   php backend/cli/trading-engine.php --no-research   ohne Forschungszyklus
+ *   php backend/cli/trading-engine.php --news          Nachrichten sofort lesen und bewerten
  *
- * Cron (alle 10 Minuten):
- *   0,10,20,30,40,50 * * * * cd /home/work/opensource-erp && php backend/cli/trading-engine.php >> log/trading-engine.log 2>&1
+ * Cron (jede Minute — ein ruhiger Lauf dauert rund zwei Sekunden; läuft noch einer, endet der nächste sofort):
+ *   * * * * * cd /home/work/opensource-erp && php backend/cli/trading-engine.php >> log/trading-engine.log 2>&1
  */
 
 if (php_sapi_name() !== 'cli') {
     die("Dieses Script darf nur ueber die Kommandozeile ausgefuehrt werden.\n");
 }
 
-$opt = getopt('', ['client:', 'research', 'no-research']);
+$opt = getopt('', ['client:', 'research', 'no-research', 'news', 'families:']);
 $baseDir = dirname(__DIR__).'/api';
 
 // inc.php definiert resultInfo/ApiError und laedt config/database/session.
@@ -97,9 +100,14 @@ foreach ($clients as $client) {
         $summary = TradingEngine::run($db, [
             'force_research' => isset($opt['research']),
             'skip_research'  => isset($opt['no-research']),
+            'force_news'     => isset($opt['news']),
+            'research_families' => isset($opt['families']) ? array_filter(explode(',', (string)$opt['families']), 'strlen') : [],
         ]);
-        // Ruhige Läufe nicht protokollieren — sonst füllt der 10-Minuten-Takt das Log
-        if (!empty($summary['bars']) || !empty($summary['orders']) || !empty($summary['errors']) || isset($summary['research']) || isset($summary['report'])) {
+        // Ruhige Läufe nicht protokollieren — sonst füllt der Minutentakt das Log. Nachrichten
+        // zählen nur, wenn etwas Neues kam, das Sprachmodell gefragt wurde oder ein Fehler auftrat.
+        $news = $summary['news'] ?? [];
+        $newsNoteworthy = !empty($news['fetched']) || !empty($news['errors']) || !empty($news['assessment']);
+        if (!empty($summary['bars']) || !empty($summary['orders']) || !empty($summary['errors']) || isset($summary['research']) || isset($summary['report']) || $newsNoteworthy) {
             echo "[{$stamp}] [{$name}] " . json_encode($summary, JSON_UNESCAPED_UNICODE) . "\n";
         }
         if (!empty($summary['errors'])) $exit = 1;

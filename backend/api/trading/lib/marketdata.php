@@ -271,7 +271,7 @@ class TradingMarketData {
      *
      * @param object     $db            ApiDatabase
      * @param array|null $instrumentIds Auswahl; null = alle aktiven Instrumente
-     * @return array ts, ids, benchmark_id, periods_per_year, open, high, low, close
+     * @return array ts, ids, benchmark_id, periods_per_year, open, high, low, close, mood, funding
      */
     public static function panel($db, ?array $instrumentIds = null): array {
         $rows = $db->getAll(
@@ -326,6 +326,10 @@ class TradingMarketData {
                 }
             }
         }
+        // Stimmungsreihe des Marktes auf derselben Zeitachse (Familien mood_*)
+        $panel['mood'] = TradingMood::align($db, $ts);
+        // Finanzierungsrate des BTC-Dauerkontrakts, Tagessumme in Basispunkten (Familien funding_revert, crowd_revert)
+        $panel['funding'] = TradingMood::align($db, $ts, TradingMood::FUNDING);
         return $panel;
     }
 }
