@@ -8,11 +8,18 @@
  * anlegt und den ./scripts/docker.sh demo-reseed erneuert, und löscht alle
  * aktiven Sessions.
  *
- * Der Snapshot läuft in einer einzigen Transaktion und bricht beim ersten
- * Fehler ab: Entweder ist die Datenbank danach vollständig auf dem Stand des
- * Snapshots, oder sie bleibt, wie sie war. Ohne das liefe psql nach einem
- * Fehler weiter — Tabellen, die sich nicht löschen ließen, bekämen ihre Zeilen
- * ein zweites Mal, und der Aufruf meldete trotzdem Erfolg.
+ * Alles läuft in einer einzigen Transaktion und bricht beim ersten Fehler ab:
+ * Entweder ist die Datenbank danach vollständig auf dem Stand des Snapshots,
+ * oder sie bleibt, wie sie war. Ohne das liefe psql nach einem Fehler weiter —
+ * Tabellen, die sich nicht löschen ließen, bekämen ihre Zeilen ein zweites
+ * Mal, und der Aufruf meldete trotzdem Erfolg.
+ *
+ * Vor dem Snapshot wird das Schema public entfernt und leer neu angelegt. Der
+ * Snapshot löscht nur, was er selbst kennt: Schaltet ein Besucher eine
+ * Erweiterung ein, legt das Schema-Update Tabellen mit Fremdschlüsseln auf
+ * bestehende Tabellen an, und an denen scheiterte das Löschen. Besitzer und
+ * Rechte des Schemas entsprechen danach wieder dem PostgreSQL-Standard, damit
+ * ein späterer pg_dump das Schema nicht als abweichend mitsichert.
  *
  * @param array $data Eingabedaten (wird nicht verwendet)
  * @testdata {}
@@ -39,13 +46,25 @@ function resetDemo($data) {
         return;
     }
 
+    // Schema public leeren, in derselben Transaktion wie der Snapshot
+    $schemaLeeren = '';
+    foreach ([
+        'DROP SCHEMA public CASCADE',
+        'CREATE SCHEMA public',
+        'ALTER SCHEMA public OWNER TO pg_database_owner',
+        'GRANT USAGE ON SCHEMA public TO PUBLIC',
+    ] as $anweisung) {
+        $schemaLeeren .= ' -c '.escapeshellarg($anweisung);
+    }
+
     // Company-DB aus Snapshot wiederherstellen
     $cmd = sprintf(
-        'PGPASSWORD=%s psql -X -q -v ON_ERROR_STOP=1 --single-transaction -h %s -U %s -d %s -f %s 2>&1',
+        'PGPASSWORD=%s psql -X -q -v ON_ERROR_STOP=1 --single-transaction -h %s -U %s -d %s%s -f %s 2>&1',
         escapeshellarg($dbPass),
         escapeshellarg($dbHost),
         escapeshellarg($dbUser),
         escapeshellarg($dbName),
+        $schemaLeeren,
         escapeshellarg($snapshotFile)
     );
 
