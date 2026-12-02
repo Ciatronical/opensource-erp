@@ -662,6 +662,11 @@ Befehle teilen sich die Sperre `docker/.demo-lock`.
 
 Die Demo ist während des Laufs für ein bis zwei Minuten nicht benutzbar.
 
+**Beispieldaten ändern:** `./scripts/docker.sh demo-reseed --sql aenderung.sql`
+spielt nach dem Schema-Update die genannte SQL-Datei in die Company-Datenbank
+ein und sichert erst danach. Die Datei läuft in einer Transaktion; schlägt sie
+fehl, bleiben die Dumps unverändert.
+
 > **Jede Instanz braucht eigene Dump-Dateien, auch für die Auth-Datenbank.**
 > Zeigen zwei Instanzen mit `DEMO_AUTH_DUMP` auf dieselbe Datei, überschreibt
 > die eine den Stand der anderen — und Erweiterungen können das Auth-Schema je

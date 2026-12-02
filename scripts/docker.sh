@@ -142,7 +142,8 @@ cmd_help() {
     echo "    demo-restart-db     DB-Container neu starten (spielt Seed neu ein)"
     echo "    demo-idle-watch     DB nur zuruecksetzen, wenn seit DEMO_INACTIVITY_MINUTES"
     echo "                        keine HTTP-Anfrage mehr kam (fuer Host-Cron alle 2-5 min)"
-    echo "    demo-reseed         Seed-Dumps auf den Schema-Stand des Programms bringen"
+    echo "    demo-reseed [--sql <datei>]  Seed-Dumps auf den Schema-Stand des Programms bringen;"
+    echo "                        --sql spielt vorher eine SQL-Datei mit geänderten Beispieldaten ein"
     echo "                        (frischer Seed -> Schema-Update -> neue Dumps -> Probelauf)"
     echo "    demo-update [--force]  git pull, Web-Image neu bauen, Seeds erneuern, falls sich"
     echo "                        backend/upstall/ geändert hat (--force: in jedem Fall)"
@@ -953,9 +954,23 @@ demo_reseed_cleanup() {
 #
 # Meldet sich währenddessen ein Besucher an, wird der Lauf wiederholt — seine
 # Daten sollen nicht im Seed landen.
+#
+# --sql <datei>: spielt nach dem Schema-Update eine SQL-Datei in die
+# Company-Datenbank ein, bevor gesichert wird. Damit lassen sich die
+# Beispieldaten ändern, ohne die Dumps von Hand anzufassen. Die Datei läuft in
+# einer Transaktion; schlägt sie fehl, bleiben die Seeds unverändert.
 cmd_demo_reseed() {
     check_env
     load_db_vars
+
+    local sql_file=""
+    if [[ "${1:-}" == "--sql" ]]; then
+        sql_file="${2:-}"
+        if [[ -z "$sql_file" || ! -f "$sql_file" ]]; then
+            error "SQL-Datei nicht gefunden: ${sql_file:-(kein Pfad angegeben)}"
+            exit 1
+        fi
+    fi
 
     if ! dc_demo config >/dev/null 2>&1; then
         error "Demo-Overlay nicht ladbar (DEMO_AUTH_DUMP/DEMO_COMPANY_DUMP in docker/.env?)."
@@ -1010,6 +1025,15 @@ cmd_demo_reseed() {
         if ! docker exec -u www-data "$WEB_CONTAINER" php "$tool"; then
             error "Schema-Update fehlgeschlagen - die Seed-Dateien bleiben unverändert."
             exit 1
+        fi
+
+        if [[ -n "$sql_file" ]]; then
+            info "Spiele $(basename "$sql_file") in $DB_COMPANY_NAME ein..."
+            if ! docker exec -i "$DB_CONTAINER" psql -X -q -v ON_ERROR_STOP=1 --single-transaction \
+                    -h 127.0.0.1 -U "$POSTGRES_USER" -d "$DB_COMPANY_NAME" < "$sql_file"; then
+                error "SQL-Datei fehlgeschlagen - die Seed-Dateien bleiben unverändert."
+                exit 1
+            fi
         fi
 
         info "Sichere $DB_COMPANY_NAME..."
