@@ -662,6 +662,11 @@ Befehle teilen sich die Sperre `docker/.demo-lock`.
 
 Die Demo ist während des Laufs für ein bis zwei Minuten nicht benutzbar.
 
+**Beispieldaten ändern:** `./scripts/docker.sh demo-reseed --sql aenderung.sql`
+spielt nach dem Schema-Update die genannte SQL-Datei in die Company-Datenbank
+ein und sichert erst danach. Die Datei läuft in einer Transaktion; schlägt sie
+fehl, bleiben die Dumps unverändert.
+
 > **Jede Instanz braucht eigene Dump-Dateien, auch für die Auth-Datenbank.**
 > Zeigen zwei Instanzen mit `DEMO_AUTH_DUMP` auf dieselbe Datei, überschreibt
 > die eine den Stand der anderen — und Erweiterungen können das Auth-Schema je
@@ -689,9 +694,15 @@ mit `Ctrl+C` — für eine kurze Prüfung deshalb `docker logs --tail` verwenden
 ### Der Snapshot im Web-Container
 
 Mit `DEMO_MODE=true` legt der Web-Container beim Start zusätzlich einen
-Snapshot der Company-Datenbank unter `backend/data/demo_snapshot.sql` an. Das
-Zurücksetzen der Demo läuft nicht über diesen Snapshot, sondern über den
-Neustart des DB-Containers.
+Snapshot der Company-Datenbank unter `backend/data/demo_snapshot.sql` an. Aus
+ihm setzt die Anwendung die Company-Datenbank zurück, wenn ein angemeldeter
+Besucher `DEMO_INACTIVITY_MINUTES` lang untätig bleibt (`resetDemo`). Das ist
+ein zweiter Weg neben dem Neustart des DB-Containers durch `demo-idle-watch`.
+
+Der Snapshot muss deshalb denselben Schema-Stand haben wie die Seed-Dumps.
+`demo-reseed` schreibt ihn nach dem Probelauf neu; sonst brächte jede solche
+Rücksetzung das alte Schema zurück und die nächste Anmeldung liefe wieder ins
+Schema-Update.
 
 ---
 
@@ -784,6 +795,12 @@ cd /var/www/docker/demo.example.com
 3. `demo-reseed` — nur wenn sich `backend/upstall/` seit der letzten
    Erneuerung geändert hat (siehe [Abschnitt 12](#12-demo-modus), „Seeds
    erneuern“). Den Vergleichsstand hält `docker/.demo-seed-stand` fest
+
+Ist keine Erneuerung nötig, spielt `demo-update` den Seed trotzdem einmal
+frisch ein und schreibt den Snapshot im Web-Container neu. Der neue
+Web-Container zieht seinen Snapshot beim Start aus der laufenden Datenbank —
+samt allem, was Besucher dort zuletzt geändert haben. Angemeldete Besucher
+verlieren dabei ihre Sitzung.
 
 `./scripts/docker.sh demo-update --force` erneuert die Seeds in jedem Fall —
 etwa nachdem ein Dump von Hand ausgetauscht wurde.

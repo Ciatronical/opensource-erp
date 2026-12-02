@@ -142,7 +142,8 @@ cmd_help() {
     echo "    demo-restart-db     DB-Container neu starten (spielt Seed neu ein)"
     echo "    demo-idle-watch     DB nur zuruecksetzen, wenn seit DEMO_INACTIVITY_MINUTES"
     echo "                        keine HTTP-Anfrage mehr kam (fuer Host-Cron alle 2-5 min)"
-    echo "    demo-reseed         Seed-Dumps auf den Schema-Stand des Programms bringen"
+    echo "    demo-reseed [--sql <datei>]  Seed-Dumps auf den Schema-Stand des Programms bringen;"
+    echo "                        --sql spielt vorher eine SQL-Datei mit geänderten Beispieldaten ein"
     echo "                        (frischer Seed -> Schema-Update -> neue Dumps -> Probelauf)"
     echo "    demo-update [--force]  git pull, Web-Image neu bauen, Seeds erneuern, falls sich"
     echo "                        backend/upstall/ geändert hat (--force: in jedem Fall)"
@@ -915,6 +916,22 @@ demo_write_seed() {
     fi
 }
 
+# Schreibt den Snapshot im Web-Container neu. Aus ihm setzt die Anwendung die
+# Company-Datenbank zurück, wenn ein Besucher untätig bleibt (resetDemo). Der
+# Entrypoint legt ihn beim Start des Web-Containers an — also vor der
+# Seed-Erneuerung, mit dem alten Schema-Stand. Ohne diesen Schritt brächte jede
+# solche Rücksetzung das alte Schema zurück und die nächste Anmeldung liefe
+# wieder ins Schema-Update.
+demo_refresh_snapshot() {
+    # Kennwort und Ziel kommen aus der Umgebung des Containers, nicht von hier
+    docker exec "$WEB_CONTAINER" sh -c '
+        f=/var/www/html/backend/data/demo_snapshot.sql
+        PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h db -p 5432 -U "${POSTGRES_USER:-postgres}" \
+            --clean --if-exists "${DB_COMPANY_NAME:-oserp_company}" > "$f.tmp" \
+        && mv "$f.tmp" "$f" && chown www-data:www-data "$f"
+    '
+}
+
 # Aufräumen beim Verlassen von demo-reseed, auch nach einem Abbruch
 DEMO_RESEED_TMP=()
 DEMO_RESEED_DB_DIRTY=false
@@ -937,9 +954,23 @@ demo_reseed_cleanup() {
 #
 # Meldet sich währenddessen ein Besucher an, wird der Lauf wiederholt — seine
 # Daten sollen nicht im Seed landen.
+#
+# --sql <datei>: spielt nach dem Schema-Update eine SQL-Datei in die
+# Company-Datenbank ein, bevor gesichert wird. Damit lassen sich die
+# Beispieldaten ändern, ohne die Dumps von Hand anzufassen. Die Datei läuft in
+# einer Transaktion; schlägt sie fehl, bleiben die Seeds unverändert.
 cmd_demo_reseed() {
     check_env
     load_db_vars
+
+    local sql_file=""
+    if [[ "${1:-}" == "--sql" ]]; then
+        sql_file="${2:-}"
+        if [[ -z "$sql_file" || ! -f "$sql_file" ]]; then
+            error "SQL-Datei nicht gefunden: ${sql_file:-(kein Pfad angegeben)}"
+            exit 1
+        fi
+    fi
 
     if ! dc_demo config >/dev/null 2>&1; then
         error "Demo-Overlay nicht ladbar (DEMO_AUTH_DUMP/DEMO_COMPANY_DUMP in docker/.env?)."
@@ -994,6 +1025,15 @@ cmd_demo_reseed() {
         if ! docker exec -u www-data "$WEB_CONTAINER" php "$tool"; then
             error "Schema-Update fehlgeschlagen - die Seed-Dateien bleiben unverändert."
             exit 1
+        fi
+
+        if [[ -n "$sql_file" ]]; then
+            info "Spiele $(basename "$sql_file") in $DB_COMPANY_NAME ein..."
+            if ! docker exec -i "$DB_CONTAINER" psql -X -q -v ON_ERROR_STOP=1 --single-transaction \
+                    -h 127.0.0.1 -U "$POSTGRES_USER" -d "$DB_COMPANY_NAME" < "$sql_file"; then
+                error "SQL-Datei fehlgeschlagen - die Seed-Dateien bleiben unverändert."
+                exit 1
+            fi
         fi
 
         info "Sichere $DB_COMPANY_NAME..."
@@ -1052,6 +1092,13 @@ cmd_demo_reseed() {
     DEMO_RESEED_DB_DIRTY=false
     reload_php_fpm
 
+    if demo_refresh_snapshot; then
+        info "Snapshot im Web-Container erneuert."
+    else
+        warn "Snapshot im Web-Container nicht erneuert - die Rücksetzung bei Untätigkeit"
+        warn "bringt bis zum nächsten Start des Web-Containers das alte Schema zurück."
+    fi
+
     # Die Datenbank ist frisch: Der Watcher muss nicht noch einmal zurücksetzen.
     touch "$COMPOSE_DIR/.demo-last-reset"
     demo_upstall_stand > "$DEMO_SEED_STAND_FILE"
@@ -1104,7 +1151,25 @@ cmd_demo_update_fortsetzen() {
     local stand_seed=""
     [[ -f "$DEMO_SEED_STAND_FILE" ]] && stand_seed="$(cat "$DEMO_SEED_STAND_FILE")"
     if [[ "$force" != true && "$stand_seed" == "$(demo_upstall_stand)" ]]; then
-        success "Demo aktualisiert. Die Seeds sind auf dem Schema-Stand - keine Erneuerung nötig."
+        info "Die Seeds sind auf dem Schema-Stand - keine Erneuerung nötig."
+
+        # Der neue Web-Container hat seinen Snapshot aus der laufenden
+        # Datenbank gezogen, samt allem, was Besucher dort zuletzt geändert
+        # haben. Deshalb: Datenbank frisch einspielen, Snapshot daraus neu.
+        load_db_vars
+        if ! demo_lock 300; then
+            error "Sperre nicht erhalten - läuft bereits ein Reset oder eine Seed-Erneuerung?"
+            exit 1
+        fi
+        info "Spiele den Seed frisch ein und schreibe den Snapshot neu..."
+        demo_fresh_seed || exit 1
+        reload_php_fpm
+        if ! demo_refresh_snapshot; then
+            error "Snapshot im Web-Container nicht erneuert."
+            exit 1
+        fi
+        touch "$COMPOSE_DIR/.demo-last-reset"
+        success "Demo aktualisiert."
         return 0
     fi
 

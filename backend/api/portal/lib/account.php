@@ -149,10 +149,15 @@ function customerEmailTaken($db, string $email, int $ausser = 0): bool {
  * @param array $daten name, company_name, street, zipcode, city, country, phone,
  *                     email, password, salutation, account_type, guest,
  *                     shipping (optionales Feld mit der Lieferadresse)
+ * @param bool $adresseVergeben true = ein Gast darf die Adresse eines bestehenden
+ *                             Kontos tragen (PayPal Express: die Adresse kommt
+ *                             von PayPal, der Kauf darf daran nicht scheitern).
+ *                             Kein Feld von $daten, damit es der Aufrufer der
+ *                             öffentlichen Schnittstelle nicht setzen kann.
  * @return array{customer_id: int, shipto_id: int|null}
  * @throws ApiError PORTAL_CONTEXT_ERROR, ACCOUNT_EXISTS, PASSWORD_REQUIRED, PORTAL_DATABASE_ERROR
  */
-function customerRegister($db, string $uuid, array $daten): array {
+function customerRegister($db, string $uuid, array $daten, bool $adresseVergeben = false): array {
     portalContextRequire($db, $uuid);
 
     $gast = !empty($daten['guest']);
@@ -161,7 +166,7 @@ function customerRegister($db, string $uuid, array $daten): array {
     if (!$gast && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         throw new ApiError("INVALID_EMAIL", 'Die E-Mail-Adresse ist unbrauchbar');
     }
-    if (customerEmailTaken($db, $email)) {
+    if (!($gast && $adresseVergeben) && customerEmailTaken($db, $email)) {
         throw new ApiError("ACCOUNT_EXISTS", 'Zu dieser Adresse gibt es schon ein Konto');
     }
     if (!$gast && portalAccountLockedByEmail($db, $email)) {

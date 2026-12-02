@@ -505,17 +505,25 @@ function paymentCountryName($db, string $code): string {
 /**
  * Übernimmt Kunde und Lieferadresse aus der PayPal-Bestellung
  *
- * Ohne Kunden in der Sitzung entsteht ein Gast mit der Anschrift von PayPal
- * als Rechnungsadresse. Mit Kunden wird die Anschrift seine Lieferadresse:
+ * Wem die Bestellung gehört, in dieser Reihenfolge:
+ *   1. dem Kunden der Sitzung (angemeldet oder schon als Gast angelegt),
+ *   2. dem Kundenkonto mit der E-Mail-Adresse des PayPal-Kontos
+ *      (paymentExpressAccount) — die Rechnung steht dann unter den Belegen
+ *      des Kontos; die Sitzung bleibt unangemeldet (2026-12-02),
+ *   3. einem neuen Gast mit der Anschrift von PayPal als Rechnungsadresse.
+ * Bei einem Konto (1 und 2) wird die Anschrift von PayPal seine Lieferadresse:
  * die Rechnungsadresse, wenn sie ihr gleicht, eine gespeicherte gleiche
  * Lieferadresse, sonst eine neue. Ein zweiter Aufruf mit derselben Bestellung
- * findet dieselbe Adresse wieder und legt nichts doppelt an.
+ * findet Kunde und Adresse wieder und legt nichts doppelt an.
  *
  * @param object $db Company-Datenbankverbindung
  * @param string $uuid Sitzungskennung (reference_id der Bestellung)
  * @param array $bestellung Antwort von PayPal (paypalOrderRead)
- * @return array Lieferadresse für createShopInvoice: ['shipto_id' => int] oder [] = Rechnungsadresse
- * @throws ApiError PAYMENT_ADDRESS_MISSING, ACCOUNT_EXISTS, PORTAL_CONTEXT_ERROR
+ * @return array{customer_id: int, session: bool, lieferadresse: array}
+ *               customer_id = Kunde der Bestellung,
+ *               session = er ist der Kunde der Sitzung (false: Konto zur PayPal-Adresse, niemand angemeldet),
+ *               lieferadresse = für createShopInvoice: ['shipto_id' => int] oder [] = Rechnungsadresse
+ * @throws ApiError PAYMENT_ADDRESS_MISSING, PORTAL_CONTEXT_ERROR
  */
 function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
     $context = portalContextRequire($db, $uuid);
@@ -527,8 +535,13 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
     }
     $adresse['country'] = paymentCountryName($db, $adresse['country_code']);
 
-    if (empty($context['customer_id'])) {
-        customerRegister($db, $uuid, [
+    $sitzung = !empty($context['customer_id']);
+    $customerId = $sitzung
+        ? (int)portalContextCustomer($db, $uuid)['customer_id']
+        : paymentExpressAccount($db, $adresse['email']);
+
+    if (null === $customerId) {
+        $gast = customerRegister($db, $uuid, [
             'name'         => $adresse['name'],
             'street'       => $adresse['street'],
             'zipcode'      => $adresse['zipcode'],
@@ -537,11 +550,13 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
             'email'        => $adresse['email'],
             'account_type' => 'true',
             'guest'        => true,
-        ]);
-        return [];
+        // Die Adresse kann trotzdem vergeben sein — an ein gesperrtes Konto,
+        // auf das nichts gebucht wird. Auch dann entsteht der Gast: der Knopf
+        // muss immer zum Kauf führen.
+        ], true);
+        return ['customer_id' => (int)$gast['customer_id'], 'session' => true, 'lieferadresse' => []];
     }
 
-    $customerId = (int)portalContextCustomer($db, $uuid)['customer_id'];
     $zeile = $db->getOne(
         "SELECT CASE
                     WHEN lower(btrim(c.name)) = lower(:name_a)
@@ -572,9 +587,39 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
 
     $shiptoId = $zeile['shipto_id'] ?? null;
     if (null === $shiptoId) {
-        return ['shipto_id' => (int)shiptoCreate($db, $customerId, $adresse)['shipto_id']];
+        $lieferadresse = ['shipto_id' => (int)shiptoCreate($db, $customerId, $adresse)['shipto_id']];
+    } else {
+        $lieferadresse = (int)$shiptoId > 0 ? ['shipto_id' => (int)$shiptoId] : [];
     }
-    return (int)$shiptoId > 0 ? ['shipto_id' => (int)$shiptoId] : [];
+    return ['customer_id' => $customerId, 'session' => $sitzung, 'lieferadresse' => $lieferadresse];
+}
+
+/**
+ * Kundenkonto zur E-Mail-Adresse des PayPal-Kontos
+ *
+ * Dieselbe Auswahl wie bei der Anmeldung (portalLoginCustomer): ein Konto mit
+ * Kennwort, kein Gast, nicht ungültig. Ein gesperrtes Konto zählt nicht — auf
+ * einen gesperrten Zugang wird nichts gebucht.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param string $email Adresse des PayPal-Kontos
+ * @return int|null Kunde oder null = kein Konto
+ */
+function paymentExpressAccount($db, string $email): ?int {
+    if ('' === trim($email)) {
+        return null;
+    }
+    $zeile = $db->getOne(
+        "SELECT c.id
+           FROM customer c
+           JOIN customer_ext ch ON ch.customer_id = c.id
+          WHERE lower(c.email) = lower(:email) AND c.obsolete = FALSE AND ch.portal_guest = false
+            AND c.user_password IS NOT NULL AND ch.portal_locked_at IS NULL
+          ORDER BY c.id
+          LIMIT 1",
+        [':email' => trim($email)]
+    );
+    return $zeile ? (int)$zeile['id'] : null;
 }
 
 /**
@@ -583,16 +628,16 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
  * @param object $db Company-Datenbankverbindung
  * @param string $uuid Sitzungskennung
  * @param array $bestellung Antwort von PayPal (paypalOrderRead)
- * @param array $lieferadresse Ergebnis von paymentExpressCustomer()
+ * @param array $lieferadresse Lieferadresse aus paymentExpressCustomer()
+ * @param int $customerId Kunde der Bestellung aus paymentExpressCustomer() —
+ *                        nicht unbedingt der Kunde der Sitzung
  * @return array{amount: float, approved: float, currency: string, equal: bool}
  *               amount = was der Warenkorb für diese Adresse kostet,
  *               approved = was der Kunde bei PayPal freigegeben hat
  * @throws ApiError CART_NOT_FOUND, CART_EMPTY, CART_NOT_OFFERED, SHIPPING_*
  */
-function paymentExpressTotals($db, string $uuid, array $bestellung, array $lieferadresse): array {
-    // Neu lesen: mit dem eben angelegten Gast hat die Sitzung einen Kunden
-    $context    = portalContextCustomer($db, $uuid);
-    $customerId = (int)$context['customer_id'];
+function paymentExpressTotals($db, string $uuid, array $bestellung, array $lieferadresse, int $customerId): array {
+    $context = portalContextRequire($db, $uuid);
     if (empty($context['cart_uuid'])) {
         throw new ApiError('CART_NOT_FOUND', 'Zu dieser Sitzung gibt es keinen Warenkorb');
     }
@@ -655,15 +700,24 @@ function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array
     $bestellung = paypalOrderRead($db, $kanal, $token);
     paymentExpressSession($bestellung, $uuid);
 
-    $lieferadresse = paymentExpressCustomer($db, $uuid, $bestellung);
+    $kunde = paymentExpressCustomer($db, $uuid, $bestellung);
+    $lieferadresse = $kunde['lieferadresse'];
     $adresse = paymentExpressAddress($bestellung);
     $adresse['country'] = paymentCountryName($db, $adresse['country_code']);
 
+    // In der Form der Kasse (adresses.shipping), für den Warenkorb daneben.
+    // Gehört die Bestellung einem Konto, das nicht angemeldet ist, kennt die
+    // Sitzung dessen gespeicherte Adresse nicht: dann die Anschrift selbst,
+    // damit der Warenkorb mit ihrem Land rechnet.
+    $fuerKasse = $kunde['session']
+        ? ['default' => true, 'id' => isset($lieferadresse['shipto_id']) ? (string)$lieferadresse['shipto_id'] : null]
+        : ['default' => false, 'id' => null, 'name' => $adresse['name'], 'street' => $adresse['street'],
+           'zipcode' => $adresse['zipcode'], 'city' => $adresse['city'], 'country' => $adresse['country']];
+
     return [
         'address'  => $adresse,
-        // in der Form der Kasse (adresses.shipping), für den Warenkorb daneben
-        'adresses' => ['shipping' => ['default' => true, 'id' => isset($lieferadresse['shipto_id']) ? (string)$lieferadresse['shipto_id'] : null]],
-    ] + paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse);
+        'adresses' => ['shipping' => $fuerKasse],
+    ] + paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse, $kunde['customer_id']);
 }
 
 /**
@@ -675,7 +729,8 @@ function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array
  * Sitzung bekannt ist.
  *
  * Express: Kunde und Lieferadresse kommen aus der Bestellung
- * (paymentExpressCustomer) — vor dem Einzug, damit kein Geld ohne Kunden
+ * (paymentExpressCustomer; ohne Anmeldung das Konto zur PayPal-Adresse, sonst
+ * ein Gast) — vor dem Einzug, damit kein Geld ohne Kunden
  * unterwegs ist. Kostet der Warenkorb für diese Adresse etwas anderes, als der
  * Kunde freigegeben hat, wird nicht eingezogen: die Antwort trägt
  * confirm = true, und die Kasse lässt den neuen Betrag bestätigen. Der zweite
@@ -693,8 +748,9 @@ function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?s
     $bestellung = paypalOrderRead($db, $kanal, $token);
     $uuid = paymentExpressSession($bestellung, $sitzung);
 
-    $lieferadresse = paymentExpressCustomer($db, $uuid, $bestellung);
-    $summen = paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse);
+    $kunde = paymentExpressCustomer($db, $uuid, $bestellung);
+    $lieferadresse = $kunde['lieferadresse'];
+    $summen = paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse, $kunde['customer_id']);
 
     if (!$summen['equal']) {
         if (!$bestaetigt) {
@@ -743,7 +799,7 @@ function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?s
     }
 
     // Dieselbe Lieferadresse, mit der eben gerechnet wurde
-    $rechnung  = createShopInvoice($db, $uuid, $lieferadresse, $zahlung);
+    $rechnung  = createShopInvoice($db, $uuid, $lieferadresse, $zahlung, $kunde['customer_id']);
     $versendet = shopSendInvoiceMail($db, (int)$rechnung['ar_id']);
     shopSendOrderMail($db, (int)$rechnung['ar_id']);
     // Gutscheine gehen sofort raus, wenn das Geld da ist (lib/voucher.php);

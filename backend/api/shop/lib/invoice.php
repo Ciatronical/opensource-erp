@@ -33,14 +33,17 @@
  * @param array $lieferadresse ['shipto_id' => int] oder die Felder einer neuen Adresse,
  *                             leer = Lieferung an die Rechnungsadresse
  * @param array|null $paypal Zahlungsstand aus paypalPaymentState(), oder null
+ * @param int|null $kunde Kunde der Rechnung, wenn er nicht der Kunde der Sitzung
+ *                        ist (PayPal Express: Konto zur PayPal-Adresse, niemand
+ *                        angemeldet); null = Kunde der Sitzung
  * @return array{ar_id: int, ar_link: string, invnumber: string}
  * @throws ApiError CART_NOT_FOUND, CART_EMPTY, CART_NOT_OFFERED, SHIPPING_*, PORTAL_DATABASE_ERROR, LEDGER_ERROR
  */
-function createShopInvoice($db, string $uuid, array $lieferadresse = [], ?array $paypal = null): array {
+function createShopInvoice($db, string $uuid, array $lieferadresse = [], ?array $paypal = null, ?int $kunde = null): array {
     // adresses.shipping der Kasse oder schon vereinheitlicht (PayPal)
     $lieferadresse = shopDeliveryAddress($lieferadresse);
-    $context    = portalContextCustomer($db, $uuid);
-    $customerId = (int)$context['customer_id'];
+    $context    = null === $kunde ? portalContextCustomer($db, $uuid) : portalContextRequire($db, $uuid);
+    $customerId = $kunde ?? (int)$context['customer_id'];
 
     if (empty($context['cart_uuid'])) {
         throw new ApiError("CART_NOT_FOUND", 'Zu dieser Sitzung gibt es keinen Warenkorb');

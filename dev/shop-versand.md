@@ -979,9 +979,21 @@ Kunden — der Versandpreis je Land bleibt trotzdem richtig:
   Betrag ab, wird nichts eingezogen (`PAYMENT_AMOUNT_CHANGE_FAILED`).
 - **Fehler:** Einstieg und Rückweg leiten mit `?payment=<Code>` zur Kasse statt
   eine JSON-Antwort zu zeigen, und schreiben den Fehler samt Antwort von PayPal
-  ins Protokoll (`paymentLogError`) — vorher stand dort nichts. Gibt es zur
-  E-Mail-Adresse des PayPal-Kontos schon ein Kundenkonto (`ACCOUNT_EXISTS`),
-  bittet die Kasse um Anmeldung; eingezogen wird nicht.
+  ins Protokoll (`paymentLogError`) — vorher stand dort nichts.
+- **Konto zur PayPal-Adresse (2026-12-02):** Gibt es zur E-Mail-Adresse des
+  PayPal-Kontos schon ein Kundenkonto und ist niemand angemeldet, gehört die
+  Bestellung diesem Konto (`paymentExpressAccount`); bis dahin brach der
+  Rückweg mit `ACCOUNT_EXISTS` ab. Der Knopf muss immer zum Kauf führen, ohne
+  Zwischenschritt. Die Rechnung steht unter den Belegen des Kontos, die
+  Anschrift von PayPal wird seine Lieferadresse. Die Sitzung bleibt
+  unangemeldet: `paymentExpressTotals` und `createShopInvoice` bekommen den
+  Kunden übergeben, statt ihn aus der Sitzung zu lesen. Ein gesperrtes Konto
+  zählt nicht — dann entsteht ein Gast mit derselben Adresse
+  (`customerRegister` mit `$adresseVergeben`). Das Gastformular der Kasse
+  weist eine vergebene Adresse weiter ab.
+  Eine Passwortabfrage in der Kasse („Anmelden und kaufen“ / „Als Gast
+  kaufen“) war am selben Tag gebaut und ist wieder entfernt (Entscheidung des
+  Betreibers: Die E-Mail-Adresse eines PayPal-Kontos gilt als die des Zahlers).
 
 **Grenzen:** Ob PayPal einen Adressvorschlag bei `GET_FROM_FILE` vorbelegt und
 ob es eine Erhöhung des Betrags nach der Freigabe annimmt, ist nur gegen die
