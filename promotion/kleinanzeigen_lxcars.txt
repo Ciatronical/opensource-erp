@@ -1,0 +1,59 @@
+TITEL (höchstens 65 Zeichen):
+LxCars: Werkstattsoftware mit ERP, Open Source, ohne Lizenzkosten
+
+BESCHREIBUNG:
+LxCars ist eine Werkstattsoftware mit ERP für Kfz-Werkstätten und Autohäuser. Fahrzeugverwaltung, Werkstattaufträge, Rechnungen, Buchhaltung, Banking, Lager und Kundenkommunikation laufen in einer Anwendung – im Browser am Büro-PC, auf dem Tablet in der Halle und auf dem Wanddisplay.
+
+DAS ANGEBOT
+Die Software ist Open Source und kostet keine Lizenzgebühr.
+
+Auf Wunsch gibt es einen Wartungsvertrag für 100 € im Monat. Der Preis gilt für den ganzen Betrieb, nicht pro Arbeitsplatz:
+• Einrichtung, Übernahme der Daten aus der bisherigen Software, Anpassung der Druckvorlagen
+• Updates eingespielt, Datensicherungen geprüft
+• Hilfe per E-Mail und Telefon
+• Betrieb in der Cloud oder auf Ihrem eigenen Server
+• Monatlich kündbar, keine Einrichtungsgebühr, keine Mindestlaufzeit
+
+WERKSTATT UND FAHRZEUG
+• Fahrzeugscheinscanner: Fahrzeugschein einlesen, Kunde und Fahrzeug sind angelegt
+• Fahrzeugakte mit KBA-Daten, Reifen, Wartung und Werkstatthistorie auf einer Seite
+• Werkstattaufträge und Mechaniker-Modus auf dem Tablet, Soll- und Ist-Zeiten mit Timer
+• Reifenlager mit gedruckten Etiketten
+• HU-Termine, Zulassungsformulare, rote Kennzeichen und Kurzzeitkennzeichen
+• Grüne Umweltplakette direkt aus dem Etikettendrucker
+• Gutachtenimport: Positionen übernehmen statt abtippen
+• Werkstattkalender auf dem Wanddisplay
+
+BÜRO UND BUCHHALTUNG
+• Angebot, Auftrag, Lieferschein, Rechnung und Gutschrift in einem Belegfluss
+• E-Rechnung (ZUGFeRD und XRechnung)
+• Online-Banking per FinTS, offene Posten werden automatisch zugeordnet
+• Buchhaltung mit Umsatzsteuer-Voranmeldung und DATEV-Export
+• Eingangsrechnungen aus dem Postfach werden ausgelesen und vorgebucht
+• Kasse, Kassenbuch, Lager, Inventur, Lohnabrechnung
+• Automatische Teilesuche bei den angebundenen Lieferanten
+
+KUNDEN UND KOMMUNIKATION
+• Kundenakte mit vollständiger Kontakthistorie
+• E-Mail, WhatsApp Business, SMS und Brief direkt aus dem System
+• Telefonintegration: Der Anrufer erscheint mit Namen
+• Kundenportal: Der Kunde sieht den Stand der Reparatur
+
+KI UND AUSWERTUNG
+• Positionsvorschläge aus der eigenen Historie
+• Kennzeichenerkennung an der Zufahrt
+• Auslastung und Leistungsgrad je Mechaniker
+
+EIGENER SERVER ODER CLOUD
+LxCars läuft auf dem eigenen Server in der Werkstatt, bei einem Hoster Ihrer Wahl oder in der Cloud. Unsere Empfehlung ist der eigene Server: Die Daten bleiben im Haus, und ein Ausfall der Internetleitung hält den Betrieb nicht an. Passende lüfterlose Mini-PCs gibt es fertig eingerichtet.
+
+WAS ES NICHT GIBT
+• Keine Kosten pro Arbeitsplatz – fünf Benutzer kosten so viel wie einer
+• Keine Module zum Dazukaufen – alles ist enthalten
+• Keine Gebühr für Updates
+
+Zusätzliche Kosten entstehen nur bei Drittanbietern, falls Sie deren Dienste nutzen, zum Beispiel WhatsApp Business, SMS-Versand oder Cloud-KI. Alles davon ist abschaltbar.
+
+LxCars lässt sich in einer Live-Demo mit Beispieldaten ausprobieren. Schreiben Sie uns eine Nachricht, wir senden Ihnen den Zugang und beantworten Ihre Fragen.
+
+Ein Angebot von Inter-Data, Rehfelde.
