@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Šiuo metu išnuomota",
   "tools.unavailable": "Šiuo metu neprieinama",
   "tools.details": "Žiūrėti išsamiau",
+  "checkout.expressChangedAccount": "Šiam pristatymo adresui taikoma kita siuntimo kaina. „PayPal“ patvirtinote {approved}, nauja bendra suma yra {amount}. Užbaigdami pirkimą patvirtinate naują sumą; ji bus nuskaičiuota per „PayPal“.",
+  "checkout.expressAccountTitle": "Turite pas mus kliento paskyrą",
+  "checkout.expressAccountHint": "Jūsų „PayPal“ paskyros el. pašto adresui ({email}) pas mus yra kliento paskyra. Įveskite slaptažodį ir sąskaitą vėliau rasite savo paskyroje.",
+  "checkout.expressGuestHint": "Neturite slaptažodžio po ranka? Mygtuku „Pirkti kaip svečiui“ užsakysite neprisijungę. Sąskaitą gausite el. paštu.",
+  "checkout.expressLoginBuy": "Prisijungti ir pirkti",
+  "checkout.expressGuestBuy": "Pirkti kaip svečiui",
+  "checkout.expressPasswordMissing": "Įveskite slaptažodį arba pirkite kaip svečias.",
+  "checkout.expressBuyNote": "Spustelėdami „Prisijungti ir pirkti“ arba „Pirkti kaip svečiui“ pateikiate užsakymą su įpareigojimu mokėti. Jūsų duomenys perduodami saugiai ir užšifruoti.",
 };

@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Momentálně zapůjčeno",
   "tools.unavailable": "Momentálně nedostupné",
   "tools.details": "Zobrazit podrobnosti",
+  "checkout.expressChangedAccount": "Pro tuto dodací adresu platí jiná cena dopravy. U PayPal jste schválili {approved}, nová celková částka je {amount}. Dokončením nákupu novou částku potvrzujete; bude stržena přes PayPal.",
+  "checkout.expressAccountTitle": "Máte u nás zákaznický účet",
+  "checkout.expressAccountHint": "K e-mailové adrese Vašeho účtu PayPal ({email}) u nás existuje zákaznický účet. Zadejte heslo a fakturu později najdete ve svém účtu.",
+  "checkout.expressGuestHint": "Nemáte heslo po ruce? Tlačítkem „Koupit jako host“ objednáte bez přihlášení. Fakturu obdržíte e-mailem.",
+  "checkout.expressLoginBuy": "Přihlásit se a koupit",
+  "checkout.expressGuestBuy": "Koupit jako host",
+  "checkout.expressPasswordMissing": "Zadejte prosím heslo, nebo nakupte jako host.",
+  "checkout.expressBuyNote": "Kliknutím na „Přihlásit se a koupit“ nebo „Koupit jako host“ odesíláte objednávku zavazující k platbě. Vaše údaje jsou přenášeny bezpečně a šifrovaně.",
 };

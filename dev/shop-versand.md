@@ -979,9 +979,29 @@ Kunden — der Versandpreis je Land bleibt trotzdem richtig:
   Betrag ab, wird nichts eingezogen (`PAYMENT_AMOUNT_CHANGE_FAILED`).
 - **Fehler:** Einstieg und Rückweg leiten mit `?payment=<Code>` zur Kasse statt
   eine JSON-Antwort zu zeigen, und schreiben den Fehler samt Antwort von PayPal
-  ins Protokoll (`paymentLogError`) — vorher stand dort nichts. Gibt es zur
-  E-Mail-Adresse des PayPal-Kontos schon ein Kundenkonto (`ACCOUNT_EXISTS`),
-  bittet die Kasse um Anmeldung; eingezogen wird nicht.
+  ins Protokoll (`paymentLogError`) — vorher stand dort nichts.
+- **Konto zur PayPal-Adresse (2026-12-02):** Gibt es zur E-Mail-Adresse des
+  PayPal-Kontos schon ein Kundenkonto und ist niemand angemeldet, brach der
+  Rückweg bis dahin mit `ACCOUNT_EXISTS` ab. Der Knopf muss immer zum Kauf
+  führen, die Adresse von PayPal allein darf aber nicht auf ein Konto buchen —
+  PayPal bestätigt nicht, dass dem Zahler das Postfach gehört. Deshalb fragt
+  die Kasse:
+  - `paymentExpressCustomer` legt in diesem Fall nichts an und meldet
+    `choice`; `paymentEnd` zieht nicht ein und schickt zur Kasse
+    (`?paypal=<Bestellung>`, wie beim geänderten Betrag).
+  - `expressPayment` liefert `account: true` und rechnet wie für einen Gast
+    mit dem Land der PayPal-Anschrift. `<shop-checkout>` zeigt Anschrift,
+    Hinweis und Passwortfeld mit zwei Knöpfen.
+  - **„Anmelden und kaufen“:** `portalLogin` mit der Adresse von PayPal, dann
+    `expressPayment` erneut (jetzt für das Konto). Ist der Betrag der eben
+    gezeigte, folgt sofort `confirmPayment`; sonst zeigt die Kasse den neuen
+    Betrag, und der Kunde bestätigt ihn eigens (Kundenpreise, mitgebrachter
+    Warenkorb des Kontos). Die Rechnung steht unter den Belegen des Kontos.
+  - **„Als Gast kaufen“:** `confirmPayment` mit `guest: true` — ein Gast mit
+    derselben Adresse entsteht (`customerRegister` mit `$adresseVergeben`).
+  - Ein gesperrtes Konto zählt nicht (`paymentExpressAccount`): ohne Frage
+    entsteht ein Gast. Das Gastformular der Kasse weist eine vergebene Adresse
+    weiter ab.
 
 **Grenzen:** Ob PayPal einen Adressvorschlag bei `GET_FROM_FILE` vorbelegt und
 ob es eine Erhöhung des Betrags nach der Freigabe annimmt, ist nur gegen die

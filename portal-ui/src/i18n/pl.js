@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Obecnie wypożyczone",
   "tools.unavailable": "Obecnie niedostępne",
   "tools.details": "Zobacz szczegóły",
+  "checkout.expressChangedAccount": "Dla tego adresu dostawy obowiązuje inna cena wysyłki. W PayPal zatwierdzili Państwo {approved}, nowa kwota łączna to {amount}. Dokonując zakupu, potwierdzają Państwo nową kwotę; zostanie ona pobrana przez PayPal.",
+  "checkout.expressAccountTitle": "Mają Państwo u nas konto klienta",
+  "checkout.expressAccountHint": "Dla adresu e-mail Państwa konta PayPal ({email}) istnieje u nas konto klienta. Po podaniu hasła faktura będzie później dostępna na Państwa koncie.",
+  "checkout.expressGuestHint": "Nie mają Państwo hasła pod ręką? Przycisk „Kup jako gość” pozwala zamówić bez logowania. Fakturę otrzymają Państwo e-mailem.",
+  "checkout.expressLoginBuy": "Zaloguj się i kup",
+  "checkout.expressGuestBuy": "Kup jako gość",
+  "checkout.expressPasswordMissing": "Prosimy podać hasło lub kupić jako gość.",
+  "checkout.expressBuyNote": "Klikając „Zaloguj się i kup” lub „Kup jako gość”, składają Państwo zamówienie z obowiązkiem zapłaty. Państwa dane są przesyłane bezpiecznie i w formie zaszyfrowanej.",
 };

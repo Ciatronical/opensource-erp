@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Actuellement loué",
   "tools.unavailable": "Actuellement indisponible",
   "tools.details": "Voir les détails",
+  "checkout.expressChangedAccount": "Un autre tarif d'expédition s'applique à cette adresse de livraison. Vous avez autorisé {approved} chez PayPal, le nouveau montant total est de {amount}. En validant l'achat, vous confirmez le nouveau montant ; il sera débité via PayPal.",
+  "checkout.expressAccountTitle": "Vous avez un compte client chez nous",
+  "checkout.expressAccountHint": "Un compte client existe chez nous pour l'adresse e-mail de votre compte PayPal ({email}). Saisissez votre mot de passe et vous retrouverez la facture plus tard dans votre compte.",
+  "checkout.expressGuestHint": "Pas de mot de passe sous la main ? Avec « Acheter en tant qu'invité », vous commandez sans vous connecter. Vous recevrez la facture par e-mail.",
+  "checkout.expressLoginBuy": "Se connecter et acheter",
+  "checkout.expressGuestBuy": "Acheter en tant qu'invité",
+  "checkout.expressPasswordMissing": "Veuillez saisir votre mot de passe ou acheter en tant qu'invité.",
+  "checkout.expressBuyNote": "En cliquant sur « Se connecter et acheter » ou « Acheter en tant qu'invité », vous passez une commande avec obligation de paiement. Vos données sont transmises de manière sécurisée et chiffrée.",
 };

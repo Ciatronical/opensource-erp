@@ -292,7 +292,9 @@ function beginPayment($db, string $uuid, array $daten) {
  *
  * Kostet der Warenkorb für die bei PayPal gewählte Adresse etwas anderes als
  * freigegeben, geht es zur Kasse, die den neuen Betrag bestätigen lässt
- * (confirmPayment). Bei einem Fehler ebenfalls zur Kasse, mit dem Code.
+ * (confirmPayment). Ebenso, wenn es zur E-Mail-Adresse des PayPal-Kontos ein
+ * Kundenkonto gibt und niemand angemeldet ist: die Kasse fragt nach dem
+ * Passwort oder lässt als Gast kaufen. Bei einem Fehler ebenfalls zur Kasse, mit dem Code.
  */
 function endPayment($db, string $uuid, array $daten, int $website) {
     $kasse = (string)portalVar($daten, 'checkout', '') ?: (string)portalVar($daten, 'failed', '');
@@ -327,11 +329,20 @@ function expressPayment($db, string $uuid, array $daten, int $website) {
     }
 }
 
-/** Kasse: der Kunde bestätigt den geänderten Betrag — anpassen, einziehen, Rechnung */
+/**
+ * Kasse: der Kunde bestätigt die bei PayPal freigegebene Bestellung —
+ * Betrag anpassen, einziehen, Rechnung
+ *
+ * Zwei Anlässe: Der Betrag hat sich mit der Lieferadresse geändert, oder zur
+ * E-Mail-Adresse des PayPal-Kontos gibt es ein Kundenkonto. Im zweiten Fall
+ * hat sich der Kunde vorher angemeldet (portalLogin), oder er kauft mit
+ * guest = true als Gast.
+ */
 function confirmPayment($db, string $uuid, array $daten, int $website) {
     try {
         $ergebnis = paymentEnd(
-            $db, shopChannelOfWebsite($db, $website), (string)portalVar($daten, 'order', ''), true, $uuid
+            $db, shopChannelOfWebsite($db, $website), (string)portalVar($daten, 'order', ''), true, $uuid,
+            true === portalVar($daten, 'guest', false)
         );
     } catch (ApiError $e) {
         paymentLogError('confirmPayment', $e);

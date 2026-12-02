@@ -351,6 +351,22 @@ export default {
     'A different shipping price applies to this delivery address. You approved {approved} at PayPal, the new total is {amount}. By clicking “Buy now” you confirm the new amount; it will be charged via PayPal.',
   'checkout.expressAccountExists':
     'There is already a customer account for the email address of your PayPal account. Please log in and pay with PayPal again. Nothing has been charged.',
+  'checkout.expressChangedAccount':
+    'A different shipping price applies to this delivery address. You approved {approved} at PayPal, the new total is {amount}. By completing the purchase you confirm the new amount; it will be charged via PayPal.',
+  'checkout.expressAccountTitle':
+    'You have a customer account with us',
+  'checkout.expressAccountHint':
+    'There is a customer account with us for the email address of your PayPal account ({email}). Enter your password and you will find the invoice in your account later.',
+  'checkout.expressGuestHint':
+    'No password at hand? With “Buy as guest” you order without logging in. You will receive the invoice by email.',
+  'checkout.expressLoginBuy':
+    'Log in and buy',
+  'checkout.expressGuestBuy':
+    'Buy as guest',
+  'checkout.expressPasswordMissing':
+    'Please enter your password or buy as a guest.',
+  'checkout.expressBuyNote':
+    'By clicking “Log in and buy” or “Buy as guest” you place a binding order. Your data is transmitted securely and encrypted.',
   'checkout.paymentFailed':
     'The PayPal payment could not be completed. Nothing has been charged. Please try again or choose another payment method.',
   'checkout.createAccount': 'Create a customer account (optional)',

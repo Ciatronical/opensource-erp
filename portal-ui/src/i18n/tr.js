@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Şu anda kirada",
   "tools.unavailable": "Şu anda mevcut değil",
   "tools.details": "Ayrıntıları gör",
+  "checkout.expressChangedAccount": "Bu teslimat adresi için farklı bir kargo ücreti geçerlidir. PayPal'da {approved} tutarını onayladınız, yeni toplam tutar {amount}. Satın almayı tamamlayarak yeni tutarı onaylarsınız; tutar PayPal üzerinden tahsil edilir.",
+  "checkout.expressAccountTitle": "Bizde bir müşteri hesabınız var",
+  "checkout.expressAccountHint": "PayPal hesabınızın e-posta adresi ({email}) için bizde bir müşteri hesabı bulunuyor. Parolanızı girin; faturayı daha sonra hesabınızda bulursunuz.",
+  "checkout.expressGuestHint": "Parolanız yanınızda değil mi? “Misafir olarak satın al” ile oturum açmadan sipariş verirsiniz. Faturayı e-posta ile alırsınız.",
+  "checkout.expressLoginBuy": "Oturum aç ve satın al",
+  "checkout.expressGuestBuy": "Misafir olarak satın al",
+  "checkout.expressPasswordMissing": "Lütfen parolanızı girin veya misafir olarak satın alın.",
+  "checkout.expressBuyNote": "“Oturum aç ve satın al” veya “Misafir olarak satın al” düğmesine tıklayarak ödeme yükümlülüğü doğuran bir sipariş verirsiniz. Verileriniz güvenli ve şifreli olarak iletilir.",
 };

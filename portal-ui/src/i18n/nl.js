@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "Momenteel verhuurd",
   "tools.unavailable": "Momenteel niet beschikbaar",
   "tools.details": "Details bekijken",
+  "checkout.expressChangedAccount": "Voor dit afleveradres geldt een andere verzendprijs. Bij PayPal hebt u {approved} goedgekeurd, het nieuwe totaalbedrag is {amount}. Met de aankoop bevestigt u het nieuwe bedrag; het wordt via PayPal afgeschreven.",
+  "checkout.expressAccountTitle": "U hebt een klantaccount bij ons",
+  "checkout.expressAccountHint": "Bij het e-mailadres van uw PayPal-rekening ({email}) bestaat bij ons een klantaccount. Voer uw wachtwoord in, dan vindt u de factuur later in uw account.",
+  "checkout.expressGuestHint": "Wachtwoord niet bij de hand? Met ‘Als gast kopen’ bestelt u zonder in te loggen. U ontvangt de factuur per e-mail.",
+  "checkout.expressLoginBuy": "Inloggen en kopen",
+  "checkout.expressGuestBuy": "Als gast kopen",
+  "checkout.expressPasswordMissing": "Voer uw wachtwoord in of koop als gast.",
+  "checkout.expressBuyNote": "Door op ‘Inloggen en kopen’ of ‘Als gast kopen’ te klikken plaatst u een bestelling met betalingsverplichting. Uw gegevens worden veilig en versleuteld verzonden.",
 };

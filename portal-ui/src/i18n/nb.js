@@ -398,4 +398,12 @@ export default {
   "tools.lentOut": "For øyeblikket utleid",
   "tools.unavailable": "For øyeblikket ikke tilgjengelig",
   "tools.details": "Se detaljer",
+  "checkout.expressChangedAccount": "For denne leveringsadressen gjelder en annen fraktpris. Hos PayPal godkjente du {approved}, det nye totalbeløpet er {amount}. Ved å fullføre kjøpet bekrefter du det nye beløpet; det trekkes via PayPal.",
+  "checkout.expressAccountTitle": "Du har en kundekonto hos oss",
+  "checkout.expressAccountHint": "Det finnes en kundekonto hos oss for e-postadressen til PayPal-kontoen din ({email}). Skriv inn passordet ditt, så finner du fakturaen senere på kontoen din.",
+  "checkout.expressGuestHint": "Har du ikke passordet for hånden? Med «Kjøp som gjest» bestiller du uten å logge inn. Du får fakturaen på e-post.",
+  "checkout.expressLoginBuy": "Logg inn og kjøp",
+  "checkout.expressGuestBuy": "Kjøp som gjest",
+  "checkout.expressPasswordMissing": "Skriv inn passordet ditt eller kjøp som gjest.",
+  "checkout.expressBuyNote": "Ved å klikke på «Logg inn og kjøp» eller «Kjøp som gjest» legger du inn en bestilling med betalingsplikt. Opplysningene dine overføres sikkert og kryptert.",
 };
