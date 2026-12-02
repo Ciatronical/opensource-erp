@@ -359,23 +359,6 @@ export default {
     'Für diese Lieferadresse gilt ein anderer Versandpreis. Bei PayPal haben Sie {approved} freigegeben, der neue Gesamtbetrag ist {amount}. Mit „Jetzt kaufen“ bestätigen Sie den neuen Betrag; er wird über PayPal abgebucht.',
   'checkout.expressAccountExists':
     'Zur E-Mail-Adresse Ihres PayPal-Kontos gibt es bei uns schon ein Kundenkonto. Bitte melden Sie sich an und bezahlen Sie dann erneut mit PayPal. Es wurde nichts abgebucht.',
-  // PayPal Express: zur E-Mail-Adresse des PayPal-Kontos gibt es ein Kundenkonto
-  'checkout.expressChangedAccount':
-    'Für diese Lieferadresse gilt ein anderer Versandpreis. Bei PayPal haben Sie {approved} freigegeben, der neue Gesamtbetrag ist {amount}. Mit dem Kauf bestätigen Sie den neuen Betrag; er wird über PayPal abgebucht.',
-  'checkout.expressAccountTitle':
-    'Sie haben bei uns ein Kundenkonto',
-  'checkout.expressAccountHint':
-    'Zur E-Mail-Adresse Ihres PayPal-Kontos ({email}) gibt es bei uns ein Kundenkonto. Geben Sie Ihr Passwort ein, dann finden Sie die Rechnung später in Ihrem Konto.',
-  'checkout.expressGuestHint':
-    'Passwort nicht zur Hand? Mit „Als Gast kaufen“ bestellen Sie ohne Anmeldung. Die Rechnung erhalten Sie per E-Mail.',
-  'checkout.expressLoginBuy':
-    'Anmelden und kaufen',
-  'checkout.expressGuestBuy':
-    'Als Gast kaufen',
-  'checkout.expressPasswordMissing':
-    'Bitte geben Sie Ihr Passwort ein oder kaufen Sie als Gast.',
-  'checkout.expressBuyNote':
-    'Mit dem Klick auf „Anmelden und kaufen“ oder „Als Gast kaufen“ geben Sie eine zahlungspflichtige Bestellung ab. Ihre Daten werden sicher und verschlüsselt übertragen.',
   'checkout.paymentFailed':
     'Die Zahlung mit PayPal konnte nicht abgeschlossen werden. Es wurde nichts abgebucht. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.',
   'checkout.createAccount': 'Kundenkonto anlegen (optional)',

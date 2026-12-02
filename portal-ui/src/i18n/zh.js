@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "目前已租出",
   "tools.unavailable": "目前不可用",
   "tools.details": "查看详情",
-  "checkout.expressChangedAccount": "此收货地址适用不同的运费。您在 PayPal 批准了 {approved}，新的总金额为 {amount}。完成购买即表示您确认新金额；该金额将通过 PayPal 扣款。",
-  "checkout.expressAccountTitle": "您在我们这里已有客户账户",
-  "checkout.expressAccountHint": "您的 PayPal 账户的电子邮箱（{email}）在我们这里已有客户账户。输入密码后，您之后可以在账户中找到发票。",
-  "checkout.expressGuestHint": "手边没有密码？点击“以访客身份购买”即可无需登录下单。发票将通过电子邮件发送给您。",
-  "checkout.expressLoginBuy": "登录并购买",
-  "checkout.expressGuestBuy": "以访客身份购买",
-  "checkout.expressPasswordMissing": "请输入密码，或以访客身份购买。",
-  "checkout.expressBuyNote": "点击“登录并购买”或“以访客身份购买”即表示您提交有付款义务的订单。您的数据将以安全加密的方式传输。",
 };

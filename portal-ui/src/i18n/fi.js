@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Tällä hetkellä vuokrattu",
   "tools.unavailable": "Tällä hetkellä ei saatavilla",
   "tools.details": "Näytä lisätiedot",
-  "checkout.expressChangedAccount": "Tälle toimitusosoitteelle on eri toimitushinta. Hyväksyit PayPalissa summan {approved}, uusi kokonaissumma on {amount}. Viemällä oston loppuun vahvistat uuden summan; se veloitetaan PayPalin kautta.",
-  "checkout.expressAccountTitle": "Sinulla on meillä asiakastili",
-  "checkout.expressAccountHint": "PayPal-tilisi sähköpostiosoitteelle ({email}) on meillä asiakastili. Anna salasanasi, niin löydät laskun myöhemmin tililtäsi.",
-  "checkout.expressGuestHint": "Eikö salasana ole käsillä? Painikkeella ”Osta vieraana” tilaat kirjautumatta. Saat laskun sähköpostitse.",
-  "checkout.expressLoginBuy": "Kirjaudu ja osta",
-  "checkout.expressGuestBuy": "Osta vieraana",
-  "checkout.expressPasswordMissing": "Anna salasanasi tai osta vieraana.",
-  "checkout.expressBuyNote": "Napsauttamalla ”Kirjaudu ja osta” tai ”Osta vieraana” teet maksuvelvollisuuden sisältävän tilauksen. Tietosi siirretään turvallisesti ja salattuina.",
 };

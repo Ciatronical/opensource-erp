@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Pašlaik iznomāts",
   "tools.unavailable": "Pašlaik nav pieejams",
   "tools.details": "Skatīt informāciju",
-  "checkout.expressChangedAccount": "Šai piegādes adresei ir cita piegādes cena. PayPal Jūs apstiprinājāt {approved}, jaunā kopsumma ir {amount}. Pabeidzot pirkumu, Jūs apstiprināt jauno summu; tā tiks ieturēta ar PayPal.",
-  "checkout.expressAccountTitle": "Jums pie mums ir klienta konts",
-  "checkout.expressAccountHint": "Jūsu PayPal konta e-pasta adresei ({email}) pie mums ir klienta konts. Ievadiet paroli, un rēķinu vēlāk atradīsiet savā kontā.",
-  "checkout.expressGuestHint": "Parole nav pa rokai? Ar pogu „Pirkt kā viesim” pasūtāt bez pieteikšanās. Rēķinu saņemsiet e-pastā.",
-  "checkout.expressLoginBuy": "Pieteikties un pirkt",
-  "checkout.expressGuestBuy": "Pirkt kā viesim",
-  "checkout.expressPasswordMissing": "Lūdzu, ievadiet paroli vai pērciet kā viesis.",
-  "checkout.expressBuyNote": "Noklikšķinot uz „Pieteikties un pirkt” vai „Pirkt kā viesim”, Jūs veicat pasūtījumu ar pienākumu maksāt. Jūsu dati tiek pārsūtīti droši un šifrēti.",
 };

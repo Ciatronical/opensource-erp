@@ -507,32 +507,25 @@ function paymentCountryName($db, string $code): string {
  *
  * Wem die Bestellung gehört, in dieser Reihenfolge:
  *   1. dem Kunden der Sitzung (angemeldet oder schon als Gast angelegt),
- *   2. niemandem, solange es zur E-Mail-Adresse des PayPal-Kontos ein
- *      Kundenkonto gibt (paymentExpressAccount) und der Kunde nicht gewählt
- *      hat: die Kasse fragt nach dem Passwort oder lässt als Gast kaufen
- *      (choice = true, angelegt wird nichts; 2026-12-02),
- *   3. einem neuen Gast mit der Anschrift von PayPal als Rechnungsadresse —
- *      ohne Konto zur Adresse sofort, mit Konto nach der Wahl ($alsGast).
- * Die Adresse von PayPal allein bucht nie auf ein Konto: PayPal bestätigt
- * nicht, dass dem Zahler das Postfach gehört.
- * Beim Kunden der Sitzung wird die Anschrift von PayPal seine Lieferadresse:
+ *   2. dem Kundenkonto mit der E-Mail-Adresse des PayPal-Kontos
+ *      (paymentExpressAccount) — die Rechnung steht dann unter den Belegen
+ *      des Kontos; die Sitzung bleibt unangemeldet (2026-12-02),
+ *   3. einem neuen Gast mit der Anschrift von PayPal als Rechnungsadresse.
+ * Bei einem Konto (1 und 2) wird die Anschrift von PayPal seine Lieferadresse:
  * die Rechnungsadresse, wenn sie ihr gleicht, eine gespeicherte gleiche
  * Lieferadresse, sonst eine neue. Ein zweiter Aufruf mit derselben Bestellung
- * findet dieselbe Adresse wieder und legt nichts doppelt an.
+ * findet Kunde und Adresse wieder und legt nichts doppelt an.
  *
  * @param object $db Company-Datenbankverbindung
  * @param string $uuid Sitzungskennung (reference_id der Bestellung)
  * @param array $bestellung Antwort von PayPal (paypalOrderRead)
- * @param bool $alsGast true = der Kunde will trotz Konto zur Adresse als Gast kaufen
- * @return array{customer_id: int|null, choice: bool, lieferadresse: array}
- *               customer_id = Kunde der Sitzung, null solange die Wahl aussteht,
- *               choice = die Kasse muss nach Passwort oder Gastkauf fragen,
- *               lieferadresse = für createShopInvoice: ['shipto_id' => int],
- *               [] = Rechnungsadresse; bei choice die Anschrift von PayPal
- *               als Adressfelder (zum Rechnen des Versands)
+ * @return array{customer_id: int, session: bool, lieferadresse: array}
+ *               customer_id = Kunde der Bestellung,
+ *               session = er ist der Kunde der Sitzung (false: Konto zur PayPal-Adresse, niemand angemeldet),
+ *               lieferadresse = für createShopInvoice: ['shipto_id' => int] oder [] = Rechnungsadresse
  * @throws ApiError PAYMENT_ADDRESS_MISSING, PORTAL_CONTEXT_ERROR
  */
-function paymentExpressCustomer($db, string $uuid, array $bestellung, bool $alsGast = false): array {
+function paymentExpressCustomer($db, string $uuid, array $bestellung): array {
     $context = portalContextRequire($db, $uuid);
     $adresse = paymentExpressAddress($bestellung);
 
@@ -542,14 +535,12 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung, bool $alsG
     }
     $adresse['country'] = paymentCountryName($db, $adresse['country_code']);
 
-    if (empty($context['customer_id'])) {
-        if (!$alsGast && null !== paymentExpressAccount($db, $adresse['email'])) {
-            return ['customer_id' => null, 'choice' => true, 'lieferadresse' => [
-                'name'    => $adresse['name'],    'street' => $adresse['street'],
-                'zipcode' => $adresse['zipcode'], 'city'   => $adresse['city'],
-                'country' => $adresse['country'],
-            ]];
-        }
+    $sitzung = !empty($context['customer_id']);
+    $customerId = $sitzung
+        ? (int)portalContextCustomer($db, $uuid)['customer_id']
+        : paymentExpressAccount($db, $adresse['email']);
+
+    if (null === $customerId) {
         $gast = customerRegister($db, $uuid, [
             'name'         => $adresse['name'],
             'street'       => $adresse['street'],
@@ -559,14 +550,13 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung, bool $alsG
             'email'        => $adresse['email'],
             'account_type' => 'true',
             'guest'        => true,
-        // Die Adresse darf vergeben sein: an das Konto, neben dem der Kunde
-        // als Gast kauft, oder an ein gesperrtes Konto, nach dem gar nicht
-        // erst gefragt wird. Der Knopf muss immer zum Kauf führen.
+        // Die Adresse kann trotzdem vergeben sein — an ein gesperrtes Konto,
+        // auf das nichts gebucht wird. Auch dann entsteht der Gast: der Knopf
+        // muss immer zum Kauf führen.
         ], true);
-        return ['customer_id' => (int)$gast['customer_id'], 'choice' => false, 'lieferadresse' => []];
+        return ['customer_id' => (int)$gast['customer_id'], 'session' => true, 'lieferadresse' => []];
     }
 
-    $customerId = (int)portalContextCustomer($db, $uuid)['customer_id'];
     $zeile = $db->getOne(
         "SELECT CASE
                     WHEN lower(btrim(c.name)) = lower(:name_a)
@@ -601,15 +591,15 @@ function paymentExpressCustomer($db, string $uuid, array $bestellung, bool $alsG
     } else {
         $lieferadresse = (int)$shiptoId > 0 ? ['shipto_id' => (int)$shiptoId] : [];
     }
-    return ['customer_id' => $customerId, 'choice' => false, 'lieferadresse' => $lieferadresse];
+    return ['customer_id' => $customerId, 'session' => $sitzung, 'lieferadresse' => $lieferadresse];
 }
 
 /**
  * Kundenkonto zur E-Mail-Adresse des PayPal-Kontos
  *
  * Dieselbe Auswahl wie bei der Anmeldung (portalLoginCustomer): ein Konto mit
- * Kennwort, kein Gast, nicht ungültig. Ein gesperrtes Konto zählt nicht — an
- * ihm kann sich niemand anmelden, die Frage nach dem Passwort führte nirgends hin.
+ * Kennwort, kein Gast, nicht ungültig. Ein gesperrtes Konto zählt nicht — auf
+ * einen gesperrten Zugang wird nichts gebucht.
  *
  * @param object $db Company-Datenbankverbindung
  * @param string $email Adresse des PayPal-Kontos
@@ -639,15 +629,14 @@ function paymentExpressAccount($db, string $email): ?int {
  * @param string $uuid Sitzungskennung
  * @param array $bestellung Antwort von PayPal (paypalOrderRead)
  * @param array $lieferadresse Lieferadresse aus paymentExpressCustomer()
- * @param int|null $customerId Kunde aus paymentExpressCustomer(); null solange
- *                             die Wahl zwischen Passwort und Gastkauf aussteht —
- *                             gerechnet wird dann wie für einen Gast
+ * @param int $customerId Kunde der Bestellung aus paymentExpressCustomer() —
+ *                        nicht unbedingt der Kunde der Sitzung
  * @return array{amount: float, approved: float, currency: string, equal: bool}
  *               amount = was der Warenkorb für diese Adresse kostet,
  *               approved = was der Kunde bei PayPal freigegeben hat
  * @throws ApiError CART_NOT_FOUND, CART_EMPTY, CART_NOT_OFFERED, SHIPPING_*
  */
-function paymentExpressTotals($db, string $uuid, array $bestellung, array $lieferadresse, ?int $customerId): array {
+function paymentExpressTotals($db, string $uuid, array $bestellung, array $lieferadresse, int $customerId): array {
     $context = portalContextRequire($db, $uuid);
     if (empty($context['cart_uuid'])) {
         throw new ApiError('CART_NOT_FOUND', 'Zu dieser Sitzung gibt es keinen Warenkorb');
@@ -704,7 +693,7 @@ function paymentExpressSession(array $bestellung, ?string $sitzung = null): stri
  * @param int $kanal HugoShop der Anfrage
  * @param string $uuid Sitzungskennung des Aufrufers
  * @param string $token Bestellkennung von PayPal
- * @return array{address: array, adresses: array, account: bool, amount: float, approved: float, currency: string, equal: bool}
+ * @return array{address: array, adresses: array, amount: float, approved: float, currency: string, equal: bool}
  * @throws ShopPaymentError, ApiError
  */
 function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array {
@@ -717,18 +706,17 @@ function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array
     $adresse['country'] = paymentCountryName($db, $adresse['country_code']);
 
     // In der Form der Kasse (adresses.shipping), für den Warenkorb daneben.
-    // Steht die Wahl noch aus, gibt es keine gespeicherte Adresse: dann die
-    // Anschrift selbst, damit der Warenkorb mit ihrem Land rechnet.
-    $fuerKasse = $kunde['choice']
-        ? ['default' => false, 'id' => null] + $lieferadresse
-        : ['default' => true, 'id' => isset($lieferadresse['shipto_id']) ? (string)$lieferadresse['shipto_id'] : null];
+    // Gehört die Bestellung einem Konto, das nicht angemeldet ist, kennt die
+    // Sitzung dessen gespeicherte Adresse nicht: dann die Anschrift selbst,
+    // damit der Warenkorb mit ihrem Land rechnet.
+    $fuerKasse = $kunde['session']
+        ? ['default' => true, 'id' => isset($lieferadresse['shipto_id']) ? (string)$lieferadresse['shipto_id'] : null]
+        : ['default' => false, 'id' => null, 'name' => $adresse['name'], 'street' => $adresse['street'],
+           'zipcode' => $adresse['zipcode'], 'city' => $adresse['city'], 'country' => $adresse['country']];
 
     return [
         'address'  => $adresse,
         'adresses' => ['shipping' => $fuerKasse],
-        // true: zur E-Mail-Adresse (address.email) gibt es ein Konto — die
-        // Kasse fragt nach dem Passwort oder lässt als Gast kaufen
-        'account'  => $kunde['choice'],
     ] + paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse, $kunde['customer_id']);
 }
 
@@ -741,7 +729,8 @@ function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array
  * Sitzung bekannt ist.
  *
  * Express: Kunde und Lieferadresse kommen aus der Bestellung
- * (paymentExpressCustomer) — vor dem Einzug, damit kein Geld ohne Kunden
+ * (paymentExpressCustomer; ohne Anmeldung das Konto zur PayPal-Adresse, sonst
+ * ein Gast) — vor dem Einzug, damit kein Geld ohne Kunden
  * unterwegs ist. Kostet der Warenkorb für diese Adresse etwas anderes, als der
  * Kunde freigegeben hat, wird nicht eingezogen: die Antwort trägt
  * confirm = true, und die Kasse lässt den neuen Betrag bestätigen. Der zweite
@@ -752,27 +741,14 @@ function paymentExpressInfo($db, int $kanal, string $uuid, string $token): array
  * @param string $token Bestellkennung von PayPal (Parameter "token")
  * @param bool $bestaetigt true = der Kunde hat einen geänderten Betrag bestätigt
  * @param string|null $sitzung Sitzungskennung des Aufrufers, wenn er eine hat (Bestätigung aus der Kasse)
- * @param bool $alsGast true = der Kunde kauft als Gast, obwohl es zur Adresse
- *                      seines PayPal-Kontos ein Kundenkonto gibt
  * @return array{confirm: bool, order_id: string, ar_link?: string, invnumber?: string, email_status?: string, payment?: array}
  * @throws ShopPaymentError, ApiError
  */
-function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?string $sitzung = null, bool $alsGast = false): array {
+function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?string $sitzung = null): array {
     $bestellung = paypalOrderRead($db, $kanal, $token);
     $uuid = paymentExpressSession($bestellung, $sitzung);
 
-    $kunde = paymentExpressCustomer($db, $uuid, $bestellung, $alsGast);
-    if ($kunde['choice']) {
-        // Zur Adresse des PayPal-Kontos gibt es ein Kundenkonto, und niemand
-        // ist angemeldet: nichts einziehen, die Kasse fragt nach dem Passwort
-        // oder lässt als Gast kaufen. Aus der Kasse selbst ($bestaetigt) darf
-        // der Aufruf so nicht kommen — sie meldet erst an oder schickt guest.
-        if ($bestaetigt) {
-            throw new ShopPaymentError('PAYMENT_CHOICE_REQUIRED',
-                                       'Zur Adresse des PayPal-Kontos gibt es ein Kundenkonto: anmelden oder als Gast kaufen');
-        }
-        return ['confirm' => true, 'order_id' => (string)$bestellung['id']];
-    }
+    $kunde = paymentExpressCustomer($db, $uuid, $bestellung);
     $lieferadresse = $kunde['lieferadresse'];
     $summen = paymentExpressTotals($db, $uuid, $bestellung, $lieferadresse, $kunde['customer_id']);
 
@@ -823,7 +799,7 @@ function paymentEnd($db, int $kanal, string $token, bool $bestaetigt = false, ?s
     }
 
     // Dieselbe Lieferadresse, mit der eben gerechnet wurde
-    $rechnung  = createShopInvoice($db, $uuid, $lieferadresse, $zahlung);
+    $rechnung  = createShopInvoice($db, $uuid, $lieferadresse, $zahlung, $kunde['customer_id']);
     $versendet = shopSendInvoiceMail($db, (int)$rechnung['ar_id']);
     shopSendOrderMail($db, (int)$rechnung['ar_id']);
     // Gutscheine gehen sofort raus, wenn das Geld da ist (lib/voucher.php);

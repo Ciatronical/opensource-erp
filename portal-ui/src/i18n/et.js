@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Praegu välja renditud",
   "tools.unavailable": "Praegu ei ole saadaval",
   "tools.details": "Vaata üksikasju",
-  "checkout.expressChangedAccount": "Sellele tarneaadressile kehtib teine saatmishind. PayPalis kinnitasite summa {approved}, uus kogusumma on {amount}. Ostu lõpetamisega kinnitate uue summa; see debiteeritakse PayPali kaudu.",
-  "checkout.expressAccountTitle": "Teil on meie juures kliendikonto",
-  "checkout.expressAccountHint": "Teie PayPali konto e-posti aadressiga ({email}) on meie juures kliendikonto. Sisestage parool, siis leiate arve hiljem oma kontolt.",
-  "checkout.expressGuestHint": "Parooli ei ole käepärast? Nupuga „Osta külalisena“ tellite sisse logimata. Arve saate e-postiga.",
-  "checkout.expressLoginBuy": "Logi sisse ja osta",
-  "checkout.expressGuestBuy": "Osta külalisena",
-  "checkout.expressPasswordMissing": "Palun sisestage parool või ostke külalisena.",
-  "checkout.expressBuyNote": "Klõpsates „Logi sisse ja osta“ või „Osta külalisena“, esitate maksekohustusega tellimuse. Teie andmed edastatakse turvaliselt ja krüpteeritult.",
 };

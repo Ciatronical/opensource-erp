@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Attualmente noleggiato",
   "tools.unavailable": "Al momento non disponibile",
   "tools.details": "Vedi dettagli",
-  "checkout.expressChangedAccount": "Per questo indirizzo di consegna si applica un prezzo di spedizione diverso. Su PayPal ha autorizzato {approved}; il nuovo importo totale è {amount}. Completando l'acquisto conferma il nuovo importo, che verrà addebitato tramite PayPal.",
-  "checkout.expressAccountTitle": "Ha già un account cliente presso di noi",
-  "checkout.expressAccountHint": "Per l'indirizzo e-mail del Suo conto PayPal ({email}) esiste già un account cliente presso di noi. Inserisca la password e troverà la fattura in seguito nel Suo account.",
-  "checkout.expressGuestHint": "Non ha la password a portata di mano? Con «Acquista come ospite» ordina senza accedere. Riceverà la fattura via e-mail.",
-  "checkout.expressLoginBuy": "Accedi e acquista",
-  "checkout.expressGuestBuy": "Acquista come ospite",
-  "checkout.expressPasswordMissing": "Inserisca la password oppure acquisti come ospite.",
-  "checkout.expressBuyNote": "Facendo clic su «Accedi e acquista» o «Acquista come ospite» effettua un ordine con obbligo di pagamento. I Suoi dati vengono trasmessi in modo sicuro e cifrato.",
 };

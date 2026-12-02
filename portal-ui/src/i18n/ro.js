@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Momentan împrumutat",
   "tools.unavailable": "Momentan indisponibil",
   "tools.details": "Vezi detalii",
-  "checkout.expressChangedAccount": "Pentru această adresă de livrare se aplică un alt preț de expediere. La PayPal ați aprobat {approved}, noua sumă totală este {amount}. Prin finalizarea cumpărării confirmați noua sumă; aceasta va fi debitată prin PayPal.",
-  "checkout.expressAccountTitle": "Aveți un cont de client la noi",
-  "checkout.expressAccountHint": "Pentru adresa de e-mail a contului dvs. PayPal ({email}) există la noi un cont de client. Introduceți parola și veți găsi factura ulterior în contul dvs.",
-  "checkout.expressGuestHint": "Nu aveți parola la îndemână? Cu „Cumpărați ca vizitator” comandați fără autentificare. Veți primi factura prin e-mail.",
-  "checkout.expressLoginBuy": "Autentificare și cumpărare",
-  "checkout.expressGuestBuy": "Cumpărați ca vizitator",
-  "checkout.expressPasswordMissing": "Vă rugăm să introduceți parola sau să cumpărați ca vizitator.",
-  "checkout.expressBuyNote": "Făcând clic pe „Autentificare și cumpărare” sau „Cumpărați ca vizitator” plasați o comandă cu obligație de plată. Datele dvs. sunt transmise în siguranță și criptat.",
 };

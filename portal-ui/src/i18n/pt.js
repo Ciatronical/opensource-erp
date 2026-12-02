@@ -398,12 +398,4 @@ export default {
   "tools.lentOut": "Atualmente alugada",
   "tools.unavailable": "Atualmente indisponível",
   "tools.details": "Ver detalhes",
-  "checkout.expressChangedAccount": "Aplica-se outro preço de envio a este endereço de entrega. Autorizou {approved} no PayPal; o novo valor total é {amount}. Ao concluir a compra, confirma o novo valor; este será debitado através do PayPal.",
-  "checkout.expressAccountTitle": "Já tem uma conta de cliente connosco",
-  "checkout.expressAccountHint": "Existe uma conta de cliente connosco para o endereço de e-mail da sua conta PayPal ({email}). Introduza a sua palavra-passe e encontrará a fatura mais tarde na sua conta.",
-  "checkout.expressGuestHint": "Não tem a palavra-passe à mão? Com «Comprar como convidado» encomenda sem iniciar sessão. Receberá a fatura por e-mail.",
-  "checkout.expressLoginBuy": "Iniciar sessão e comprar",
-  "checkout.expressGuestBuy": "Comprar como convidado",
-  "checkout.expressPasswordMissing": "Introduza a sua palavra-passe ou compre como convidado.",
-  "checkout.expressBuyNote": "Ao clicar em «Iniciar sessão e comprar» ou «Comprar como convidado» efetua uma encomenda com obrigação de pagamento. Os seus dados são transmitidos de forma segura e encriptada.",
 };

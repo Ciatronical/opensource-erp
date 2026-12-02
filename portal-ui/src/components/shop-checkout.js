@@ -1,9 +1,8 @@
 import { html, css, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { PortalElement } from '../core/base.js';
-import { apiRequest, login } from '../core/api.js';
-import { on, emit, SHOP_CART_CHANGED, PORTAL_AUTH_CHANGED } from '../core/bus.js';
-import { passwordInput, passwordFieldStyles } from '../core/password-field.js';
+import { apiRequest } from '../core/api.js';
+import { on, SHOP_CART_CHANGED, PORTAL_AUTH_CHANGED } from '../core/bus.js';
 import { t } from '../core/i18n.js';
 import { cityLine } from '../core/account-data.js';
 import {
@@ -51,11 +50,6 @@ import { formatPrice } from '../core/money.js';
  * an. Hat der Kunde das Formular begonnen oder ist er angemeldet, geht seine
  * Adresse als Vorschlag mit; aendern kann er sie bei PayPal. Zwei Rueckwege
  * enden hier statt auf der Rechnungsseite:
- *   ?paypal=<Bestellung>  Zur E-Mail-Adresse des PayPal-Kontos gibt es ein
- *                         Kundenkonto und niemand ist angemeldet (2026-12-02):
- *                         die Kasse fragt nach dem Passwort ("Anmelden und
- *                         kaufen", die Rechnung steht dann im Konto) oder
- *                         laesst ohne Passwort als Gast kaufen. Oder:
  *   ?paypal=<Bestellung>  Die bei PayPal gewaehlte Adresse kostet anderen
  *                         Versand als freigegeben. Die Kasse zeigt Adresse und
  *                         neuen Betrag; "Jetzt kaufen" bestaetigt
@@ -104,18 +98,14 @@ export class ShopCheckout extends PortalElement {
     _busy: { state: true },
     _count: { state: true },
     _accountExists: { state: true },
-    // PayPal Express: freigegebene Bestellung, die der Kunde bestaetigen muss
-    // ({order, address, adresses, account, amount, approved, currency, equal});
-    // null = keine. account = zur E-Mail-Adresse des PayPal-Kontos gibt es ein
-    // Kundenkonto: Passwort eingeben oder als Gast kaufen.
+    // PayPal Express: freigegebene Bestellung, deren Betrag zu bestaetigen ist
+    // ({order, address, adresses, amount, approved, currency}); null = keine
     _express: { state: true },
-    _expressPasswordVisible: { state: true },
   };
 
   static styles = [
     PortalElement.baseStyles,
     shippingOptionStyles,
-    passwordFieldStyles,
     css`
       .layout {
         display: grid;
@@ -197,7 +187,6 @@ export class ShopCheckout extends PortalElement {
   #prefilledCountry = '';
   // Rueckweg von PayPal: Bestellung (?paypal=) und Fehlercode (?payment=)
   #expressOrder = '';
-  #expressLoggingIn = false;
   #paymentFailed = '';
 
   constructor() {
@@ -225,7 +214,6 @@ export class ShopCheckout extends PortalElement {
     this._shippingBusy = false;
     this._guestShipping = null;
     this._express = null;
-    this._expressPasswordVisible = false;
   }
 
   connectedCallback() {
@@ -244,10 +232,7 @@ export class ShopCheckout extends PortalElement {
       // Nach dem Anlegen eines Kontos meldet <portal-register> die Anmeldung,
       // bevor es die Seite wechselt. Falls der Wechsel ausbleibt, steht hier
       // trotzdem der richtige Zweig.
-      // Die Anmeldung der Express-Bestaetigung laedt selbst nach (#expressLogin)
-      on(PORTAL_AUTH_CHANGED, () => {
-        if (!this.#expressLoggingIn) this.#load();
-      }),
+      on(PORTAL_AUTH_CHANGED, () => this.#load()),
     );
     this.#load();
   }
@@ -334,77 +319,15 @@ export class ShopCheckout extends PortalElement {
     this._error = text === code ? t('checkout.paymentFailed') : text;
   }
 
-  /**
-   * Express: die Bestellung bestaetigen — Betrag anpassen, einziehen, Rechnung.
-   * guest: der Kunde kauft als Gast, obwohl es zur E-Mail-Adresse seines
-   * PayPal-Kontos ein Kundenkonto gibt.
-   */
-  async #confirmExpress(guest = false) {
+  /** Express: den geaenderten Betrag bestaetigen — anpassen, einziehen, Rechnung. */
+  async #confirmExpress() {
     if (this._busy || !this._express) return;
     this._error = '';
     this._busy = true;
     try {
-      await this.#sendConfirm(guest);
+      const data = await apiRequest('confirmPayment', { order: this._express.order });
+      window.location.href = this.#invoiceHref(data);
     } catch (error) {
-      this._busy = false;
-      this.#showPaymentError(error.code);
-    }
-  }
-
-  async #sendConfirm(guest = false) {
-    const payload = { order: this._express.order };
-    if (guest) payload.guest = true;
-    const data = await apiRequest('confirmPayment', payload);
-    window.location.href = this.#invoiceHref(data);
-  }
-
-  /**
-   * Express mit Kundenkonto zur E-Mail-Adresse des PayPal-Kontos: anmelden und
-   * kaufen. Nach der Anmeldung rechnet das Backend fuer das Konto neu. Bleibt
-   * der Betrag der eben gezeigte, wird sofort gekauft; sonst zeigt die Kasse
-   * den neuen Betrag (#renderExpress), und der Kunde bestaetigt ihn eigens.
-   */
-  async #expressLogin(event) {
-    if (event) event.preventDefault();
-    if (this._busy || !this._express || !this._express.account) return;
-    const field = this.$('express-password');
-    const password = field ? field.value : '';
-    if (!password) {
-      this._error = t('checkout.expressPasswordMissing');
-      if (field) field.focus();
-      return;
-    }
-    this._error = '';
-    this._busy = true;
-    const shown = this._express.amount;
-    try {
-      await login(this._express.address.email, password);
-    } catch (error) {
-      this._busy = false;
-      this._error = t(error.code || 'PORTAL_API_ERROR');
-      if (field) {
-        field.value = '';
-        field.focus();
-      }
-      return;
-    }
-    try {
-      // Kopfzeile und Warenkorb erfahren von der Anmeldung; die Kasse laedt
-      // hier selbst nach, statt ueber das Ereignis von vorn zu beginnen
-      this.#expressLoggingIn = true;
-      emit(PORTAL_AUTH_CHANGED, { account: true });
-      this.#expressLoggingIn = false;
-      const account = await apiRequest('billingAndShipping', { lang: document.documentElement.lang });
-      this._account = checkoutAccount(account);
-      const data = await apiRequest('expressPayment', { order: this._express.order });
-      this._express = { order: this._express.order, ...data };
-      if (Number(data.amount) === Number(shown)) {
-        await this.#sendConfirm();
-        return;
-      }
-      this._busy = false;
-    } catch (error) {
-      this.#expressLoggingIn = false;
       this._busy = false;
       this.#showPaymentError(error.code);
     }
@@ -750,43 +673,13 @@ export class ShopCheckout extends PortalElement {
           <p>${cityLine(address)}</p>
         </div>
       </div>
-      ${this._express.equal
-        ? nothing
-        : html`<div class="block">
-            <p>
-              ${t(this._express.account ? 'checkout.expressChangedAccount' : 'checkout.expressChanged')
-                .replace('{approved}', price(this._express.approved))
-                .replace('{amount}', price(this._express.amount))}
-            </p>
-          </div>`}
-      ${this._express.account ? this.#renderExpressAccount() : nothing}
-    `;
-  }
-
-  /**
-   * Zur E-Mail-Adresse des PayPal-Kontos gibt es ein Kundenkonto: Passwort
-   * eingeben (Rechnung ins Konto) — oder ohne Passwort als Gast kaufen. Die
-   * beiden Knoepfe stehen bei „Jetzt kaufen“ (#renderBuy).
-   */
-  #renderExpressAccount() {
-    return html`
-      <form class="block" @submit=${(event) => this.#expressLogin(event)}>
-        <p class="block-title">${t('checkout.expressAccountTitle')}</p>
-        <p>${t('checkout.expressAccountHint').replace('{email}', this._express.address.email)}</p>
-        <div class="field" part="field">
-          <label class=${this.cls('label')} part="label" for="express-password">
-            ${t('login.password')}
-          </label>
-          ${passwordInput({
-            cls: this.cls('input'),
-            id: 'express-password',
-            autocomplete: 'current-password',
-            visible: this._expressPasswordVisible,
-            onToggle: () => (this._expressPasswordVisible = !this._expressPasswordVisible),
-          })}
-        </div>
-        <p class="note ${this.cls('muted')}">${t('checkout.expressGuestHint')}</p>
-      </form>
+      <div class="block">
+        <p>
+          ${t('checkout.expressChanged')
+            .replace('{approved}', price(this._express.approved))
+            .replace('{amount}', price(this._express.amount))}
+        </p>
+      </div>
     `;
   }
 
@@ -1036,33 +929,14 @@ export class ShopCheckout extends PortalElement {
                   </div>`
                 : nothing}
               <div class="actions">
-                ${this._express && this._express.account
-                  ? html`
-                      <button
-                        type="button"
-                        class=${this.cls('buttonPrimary')}
-                        ?disabled=${this._busy || this._count === null || this.#shippingBlocked}
-                        @click=${() => this.#expressLogin()}
-                      >
-                        ${this._busy ? t('checkout.buying') : t('checkout.expressLoginBuy')}
-                      </button>
-                      <button
-                        type="button"
-                        class=${this.cls('buttonSecondary')}
-                        ?disabled=${this._busy || this._count === null || this.#shippingBlocked}
-                        @click=${() => this.#confirmExpress(true)}
-                      >
-                        ${t('checkout.expressGuestBuy')}
-                      </button>
-                    `
-                  : html`<button
-                      type="button"
-                      class=${this.cls('buttonPrimary')}
-                      ?disabled=${this._busy || this._count === null || this.#shippingBlocked}
-                      @click=${() => (this._express ? this.#confirmExpress() : this.#buy())}
-                    >
-                      ${this._busy ? t('checkout.buying') : t('checkout.buy')}
-                    </button>`}
+                <button
+                  type="button"
+                  class=${this.cls('buttonPrimary')}
+                  ?disabled=${this._busy || this._count === null || this.#shippingBlocked}
+                  @click=${() => (this._express ? this.#confirmExpress() : this.#buy())}
+                >
+                  ${this._busy ? t('checkout.buying') : t('checkout.buy')}
+                </button>
                 ${this._express
                   ? html`<a class=${this.cls('buttonSecondary')} href=${shopPath('checkout', '#focus')}>
                       ${t('checkout.cancel')}
@@ -1078,9 +952,7 @@ export class ShopCheckout extends PortalElement {
                       <img src=${this.paypalImage} alt=${t('cart.paypal')} />
                     </a>`}
               </div>
-              <p class="note ${this.cls('muted')}">
-                ${t(this._express && this._express.account ? 'checkout.expressBuyNote' : 'checkout.buyNote')}
-              </p>
+              <p class="note ${this.cls('muted')}">${t('checkout.buyNote')}</p>
             `}
       </div>
     `;
