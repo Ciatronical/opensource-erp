@@ -689,9 +689,15 @@ mit `Ctrl+C` — für eine kurze Prüfung deshalb `docker logs --tail` verwenden
 ### Der Snapshot im Web-Container
 
 Mit `DEMO_MODE=true` legt der Web-Container beim Start zusätzlich einen
-Snapshot der Company-Datenbank unter `backend/data/demo_snapshot.sql` an. Das
-Zurücksetzen der Demo läuft nicht über diesen Snapshot, sondern über den
-Neustart des DB-Containers.
+Snapshot der Company-Datenbank unter `backend/data/demo_snapshot.sql` an. Aus
+ihm setzt die Anwendung die Company-Datenbank zurück, wenn ein angemeldeter
+Besucher `DEMO_INACTIVITY_MINUTES` lang untätig bleibt (`resetDemo`). Das ist
+ein zweiter Weg neben dem Neustart des DB-Containers durch `demo-idle-watch`.
+
+Der Snapshot muss deshalb denselben Schema-Stand haben wie die Seed-Dumps.
+`demo-reseed` schreibt ihn nach dem Probelauf neu; sonst brächte jede solche
+Rücksetzung das alte Schema zurück und die nächste Anmeldung liefe wieder ins
+Schema-Update.
 
 ---
 

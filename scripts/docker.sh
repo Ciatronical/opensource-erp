@@ -915,6 +915,22 @@ demo_write_seed() {
     fi
 }
 
+# Schreibt den Snapshot im Web-Container neu. Aus ihm setzt die Anwendung die
+# Company-Datenbank zurück, wenn ein Besucher untätig bleibt (resetDemo). Der
+# Entrypoint legt ihn beim Start des Web-Containers an — also vor der
+# Seed-Erneuerung, mit dem alten Schema-Stand. Ohne diesen Schritt brächte jede
+# solche Rücksetzung das alte Schema zurück und die nächste Anmeldung liefe
+# wieder ins Schema-Update.
+demo_refresh_snapshot() {
+    # Kennwort und Ziel kommen aus der Umgebung des Containers, nicht von hier
+    docker exec "$WEB_CONTAINER" sh -c '
+        f=/var/www/html/backend/data/demo_snapshot.sql
+        PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h db -p 5432 -U "${POSTGRES_USER:-postgres}" \
+            --clean --if-exists "${DB_COMPANY_NAME:-oserp_company}" > "$f.tmp" \
+        && mv "$f.tmp" "$f" && chown www-data:www-data "$f"
+    '
+}
+
 # Aufräumen beim Verlassen von demo-reseed, auch nach einem Abbruch
 DEMO_RESEED_TMP=()
 DEMO_RESEED_DB_DIRTY=false
@@ -1051,6 +1067,13 @@ cmd_demo_reseed() {
     fi
     DEMO_RESEED_DB_DIRTY=false
     reload_php_fpm
+
+    if demo_refresh_snapshot; then
+        info "Snapshot im Web-Container erneuert."
+    else
+        warn "Snapshot im Web-Container nicht erneuert - die Rücksetzung bei Untätigkeit"
+        warn "bringt bis zum nächsten Start des Web-Containers das alte Schema zurück."
+    fi
 
     # Die Datenbank ist frisch: Der Watcher muss nicht noch einmal zurücksetzen.
     touch "$COMPOSE_DIR/.demo-last-reset"
