@@ -1127,7 +1127,25 @@ cmd_demo_update_fortsetzen() {
     local stand_seed=""
     [[ -f "$DEMO_SEED_STAND_FILE" ]] && stand_seed="$(cat "$DEMO_SEED_STAND_FILE")"
     if [[ "$force" != true && "$stand_seed" == "$(demo_upstall_stand)" ]]; then
-        success "Demo aktualisiert. Die Seeds sind auf dem Schema-Stand - keine Erneuerung nötig."
+        info "Die Seeds sind auf dem Schema-Stand - keine Erneuerung nötig."
+
+        # Der neue Web-Container hat seinen Snapshot aus der laufenden
+        # Datenbank gezogen, samt allem, was Besucher dort zuletzt geändert
+        # haben. Deshalb: Datenbank frisch einspielen, Snapshot daraus neu.
+        load_db_vars
+        if ! demo_lock 300; then
+            error "Sperre nicht erhalten - läuft bereits ein Reset oder eine Seed-Erneuerung?"
+            exit 1
+        fi
+        info "Spiele den Seed frisch ein und schreibe den Snapshot neu..."
+        demo_fresh_seed || exit 1
+        reload_php_fpm
+        if ! demo_refresh_snapshot; then
+            error "Snapshot im Web-Container nicht erneuert."
+            exit 1
+        fi
+        touch "$COMPOSE_DIR/.demo-last-reset"
+        success "Demo aktualisiert."
         return 0
     fi
 

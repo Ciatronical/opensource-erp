@@ -791,6 +791,12 @@ cd /var/www/docker/demo.example.com
    Erneuerung geändert hat (siehe [Abschnitt 12](#12-demo-modus), „Seeds
    erneuern“). Den Vergleichsstand hält `docker/.demo-seed-stand` fest
 
+Ist keine Erneuerung nötig, spielt `demo-update` den Seed trotzdem einmal
+frisch ein und schreibt den Snapshot im Web-Container neu. Der neue
+Web-Container zieht seinen Snapshot beim Start aus der laufenden Datenbank —
+samt allem, was Besucher dort zuletzt geändert haben. Angemeldete Besucher
+verlieren dabei ihre Sitzung.
+
 `./scripts/docker.sh demo-update --force` erneuert die Seeds in jedem Fall —
 etwa nachdem ein Dump von Hand ausgetauscht wurde.
 
