@@ -3,6 +3,11 @@
  * language of the page (<html lang>); missing keys fall back to German.
  */
 export default {
+  'webmcp.login': 'Prepare the sign-in to the customer account: enter e-mail address and password. The fields are only pre-filled; the visitor signs in personally.',
+  'webmcp.register': 'Create a new customer account: enter salutation, name, address, e-mail address and password. The fields are only pre-filled; the visitor checks the details, accepts the privacy policy and submits personally.',
+  'webmcp.contact': 'Prepare a contact request to the company: enter name, e-mail address and message. The fields are only pre-filled; the visitor checks the details and submits personally.',
+  'webmcp.activateRequest': 'Request access to the customer account for existing customers: enter the phone number on file and the postal code or customer number. The fields are only pre-filled; the visitor submits personally and receives an activation link.',
+  'webmcp.activateComplete': 'Complete the activation of the customer account: enter e-mail address and a new password. The fields are only pre-filled; the visitor submits personally.',
   'invoice.deliveryTerms': "Delivery times",
   'cart.shippingMethod': "Shipping:",
   'cart.shippingFree': "free shipping",

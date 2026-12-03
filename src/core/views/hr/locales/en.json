@@ -146,7 +146,17 @@
             "saveError": "Error saving.",
             "entitlementSaved": "Leave entitlement saved.",
             "editEntitlement": "Edit Annual Entitlement",
-            "setEntitlement": "Set Entitlement"
+            "setEntitlement": "Set Entitlement",
+            "daysCount": "{days} days",
+            "daysSum": "Total: {days} days",
+            "daysPending": "Requested",
+            "today": "Today",
+            "addPeriod": "Add period",
+            "removePeriod": "Remove period",
+            "periodsHint": "A request can contain several periods. The days are suggested from the employee's working days ({weekdays}); a value entered by hand is kept.",
+            "periodInvalid": "Please enter a start and end date for every period; the end must not be before the start.",
+            "periodNoDays": "Every period needs at least half a day of leave.",
+            "periodOverlap": "The periods overlap."
         },
         "settings": {
             "title": "Personnel files: master data, salary, documents and letters",

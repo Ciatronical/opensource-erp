@@ -77,7 +77,8 @@ export class PortalLogin extends PortalElement {
         ? html`<h2 class=${this.cls('heading')} part="heading">${this.heading}</h2>`
         : nothing}
 
-      <form id="form" class=${this.cls('form')} part="form" @submit=${this.#onSubmit} novalidate>
+      <form id="form" class=${this.cls('form')} part="form" toolname="portal_login"
+        tooldescription=${t('webmcp.login')} @submit=${this.#onSubmit} novalidate>
         <div class="fields">
           <div class="field" part="field">
             <label class=${this.cls('label')} part="label" for="email">${t('login.email')}</label>

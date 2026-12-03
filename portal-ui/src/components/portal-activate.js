@@ -174,7 +174,8 @@ export class PortalActivate extends PortalElement {
     return html`
       <p class="intro">${t('activate.intro')}</p>
       <p class="steps">${t('activate.steps')}</p>
-      <form class=${this.cls('form')} part="form" @submit=${this.#onRequest} novalidate>
+      <form class=${this.cls('form')} part="form" toolname="portal_activate_request"
+        tooldescription=${t('webmcp.activateRequest')} @submit=${this.#onRequest} novalidate>
         <div class="fields">
           <div class="field" part="field">
             <label class=${this.cls('label')} for="phone">${t('activate.phone')}</label>
@@ -199,7 +200,7 @@ export class PortalActivate extends PortalElement {
               </div>`}
           <div class="honey" aria-hidden="true">
             <label for="website">Website</label>
-            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+            <input id="website" type="text" tabindex="-1" autocomplete="off" />
           </div>
         </div>
         <div class="actions">
@@ -256,7 +257,8 @@ export class PortalActivate extends PortalElement {
         <p class="hint">${t('activate.yourAccountHint')}</p>
       </div>
       <p class="intro">${t('activate.tokenIntro')}</p>
-      <form class=${this.cls('form')} part="form" @submit=${this.#onComplete} novalidate>
+      <form class=${this.cls('form')} part="form" toolname="portal_activate_complete"
+        tooldescription=${t('webmcp.activateComplete')} @submit=${this.#onComplete} novalidate>
         <div class="fields">
           <div class="field" part="field">
             <label class=${this.cls('label')} for="email">${t('activate.email')}</label>

@@ -146,7 +146,17 @@
             "saveError": "Błąd podczas zapisywania.",
             "entitlementSaved": "Wymiar urlopu zapisany.",
             "editEntitlement": "Edytuj wymiar roczny",
-            "setEntitlement": "Ustal wymiar"
+            "setEntitlement": "Ustal wymiar",
+            "daysCount": "{days} dni",
+            "daysSum": "Suma: {days} dni",
+            "daysPending": "Wnioskowane",
+            "today": "Dzisiaj",
+            "addPeriod": "Dodaj okres",
+            "removePeriod": "Usuń okres",
+            "periodsHint": "Wniosek może zawierać kilka okresów. Liczba dni jest proponowana na podstawie dni pracy pracownika ({weekdays}); wartość wpisana ręcznie zostaje zachowana.",
+            "periodInvalid": "Podaj datę początkową i końcową każdego okresu; koniec nie może być wcześniejszy niż początek.",
+            "periodNoDays": "Każdy okres wymaga co najmniej pół dnia urlopu.",
+            "periodOverlap": "Okresy nakładają się na siebie."
         },
         "settings": {
             "title": "Akta osobowe: dane podstawowe, wynagrodzenie, dokumenty i pisma",

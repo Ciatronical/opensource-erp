@@ -4,23 +4,33 @@
 
 // Rechte: Das Recht „hr_management" (Personalverwaltung) öffnet Lohnabrechnung,
 // Gehaltseinstellungen, Steuertabelle, Personalakten und die Verwaltung der
-// Urlaubsanträge aller Mitarbeiter. Ohne das Recht sieht und bearbeitet ein
-// Mitarbeiter nur seine eigenen Urlaubsanträge, solange sie noch offen sind.
+// Urlaubsanträge aller Mitarbeiter. Der Systemadministrator (isSystemAdmin in
+// auth.php) hat denselben Zugriff, auch ohne das Recht. Alle anderen sehen nur
+// ihre eigenen Urlaubsanträge und bearbeiten sie, solange sie noch offen sind.
 // Wer der Mitarbeiter ist, kommt aus der Sitzung — nicht aus employee_id der
 // Anfrage, die jeder Aufrufer frei setzen kann.
 
 /**
- * Verlangt das Recht Personalverwaltung.
+ * Verlangt die Personalverwaltung (Recht hr_management oder Systemadministrator).
  */
 function hrManagementPermit(): void {
-    permit('hr_management');
+    if (!hrIsManager()) {
+        throw new ApiError('NO_PERMISSION', 'Keine Berechtigung für diese Aktion(en)');
+    }
 }
 
 /**
- * Hat der Aufrufer das Recht Personalverwaltung?
+ * Darf der Aufrufer Personal verwalten? Recht hr_management oder Systemadministrator.
  */
 function hrIsManager(): bool {
-    return checkPermissions('hr_management');
+    static $manager = null;
+    if ($manager === null) {
+        $auth = DbhAuth::begin();
+        $auth->fetchSessionData();
+        $manager = checkPermissions('hr_management')
+            || isSystemAdmin($auth->getUserId(), $auth->getLogin());
+    }
+    return $manager;
 }
 
 /**
@@ -80,9 +90,10 @@ function getHrDashboard($data) {
                 SELECT json_build_object(
                     'days_total', COALESCE(e.days_total, 30),
                     'days_used', COALESCE(
-                        (SELECT SUM(r.days) FROM hr_vacation_requests r
+                        (SELECT SUM(p.days) FROM hr_vacation_request_periods p
+                         JOIN hr_vacation_requests r ON r.id = p.request_id
                          WHERE r.employee_id = $employeeId AND r.status = 'approved'
-                         AND EXTRACT(YEAR FROM r.date_from) = $year), 0),
+                         AND EXTRACT(YEAR FROM p.date_from) = $year), 0),
                     'requests', COALESCE((
                         SELECT json_agg(json_build_object(
                             'id', r.id, 'date_from', r.date_from, 'date_to', r.date_to,
@@ -90,7 +101,8 @@ function getHrDashboard($data) {
                         ) ORDER BY r.date_from)
                         FROM hr_vacation_requests r
                         WHERE r.employee_id = $employeeId
-                        AND EXTRACT(YEAR FROM r.date_from) = $year
+                        AND r.date_from <= make_date($year, 12, 31)
+                        AND r.date_to >= make_date($year, 1, 1)
                     ), '[]'::json)
                 )
                 FROM (
@@ -538,7 +550,15 @@ function deletePayrollRun($data) {
 // ============================================================================
 
 /**
- * Laedt die Urlaubsübersicht fuer ein Jahr (alle Mitarbeiter)
+ * Laedt die Urlaubsübersicht fuer ein Jahr: mit Personalverwaltung alle
+ * Mitarbeiter, sonst nur der angemeldete Mitarbeiter selbst
+ *
+ * Ein Antrag gehört zu jedem Jahr, das seine Zeiträume berühren. Die genommenen
+ * Tage zählen je Zeitraum im Jahr seines ersten Tages. Ausstehende Anträge
+ * kommen unabhängig vom Jahr — sonst bliebe ein Antrag für das Folgejahr
+ * unsichtbar, bis jemand das Jahr umstellt.
+ * work_days: Arbeitstage Mo–So aus der Regelarbeitszeit (hr_work_hours), ohne
+ * Eintrag Mo–Fr; daraus schlägt die Maske die Urlaubstage je Zeitraum vor.
  *
  * @param int $data['year'] Jahr (optional, Standard: aktuelles Jahr)
  * @testdata {"action": "getVacationOverview", "year": 2024}
@@ -546,8 +566,8 @@ function deletePayrollRun($data) {
 function getVacationOverview($data) {
     $db = DbhCompany::begin();
     $year = intval($data['year'] ?? date('Y'));
-    // Ohne Personalverwaltung: der eigene Urlaub vollständig, von Kollegen nur
-    // der genehmigte Zeitraum — ohne Bemerkungen, Ablehnungsgrund und Urlaubskonto
+    // Ohne Personalverwaltung: nur der eigene Urlaub — Kollegen und ihre
+    // Anträge kommen gar nicht erst in die Antwort
     $manager = hrIsManager() ? 'TRUE' : 'FALSE';
     $selfId = hrSessionEmployeeId($db);
     $own = "($manager OR e.id = $selfId)";
@@ -561,10 +581,26 @@ function getVacationOverview($data) {
                     'name', e.name,
                     'days_total', CASE WHEN $own THEN COALESCE(ent.days_total, 30) END,
                     'days_used', CASE WHEN $own THEN COALESCE((
-                        SELECT SUM(r.days) FROM hr_vacation_requests r
+                        SELECT SUM(p.days) FROM hr_vacation_request_periods p
+                        JOIN hr_vacation_requests r ON r.id = p.request_id
                         WHERE r.employee_id = e.id AND r.status = 'approved'
-                        AND EXTRACT(YEAR FROM r.date_from) = $year
+                        AND EXTRACT(YEAR FROM p.date_from) = $year
                     ), 0) END,
+                    'days_pending', CASE WHEN $own THEN COALESCE((
+                        SELECT SUM(p.days) FROM hr_vacation_request_periods p
+                        JOIN hr_vacation_requests r ON r.id = p.request_id
+                        WHERE r.employee_id = e.id AND r.status = 'pending'
+                        AND EXTRACT(YEAR FROM p.date_from) = $year
+                    ), 0) END,
+                    'work_days', CASE WHEN $own THEN json_build_array(
+                        COALESCE(wh.hours_mon > 0, TRUE),
+                        COALESCE(wh.hours_tue > 0, TRUE),
+                        COALESCE(wh.hours_wed > 0, TRUE),
+                        COALESCE(wh.hours_thu > 0, TRUE),
+                        COALESCE(wh.hours_fri > 0, TRUE),
+                        COALESCE(wh.hours_sat > 0, FALSE),
+                        COALESCE(wh.hours_sun > 0, FALSE)
+                    ) END,
                     'requests', COALESCE((
                         SELECT json_agg(json_build_object(
                             'id', r.id,
@@ -572,6 +608,15 @@ function getVacationOverview($data) {
                             'date_to', r.date_to,
                             'days', r.days,
                             'status', r.status,
+                            'periods', (
+                                SELECT COALESCE(json_agg(json_build_object(
+                                    'date_from', p.date_from,
+                                    'date_to', p.date_to,
+                                    'days', p.days
+                                ) ORDER BY p.date_from), '[]'::json)
+                                FROM hr_vacation_request_periods p
+                                WHERE p.request_id = r.id
+                            ),
                             'notes', CASE WHEN $own THEN r.notes END,
                             'approved_by_name', CASE WHEN $own THEN ea.name END,
                             'approved_at', CASE WHEN $own THEN r.approved_at END,
@@ -581,14 +626,16 @@ function getVacationOverview($data) {
                         FROM hr_vacation_requests r
                         LEFT JOIN employee ea ON ea.id = r.approved_by
                         WHERE r.employee_id = e.id
-                        AND ($own OR r.status = 'approved')
-                        AND EXTRACT(YEAR FROM r.date_from) = $year
+                        AND r.date_from <= make_date($year, 12, 31)
+                        AND r.date_to >= make_date($year, 1, 1)
                     ), '[]'::json)
                 ) ORDER BY e.name)
                 FROM employee e
                 LEFT JOIN hr_vacation_entitlements ent
                     ON ent.employee_id = e.id AND ent.year = $year
+                LEFT JOIN hr_work_hours wh ON wh.employee_id = e.id
                 WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != '' AND hr_is_staff(e.id)
+                AND $own
             ), '[]'::json),
             'pending_requests', COALESCE((
                 SELECT json_agg(json_build_object(
@@ -598,13 +645,21 @@ function getVacationOverview($data) {
                     'date_from', r.date_from,
                     'date_to', r.date_to,
                     'days', r.days,
+                    'periods', (
+                        SELECT COALESCE(json_agg(json_build_object(
+                            'date_from', p.date_from,
+                            'date_to', p.date_to,
+                            'days', p.days
+                        ) ORDER BY p.date_from), '[]'::json)
+                        FROM hr_vacation_request_periods p
+                        WHERE p.request_id = r.id
+                    ),
                     'notes', r.notes,
                     'itime', r.itime
-                ) ORDER BY r.itime)
+                ) ORDER BY r.date_from)
                 FROM hr_vacation_requests r
                 JOIN employee e ON e.id = r.employee_id
                 WHERE r.status = 'pending'
-                AND EXTRACT(YEAR FROM r.date_from) = $year
                 AND ($manager OR r.employee_id = $selfId)
             ), '[]'::json)
         ) AS result
@@ -614,15 +669,17 @@ function getVacationOverview($data) {
 }
 
 /**
- * Speichert einen Urlaubsantrag (neu oder Aktualisierung)
+ * Speichert einen Urlaubsantrag mit einem oder mehreren Zeiträumen (neu oder Aktualisierung)
+ *
+ * Antragskopf und Zeiträume entstehen in einer Abfrage; der Kopf trägt die
+ * Gesamtspanne und die Summe der Tage. Beim Aktualisieren werden die Zeiträume
+ * ersetzt und der Antrag steht wieder auf „ausstehend".
  *
  * @param int    $data['employee_id'] Mitarbeiter-ID
- * @param string $data['date_from']   Von-Datum (YYYY-MM-DD)
- * @param string $data['date_to']     Bis-Datum (YYYY-MM-DD)
- * @param float  $data['days']        Anzahl Urlaubstage
+ * @param array  $data['periods']     Zeiträume: [{date_from, date_to, days}] (Datum YYYY-MM-DD)
  * @param string $data['notes']       Notizen (optional)
  * @param int    $data['id']          Antrag-ID (nur bei Update)
- * @testdata {"action": "saveVacationRequest", "employee_id": 1, "date_from": "2024-07-01", "date_to": "2024-07-05", "days": 5}
+ * @testdata {"action": "saveVacationRequest", "employee_id": 1, "periods": [{"date_from": "2024-07-01", "date_to": "2024-07-03", "days": 3}, {"date_from": "2024-07-08", "date_to": "2024-07-10", "days": 3}]}
  */
 function saveVacationRequest($data) {
     $db = DbhCompany::begin();
@@ -632,48 +689,82 @@ function saveVacationRequest($data) {
     // Ohne Personalverwaltung: nur für sich selbst und nur, solange der Antrag offen ist
     $manager = hrIsManager();
     if (!$manager) $employeeId = hrSessionEmployeeId($db);
-    $dateFrom = $data['date_from'] ?? '';
-    $dateTo = $data['date_to'] ?? '';
-    $days = floatval($data['days'] ?? 1);
     $notes = !empty($data['notes']) ? $data['notes'] : null;
+    $periods = is_array($data['periods'] ?? null) ? array_values($data['periods']) : [];
 
-    if ($employeeId <= 0 || empty($dateFrom) || empty($dateTo) || $days <= 0) {
+    if ($employeeId <= 0 || !$periods) {
         resultInfo(false, 'MISSING_DATA', 'Pflichtfelder fehlen');
         return;
     }
 
-    if ($id > 0) {
-        $row = $db->getOne(
-            "UPDATE hr_vacation_requests
-             SET date_from = :df, date_to = :dt, days = :d, notes = :n,
-                 status = 'pending', approved_by = NULL, approved_at = NULL,
-                 rejection_reason = NULL, mtime = NOW()
-             WHERE id = :id AND employee_id = :eid
-               AND (:manager::boolean OR status = 'pending')
-             RETURNING id",
-            [':df' => $dateFrom, ':dt' => $dateTo, ':d' => $days,
-             ':n' => $notes, ':id' => $id, ':eid' => $employeeId,
-             ':manager' => $manager ? 'true' : 'false']
-        );
-        if (!$row) {
-            resultInfo(false, 'NO_PERMISSION', 'Dieser Urlaubsantrag kann nicht mehr geändert werden');
-            return;
+    // Die Zeiträume gehen als JSON in die Abfrage; die Prüfung (Datum gültig,
+    // Bis nicht vor Von, Tage > 0) macht die Datenbank in derselben Abfrage:
+    // ist ein Zeitraum ungültig, entsteht nichts.
+    $periodsCte = "p AS (
+            SELECT x.date_from, x.date_to, x.days,
+                   bool_and(x.date_from IS NOT NULL AND x.date_to >= x.date_from AND x.days > 0) OVER () AS valid
+            FROM json_to_recordset(:periods::json) AS x(date_from date, date_to date, days numeric)
+        )";
+    $periodsJson = json_encode($periods);
+
+    try {
+        if ($id > 0) {
+            $row = $db->getOne(
+                "WITH $periodsCte,
+                 req AS (
+                    UPDATE hr_vacation_requests r
+                       SET date_from = a.date_from, date_to = a.date_to, days = a.days, notes = :n,
+                           status = 'pending', approved_by = NULL, approved_at = NULL,
+                           rejection_reason = NULL, mtime = NOW()
+                      FROM (SELECT MIN(date_from) AS date_from, MAX(date_to) AS date_to, SUM(days) AS days
+                              FROM p HAVING bool_and(valid)) a
+                     WHERE r.id = :id AND r.employee_id = :eid
+                       AND (:manager::boolean OR r.status = 'pending')
+                    RETURNING r.id
+                 ),
+                 del AS (
+                    DELETE FROM hr_vacation_request_periods d USING req WHERE d.request_id = req.id
+                 ),
+                 ins AS (
+                    INSERT INTO hr_vacation_request_periods (request_id, date_from, date_to, days)
+                    SELECT req.id, p.date_from, p.date_to, p.days FROM req, p
+                 )
+                 SELECT id FROM req",
+                [':periods' => $periodsJson, ':n' => $notes, ':id' => $id, ':eid' => $employeeId,
+                 ':manager' => $manager ? 'true' : 'false']
+            );
+            if (!$row) {
+                resultInfo(false, 'NO_PERMISSION', 'Dieser Urlaubsantrag kann nicht mehr geändert werden');
+                return;
+            }
+        } else {
+            $row = $db->getOne(
+                "WITH $periodsCte,
+                 req AS (
+                    INSERT INTO hr_vacation_requests (employee_id, date_from, date_to, days, notes)
+                    SELECT :eid::integer, MIN(date_from), MAX(date_to), SUM(days), :n::text
+                      FROM p HAVING bool_and(valid)
+                    RETURNING id
+                 ),
+                 ins AS (
+                    INSERT INTO hr_vacation_request_periods (request_id, date_from, date_to, days)
+                    SELECT req.id, p.date_from, p.date_to, p.days FROM req, p
+                 )
+                 SELECT id FROM req",
+                [':periods' => $periodsJson, ':eid' => $employeeId, ':n' => $notes]
+            );
+            if (!$row) {
+                resultInfo(false, 'INVALID_PERIOD', 'Ein Zeitraum ist unvollständig oder endet vor seinem Beginn');
+                return;
+            }
         }
-        resultInfo(true, '', ['id' => $id]);
-    } else {
-        $db->execute(
-            "INSERT INTO hr_vacation_requests (employee_id, date_from, date_to, days, notes)
-             VALUES (:eid, :df, :dt, :d, :n)",
-            [':eid' => $employeeId, ':df' => $dateFrom, ':dt' => $dateTo,
-             ':d' => $days, ':n' => $notes]
-        );
-        $row = $db->getOne(
-            'SELECT id FROM hr_vacation_requests WHERE employee_id = :eid
-             ORDER BY itime DESC LIMIT 1',
-            [':eid' => $employeeId]
-        );
-        resultInfo(true, '', ['id' => $row['id']]);
+    } catch (PDOException $e) {
+        // Kein gültiges Datum oder keine Zahl in den Zeiträumen
+        resultInfo(false, 'INVALID_PERIOD', 'Ein Zeitraum ist unvollständig oder endet vor seinem Beginn');
+        return;
     }
+
+    resultInfo(true, '', ['id' => intval($row['id'])]);
 }
 
 /**

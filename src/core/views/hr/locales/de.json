@@ -146,7 +146,17 @@
             "saveError": "Fehler beim Speichern.",
             "entitlementSaved": "Urlaubsanspruch gespeichert.",
             "editEntitlement": "Jahresanspruch bearbeiten",
-            "setEntitlement": "Anspruch festlegen"
+            "setEntitlement": "Anspruch festlegen",
+            "daysCount": "{days} Tage",
+            "daysSum": "Summe: {days} Tage",
+            "daysPending": "Beantragt",
+            "today": "Heute",
+            "addPeriod": "Zeitraum hinzufügen",
+            "removePeriod": "Zeitraum entfernen",
+            "periodsHint": "Ein Antrag kann mehrere Zeiträume enthalten. Die Tage werden aus den Arbeitstagen des Mitarbeiters ({weekdays}) vorgeschlagen; ein von Hand eingetragener Wert bleibt erhalten.",
+            "periodInvalid": "Bitte für jeden Zeitraum Von und Bis angeben; Bis darf nicht vor Von liegen.",
+            "periodNoDays": "Jeder Zeitraum braucht mindestens einen halben Urlaubstag.",
+            "periodOverlap": "Die Zeiträume überschneiden sich."
         },
         "settings": {
             "title": "Personalakten: Stammdaten, Gehalt, Dokumente und Schreiben",

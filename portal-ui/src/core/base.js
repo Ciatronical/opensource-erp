@@ -107,6 +107,27 @@ export class PortalElement extends LitElement {
     }
     super.update(changed);
     if (erstes) this.toggleAttribute('portal-ready', true);
+    this.#describeToolFields();
+  }
+
+  /**
+   * WebMCP: Formulare mit toolname sind Werkzeuge für KI-Agenten im Browser.
+   * Die Beschreibung je Feld (toolparamdescription) kommt hier aus der
+   * Beschriftung — label[for], sonst die Legende des Fieldsets —, damit sie
+   * in keinem Template doppelt steht. Kein toolautosubmit: ein Agent belegt
+   * nur vor, absenden muss der Besucher selbst.
+   */
+  #describeToolFields() {
+    this.renderRoot.querySelectorAll('form[toolname]').forEach((form) => {
+      form.querySelectorAll('input[name], select[name], textarea[name]').forEach((feld) => {
+        if (feld.hasAttribute('toolparamdescription')) return;
+        const quelle =
+          (feld.id && form.querySelector('label[for="' + feld.id + '"]')) ||
+          (feld.closest('fieldset') && feld.closest('fieldset').querySelector('legend'));
+        const text = quelle ? quelle.textContent.replace(/\s+/g, ' ').replace(/[*:\s]+$/, '').trim() : '';
+        if (text) feld.setAttribute('toolparamdescription', text);
+      });
+    });
   }
 
   /**

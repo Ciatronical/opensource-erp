@@ -146,7 +146,17 @@
             "saveError": "Erreur lors de l'enregistrement.",
             "entitlementSaved": "Droit à congés enregistré.",
             "editEntitlement": "Modifier le droit annuel",
-            "setEntitlement": "Définir le droit"
+            "setEntitlement": "Définir le droit",
+            "daysCount": "{days} jours",
+            "daysSum": "Total : {days} jours",
+            "daysPending": "Demandé",
+            "today": "Aujourd'hui",
+            "addPeriod": "Ajouter une période",
+            "removePeriod": "Supprimer la période",
+            "periodsHint": "Une demande peut contenir plusieurs périodes. Les jours sont proposés à partir des jours de travail de l'employé ({weekdays}) ; une valeur saisie à la main est conservée.",
+            "periodInvalid": "Veuillez indiquer un début et une fin pour chaque période ; la fin ne doit pas précéder le début.",
+            "periodNoDays": "Chaque période nécessite au moins une demi-journée de congé.",
+            "periodOverlap": "Les périodes se chevauchent."
         },
         "settings": {
             "title": "Dossiers du personnel : données de base, salaire, documents et courriers",

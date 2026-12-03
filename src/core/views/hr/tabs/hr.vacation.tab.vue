@@ -47,8 +47,12 @@
                         </template>
                         <v-list-item-title class="text-body-2">
                             <strong>{{ req.employee_name }}</strong>
-                            — {{ formatDate(req.date_from) }} bis {{ formatDate(req.date_to) }}
-                            <v-chip size="x-small" variant="tonal" class="ml-1">{{ req.days }} Tage</v-chip>
+                            <span v-for="(period, i) in periodsOf(req)" :key="i" class="vacation-period">
+                                {{ periodText(period) }}
+                            </span>
+                            <v-chip size="x-small" variant="tonal" class="ml-1">
+                                {{ t('HrView.vacation.daysCount', { days: req.days }) }}
+                            </v-chip>
                         </v-list-item-title>
                         <v-list-item-subtitle v-if="req.notes" class="text-caption">
                             {{ req.notes }}
@@ -93,7 +97,7 @@
                             <span class="font-weight-medium">{{ emp.name }}</span>
                             <v-spacer />
 
-                            <!-- Urlaubsbalken (Urlaubskonto der Kollegen sieht nur die Personalverwaltung) -->
+                            <!-- Urlaubsbalken -->
                             <div v-if="own(emp)" class="d-flex align-center ga-2 mr-2" style="min-width: 180px">
                                 <v-progress-linear
                                     :model-value="usedPercent(emp)"
@@ -126,6 +130,9 @@
                             <v-chip size="small" color="warning" variant="tonal">
                                 {{ t('HrView.vacation.daysUsed') }}: {{ emp.days_used }}
                             </v-chip>
+                            <v-chip v-if="emp.days_pending > 0" size="small" variant="tonal">
+                                {{ t('HrView.vacation.daysPending') }}: {{ emp.days_pending }}
+                            </v-chip>
                             <v-chip size="small" :color="remaining(emp) < 0 ? 'error' : 'success'" variant="tonal">
                                 {{ t('HrView.vacation.daysRemaining') }}: {{ remaining(emp) }}
                             </v-chip>
@@ -154,9 +161,11 @@
                                     </v-icon>
                                 </template>
                                 <v-list-item-title class="text-body-2">
-                                    {{ formatDate(req.date_from) }} – {{ formatDate(req.date_to) }}
+                                    <span v-for="(period, i) in periodsOf(req)" :key="i" class="vacation-period">
+                                        {{ periodText(period) }}
+                                    </span>
                                     <v-chip size="x-small" :color="statusColor(req.status)" variant="tonal" class="ml-1">
-                                        {{ req.days }} T
+                                        {{ t('HrView.vacation.daysCount', { days: req.days }) }}
                                     </v-chip>
                                 </v-list-item-title>
                                 <v-list-item-subtitle v-if="req.notes || req.rejection_reason" class="text-caption">
@@ -203,7 +212,7 @@
                     {{ calMonthName }} {{ calYear }}
                 </span>
                 <v-btn icon="mdi-chevron-right" size="small" variant="text" @click="nextMonth" />
-                <v-btn size="x-small" variant="tonal" @click="goToday">Heute</v-btn>
+                <v-btn size="x-small" variant="tonal" @click="goToday">{{ t('HrView.vacation.today') }}</v-btn>
             </div>
 
             <div class="calendar-grid">
@@ -256,72 +265,85 @@
             </div>
         </div>
 
-        <!-- Dialog: Antrag erstellen/bearbeiten -->
-        <v-dialog v-model="showRequestDialog" max-width="480">
-            <v-card>
-                <v-card-title class="d-flex align-center">
-                    <v-icon class="mr-2" color="primary">mdi-beach</v-icon>
-                    {{ requestForm.id ? t('HrView.vacation.edit') : t('HrView.vacation.newRequest') }}
-                </v-card-title>
-                <v-card-text>
-                    <v-select
-                        v-if="canManage"
-                        v-model="requestForm.employee_id"
-                        :label="t('HrView.vacation.employee')"
-                        :items="employeeItems"
-                        item-title="name"
-                        item-value="employee_id"
-                        variant="outlined"
-                        density="comfortable"
-                        class="mb-3"
-                    />
-                    <v-row dense>
-                        <v-col cols="6">
-                            <v-text-field
-                                v-model="requestForm.date_from"
-                                :label="t('HrView.vacation.dateFrom')"
-                                type="date"
-                                variant="outlined"
-                                density="comfortable"
-                                @update:modelValue="calcDays"
-                            />
-                        </v-col>
-                        <v-col cols="6">
-                            <v-text-field
-                                v-model="requestForm.date_to"
-                                :label="t('HrView.vacation.dateTo')"
-                                type="date"
-                                variant="outlined"
-                                density="comfortable"
-                                @update:modelValue="calcDays"
-                            />
-                        </v-col>
-                    </v-row>
+        <!-- Dialog: Antrag erstellen/bearbeiten — ein Antrag, beliebig viele Zeiträume -->
+        <v-dialog v-model="showRequestDialog" max-width="640">
+            <section-card
+                :title="requestForm.id ? t('HrView.vacation.edit') : t('HrView.vacation.newRequest')"
+                icon="mdi-beach"
+            >
+                <template #actions>
+                    <v-btn icon="mdi-close" size="small" variant="text" @click="showRequestDialog = false" />
+                </template>
+
+                <v-select
+                    v-if="canManage"
+                    v-model="requestForm.employee_id"
+                    :label="t('HrView.vacation.employee')"
+                    :items="employeeItems"
+                    item-title="name"
+                    item-value="employee_id"
+                    class="vacation-form__field"
+                    @update:model-value="recalcAllDays"
+                />
+
+                <p class="vacation-form__hint">
+                    {{ t('HrView.vacation.periodsHint', { weekdays: formWorkdayNames }) }}
+                </p>
+
+                <div v-for="(period, i) in requestForm.periods" :key="i" class="vacation-form__period">
                     <v-text-field
-                        v-model.number="requestForm.days"
+                        v-model="period.date_from"
+                        :label="t('HrView.vacation.dateFrom')"
+                        type="date"
+                        @update:model-value="onPeriodDate(period, 'from')"
+                    />
+                    <v-text-field
+                        v-model="period.date_to"
+                        :label="t('HrView.vacation.dateTo')"
+                        type="date"
+                        :min="period.date_from"
+                        @update:model-value="onPeriodDate(period, 'to')"
+                    />
+                    <v-text-field
+                        v-model.number="period.days"
                         :label="t('HrView.vacation.days')"
                         type="number"
                         min="0.5"
                         step="0.5"
-                        variant="outlined"
-                        density="comfortable"
-                        class="mb-2"
+                        class="vacation-form__days"
+                        @update:model-value="period.days_manual = true"
                     />
-                    <v-text-field
-                        v-model="requestForm.notes"
-                        :label="t('HrView.vacation.notes')"
-                        variant="outlined"
-                        density="comfortable"
+                    <v-btn
+                        icon="mdi-delete-outline"
+                        size="small"
+                        variant="text"
+                        :disabled="requestForm.periods.length === 1"
+                        :title="t('HrView.vacation.removePeriod')"
+                        @click="removePeriod(i)"
                     />
-                </v-card-text>
-                <v-card-actions>
+                </div>
+
+                <div class="vacation-form__footer">
+                    <v-btn size="small" variant="tonal" prepend-icon="mdi-plus" @click="addPeriod">
+                        {{ t('HrView.vacation.addPeriod') }}
+                    </v-btn>
                     <v-spacer />
+                    <strong>{{ t('HrView.vacation.daysSum', { days: formDaysSum }) }}</strong>
+                </div>
+
+                <v-text-field
+                    v-model="requestForm.notes"
+                    :label="t('HrView.vacation.notes')"
+                    class="vacation-form__field"
+                />
+
+                <div class="vacation-form__actions">
                     <v-btn variant="text" @click="showRequestDialog = false">{{ t('HrView.cancel') }}</v-btn>
-                    <v-btn color="primary" :loading="savingRequest" @click="saveRequest">
+                    <v-btn color="primary" variant="flat" :loading="savingRequest" @click="saveRequest">
                         {{ t('HrView.save') }}
                     </v-btn>
-                </v-card-actions>
-            </v-card>
+                </div>
+            </section-card>
         </v-dialog>
 
         <!-- Dialog: Ablehnen mit Grund -->
@@ -357,7 +379,7 @@
                         type="number"
                         min="0"
                         step="0.5"
-                        suffix="Tage"
+                        :suffix="t('HrView.vacation.days')"
                         variant="outlined"
                         density="comfortable"
                         autofocus
@@ -382,18 +404,27 @@ import { hrStore } from '@/core/stores/hr.store.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toasts from '@/core/utils/toasts.js'
 import * as alerts from '@/core/utils/alerts.js'
+import SectionCard from '@/core/components/layout/section-card.vue'
 
-const MONTH_NAMES = ['Januar','Februar','März','April','Mai','Juni',
-    'Juli','August','September','Oktober','November','Dezember']
-const WEEKDAYS_SHORT = ['So','Mo','Di','Mi','Do','Fr','Sa']
+// Arbeitstage Mo–So, wenn für den Mitarbeiter keine Regelarbeitszeit hinterlegt ist
+const DEFAULT_WORK_DAYS = [true, true, true, true, true, false, false]
 
-function workdaysBetween(from, to) {
+function localDate(iso) {
+    return new Date(iso + 'T00:00:00')
+}
+
+// Index des Wochentags in work_days (0 = Montag)
+function weekdayIndex(date) {
+    return (date.getDay() + 6) % 7
+}
+
+// Urlaubstage eines Zeitraums: gezählt werden nur die Arbeitstage des Mitarbeiters
+function workdaysBetween(from, to, workDays) {
     let count = 0
-    const cur = new Date(from)
-    const end = new Date(to)
+    const cur = localDate(from)
+    const end = localDate(to)
     while (cur <= end) {
-        const d = cur.getDay()
-        if (d !== 0 && d !== 6) count++
+        if (workDays[weekdayIndex(cur)]) count++
         cur.setDate(cur.getDate() + 1)
     }
     return count
@@ -401,14 +432,15 @@ function workdaysBetween(from, to) {
 
 export default {
     name: 'HrVacationTab',
+    components: { SectionCard },
     setup() {
-        const { t } = useI18n()
+        const { t, locale } = useI18n()
         const hr = hrStore()
         const oserp = oserpStore()
         // Genehmigen, Ablehnen, Anspruch und Anträge anderer: nur mit Personalverwaltung
         const canManage = computed(() => oserp.canManageHr())
         // Eigene Zeile oder Personalverwaltung: Urlaubskonto und Bearbeiten.
-        // Von Kollegen kommt nur der genehmigte Zeitraum (Backend liefert nicht mehr).
+        // Ohne Personalverwaltung liefert das Backend nur die eigene Zeile.
         function own(emp) {
             return canManage.value || emp.employee_id === (oserp.session?.logged_in_employee?.id || 0)
         }
@@ -421,16 +453,39 @@ export default {
         const calMonth = ref(new Date().getMonth())
         const calYear = ref(new Date().getFullYear())
 
+        // Das gewählte Jahr steht immer in der Auswahl — auch wenn ein Antrag weiter in der Zukunft liegt
         const yearItems = computed(() => {
             const y = new Date().getFullYear()
-            return [y - 1, y, y + 1]
+            return [...new Set([y - 1, y, y + 1, selectedYear.value])].sort()
         })
 
         const pendingRequests = computed(() => overview.value.pending_requests || [])
 
         const employeeItems = computed(() => overview.value.employees || [])
 
-        const calMonthName = computed(() => MONTH_NAMES[calMonth.value])
+        const calMonthName = computed(() =>
+            new Date(calYear.value, calMonth.value, 1).toLocaleDateString(locale.value, { month: 'long' }))
+
+        function workDaysOf(emp) {
+            return emp?.work_days || DEFAULT_WORK_DAYS
+        }
+
+        // Zeiträume eines Antrags; ältere Antworten ohne Zeiträume zählen als ein Zeitraum
+        function periodsOf(req) {
+            return req.periods?.length ? req.periods : [{ date_from: req.date_from, date_to: req.date_to, days: req.days }]
+        }
+
+        function periodText(period) {
+            return period.date_from === period.date_to
+                ? formatDate(period.date_from)
+                : `${formatDate(period.date_from)} – ${formatDate(period.date_to)}`
+        }
+
+        // Antrag, der den Tag belegt: der Tag liegt in einem Zeitraum und ist ein Arbeitstag des Mitarbeiters
+        function requestOn(emp, day) {
+            if (!workDaysOf(emp)[weekdayIndex(localDate(day.date))]) return null
+            return emp.requests?.find(r => periodsOf(r).some(p => p.date_from <= day.date && p.date_to >= day.date))
+        }
 
         const calDays = computed(() => {
             const days = []
@@ -438,11 +493,11 @@ export default {
             const today = new Date().toISOString().split('T')[0]
             for (let d = 1; d <= daysInMonth; d++) {
                 const date = `${calYear.value}-${String(calMonth.value + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-                const wd = new Date(date).getDay()
+                const wd = localDate(date).getDay()
                 days.push({
                     day: d,
                     date,
-                    weekday: WEEKDAYS_SHORT[wd],
+                    weekday: localDate(date).toLocaleDateString(locale.value, { weekday: 'short' }),
                     isWeekend: wd === 0 || wd === 6,
                     isToday: date === today
                 })
@@ -451,7 +506,7 @@ export default {
         })
 
         function getCellStyle(emp, day) {
-            const req = emp.requests?.find(r => r.date_from <= day.date && r.date_to >= day.date)
+            const req = requestOn(emp, day)
             if (!req) return {}
             const colors = { approved: '#4caf50', pending: '#ff9800', rejected: '#f44336' }
             return {
@@ -461,9 +516,9 @@ export default {
         }
 
         function getCellTooltip(emp, day) {
-            const req = emp.requests?.find(r => r.date_from <= day.date && r.date_to >= day.date)
+            const req = requestOn(emp, day)
             if (!req) return ''
-            return `${emp.name}: ${statusLabel(req.status)} (${req.days} T)`
+            return `${emp.name}: ${statusLabel(req.status)} (${t('HrView.vacation.daysCount', { days: req.days })})`
         }
 
         function statusColor(s) {
@@ -493,7 +548,7 @@ export default {
 
         function formatDate(d) {
             if (!d) return ''
-            return new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+            return localDate(d).toLocaleDateString(locale.value, { day: '2-digit', month: '2-digit', year: 'numeric' })
         }
 
         function prevMonth() {
@@ -525,15 +580,19 @@ export default {
         const savingRequest = ref(false)
         const requestForm = ref({})
 
+        // days_manual: Tage von Hand eingetragen — dann überschreibt der Vorschlag sie nicht mehr
+        function emptyPeriod() {
+            return { date_from: '', date_to: '', days: null, days_manual: false }
+        }
+
+        // Die Schaltfläche im Kopf übergibt das Klick-Ereignis, die Zeile den Mitarbeiter
         function openNewRequest(emp = null) {
             const myId = oserp.session?.logged_in_employee?.id || 0
             requestForm.value = {
+                id: null,
                 employee_id: emp?.employee_id || myId,
-                date_from: '',
-                date_to: '',
-                days: 0,
-                notes: '',
-                id: null
+                periods: [emptyPeriod()],
+                notes: ''
             }
             showRequestDialog.value = true
         }
@@ -542,27 +601,83 @@ export default {
             requestForm.value = {
                 id: req.id,
                 employee_id: emp.employee_id,
-                date_from: req.date_from,
-                date_to: req.date_to,
-                days: req.days,
+                periods: periodsOf(req).map(p => ({ ...p, days: Number(p.days), days_manual: true })),
                 notes: req.notes || ''
             }
             showRequestDialog.value = true
         }
 
-        function calcDays() {
-            const f = requestForm.value
-            if (f.date_from && f.date_to && f.date_to >= f.date_from) {
-                f.days = workdaysBetween(f.date_from, f.date_to)
+        const formEmployee = computed(() =>
+            employeeItems.value.find(e => e.employee_id === requestForm.value.employee_id))
+
+        // Arbeitstage des gewählten Mitarbeiters als Text, z. B. „Mo, Di, Mi"
+        const formWorkdayNames = computed(() =>
+            workDaysOf(formEmployee.value)
+                // Der 1.1.2024 ist ein Montag
+                .map((works, i) => works ? new Date(2024, 0, 1 + i).toLocaleDateString(locale.value, { weekday: 'short' }) : null)
+                .filter(Boolean)
+                .join(', '))
+
+        const formDaysSum = computed(() =>
+            (requestForm.value.periods || []).reduce((sum, p) => sum + (Number(p.days) || 0), 0))
+
+        // Vorschlag aus den Arbeitstagen — nur solange die Tage nicht von Hand eingetragen sind
+        function calcDays(period) {
+            if (period.days_manual) return
+            if (period.date_from && period.date_to && period.date_to >= period.date_from) {
+                period.days = workdaysBetween(period.date_from, period.date_to, workDaysOf(formEmployee.value))
             }
         }
 
+        function onPeriodDate(period, field) {
+            // Ein einzelner Tag braucht nur das Von-Datum; ein Bis vor dem Von wird nachgezogen
+            if (period.date_from && (!period.date_to || (field === 'from' && period.date_to < period.date_from))) {
+                period.date_to = period.date_from
+            }
+            calcDays(period)
+        }
+
+        function recalcAllDays() {
+            requestForm.value.periods.forEach(calcDays)
+        }
+
+        function addPeriod() {
+            requestForm.value.periods.push(emptyPeriod())
+        }
+
+        function removePeriod(i) {
+            requestForm.value.periods.splice(i, 1)
+        }
+
+        // Meldet den ersten Fehler der Zeiträume als Sprachschlüssel, sonst null
+        function periodsError(periods) {
+            if (periods.some(p => !p.date_from || !p.date_to || p.date_to < p.date_from)) return 'periodInvalid'
+            if (periods.some(p => !(Number(p.days) > 0))) return 'periodNoDays'
+            const sorted = [...periods].sort((a, b) => a.date_from.localeCompare(b.date_from))
+            if (sorted.some((p, i) => i > 0 && p.date_from <= sorted[i - 1].date_to)) return 'periodOverlap'
+            return null
+        }
+
         async function saveRequest() {
+            const form = requestForm.value
+            const error = periodsError(form.periods)
+            if (error) {
+                toasts.error(t('HrView.vacation.' + error))
+                return
+            }
             savingRequest.value = true
             try {
-                await hr.saveVacationRequest(requestForm.value)
+                await hr.saveVacationRequest(form)
                 showRequestDialog.value = false
                 toasts.success(t('HrView.vacation.saved'))
+                // Liegt der Antrag außerhalb des gewählten Jahres, dorthin wechseln —
+                // sonst wäre er nach dem Speichern nicht zu sehen
+                const years = form.periods.flatMap(p => [p.date_from, p.date_to]).map(d => Number(d.slice(0, 4)))
+                if (!years.includes(selectedYear.value)) {
+                    selectedYear.value = Math.min(...years)
+                    calYear.value = selectedYear.value
+                    calMonth.value = Number(form.periods[0].date_from.slice(5, 7)) - 1
+                }
                 await load()
             } catch {
                 toasts.error(t('HrView.vacation.saveError'))
@@ -653,11 +768,12 @@ export default {
             t, canManage, own, selectedYear, yearItems, viewMode, loading, overview,
             calMonth, calYear, calMonthName, calDays,
             pendingRequests, employeeItems,
-            formatDate, usedPercent, remaining, statusColor, statusIcon, statusLabel, statusBg,
+            formatDate, periodsOf, periodText, usedPercent, remaining, statusColor, statusIcon, statusLabel, statusBg,
             getCellStyle, getCellTooltip,
             prevMonth, nextMonth, goToday, load,
             showRequestDialog, savingRequest, requestForm,
-            openNewRequest, openEditRequest, calcDays, saveRequest,
+            openNewRequest, openEditRequest, formWorkdayNames, formDaysSum,
+            onPeriodDate, recalcAllDays, addPeriod, removePeriod, saveRequest,
             approve, showRejectDialog, rejectionReason, rejectTarget,
             openRejectDialog, confirmReject, deleteRequest,
             showEntitlementDialog, savingEntitlement, entitlementTarget,
@@ -668,6 +784,42 @@ export default {
 </script>
 
 <style scoped>
+.vacation-period + .vacation-period::before {
+    content: '·';
+    margin: 0 var(--oserp-gap-xs);
+    color: var(--oserp-text-muted);
+}
+.vacation-form__field {
+    margin-bottom: var(--oserp-gap);
+}
+.vacation-form__hint {
+    margin-bottom: var(--oserp-gap);
+    font-size: 0.875rem;
+    color: var(--oserp-text-muted);
+}
+.vacation-form__period {
+    display: grid;
+    grid-template-columns: 1fr 1fr 6rem auto;
+    align-items: center;
+    gap: var(--oserp-gap-sm);
+    margin-bottom: var(--oserp-gap-sm);
+}
+.vacation-form__footer {
+    display: flex;
+    align-items: center;
+    margin-bottom: var(--oserp-gap-lg);
+}
+.vacation-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--oserp-gap-sm);
+    margin-top: var(--oserp-gap-lg);
+}
+@media (max-width: 600px) {
+    .vacation-form__period {
+        grid-template-columns: 1fr 1fr;
+    }
+}
 .vacation-calendar {
     overflow-x: auto;
 }

@@ -198,8 +198,9 @@ function getMechanicPerformance($data) {
             SELECT m.id AS employee_id, d::date AS day,
                    CASE WHEN EXISTS (
                             SELECT 1 FROM hr_vacation_requests v
+                            JOIN hr_vacation_request_periods vp ON vp.request_id = v.id
                             WHERE v.employee_id = m.id AND v.status = 'approved'
-                              AND d::date BETWEEN v.date_from AND v.date_to
+                              AND d::date BETWEEN vp.date_from AND vp.date_to
                         ) THEN 0
                         ELSE COALESCE(
                             ROUND(wh.h[EXTRACT(isodow FROM d)::int] * 60)::int,
@@ -220,10 +221,12 @@ function getMechanicPerformance($data) {
         -- Genehmigte Urlaubstage (Mo–Fr) je Mechaniker im Zeitraum
         vacation AS MATERIALIZED (
             SELECT v.employee_id, COUNT(*) AS days
-            FROM hr_vacation_requests v, p,
-                 generate_series(GREATEST(v.date_from, p.d_from), LEAST(v.date_to, p.d_to), '1 day') AS d
+            FROM hr_vacation_requests v
+            JOIN hr_vacation_request_periods vp ON vp.request_id = v.id
+            CROSS JOIN p,
+                 generate_series(GREATEST(vp.date_from, p.d_from), LEAST(vp.date_to, p.d_to), '1 day') AS d
             WHERE v.status = 'approved'
-              AND v.date_from <= p.d_to AND v.date_to >= p.d_from
+              AND vp.date_from <= p.d_to AND vp.date_to >= p.d_from
               AND EXTRACT(isodow FROM d) <= 5
             GROUP BY v.employee_id
         ),
