@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Technické průkazy se rozpoznávají lokálně na tomto serveru (služba oserp-fahrzeugschein-scanner, port 3003) místo přes fahrzeugschein-scanner.de. Žádné obrázky neopouštějí počítač.",
         "lxcarsLocalScannerUrl": "Adresa vlastního skeneru",
         "lxcarsLocalScannerUrl_help": "Výchozí: http://127.0.0.1:3003 (měňte jen, pokud služba běží na jiném počítači)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: neskenovat soubory s názvem obsahujícím",
+        "lxcarsScanExcludeKeywords_help": "Slova oddělená čárkami. Pokud název souboru nebo popisek přijatého souboru WhatsApp obsahuje některé z nich, tlačítko „Předat skeneru technických průkazů“ se nezobrazí. Velikost písmen nehraje roli.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

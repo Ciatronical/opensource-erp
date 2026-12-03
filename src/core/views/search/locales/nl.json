@@ -2,6 +2,8 @@
     "SearchView": {
         "title": "Zoeken",
         "all": "Alle",
+        "results_count": "Resultaten",
+        "groups": { "master_data": "Stamgegevens", "ar": "Verkoop", "ap": "Inkoop" },
         "tabs": {
             "customer_vendor": "Klant/Leverancier/Persoon",
             "invoice": "Facturen",

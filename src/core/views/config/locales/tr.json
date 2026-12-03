@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Ruhsatlar fahrzeugschein-scanner.de yerine bu sunucuda yerel olarak tanınır (oserp-fahrzeugschein-scanner hizmeti, port 3003). Hiçbir görüntü bilgisayardan çıkmaz.",
         "lxcarsLocalScannerUrl": "Kendi tarayıcının adresi",
         "lxcarsLocalScannerUrl_help": "Varsayılan: http://127.0.0.1:3003 (yalnızca hizmet başka bir bilgisayarda çalışıyorsa değiştirin)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: dosya adında şunlar geçenleri tarama",
+        "lxcarsScanExcludeKeywords_help": "Virgülle ayrılmış kelimeler. Gelen bir WhatsApp dosyasının adı veya açıklaması bunlardan birini içeriyorsa „Ruhsat tarayıcısına gönder“ düğmesi gösterilmez. Büyük/küçük harf ayrımı yapılmaz.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

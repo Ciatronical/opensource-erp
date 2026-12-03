@@ -1,0 +1,32 @@
+---
+{ "key": "contract_minijob", "category": "contract", "name": "Arbeitsvertrag Minijob",
+  "description": "Geringfügig entlohnte Beschäftigung mit Stundenlohn",
+  "subject": "Arbeitsvertrag über eine geringfügige Beschäftigung", "signature_mode": "contract", "receipt": false, "sortkey": 30,
+  "hiring": true, "employment_types": "minijob",
+  "fields": [
+    { "key": "start_date", "label": "Beginn", "type": "date", "required": true, "default": "=entry_date" },
+    { "key": "position", "label": "Tätigkeit", "type": "text", "required": true, "default": "=job_title" },
+    { "key": "workplace", "label": "Arbeitsort", "type": "text", "required": true, "default": "=company_city" },
+    { "key": "hours", "label": "Wochenstunden", "type": "number", "required": true, "default": "=weekly_hours" },
+    { "key": "days", "label": "Arbeitstage je Woche", "type": "number", "required": true, "default": "=work_days" },
+    { "key": "vacation", "label": "Urlaubstage im Jahr", "type": "number", "required": true, "default": "=vacation_days",
+      "hint": "gesetzlich mindestens 4 Wochen: Arbeitstage je Woche × 4" },
+    { "key": "pension_waiver", "label": "Befreiung von der Rentenversicherungspflicht beantragt", "type": "checkbox",
+      "text": "<p>(3) Der Arbeitnehmer hat die Befreiung von der Rentenversicherungspflicht beantragt; der Antrag liegt dem Arbeitgeber vor.</p>" }
+  ] }
+---
+{{> parteien}}
+<p><strong>§ 1 Beginn des Arbeitsverhältnisses</strong></p>
+<p>(1) Das Arbeitsverhältnis beginnt am {{start_date}} und wird auf unbestimmte Zeit geschlossen. Es handelt sich um eine geringfügig entlohnte Beschäftigung (§ 8 Abs. 1 Nr. 1 SGB IV).</p>
+<p>(2) Der Arbeitnehmer teilt dem Arbeitgeber jede weitere Beschäftigung unverzüglich mit, auch eine später aufgenommene. Er ist darüber unterrichtet, dass mehrere geringfügige Beschäftigungen zusammengerechnet werden und dadurch Versicherungspflicht eintreten kann.</p>
+{{pension_waiver}}
+<p><strong>§ 2 Tätigkeit</strong></p>
+<p>Der Arbeitnehmer wird als {{position}} eingestellt. Arbeitsort ist {{workplace}}. Der Arbeitgeber behält sich vor, dem Arbeitnehmer auch andere zumutbare Tätigkeiten zu übertragen.</p>
+<p><strong>§ 3 Arbeitszeit</strong></p>
+<p>Die regelmäßige wöchentliche Arbeitszeit beträgt {{hours}} Stunden, verteilt auf {{days}} Arbeitstage. Die Lage der Arbeitszeit legt der Arbeitgeber nach den betrieblichen Erfordernissen fest.</p>
+<p><strong>§ 4 Vergütung</strong></p>
+<p>(1) Der Arbeitnehmer erhält {{remuneration}}. Die monatliche Vergütung darf die jeweils geltende Geringfügigkeitsgrenze nicht überschreiten; die Arbeitszeit wird bei einer Änderung des gesetzlichen Mindestlohns entsprechend angepasst.</p>
+<p>(2) Die Vergütung wird jeweils zum Monatsende fällig und bargeldlos auf ein vom Arbeitnehmer benanntes Konto gezahlt.</p>
+<p><strong>§ 5 Urlaub</strong></p>
+<p>Der Arbeitnehmer hat Anspruch auf {{vacation}} Arbeitstage Erholungsurlaub im Kalenderjahr. Im Jahr des Eintritts und des Austritts besteht der Anspruch anteilig, mindestens in Höhe des gesetzlichen Urlaubs.</p>
+{{> vertrag_allgemein}}

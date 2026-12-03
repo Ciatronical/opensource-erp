@@ -727,6 +727,15 @@ Drei Ansichten auf einer Datenbasis:
 
 - **HR-Dashboard**: aktive Mitarbeiter, laufende Abrechnungen, offene Urlaubsanträge
 
+**Personalakten und Personalschreiben** ([Anleitung](personal.md))
+
+- **Mitarbeiter einstellen** in einer Maske: Akte, Gehalt und Urlaubsanspruch entstehen in einem Zug; Arbeitsvertrag, Verpflichtung auf Vertraulichkeit, Personalstammblatt und Personalfragebogen kommen als ein PDF
+- **Schreiben aus Vorlagen mit Eingabefeldern**: Arbeitsvertrag, Änderungsvertrag, Abmahnung (acht Anlässe), Kündigung, Aufhebungsvertrag, Zeugnis, Bescheinigungen – links wenige Angaben, rechts sofort der fertige Text
+- **Kündigungsfrist nach § 622 BGB** wird aus Eintritt, Probezeit und Zugang berechnet; das Beendigungsdatum landet als Austrittsdatum in den Stammdaten
+- **Vorlageneditor**: Stammdaten-Bausteine, eigene Eingabefelder, Kopie einer Vorlage, Original wiederherstellen
+- **Personalstammblatt**, Personalfragebogen (ausgefüllt oder leer) und **CSV-Export** der Stammdaten für das Lohnbüro
+- **Personalakte** mit Ablagefächern; Hinweise auf fehlende Angaben, Abmahnungen und anstehende Termine (Probezeit, Befristung, Geburtstag, Jubiläum)
+
 **Lohnabrechnung**
 
 - **Gehaltseinstellungen** je Mitarbeiter

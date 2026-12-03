@@ -839,6 +839,8 @@
         "lxcarsLocalScanner_help": "Fahrzeugscheine werden lokal auf diesem Server erkannt (Dienst oserp-fahrzeugschein-scanner, Port 3003) statt über fahrzeugschein-scanner.de. Es verlassen keine Bilder den Rechner.",
         "lxcarsLocalScannerUrl": "Adresse des eigenen Scanners",
         "lxcarsLocalScannerUrl_help": "Standard: http://127.0.0.1:3003 (nur ändern, wenn der Dienst auf einem anderen Rechner läuft)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: nicht scannen bei Dateinamen mit",
+        "lxcarsScanExcludeKeywords_help": "Kommagetrennte Wörter. Enthält der Dateiname oder die Bildunterschrift einer eingehenden WhatsApp-Datei eines davon, fehlt der Button „An Fahrzeugscheinscanner übergeben“. Groß- und Kleinschreibung spielt keine Rolle.",
         "lxcarsScanInbox": "Eingangsverzeichnis für Fahrzeugscheine (Dokumentenscanner)",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",

@@ -1,0 +1,31 @@
+---
+{ "key": "reference_interim", "category": "reference", "name": "Zwischenzeugnis",
+  "description": "Qualifiziertes Zeugnis im laufenden Arbeitsverhältnis, z. B. bei Wechsel des Vorgesetzten",
+  "subject": "Zwischenzeugnis", "signature_mode": "certificate", "receipt": false, "sortkey": 330,
+  "fields": [
+    { "key": "tasks", "label": "Aufgaben", "type": "textarea", "required": true, "hint": "je Zeile eine Aufgabe" },
+    { "key": "performance", "label": "Leistung", "type": "select", "required": true, "default": "gut",
+      "options": [
+        { "label": "sehr gut", "text": "{{title_name}} verfügt über ein hervorragendes Fachwissen, das {{pron_er}} jederzeit sicher und sehr erfolgreich in der Praxis einsetzt. {{pron_er_cap}} arbeitet stets äußerst zuverlässig, selbstständig und sorgfältig und zeigt außergewöhnliche Einsatzbereitschaft. Die {{pron_ihm}} übertragenen Aufgaben erledigt {{pron_er}} stets zu unserer vollsten Zufriedenheit." },
+        { "label": "gut", "text": "{{title_name}} verfügt über ein umfassendes Fachwissen, das {{pron_er}} sicher und erfolgreich in der Praxis einsetzt. {{pron_er_cap}} arbeitet stets zuverlässig, selbstständig und sorgfältig und zeigt hohe Einsatzbereitschaft. Die {{pron_ihm}} übertragenen Aufgaben erledigt {{pron_er}} stets zu unserer vollen Zufriedenheit." },
+        { "label": "befriedigend", "text": "{{title_name}} verfügt über ein solides Fachwissen, das {{pron_er}} in der Praxis einsetzt. {{pron_er_cap}} arbeitet zuverlässig und sorgfältig. Die {{pron_ihm}} übertragenen Aufgaben erledigt {{pron_er}} zu unserer vollen Zufriedenheit." }
+      ] },
+    { "key": "conduct", "label": "Verhalten", "type": "select", "required": true, "default": "gut",
+      "options": [
+        { "label": "sehr gut", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden ist stets vorbildlich." },
+        { "label": "gut", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden ist stets einwandfrei." },
+        { "label": "befriedigend", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden ist einwandfrei." }
+      ] },
+    { "key": "occasion", "label": "Anlass", "type": "select", "required": true, "default": "auf Wunsch",
+      "options": [
+        { "label": "auf Wunsch", "text": "Dieses Zwischenzeugnis wird auf Wunsch von {{title_name}} ausgestellt." },
+        { "label": "Wechsel des Vorgesetzten", "text": "Dieses Zwischenzeugnis wird wegen eines Wechsels des Vorgesetzten ausgestellt." }
+      ] }
+  ] }
+---
+<p>{{salutation}} {{full_name}}, geboren am {{birth_date}}, ist seit dem {{entry_date}} in unserem Unternehmen als {{job_title}} beschäftigt.</p>
+<p>Zu {{pron_sein}}en Aufgaben gehören:</p>
+<p>{{tasks}}</p>
+<p>{{performance}}</p>
+<p>{{conduct}}</p>
+<p>{{occasion}} Wir danken {{pron_ihm}} für die bisherige Zusammenarbeit und freuen uns auf deren Fortsetzung.</p>

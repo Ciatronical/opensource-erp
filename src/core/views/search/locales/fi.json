@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Suche",
         "all": "Alle",
+        "results_count": "Tulokset",
+        "groups": {
+            "master_data": "Perustiedot",
+            "ar": "Myynti",
+            "ap": "Osto"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

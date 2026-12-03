@@ -1,0 +1,14 @@
+---
+{ "key": "handover", "category": "contract", "name": "Übergabeprotokoll Arbeitsmittel",
+  "description": "Schlüssel, Werkzeug, Arbeitskleidung und Geräte gegen Unterschrift ausgeben",
+  "subject": "Übergabeprotokoll Arbeitsmittel", "signature_mode": "contract", "receipt": false, "sortkey": 70,
+  "hiring": true, "employment_types": "-",
+  "fields": [
+    { "key": "handover_date", "label": "Übergeben am", "type": "date", "required": true, "default": "=today" },
+    { "key": "items", "label": "Übergebene Gegenstände", "type": "textarea", "required": true,
+      "hint": "je Zeile ein Gegenstand, z. B. „2 Schlüssel Werkstatt (Nr. 14, 15)“" }
+  ] }
+---
+<p><strong>{{salutation}} {{full_name}}</strong> hat am {{handover_date}} von <strong>{{company}}</strong> folgende Arbeitsmittel erhalten:</p>
+<p>{{items}}</p>
+<p>Die Arbeitsmittel bleiben Eigentum des Arbeitgebers. Sie sind sorgfältig zu behandeln und nur für betriebliche Zwecke zu verwenden. Verlust oder Beschädigung ist dem Arbeitgeber unverzüglich zu melden. Auf Verlangen, spätestens bei Beendigung des Arbeitsverhältnisses, sind alle Arbeitsmittel vollständig zurückzugeben.</p>

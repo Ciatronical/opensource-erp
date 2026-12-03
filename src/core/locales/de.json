@@ -90,6 +90,8 @@
             "callTranscript": "Anruf-Auswertung",
             "banking": "Liquiditätsprognose",
             "orderConfirm": "Auftragsbestätigung",
+            "emailSpam": "Spamfilter (E-Mail)",
+            "emailDraft": "E-Mail-Entwurf",
             "tradingResearch": "KI-Trading (Nachrichtenlage, Strategievorschläge)"
         },
         "externalDisabled": "Externe KI aus",

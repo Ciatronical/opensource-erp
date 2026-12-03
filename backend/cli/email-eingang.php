@@ -19,6 +19,10 @@
  * oserp-auftragsbestaetigung prüft sie auf eine Zusage. Nur diese Nachrichten
  * werden vollständig geladen, und zwar ohne sie als gelesen zu markieren.
  *
+ * Außerdem läuft hier der lernende Spamfilter des E-Mail-Clients
+ * (backend/api/email/spam.php): Neue Nachrichten im Posteingang werden beurteilt
+ * und Spam sofort in den Spamordner verschoben.
+ *
  * Gleiche Postfächer in mehreren Mandanten werden nur einmal überwacht (IMAP-
  * Server begrenzen die Verbindungen je Konto). Server ohne IDLE werden alle
  * 15 s abgefragt. Mandanten und Konten werden jede Minute neu eingelesen,
@@ -40,6 +44,8 @@ require_once dirname(__DIR__) . '/api/error.php';
 require_once dirname(__DIR__) . '/api/config.php';
 require_once dirname(__DIR__) . '/api/database.php';
 require_once dirname(__DIR__) . '/api/email/imap.class.php';
+require_once dirname(__DIR__) . '/api/email/spam.php';
+require_once dirname(__DIR__) . '/api/email/rules.php';
 
 const EMAIL_REFRESH_SEC = 60;       // Mandanten und Konten neu einlesen
 const EMAIL_RETRY_SEC   = 30;       // abgebrochene Verbindung neu aufbauen
@@ -110,8 +116,6 @@ class EmailEingangDienst {
                     $client['pdo'] = connectPDO($row['dbhost'], $row['dbport'], $row['dbname'], $row['dbuser'], $row['dbpasswd']);
                 }
                 $this->clients[$id] = $client;
-                // Test-DB: Dienste aus — ihre Postfächer werden nicht überwacht
-                if (backgroundServicesDisabled($client['pdo'])) continue;
                 foreach ($this->accounts($client['pdo']) as $key => $cfg) {
                     $wanted[$key] ??= ['cfg' => $cfg, 'clients' => []];
                     $wanted[$key]['clients'][] = $id;
@@ -289,6 +293,82 @@ class EmailEingangDienst {
         // Danach — und ohne die Meldung oben zu gefährden — die Auftragsbestätigung.
         // Scheitert hier die Verbindung, baut fail() sie neu auf.
         if ($w['role'] === 'inbox') $this->queueConfirmations($w, $uids);
+        // Dann der Spamfilter: Er verschiebt Nachrichten aus dem Posteingang
+        $spam = $w['role'] === 'inbox' ? $this->filterSpam($w, $uids) : [];
+        // Zuletzt die Filterregeln — für alles, was kein Spam war
+        if ($w['role'] === 'inbox') $this->applyRules($w, array_values(array_diff($uids, $spam)));
+    }
+
+    /**
+     * Filterregeln (backend/api/email/rules.php): neue Nachrichten im Posteingang
+     * sortieren — verschieben, Schlagwort setzen, als gelesen markieren. Teilen
+     * sich mehrere Mandanten das Postfach, gelten die Regeln des ersten, der
+     * welche hat (sonst würde eine Testkopie dieselben Regeln doppelt anwenden).
+     */
+    private function applyRules(array &$w, array $uids): void {
+        if (!$uids) return;
+        foreach ($w['clients'] as $id) {
+            $client = $this->clients[$id] ?? null;
+            if (!$client || !$client['pdo']) continue;
+            try {
+                $rules = emailRulesLoad($client['pdo']);
+                if (!array_filter($rules, fn($r) => $r['enabled'])) continue;
+                $result = emailRulesApply($rules, $w['imap'], $uids);
+                foreach ($result['applied'] as $a) {
+                    emailLog("[{$client['row']['dbname']}] Regel „{$a['rule']}“: {$a['from']} — {$a['subject']} (" . implode(', ', $a['actions']) . ')');
+                }
+                foreach ($result['errors'] as $text) {
+                    $this->error('rules' . $id, "[{$client['row']['dbname']}] Filterregeln: " . $text);
+                }
+                if (!$result['errors']) unset($this->lastError['rules' . $id]);
+                return;
+            } catch (Throwable $e) {
+                // Wie beim Spamfilter: nur echte Verbindungsfehler des Postfachs weiterreichen
+                if ($e instanceof \RuntimeException && !($e instanceof PDOException)) throw $e;
+                $this->error('rules' . $id, "[{$client['row']['dbname']}] Filterregeln: " . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Lernender Spamfilter (backend/api/email/spam.php): neue Nachrichten beurteilen
+     * und Spam in den Spamordner verschieben. Maßgeblich sind Schalter und Gelerntes
+     * eines Mandanten mit diesem Postfach (siehe unten).
+     *
+     * @return int[] UIDs, die als Spam verschoben wurden
+     */
+    private function filterSpam(array &$w, array $uids): array {
+        // Teilen sich mehrere Mandanten das Postfach (z. B. eine Testkopie), zählt der,
+        // in dem der Benutzer dem Filter am meisten beigebracht hat
+        $order = [];
+        foreach ($w['clients'] as $id) {
+            $client = $this->clients[$id] ?? null;
+            if (!$client || !$client['pdo']) continue;
+            try {
+                $order[$id] = (int)$client['pdo']->query("SELECT count(*) FROM email_spam_messages WHERE source = 'user'")->fetchColumn();
+            } catch (Throwable $e) {
+                // Spamtabellen fehlen: crm-Upstall dort noch nicht gelaufen
+            }
+        }
+        arsort($order);
+        foreach (array_keys($order) as $id) {
+            $client = $this->clients[$id];
+            try {
+                $moved = emailSpamCheck($client['pdo'], $w['imap'], $uids);
+                foreach ($moved as $m) {
+                    emailLog("[{$client['row']['dbname']}] Spam verschoben: {$m['from']} — {$m['subject']} ({$m['reason']})");
+                }
+                unset($this->lastError['spam' . $id]);
+                return array_map('intval', array_column($moved, 'uid'));
+            } catch (Throwable $e) {
+                // PDOException ist selbst eine RuntimeException — nur echte Verbindungsfehler
+                // des Postfachs weiterreichen (fail() baut die Verbindung neu auf)
+                if ($e instanceof \RuntimeException && !($e instanceof PDOException)) throw $e;
+                // Fehlen die Spamtabellen, ist der crm-Upstall dort noch nicht gelaufen
+                $this->error('spam' . $id, "[{$client['row']['dbname']}] Spamfilter: " . $e->getMessage());
+            }
+        }
+        return [];
     }
 
     /** Kontakthistorie: Adressen der neuen Nachrichten den Mandanten melden */

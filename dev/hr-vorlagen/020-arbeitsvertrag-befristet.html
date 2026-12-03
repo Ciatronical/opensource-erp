@@ -1,0 +1,37 @@
+---
+{ "key": "contract_limited", "category": "contract", "name": "Arbeitsvertrag (befristet)",
+  "description": "Kalendermäßig befristet ohne Sachgrund (§ 14 Abs. 2 TzBfG), höchstens zwei Jahre",
+  "subject": "Befristeter Arbeitsvertrag", "signature_mode": "contract", "receipt": false, "sortkey": 20,
+  "hiring": true, "employment_types": "limited",
+  "fields": [
+    { "key": "start_date", "label": "Beginn", "type": "date", "required": true, "default": "=entry_date" },
+    { "key": "end_date", "label": "Befristet bis", "type": "date", "required": true, "default": "=limited_until", "sets": "limited_until" },
+    { "key": "position", "label": "Tätigkeit", "type": "text", "required": true, "default": "=job_title" },
+    { "key": "workplace", "label": "Arbeitsort", "type": "text", "required": true, "default": "=company_city" },
+    { "key": "hours", "label": "Wochenstunden", "type": "number", "required": true, "default": "=weekly_hours" },
+    { "key": "days", "label": "Arbeitstage je Woche", "type": "number", "required": true, "default": "=work_days" },
+    { "key": "vacation", "label": "Urlaubstage im Jahr", "type": "number", "required": true, "default": "=vacation_days" },
+    { "key": "probation", "label": "Probezeit vereinbaren", "type": "checkbox", "default": "=probation_months",
+      "text": "<p>(3) Die ersten {{probation_length}} Monate des Arbeitsverhältnisses gelten als Probezeit. Während der Probezeit können beide Parteien das Arbeitsverhältnis mit einer Frist von zwei Wochen kündigen.</p>" },
+    { "key": "probation_length", "label": "Probezeit in Monaten", "type": "number", "default": "=probation_months", "if": "probation", "hint": "muss im Verhältnis zur Dauer der Befristung stehen" }
+  ] }
+---
+{{> parteien}}
+<p><strong>§ 1 Beginn und Dauer des Arbeitsverhältnisses</strong></p>
+<p>(1) Das Arbeitsverhältnis beginnt am {{start_date}}. Es ist nach § 14 Abs. 2 des Teilzeit- und Befristungsgesetzes befristet und endet mit Ablauf des {{end_date}}, ohne dass es einer Kündigung bedarf.</p>
+<p>(2) Der Arbeitnehmer versichert, dass er bisher in keinem Arbeitsverhältnis zum Arbeitgeber gestanden hat. Während der Befristung können beide Parteien das Arbeitsverhältnis ordentlich kündigen (§ 15 Abs. 4 TzBfG).</p>
+{{probation}}
+<p>(4) Der Arbeitnehmer ist verpflichtet, sich spätestens drei Monate vor dem Ende des Arbeitsverhältnisses bei der Agentur für Arbeit arbeitsuchend zu melden (§ 38 Abs. 1 SGB III).</p>
+<p><strong>§ 2 Tätigkeit</strong></p>
+<p>(1) Der Arbeitnehmer wird als {{position}} eingestellt. Arbeitsort ist {{workplace}}.</p>
+<p>(2) Der Arbeitgeber behält sich vor, dem Arbeitnehmer auch andere zumutbare Tätigkeiten zu übertragen, die seinen Kenntnissen und Fähigkeiten entsprechen.</p>
+<p><strong>§ 3 Arbeitszeit</strong></p>
+<p>(1) Die regelmäßige wöchentliche Arbeitszeit beträgt {{hours}} Stunden, verteilt auf {{days}} Arbeitstage. Beginn und Ende der täglichen Arbeitszeit und die Pausen legt der Arbeitgeber nach den betrieblichen Erfordernissen fest.</p>
+<p>(2) Der Arbeitnehmer leistet im gesetzlich zulässigen Rahmen Überstunden, soweit sie betrieblich erforderlich sind und angeordnet werden. Überstunden werden nach Wahl des Arbeitgebers durch Freizeit ausgeglichen oder vergütet.</p>
+<p><strong>§ 4 Vergütung</strong></p>
+<p>(1) Der Arbeitnehmer erhält {{remuneration}}.</p>
+<p>(2) Die Vergütung wird jeweils zum Monatsende fällig und bargeldlos auf ein vom Arbeitnehmer benanntes Konto gezahlt.</p>
+<p>(3) Sonderzahlungen wie Prämien oder Weihnachtsgeld leistet der Arbeitgeber freiwillig. Auch eine wiederholte Zahlung begründet keinen Rechtsanspruch für die Zukunft.</p>
+<p><strong>§ 5 Urlaub</strong></p>
+<p>Der Arbeitnehmer hat Anspruch auf {{vacation}} Arbeitstage Erholungsurlaub im Kalenderjahr. Im Jahr des Eintritts und des Austritts besteht der Anspruch anteilig, mindestens in Höhe des gesetzlichen Urlaubs. Der Urlaub wird in Abstimmung mit dem Arbeitgeber unter Berücksichtigung der betrieblichen Belange festgelegt.</p>
+{{> vertrag_allgemein}}

@@ -30,6 +30,11 @@
 % settings: Einstellungen, Logo, Briefpapier, Kopfzeile, Fusszeile
 \input{insettings.tex}
 
+% Seitenränder des Briefs: links 25 mm, rechts 20 mm (DIN 5008). insettings.tex
+% setzt die Breite für Belege mit Tabellen (182 mm, 14 mm Rand) — für einen
+% Brief zu knapp, und die Anschrift säße zu weit links im Fenster.
+\geometry{left=25mm, width=165mm}
+
 % Fett und kursiv zugleich: Computer Modern Sans (cmss) hat keinen
 % fett-kursiven Schnitt, LaTeX fällt dann still auf fett zurück. Latin Modern
 % Sans sieht gleich aus und bringt den Schnitt mit — nur für den Brieftext,

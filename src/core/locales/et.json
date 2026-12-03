@@ -85,6 +85,8 @@
             "callTranscript": "Kõne analüüs",
             "banking": "Likviidsusprognoos",
             "orderConfirm": "Tellimuse kinnitamine",
+            "emailSpam": "Rämpspostifilter (e-post)",
+            "emailDraft": "E-kirja mustand",
             "tradingResearch": "Tehisaru kauplemine (uudiste hinnang, strateegiaettepanekud)",
             "ebay": "eBay (tooteleht, pealkiri, toote omadused)"
         },

@@ -1,0 +1,27 @@
+---
+{ "key": "contract_amendment", "category": "contract", "name": "Änderungsvertrag (Nachtrag)",
+  "description": "Vergütung, Arbeitszeit oder Tätigkeit einvernehmlich ändern",
+  "subject": "Nachtrag zum Arbeitsvertrag", "signature_mode": "contract", "receipt": false, "sortkey": 40,
+  "fields": [
+    { "key": "effective_date", "label": "Änderung gilt ab", "type": "date", "required": true },
+    { "key": "change_pay", "label": "Vergütung ändern", "type": "checkbox",
+      "text": "<p>Die Vergütung beträgt ab diesem Zeitpunkt {{new_pay}} EUR brutto {{pay_unit}}.</p>" },
+    { "key": "new_pay", "label": "Neue Vergütung", "type": "money", "if": "change_pay", "unit": "EUR" },
+    { "key": "pay_unit", "label": "Vergütung je", "type": "select", "if": "change_pay", "default": "Monat",
+      "options": [ { "label": "Monat", "text": "im Monat" }, { "label": "Stunde", "text": "je Stunde" } ] },
+    { "key": "change_hours", "label": "Arbeitszeit ändern", "type": "checkbox",
+      "text": "<p>Die regelmäßige wöchentliche Arbeitszeit beträgt ab diesem Zeitpunkt {{new_hours}} Stunden.</p>" },
+    { "key": "new_hours", "label": "Neue Wochenstunden", "type": "number", "if": "change_hours", "sets": "weekly_hours" },
+    { "key": "change_position", "label": "Tätigkeit ändern", "type": "checkbox",
+      "text": "<p>Der Arbeitnehmer wird ab diesem Zeitpunkt als {{new_position}} beschäftigt.</p>" },
+    { "key": "new_position", "label": "Neue Tätigkeit", "type": "text", "if": "change_position", "sets": "job_title" },
+    { "key": "other_change", "label": "Weitere Vereinbarung", "type": "textarea", "hint": "optional, erscheint als eigener Absatz" }
+  ] }
+---
+{{> parteien}}
+<p>Die Parteien ändern den zwischen ihnen bestehenden Arbeitsvertrag mit Wirkung ab dem {{effective_date}} wie folgt:</p>
+{{change_pay}}
+{{change_hours}}
+{{change_position}}
+<p>{{other_change}}</p>
+<p>Alle übrigen Bestimmungen des Arbeitsvertrags gelten unverändert fort. Jede Partei erhält eine unterschriebene Ausfertigung dieses Nachtrags.</p>

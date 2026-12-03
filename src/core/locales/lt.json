@@ -85,6 +85,8 @@
             "callTranscript": "Skambučio analizė",
             "banking": "Likvidumo prognozė",
             "orderConfirm": "Užsakymo patvirtinimas",
+            "emailSpam": "Šlamšto filtras (el. paštas)",
+            "emailDraft": "El. laiško juodraštis",
             "tradingResearch": "DI prekyba (naujienų vertinimas, strategijų pasiūlymai)",
             "ebay": "eBay (prekės puslapis, pavadinimas, prekės savybės)"
         },

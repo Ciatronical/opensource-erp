@@ -85,8 +85,10 @@
     <!-- Hochladen und Bearbeiten teilen sich den Dialog: beim Hochladen mit Dateiauswahl -->
     <v-dialog v-model="dialog" max-width="560">
         <v-card>
-            <v-card-title>
+            <v-card-title class="hr-documents__dialog-title">
                 {{ editing.id ? t('HrView.personnel.documents.editTitle') : t('HrView.personnel.documents.uploadTitle') }}
+                <v-spacer />
+                <v-btn icon="mdi-close" size="x-small" variant="text" @click="dialog = false" />
             </v-card-title>
             <v-card-text>
                 <v-defaults-provider :defaults="fieldDefaults">
@@ -296,6 +298,11 @@ async function remove(doc) {
 .hr-documents--drop {
     outline: 2px dashed var(--oserp-primary);
     outline-offset: 2px;
+}
+
+.hr-documents__dialog-title {
+    display: flex;
+    align-items: center;
 }
 
 .hr-documents__filter {

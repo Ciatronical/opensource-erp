@@ -85,6 +85,8 @@
             "callTranscript": "Analiza rozmowy",
             "banking": "Prognoza płynności",
             "orderConfirm": "Potwierdzenie zamówienia",
+            "emailSpam": "Filtr spamu (e-mail)",
+            "emailDraft": "Wersja robocza e-maila",
             "tradingResearch": "Trading AI (ocena wiadomości, propozycje strategii)",
             "ebay": "eBay (strona produktu, tytuł, cechy przedmiotu)"
         },

@@ -1,0 +1,19 @@
+---
+{ "key": "warning_late", "category": "warning", "name": "Abmahnung: Unpünktlichkeit",
+  "description": "Zu spät zur Arbeit erschienen",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 110,
+  "fields": [
+    { "key": "incident_date", "label": "Datum", "type": "date", "required": true, "default": "=today" },
+    { "key": "due_time", "label": "Arbeitsbeginn laut Plan", "type": "time", "required": true, "default": "07:00" },
+    { "key": "actual_time", "label": "Tatsächlich erschienen", "type": "time", "required": true },
+    { "key": "repeat", "label": "Weitere Verspätungen", "type": "textarea", "hint": "optional, z. B. „Bereits am 12.11. und 19.11.2026 sind Sie 20 bzw. 35 Minuten zu spät erschienen.“" },
+    { "key": "witness", "label": "Festgestellt durch", "type": "text", "hint": "optional, Name des Zeugen", "before": "Ihre Verspätung hat ", "after": " festgestellt." }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}} sind Sie erst um {{actual_time}} Uhr zur Arbeit erschienen, obwohl Ihre Arbeitszeit um {{due_time}} Uhr begann. Sie haben Ihre Verspätung weder vorher angekündigt noch entschuldigt.</p>
+<p>{{repeat}}</p>
+<p>{{witness}}</p>
+<p>Damit haben Sie gegen Ihre arbeitsvertragliche Pflicht verstoßen, Ihre Arbeit pünktlich aufzunehmen. Wir erwarten, dass Sie künftig pünktlich zum festgelegten Arbeitsbeginn arbeitsbereit an Ihrem Arbeitsplatz sind.</p>
+{{> abmahnung_schluss}}

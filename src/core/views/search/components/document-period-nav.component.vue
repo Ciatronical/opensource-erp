@@ -20,11 +20,12 @@
                     v-bind="menu"
                     :variant="modelValue ? 'tonal' : 'outlined'"
                     :color="modelValue ? 'primary' : undefined"
-                    prepend-icon="mdi-calendar-month"
                     append-icon="mdi-menu-down"
                     class="text-none px-3"
                     min-width="190"
                 >
+                    <!-- Symbol im Inhalt: mit prepend-icon blendet der Tablet-Modus den Monat aus -->
+                    <v-icon start>mdi-calendar-month</v-icon>
                     {{ label }}
                 </v-btn>
             </template>
@@ -79,6 +80,7 @@
             variant="text"
             prepend-icon="mdi-calendar-today"
             class="text-none"
+            :title="t('SearchView.period.this_month')"
             @click="pickToday"
         >
             {{ t('SearchView.period.this_month') }}

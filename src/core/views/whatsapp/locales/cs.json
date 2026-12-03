@@ -66,7 +66,17 @@
         "forwardNoResults": "Žádný příjemce nenalezen",
         "forwardCustomer": "Zákazník",
         "forwardVendor": "Dodavatel",
-        "reaction": "Reakce zákazníka"
+        "reaction": "Reakce zákazníka",
+        "markUnread": "Označit jako nepřečtené",
+        "markUnreadError": "Nepodařilo se označit jako nepřečtené",
+        "scanFahrzeugschein": "Předat skeneru technických průkazů",
+        "scanSuccess": "Technický průkaz rozpoznán",
+        "scanSuccessPlate": "Technický průkaz rozpoznán: {plate}",
+        "scanError": "Technický průkaz se nepodařilo naskenovat",
+        "scanOpenList": "Otevřít seznam skenů",
+        "markRead": "Oznacit jako prectene",
+        "selected": "Vybráno: {count}",
+        "clearSelection": "Zrušit výběr"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

@@ -66,7 +66,17 @@
         "forwardNoResults": "Geen ontvanger gevonden",
         "forwardCustomer": "Klant",
         "forwardVendor": "Leverancier",
-        "reaction": "Reactie van de klant"
+        "reaction": "Reactie van de klant",
+        "markUnread": "Als ongelezen markeren",
+        "markUnreadError": "Kon niet als ongelezen worden gemarkeerd",
+        "scanFahrzeugschein": "Naar kentekenbewijsscanner sturen",
+        "scanSuccess": "Kentekenbewijs herkend",
+        "scanSuccessPlate": "Kentekenbewijs herkend: {plate}",
+        "scanError": "Kentekenbewijs kon niet worden gescand",
+        "scanOpenList": "Naar de scanlijst",
+        "markRead": "Als gelezen markeren",
+        "selected": "{count} geselecteerd",
+        "clearSelection": "Selectie opheffen"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

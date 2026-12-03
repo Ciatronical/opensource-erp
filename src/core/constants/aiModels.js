@@ -47,6 +47,8 @@ export const AI_ASSISTANTS = [
     { id: 'call_transcript', key: 'call_transcript_ai_model', labelKey: 'aiModels.assistants.callTranscript', prompt: false },
     { id: 'order_confirm', key: 'order_confirm_ai_model', labelKey: 'aiModels.assistants.orderConfirm', prompt: false },
     { id: 'trading_research', key: 'trading_research_ai_model', labelKey: 'aiModels.assistants.tradingResearch', prompt: false },
+    { id: 'email_spam', key: 'email_spam_ai_model', labelKey: 'aiModels.assistants.emailSpam', prompt: false },
+    { id: 'email_draft', key: 'email_draft_ai_model', labelKey: 'aiModels.assistants.emailDraft', prompt: false },
     // Die Prognose erzwingt den Aufruf ihres Werkzeugs; Claude Fable 5.1 und 5.2
     // lehnen einen erzwungenen Werkzeugaufruf ab (siehe lib/ai_model.php).
     { id: 'banking', key: 'banking_ai_model', labelKey: 'aiModels.assistants.banking', prompt: false,

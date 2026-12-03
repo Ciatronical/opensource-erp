@@ -1,0 +1,17 @@
+---
+{ "key": "warning", "category": "warning", "name": "Abmahnung (freier Sachverhalt)",
+  "description": "Für alle Fälle, die keine der anderen Abmahnungen trifft",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 180,
+  "fields": [
+    { "key": "incident_date", "label": "Datum des Vorfalls", "type": "date", "required": true, "default": "=today" },
+    { "key": "incident", "label": "Sachverhalt", "type": "textarea", "required": true, "hint": "Uhrzeit, Ort und genaue Beschreibung – so konkret, dass ein Außenstehender den Vorfall nachvollziehen kann. Zeugen nennen." },
+    { "key": "duty", "label": "Verletzte Pflicht", "type": "text", "required": true, "hint": "z. B. „das betriebliche Rauchverbot in der Werkstatt“" },
+    { "key": "expectation", "label": "Erwartetes Verhalten", "type": "text", "required": true, "hint": "z. B. „nur noch im ausgewiesenen Raucherbereich rauchen“" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}} ist Folgendes vorgefallen:</p>
+<p>{{incident}}</p>
+<p>Mit diesem Verhalten haben Sie gegen Ihre arbeitsvertraglichen Pflichten verstoßen, und zwar gegen {{duty}}. Wir erwarten, dass Sie künftig {{expectation}}.</p>
+{{> abmahnung_schluss}}

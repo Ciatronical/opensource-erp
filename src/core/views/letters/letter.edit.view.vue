@@ -8,6 +8,10 @@
     Ansprechperson/Kunde) und der Text. Darunter das Versandprotokoll.
     Aktionen: speichern, PDF, E-Mail, Post, Kopie, löschen. Vor E-Mail- und
     Postversand wird automatisch gespeichert.
+
+    Vorschau (zuschaltbar): der Brief so, wie er gedruckt wird — als
+    Seitenbilder aus der Druckvorlage, kurz nach jeder Änderung neu gesetzt.
+    Strg+S speichert sofort, Strg+P öffnet das PDF.
 -->
 <template>
     <NavbarView />
@@ -24,7 +28,10 @@
             <!-- Automatisches Speichern: Zustand statt Knopf -->
             <v-chip size="small" variant="text" :color="saveState.color" :prepend-icon="saveState.icon" class="text-body-2">{{ saveState.text }}</v-chip>
             <template #actions>
-                <v-btn variant="tonal" color="error" prepend-icon="mdi-file-pdf-box" :loading="pdfLoading" :disabled="!hasRecipient" @click="showPdf">
+                <v-btn variant="tonal" :color="previewOn ? 'primary' : undefined" :prepend-icon="previewOn ? 'mdi-eye-outline' : 'mdi-eye-off-outline'" :title="t(previewOn ? 'LetterEditView.previewHide' : 'LetterEditView.previewShow')" @click="togglePreview">
+                    {{ t('LetterEditView.preview') }}
+                </v-btn>
+                <v-btn variant="tonal" color="error" prepend-icon="mdi-file-pdf-box" :loading="pdfLoading" :disabled="!hasRecipient" :title="t('LetterEditView.pdfTitle')" @click="showPdf">
                     {{ t('LetterEditView.pdf') }}
                 </v-btn>
                 <v-btn variant="tonal" color="info" prepend-icon="mdi-email" :disabled="!hasContent" @click="openEmailDialog">
@@ -53,7 +60,7 @@
 
         <v-row>
             <!-- Empfänger und Rahmendaten -->
-            <v-col cols="12" md="4">
+            <v-col cols="12" md="4" :lg="previewOn ? 3 : 4">
                 <section-card :title="t('LetterEditView.recipient')" icon="mdi-account-arrow-right-outline" class="letter-edit__card">
                     <template #actions>
                         <v-btn v-if="cv" size="small" variant="text" color="primary" prepend-icon="mdi-swap-horizontal" @click="changeRecipient">
@@ -175,7 +182,7 @@
             </v-col>
 
             <!-- Brieftext -->
-            <v-col cols="12" md="8">
+            <v-col cols="12" md="8" :lg="previewOn ? 5 : 8">
                 <section-card :title="t('LetterEditView.content')" icon="mdi-text-box-edit-outline" class="letter-edit__card">
                     <template #actions>
                         <!-- Textbausteine -->
@@ -215,8 +222,16 @@
                                 </v-tooltip>
                             </template>
                         </v-text-field>
-                        <HtmlEditorComponent ref="bodyEditor" v-model="letter.body" images :image-folder="imageFolder" :placeholder="t('LetterEditView.bodyPlaceholder')" :min-height="320" :max-height="0" @focus="insertTarget = 'body'" />
+                        <HtmlEditorComponent ref="bodyEditor" v-model="letter.body" images text-paste :image-folder="imageFolder" :placeholder="t('LetterEditView.bodyPlaceholder')" :min-height="320" :max-height="0" @focus="insertTarget = 'body'" />
                         <div class="text-caption text-medium-emphasis mt-2">
+                            <v-icon size="14" class="me-1">mdi-keyboard-return</v-icon>
+                            {{ t('LetterEditView.paragraphHint') }}
+                        </div>
+                        <!-- Grußformel doppelt? Die Druckvorlage setzt sie selbst -->
+                        <v-alert v-if="closingInBody" type="warning" variant="tonal" density="compact" class="mt-2" icon="mdi-draw-pen">
+                            {{ t('LetterEditView.closingWarning', { closing: closingInBody }) }}
+                        </v-alert>
+                        <div v-else class="text-caption text-medium-emphasis mt-1">
                             <v-icon size="14" class="me-1">mdi-draw-pen</v-icon>
                             {{ t('LetterEditView.closingHint') }}
                         </div>
@@ -272,6 +287,40 @@
                         </v-list>
                 </section-card>
             </v-col>
+
+            <!-- Vorschau: der Brief, wie er gedruckt wird -->
+            <v-col v-if="previewOn" cols="12" lg="4">
+                <section-card :title="t('LetterEditView.preview')" icon="mdi-eye-outline" class="letter-edit__card letter-preview">
+                    <template #actions>
+                        <v-chip v-if="preview.pages.length" size="small" variant="tonal" :color="preview.page_count > 1 ? 'info' : undefined" prepend-icon="mdi-file-document-multiple-outline">
+                            {{ t('LetterEditView.previewPages', preview.page_count) }}
+                        </v-chip>
+                        <v-btn icon="mdi-close" size="x-small" variant="text" :title="t('LetterEditView.previewHide')" @click="togglePreview" />
+                    </template>
+                    <v-progress-linear :active="preview.loading" indeterminate color="primary" height="2" class="letter-preview__progress" />
+                    <div v-if="!hasRecipient" class="text-body-2 text-medium-emphasis letter-edit__empty">
+                        <v-icon class="me-1" size="small">mdi-account-question-outline</v-icon>{{ t('LetterEditView.previewNeedRecipient') }}
+                    </div>
+                    <template v-else>
+                        <v-alert v-if="preview.error" type="error" variant="tonal" density="compact" class="mb-2" icon="mdi-alert-circle-outline">
+                            {{ t('LetterEditView.previewError') }}
+                            <details class="letter-preview__details">
+                                <summary>{{ t('LetterEditView.previewErrorDetails') }}</summary>
+                                <pre>{{ preview.error }}</pre>
+                            </details>
+                        </v-alert>
+                        <div v-if="preview.pages.length" class="letter-preview__pages" :class="{ 'letter-preview__pages--stale': preview.loading }">
+                            <img v-for="(src, i) in preview.pages" :key="i" :src="src" class="letter-preview__page" :alt="t('LetterEditView.previewPageAlt', { n: i + 1 })" :title="t('LetterEditView.previewOpenPdf')" @click="showPdf">
+                            <div v-if="preview.page_count > preview.pages.length" class="text-caption text-medium-emphasis text-center">
+                                {{ t('LetterEditView.previewMore', { shown: preview.pages.length, total: preview.page_count }) }}
+                            </div>
+                        </div>
+                        <div v-else-if="!preview.error" class="letter-preview__waiting">
+                            <v-progress-circular indeterminate color="primary" size="28" />
+                        </div>
+                    </template>
+                </section-card>
+            </v-col>
         </v-row>
 
         <!-- E-Mail senden -->
@@ -304,7 +353,11 @@
         <!-- Textbaustein speichern -->
         <v-dialog v-model="templateDialog" max-width="420">
             <v-card>
-                <v-card-title class="text-subtitle-1">{{ templateUpdate ? t('LetterEditView.templateUpdate') : t('LetterEditView.templateSaveAs') }}</v-card-title>
+                <v-card-title class="d-flex align-center text-subtitle-1">
+                    {{ templateUpdate ? t('LetterEditView.templateUpdate') : t('LetterEditView.templateSaveAs') }}
+                    <v-spacer />
+                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="templateDialog = false" />
+                </v-card-title>
                 <v-card-text>
                     <v-text-field v-model="templateName" :label="t('LetterEditView.templateName')" variant="outlined" density="compact" hide-details autofocus @keyup.enter="saveTemplate" />
                 </v-card-text>
@@ -352,7 +405,8 @@ const greetingSuggestion = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const pdfLoading = ref(false)
-let savedSnapshot = ''
+// Als ref: „dirty“ muss nach dem Speichern neu rechnen, auch wenn sich am Brief selbst nichts geändert hat
+const savedSnapshot = ref('')
 
 // Bausteine mit Klarnamen; der aktuelle Wert dient als Vorschau im Tooltip
 const insertTarget = ref('body')
@@ -414,11 +468,21 @@ const canSave = computed(() => hasContent.value && !saving.value)
 function stripHtml(html) {
     return String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
 }
+// Endet der Text selbst mit einer Grußformel? Dann stünde sie doppelt im Druck.
+const CLOSING_RE = /(mit (?:freundlichen|freundlichem|besten|herzlichen) gr(?:ü|ue)(?:ß|ss)e?n?|(?:freundliche|viele|beste|herzliche|liebe|sch(?:ö|oe)ne) gr(?:ü|ue)(?:ß|ss)e|hochachtungsvoll|mfg|(?:kind|best|warm) regards|yours (?:sincerely|faithfully))[\s,.!]*(?:[^\s].{0,40})?$/i
+const closingInBody = computed(() => {
+    const text = String(letter.value.body || '')
+        .replace(/<span[^>]*data-placeholder[^>]*>.*?<\/span>/g, 'X')
+        .replace(/<(?:br|\/p|\/li)[^>]*>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
+    const tail = text.split('\n').map(x => x.trim()).filter(Boolean).slice(-2).join(' ')
+    const m = tail.match(CLOSING_RE)
+    return m ? m[1] : ''
+})
 const addressOk = computed(() => !!(cv.value?.street && cv.value?.zipcode && cv.value?.city))
 const contactItems = computed(() => contacts.value)
 const selectedContact = computed(() => contacts.value.find(c => c.cp_id === letter.value.cp_id) || null)
 const snapshot = () => JSON.stringify(letter.value)
-const dirty = computed(() => hasRecipient.value && snapshot() !== savedSnapshot)
+const dirty = computed(() => hasRecipient.value && snapshot() !== savedSnapshot.value)
 
 // ------------------------------------------------------------------
 // Laden
@@ -437,7 +501,7 @@ async function load(params) {
         sentLog.value = r.sent_log || []
         greetingSuggestion.value = r.greeting_suggestion || ''
         // Auch ein neuer Brief gilt erst als geändert, wenn der Benutzer etwas eingibt
-        savedSnapshot = snapshot()
+        savedSnapshot.value = snapshot()
     } catch (e) {
         toast.error(t('LetterEditView.loadError', { error: e.message }))
         router.replace({ name: 'letters' })
@@ -474,7 +538,7 @@ async function loadListsOnly() {
     letter.value = emptyLetter()
     cv.value = null
     contacts.value = []
-    savedSnapshot = ''
+    savedSnapshot.value = ''
 }
 
 // ------------------------------------------------------------------
@@ -512,13 +576,13 @@ async function onRecipientPicked(item) {
     await load(searchType.value === 'vendor' ? { vendor_id: item.id } : { customer_id: item.id })
     // Bereits geschriebener Text bleibt beim Empfängerwechsel erhalten
     Object.assign(letter.value, keep)
-    if (wasDirty || keep.id) savedSnapshot = ''
+    if (wasDirty || keep.id) savedSnapshot.value = ''
     searchSelected.value = null
     searchItems.value = []
 }
 
 function changeRecipient() {
-    savedSnapshot = ''
+    savedSnapshot.value = ''
     cv.value = null
     letter.value.customer_id = null
     letter.value.vendor_id = null
@@ -551,7 +615,7 @@ async function save(silent = false) {
         const wasNew = !letter.value.id
         letter.value.id = data.payload.results.id
         letter.value.letternumber = data.payload.results.letternumber
-        savedSnapshot = snapshot()
+        savedSnapshot.value = snapshot()
         if (!silent) toast.success(t('LetterEditView.saved', { number: letter.value.letternumber }))
         if (wasNew) {
             toast.info(t('LetterEditView.created', { number: letter.value.letternumber }))
@@ -639,7 +703,7 @@ async function remove() {
     try {
         const { data } = await axios.post('/api/letters/', { action: 'deleteLetter', id: letter.value.id })
         if (!data.success) throw new Error(data.text)
-        savedSnapshot = snapshot()
+        savedSnapshot.value = snapshot()
         toast.success(t('LetterEditView.deleted'))
         router.replace({ name: 'letters' })
     } catch (e) {
@@ -658,6 +722,92 @@ onBeforeRouteLeave(async () => {
     }
     return true
 })
+
+// ------------------------------------------------------------------
+// Vorschau: der gesetzte Brief als Seitenbilder. Kurz nach der letzten
+// Änderung neu; es läuft immer nur eine Anfrage, eine Änderung währenddessen
+// stößt danach genau eine weitere an (der Satz kostet den Server 2–3 s).
+// ------------------------------------------------------------------
+const PREVIEW_PREF = 'oserp.letter.preview'
+function previewDefault() {
+    try {
+        const stored = localStorage.getItem(PREVIEW_PREF)
+        if (stored !== null) return stored === '1'
+    } catch { /* ohne Speicher gilt die Bildschirmbreite */ }
+    return window.innerWidth >= 1280
+}
+const previewOn = ref(previewDefault())
+const preview = ref({ pages: [], page_count: 0, loading: false, error: '' })
+let previewTimer = null
+let previewQueued = false
+let previewRenderedKey = ''
+
+// Nur was gedruckt wird — eine interne Notiz setzt den Brief nicht neu
+const previewKey = computed(() => {
+    const l = letter.value
+    return JSON.stringify([l.customer_id, l.vendor_id, l.cp_id, l.date, l.reference, l.subject, l.greeting, l.body, l.employee_id, l.salesman_id, l.letternumber])
+})
+
+function togglePreview() {
+    previewOn.value = !previewOn.value
+    try { localStorage.setItem(PREVIEW_PREF, previewOn.value ? '1' : '0') } catch { /* nur Komfort */ }
+}
+
+function schedulePreview(delay = 900) {
+    clearTimeout(previewTimer)
+    if (!previewOn.value || !hasRecipient.value) return
+    previewTimer = setTimeout(renderPreview, delay)
+}
+
+async function renderPreview() {
+    if (!previewOn.value || !hasRecipient.value) return
+    if (preview.value.loading) { previewQueued = true; return }
+    const key = previewKey.value
+    // Wieder der zuletzt gesetzte Stand (etwa nach einer zurückgenommenen
+    // Änderung): die Bilder stimmen, eine Fehlermeldung dazu nicht mehr
+    if (key === previewRenderedKey && preview.value.pages.length) { preview.value.error = ''; return }
+    preview.value.loading = true
+    try {
+        const { data } = await axios.post('/api/letters/', { action: 'getLetterPdf', letter: letter.value, as_images: true })
+        if (!data.success) throw new Error(data.text)
+        const r = data.payload.results
+        preview.value.pages = (r.pages || []).map(b64 => 'data:image/png;base64,' + b64)
+        preview.value.page_count = Number(r.page_count || 0)
+        preview.value.error = ''
+        previewRenderedKey = key
+    } catch (e) {
+        // Der letzte gelungene Stand bleibt stehen, die Meldung kommt darüber
+        preview.value.error = e.response?.data?.text || e.message
+    } finally {
+        preview.value.loading = false
+        if (previewQueued || previewKey.value !== key) { previewQueued = false; schedulePreview(300) }
+    }
+}
+watch(previewKey, () => schedulePreview())
+watch([previewOn, hasRecipient], () => schedulePreview(0))
+onBeforeUnmount(() => clearTimeout(previewTimer))
+
+// ------------------------------------------------------------------
+// Tastenkürzel: Strg+S speichert sofort (statt „Seite speichern“ des
+// Browsers), Strg+P öffnet das Brief-PDF (statt die Maske zu drucken)
+// ------------------------------------------------------------------
+async function onShortcut(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+    const key = event.key.toLowerCase()
+    if (key === 's') {
+        event.preventDefault()
+        if (!hasContent.value) { toast.info(saveState.value.text); return }
+        if (!dirty.value && letter.value.id) { toast.success(t('LetterEditView.saved', { number: letter.value.letternumber })); return }
+        clearTimeout(autosaveTimer)
+        if (pendingSave) await pendingSave
+        if (await save()) lastSavedAt.value = new Date()
+    } else if (key === 'p') {
+        event.preventDefault()
+        if (hasRecipient.value && !pdfLoading.value) showPdf()
+    }
+}
+onMounted(() => window.addEventListener('keydown', onShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut))
 
 // ------------------------------------------------------------------
 // Textbausteine
@@ -812,5 +962,53 @@ function formatMoney(v) {
 }
 .letter-edit__empty {
     padding: var(--oserp-gap-lg);
+}
+
+/* Vorschau: bleibt beim Scrollen der Seite stehen, die Blätter liegen auf
+   einer getönten Fläche und scrollen darin */
+.letter-preview {
+    position: sticky;
+    top: calc(var(--v-layout-top, 0px) + var(--oserp-gap-sm));
+}
+.letter-preview__progress {
+    margin-bottom: var(--oserp-gap-sm);
+}
+.letter-preview__pages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--oserp-gap);
+    max-height: calc(100vh - var(--v-layout-top, 0px) - 140px);
+    min-height: 240px;
+    overflow-y: auto;
+    padding: var(--oserp-gap);
+    border-radius: var(--oserp-radius-sm);
+    background: var(--oserp-surface-soft);
+    transition: opacity 0.2s;
+}
+.letter-preview__pages--stale {
+    opacity: 0.75;
+}
+.letter-preview__page {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--oserp-paper);
+    border: 1px solid var(--oserp-border-soft);
+    box-shadow: 0 1px 4px var(--oserp-border);
+    cursor: zoom-in;
+}
+.letter-preview__waiting {
+    display: flex;
+    justify-content: center;
+    padding: var(--oserp-gap-xl);
+}
+.letter-preview__details {
+    margin-top: var(--oserp-gap-xs);
+    font-size: 0.75rem;
+}
+.letter-preview__details pre {
+    white-space: pre-wrap;
+    max-height: 160px;
+    overflow: auto;
 }
 </style>

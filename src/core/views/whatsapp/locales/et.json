@@ -66,7 +66,17 @@
         "forwardNoResults": "Saajat ei leitud",
         "forwardCustomer": "Klient",
         "forwardVendor": "Tarnija",
-        "reaction": "Kliendi reaktsioon"
+        "reaction": "Kliendi reaktsioon",
+        "markUnread": "Märgi lugemata",
+        "markUnreadError": "Lugemata märkimine ebaõnnestus",
+        "scanFahrzeugschein": "Saada registreerimistunnistuse skannerisse",
+        "scanSuccess": "Registreerimistunnistus tuvastatud",
+        "scanSuccessPlate": "Registreerimistunnistus tuvastatud: {plate}",
+        "scanError": "Registreerimistunnistust ei õnnestunud skannida",
+        "scanOpenList": "Ava skannimiste loend",
+        "markRead": "Märgi loetuks",
+        "selected": "{count} valitud",
+        "clearSelection": "Tühista valik"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

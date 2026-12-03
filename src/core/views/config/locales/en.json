@@ -828,6 +828,8 @@
         "lxcarsLocalScanner_help": "Registration documents are recognised locally on this server (service oserp-fahrzeugschein-scanner, port 3003) instead of via fahrzeugschein-scanner.de. No images leave the machine.",
         "lxcarsLocalScannerUrl": "Address of the own scanner",
         "lxcarsLocalScannerUrl_help": "Default: http://127.0.0.1:3003 (only change if the service runs on another machine)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: do not scan file names containing",
+        "lxcarsScanExcludeKeywords_help": "Comma-separated words. If the file name or caption of an incoming WhatsApp file contains one of them, the button “Send to vehicle registration scanner” is not shown. Not case-sensitive.",
         "lxcarsScanInbox": "Inbox folder for registration documents (document scanner)",
         "openaiApiKey": "OpenAI API Key",
         "openaiApiKey_help": "API key for OpenAI Whisper (speech recognition). Available at platform.openai.com",

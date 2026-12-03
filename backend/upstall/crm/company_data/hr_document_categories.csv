@@ -1,5 +1,5 @@
 key,name,icon,per_year,sortkey
-questionnaire,Personalfragebogen,mdi-clipboard-account-outline,false,10
+questionnaire,Personalfragebogen und Stammblatt,mdi-clipboard-account-outline,false,10
 contract,Arbeitsvertrag und Zusätze,mdi-file-sign,false,20
 income_tax,Einkommensteuernachweis / Lohnsteuerbescheinigung,mdi-file-percent-outline,true,30
 social_security,Sozialversicherung und Krankenkasse,mdi-shield-account-outline,false,40
@@ -10,4 +10,4 @@ warning,Abmahnung,mdi-alert-octagon-outline,false,80
 termination,Kündigung,mdi-account-off-outline,false,90
 termination_agreement,Aufhebungsvertrag,mdi-handshake-outline,false,100
 reference,Arbeitszeugnis,mdi-certificate-outline,false,110
-other,Sonstiges,mdi-file-document-outline,false,900
+other,Bescheinigungen und Sonstiges,mdi-file-document-outline,false,900

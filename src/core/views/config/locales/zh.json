@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "行驶证在本服务器上本地识别（服务 oserp-fahrzeugschein-scanner，端口 3003），而不是通过 fahrzeugschein-scanner.de。不会有任何图片离开本机。",
         "lxcarsLocalScannerUrl": "自有扫描器地址",
         "lxcarsLocalScannerUrl_help": "默认：http://127.0.0.1:3003（仅当服务在其他机器上运行时才更改）",
+        "lxcarsScanExcludeKeywords": "WhatsApp：文件名包含以下词语时不扫描",
+        "lxcarsScanExcludeKeywords_help": "以逗号分隔的词语。如果收到的 WhatsApp 文件的文件名或说明包含其中之一，则不显示“发送到行驶证扫描器”按钮。不区分大小写。",
         "openaiApiKey": "OpenAI API 密钥",
         "openaiApiKey_help": "OpenAI Whisper（语音识别）的 API 密钥。可在 platform.openai.com 获取",
         "anthropicApiKey": "Anthropic API 密钥",

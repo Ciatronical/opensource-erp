@@ -1,0 +1,15 @@
+---
+{ "key": "salary_raise", "category": "contract", "name": "Gehaltserhöhung (Mitteilung)",
+  "description": "Erhöhung der Vergütung schriftlich mitteilen",
+  "subject": "Erhöhung Ihrer Vergütung", "signature_mode": "letter", "receipt": false, "sortkey": 80,
+  "fields": [
+    { "key": "effective_date", "label": "Gilt ab", "type": "date", "required": true },
+    { "key": "new_pay", "label": "Neue Vergütung", "type": "money", "required": true, "unit": "EUR" },
+    { "key": "pay_unit", "label": "Vergütung je", "type": "select", "default": "Monat",
+      "options": [ { "label": "Monat", "text": "im Monat" }, { "label": "Stunde", "text": "je Stunde" } ] }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>wir freuen uns, Ihnen mitteilen zu können, dass wir Ihre Vergütung mit Wirkung ab dem {{effective_date}} auf {{new_pay}} EUR brutto {{pay_unit}} erhöhen.</p>
+<p>Alle übrigen Bestimmungen Ihres Arbeitsvertrags gelten unverändert fort.</p>
+<p>Wir danken Ihnen für Ihren Einsatz und freuen uns auf die weitere Zusammenarbeit.</p>

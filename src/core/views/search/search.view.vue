@@ -3,366 +3,349 @@
     <NavbarView :message="message" :messages="messages" />
 
     <v-container class="pt-2 px-2 px-sm-4" fluid>
-        <h1 class="pb-2 text-h5 text-sm-h4">
-            {{ pageTitle }}
-        </h1>
+        <page-header>
+            <template #title>
+                <v-icon class="me-2" color="primary">{{ activeTabIcon }}</v-icon>
+                {{ pageTitle }}
+            </template>
+            <template #actions>
+                <v-btn
+                    v-if="hasActiveCriteria"
+                    variant="text"
+                    size="small"
+                    prepend-icon="mdi-filter-remove"
+                    :title="t('CustomerVendorSearchView.buttons.reset')"
+                    @click="resetActiveTab"
+                >
+                    {{ t('CustomerVendorSearchView.buttons.reset') }}
+                </v-btn>
+            </template>
+        </page-header>
 
-        <v-row>
-            <v-col cols="auto">
-                <v-tabs v-model="activeTab" color="primary" direction="vertical">
-                    <v-tab value="customer_vendor">{{ t('SearchView.tabs.customer_vendor') }}</v-tab>
-                    <v-tab v-if="oserp.isLxCars()" value="vehicle">{{ t('SearchView.tabs.vehicle') }}</v-tab>
-                    <v-tab value="article">{{ t('SearchView.tabs.article') }}</v-tab>
-                    <v-tab value="invoice">{{ t('SearchView.tabs.invoice') }}</v-tab>
-                    <v-tab value="credit_note">{{ t('SearchView.tabs.credit_note') }}</v-tab>
-                    <v-tab value="purchase_invoice">{{ t('SearchView.tabs.purchase_invoice') }}</v-tab>
-                    <v-tab value="quotation">{{ t('SearchView.tabs.quotation') }}</v-tab>
-                    <v-tab value="order">{{ t('SearchView.tabs.order') }}</v-tab>
-                    <v-tab value="purchase_order">{{ t('SearchView.tabs.purchase_order') }}</v-tab>
-                    <v-tab value="delivery_order">{{ t('SearchView.tabs.delivery_order') }}</v-tab>
+        <div class="search-layout">
+            <!-- Bereichswahl: ab md als gruppierte Leiste links, darunter als wischbare Reiterzeile -->
+            <nav class="search-nav" :aria-label="t('SearchView.title')">
+                <v-list
+                    v-if="mdAndUp"
+                    v-model:selected="activeTabSelection"
+                    nav
+                    density="compact"
+                    color="primary"
+                    mandatory
+                    class="search-nav__list"
+                >
+                    <template v-for="group in tabGroups" :key="group.key">
+                        <v-list-subheader class="search-nav__group">{{ t(`SearchView.groups.${group.key}`) }}</v-list-subheader>
+                        <v-list-item
+                            v-for="tab in group.tabs"
+                            :key="tab"
+                            :value="tab"
+                            :prepend-icon="tabIcons[tab]"
+                            :title="t(`SearchView.tabs.${tab}`)"
+                            rounded="lg"
+                        />
+                    </template>
+                </v-list>
+                <v-tabs
+                    v-else
+                    v-model="activeTab"
+                    color="primary"
+                    density="compact"
+                    show-arrows
+                    class="search-nav__tabs"
+                >
+                    <v-tab
+                        v-for="tab in visibleTabs"
+                        :key="tab"
+                        :value="tab"
+                        class="text-none"
+                    >
+                        <!-- Symbol im Inhalt, nicht als prepend-icon: der Tablet-Modus (style.css)
+                             blendet sonst unter 1280 px die Beschriftung aus -->
+                        <v-icon start>{{ tabIcons[tab] }}</v-icon>
+                        {{ t(`SearchView.tabs.${tab}`) }}
+                    </v-tab>
                 </v-tabs>
-            </v-col>
+            </nav>
 
-            <v-col>
-        <!-- Tab: Kunde/Lieferant/Person (bestehendes Suchformular) -->
-        <template v-if="activeTab === 'customer_vendor'">
-            <!--
-                KRITISCH: @keydown.enter.capture auf v-card
-                Fängt ALLE Enter-Tasten in allen Suchfeldern ab!
-                .capture = Event wird in der Capture-Phase abgefangen (bevor es die Kinder erreicht)
-                NIE entfernen!
-            -->
-            <v-card @keydown.enter.capture="handleEnterKey">
-                <v-card-text>
+            <div class="search-main">
+                <!-- Tab: Kunde/Lieferant/Person -->
+                <template v-if="activeTab === 'customer_vendor'">
                     <!--
-                        WICHTIG: @search Event wird von SearchFilters ausgelöst
-                        Diese Funktionalität MUSS erhalten bleiben für SQL-Query Feld!
+                        KRITISCH: @keydown.enter.capture fängt ALLE Enter-Tasten in allen Suchfeldern ab
+                        (.capture = bevor das Ereignis die Kinder erreicht). NIE entfernen!
                     -->
-                    <SearchFilters
-                        v-model:type-filter="typeFilter"
-                        v-model:use-sql-query="useSqlQuery"
-                        v-model:sql-query="sqlQuery"
-                        @search="searchCV"
-                    />
-
-                    <v-row v-show="!useSqlQuery && (typeFilter === 'customer' || typeFilter === 'vendor')" dense>
-                        <v-col>
-                            <CustomerVendorSearchForm
-                                v-model="searchCriteria"
-                                v-model:show-additional-criteria="showAdditionalCriteriaCV"
-                                :type-filter="typeFilter"
-                            />
-                        </v-col>
-                    </v-row>
-
-                    <v-row v-show="!useSqlQuery && typeFilter === 'contacts'" dense>
-                        <v-col>
-                            <ContactsSearchForm v-model="searchCriteria" />
-                        </v-col>
-                    </v-row>
-
-                    <v-row dense>
-                        <v-col class="d-flex justify-end">
-                            <!-- SQL-Mode Buttons -->
-                            <template v-if="useSqlQuery">
-                                <v-btn
-                                    color="success"
-                                    variant="outlined"
-                                    prepend-icon="mdi-content-save"
-                                    @click="openSaveQueryDialog"
-                                    :disabled="!hasSqlQuery"
-                                    class="mr-2"
-                                >
-                                    {{ t('CustomerVendorSearchView.buttons.save_query') }}
-                                </v-btn>
-
-                                <v-btn
-                                    color="secondary"
-                                    variant="outlined"
-                                    prepend-icon="mdi-folder-open"
-                                    @click="openSavedQueriesDialog"
-                                    class="mr-2"
-                                >
-                                    {{ t('CustomerVendorSearchView.buttons.saved_queries') }}
-                                </v-btn>
-
-                                <v-btn
-                                    color="info"
-                                    variant="outlined"
-                                    prepend-icon="mdi-help-circle"
-                                    @click="openSqlHelpDialog"
-                                    class="mr-2"
-                                >
-                                    {{ t('CustomerVendorSearchView.buttons.help') }}
-                                </v-btn>
-                            </template>
-
-                            <!-- Dubletten des gewaehlten Typs in der Buchhaltung aufraeumen -->
+                    <div class="search-filter" @keydown.enter.capture="handleEnterKey">
+                        <!--
+                            WICHTIG: @search wird von SearchFilters ausgelöst (Enter im SQL-Feld) —
+                            muss erhalten bleiben!
+                        -->
+                        <SearchFilters
+                            v-model:type-filter="typeFilter"
+                            v-model:use-sql-query="useSqlQuery"
+                            v-model:sql-query="sqlQuery"
+                            @search="searchCV"
+                        >
+                            <!-- Dubletten des gewählten Typs in der Buchhaltung aufräumen -->
                             <v-btn
                                 v-if="typeFilter === 'customer' || typeFilter === 'vendor'"
-                                color="secondary"
-                                variant="outlined"
+                                variant="text"
+                                size="small"
                                 prepend-icon="mdi-content-duplicate"
+                                :title="t('CustomerVendorSearchView.buttons.duplicates')"
                                 @click="openDuplicates"
-                                class="mr-2"
                             >
                                 {{ t('CustomerVendorSearchView.buttons.duplicates') }}
                             </v-btn>
 
-                            <!--
-                                WICHTIG: Suchen-Button ruft searchCV() auf
-                                Diese Funktion wird AUCH vom Enter-Listener aufgerufen!
-                            -->
-                            <v-btn color="primary" prepend-icon="mdi-magnify" @click="searchCV">
-                                {{ t('CustomerVendorSearchView.buttons.search') }}
-                            </v-btn>
-                            <v-btn
-                                v-if="hasSearchCriteria || hasSqlQuery || hasSearchedCV"
-                                color="secondary"
-                                variant="outlined"
-                                prepend-icon="mdi-close"
-                                @click="resetCV"
-                                class="ml-2"
-                            >
-                                {{ t('CustomerVendorSearchView.buttons.reset') }}
-                            </v-btn>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </v-card>
-
-            <SearchResultsTable
-                v-if="hasSearchedCV"
-                class="mt-4"
-                :search-results="searchResults"
-                :total-results="cvTotal"
-                :items-per-page="cvItemsPerPage"
-                :loading="loading"
-                :loaded-data-type="loadedDataType"
-                v-model:selected="selected"
-                @refresh="loadCVData"
-                @row-click="onCVRowClick"
-                @open-brevo-dialog="openBrevoMarketingMailDialog"
-                @update:options="onCVOptionsUpdate"
-            />
-
-            <v-alert v-else type="info" class="text-center mt-4">
-                {{ t('CustomerVendorSearchView.table.text_no_search_table_shown') }}
-            </v-alert>
-        </template>
-
-        <!-- Tabs: Faktura-Dokumente -->
-        <template v-if="isDocumentTab">
-            <v-card @keydown.enter.capture="handleDocEnterKey">
-                <v-card-text>
-                    <!-- Zeitraum (Monat) und Drucker -->
-                    <div class="d-flex align-center flex-wrap ga-2 mb-3">
-                        <DocumentPeriodNav v-model="docPeriod" @clear="onPeriodClear" />
-                        <v-spacer />
-                        <v-menu v-if="isPrintableTab && printerList.length > 0">
-                            <template #activator="{ props: menu }">
+                            <template #sql-actions>
+                                <!-- Suchen ruft searchCV() auf — wie der Enter-Listener -->
+                                <v-btn color="primary" prepend-icon="mdi-play" :title="t('CustomerVendorSearchView.buttons.search')" @click="searchCV">
+                                    {{ t('CustomerVendorSearchView.buttons.search') }}
+                                </v-btn>
                                 <v-btn
-                                    v-bind="menu"
                                     variant="tonal"
-                                    size="small"
-                                    class="text-none"
-                                    prepend-icon="mdi-printer-settings"
+                                    prepend-icon="mdi-content-save-outline"
+                                    :title="t('CustomerVendorSearchView.buttons.save_query')"
+                                    :disabled="!hasSqlQuery"
+                                    @click="openSaveQueryDialog"
                                 >
-                                    {{ selectedPrinter ? selectedPrinter.printer_description : t('SearchView.document_actions.select_printer') }}
+                                    {{ t('CustomerVendorSearchView.buttons.save_query') }}
+                                </v-btn>
+                                <v-btn variant="tonal" prepend-icon="mdi-folder-open-outline" :title="t('CustomerVendorSearchView.buttons.saved_queries')" @click="openSavedQueriesDialog">
+                                    {{ t('CustomerVendorSearchView.buttons.saved_queries') }}
+                                </v-btn>
+                                <v-btn variant="text" prepend-icon="mdi-help-circle-outline" :title="t('CustomerVendorSearchView.buttons.help')" @click="openSqlHelpDialog">
+                                    {{ t('CustomerVendorSearchView.buttons.help') }}
                                 </v-btn>
                             </template>
-                            <v-list density="compact">
-                                <v-list-item
-                                    v-for="printer in printerList"
-                                    :key="printer.id"
-                                    prepend-icon="mdi-printer"
-                                    :active="selectedPrinter?.id === printer.id"
-                                    @click="selectPrinter(printer)"
-                                >
-                                    <v-list-item-title>{{ printer.printer_description }}</v-list-item-title>
-                                </v-list-item>
-                            </v-list>
-                        </v-menu>
+                        </SearchFilters>
+
+                        <CustomerVendorSearchForm
+                            v-show="!useSqlQuery && (typeFilter === 'customer' || typeFilter === 'vendor')"
+                            v-model="searchCriteria"
+                            v-model:show-additional-criteria="showAdditionalCriteriaCV"
+                            :type-filter="typeFilter"
+                        />
+
+                        <ContactsSearchForm
+                            v-show="!useSqlQuery && typeFilter === 'contacts'"
+                            v-model="searchCriteria"
+                        />
                     </div>
 
-                    <DocumentSearchForm
-                        v-model="docSearchCriteria"
-                        :document-type="activeTab"
+                    <SearchResultsTable
+                        :key="typeFilter"
+                        class="search-results"
+                        :search-results="searchResults"
+                        :total-results="cvTotal"
+                        :items-per-page="cvItemsPerPage"
+                        :page="cvCurrentOptions.page"
+                        :loading="loading"
+                        :loaded-data-type="loadedDataType || typeFilter"
+                        v-model:selected="selected"
+                        @refresh="loadCVData"
+                        @row-click="onCVRowClick"
+                        @open-brevo-dialog="openBrevoMarketingMailDialog"
+                        @update:options="onCVOptionsUpdate"
                     />
+                </template>
 
-                    <v-row dense class="mt-2">
-                        <v-col class="d-flex justify-end">
-                            <v-btn color="primary" prepend-icon="mdi-magnify" @click="searchDocuments">
-                                {{ t('CustomerVendorSearchView.buttons.search') }}
-                            </v-btn>
-                            <v-btn
-                                v-if="hasDocSearchCriteria || hasSearchedDoc"
-                                color="secondary"
-                                variant="outlined"
-                                prepend-icon="mdi-close"
-                                @click="resetDoc"
-                                class="ml-2"
-                            >
-                                {{ t('CustomerVendorSearchView.buttons.reset') }}
-                            </v-btn>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </v-card>
-
-            <v-card v-if="hasSearchedDoc" class="mt-4">
-                <v-card-text>
-                    <v-toolbar flat>
-                        <v-btn
-                            icon="mdi-refresh"
-                            variant="text"
-                            @click="loadDocData"
-                            :loading="docLoading"
-                        ></v-btn>
-                        <v-toolbar-title>
-                            {{ docScopeLabel }}
-                            <div class="text-caption text-medium-emphasis">{{ docSummary }}</div>
-                        </v-toolbar-title>
-                        <v-spacer></v-spacer>
-
-                        <!-- Sammelaktionen: Auswahl oder alle Treffer -->
-                        <v-menu v-if="isPrintableTab && docTotal > 0">
-                            <template #activator="{ props: menu }">
-                                <v-btn
-                                    v-bind="menu"
-                                    :color="docSelected.length > 0 ? 'primary' : undefined"
-                                    :variant="docSelected.length > 0 ? 'flat' : 'tonal'"
-                                    class="text-none"
-                                    prepend-icon="mdi-file-document-multiple"
-                                    append-icon="mdi-menu-down"
-                                >
-                                    {{ docSelected.length > 0
-                                        ? t('SearchView.document_table.selected', { count: docSelected.length })
-                                        : t('SearchView.document_table.all_results', { count: docTotal }) }}
-                                </v-btn>
+                <!-- Tabs: Faktura-Dokumente -->
+                <template v-if="isDocumentTab">
+                    <div class="search-filter" @keydown.enter.capture="handleDocEnterKey">
+                        <DocumentSearchForm v-model="docSearchCriteria" :document-type="activeTab">
+                            <template #period>
+                                <DocumentPeriodNav v-model="docPeriod" @clear="onPeriodClear" />
                             </template>
-                            <v-list density="compact">
-                                <v-list-subheader>{{ docSelected.length > 0 ? t('SearchView.document_table.scope_selection') : docScopeLabel }}</v-list-subheader>
-                                <v-list-item prepend-icon="mdi-printer" :title="t('SearchView.document_actions.print')" @click="docPrint(bulkScope())" />
-                                <v-list-item prepend-icon="mdi-file-pdf-box" :title="t('SearchView.document_actions.pdf')" @click="docDownloadPdf(bulkScope())" />
-                                <v-list-item prepend-icon="mdi-email" :title="t('SearchView.document_actions.email')" @click="docOpenEmail(bulkScope())" />
-                                <v-list-item prepend-icon="mdi-whatsapp" :title="t('SearchView.document_actions.whatsapp')" @click="docOpenWhatsApp(bulkScope())" />
-                                <template v-if="docSelected.length > 0">
-                                    <v-divider />
-                                    <v-list-item prepend-icon="mdi-checkbox-blank-off-outline" :title="t('SearchView.document_table.clear_selection')" @click="docSelected = []" />
-                                </template>
-                            </v-list>
-                        </v-menu>
-                    </v-toolbar>
+                        </DocumentSearchForm>
+                    </div>
 
-                    <v-data-table-server
-                        v-model="docSelected"
-                        :headers="docHeaders"
-                        :items="docSearchResults"
-                        :items-length="docTotal"
-                        :items-per-page="docItemsPerPage"
-                        :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
-                        :loading="docLoading"
-                        :no-data-text="t('SearchView.document_table.text_no_results')"
-                        :show-select="isPrintableTab"
-                        item-value="id"
-                        hover
-                        class="zebra-table mt-5"
-                        @click:row="onDocRowClick"
-                        @update:options="onDocOptionsUpdate"
+                    <section-card
+                        plain
+                        class="search-results"
+                        :icon="activeTabIcon"
+                        :title="docScopeLabel"
+                        :subtitle="docSummary"
                     >
-                        <template #item.transdate="{ item }">
-                            {{ formatDate(item.transdate) }}
-                        </template>
+                        <template #actions>
+                            <!-- Drucker für die Druckaktionen der Liste -->
+                            <v-menu v-if="isPrintableTab && printerList.length > 0">
+                                <template #activator="{ props: menu }">
+                                    <v-btn
+                                        v-bind="menu"
+                                        variant="text"
+                                        size="small"
+                                        class="text-none"
+                                        :title="t('SearchView.document_actions.select_printer')"
+                                    >
+                                        <v-icon start>mdi-printer-settings</v-icon>
+                                        {{ selectedPrinter ? selectedPrinter.printer_description : t('SearchView.document_actions.select_printer') }}
+                                    </v-btn>
+                                </template>
+                                <v-list density="compact">
+                                    <v-list-item
+                                        v-for="printer in printerList"
+                                        :key="printer.id"
+                                        prepend-icon="mdi-printer"
+                                        :active="selectedPrinter?.id === printer.id"
+                                        @click="selectPrinter(printer)"
+                                    >
+                                        <v-list-item-title>{{ printer.printer_description }}</v-list-item-title>
+                                    </v-list-item>
+                                </v-list>
+                            </v-menu>
 
-                        <template #item.amount="{ item }">
-                            <span v-if="item.amount !== null" class="text-no-wrap">
-                                {{ formatAmount(item.amount) }}
-                            </span>
-                        </template>
+                            <!-- Sammelaktionen: Auswahl oder alle Treffer -->
+                            <v-menu v-if="isPrintableTab && docTotal > 0">
+                                <template #activator="{ props: menu }">
+                                    <v-btn
+                                        v-bind="menu"
+                                        color="primary"
+                                        :variant="docSelected.length > 0 ? 'flat' : 'tonal'"
+                                        size="small"
+                                        class="text-none"
+                                        append-icon="mdi-menu-down"
+                                    >
+                                        <v-icon start>mdi-file-document-multiple-outline</v-icon>
+                                        {{ docSelected.length > 0
+                                            ? t('SearchView.document_table.selected', { count: docSelected.length })
+                                            : t('SearchView.document_table.all_results', { count: docTotal }) }}
+                                    </v-btn>
+                                </template>
+                                <v-list density="compact">
+                                    <v-list-subheader>{{ docSelected.length > 0 ? t('SearchView.document_table.scope_selection') : docScopeLabel }}</v-list-subheader>
+                                    <v-list-item prepend-icon="mdi-printer" :title="t('SearchView.document_actions.print')" @click="docPrint(bulkScope())" />
+                                    <v-list-item prepend-icon="mdi-file-pdf-box" :title="t('SearchView.document_actions.pdf')" @click="docDownloadPdf(bulkScope())" />
+                                    <v-list-item prepend-icon="mdi-email" :title="t('SearchView.document_actions.email')" @click="docOpenEmail(bulkScope())" />
+                                    <v-list-item prepend-icon="mdi-whatsapp" :title="t('SearchView.document_actions.whatsapp')" @click="docOpenWhatsApp(bulkScope())" />
+                                    <template v-if="docSelected.length > 0">
+                                        <v-divider />
+                                        <v-list-item prepend-icon="mdi-checkbox-blank-off-outline" :title="t('SearchView.document_table.clear_selection')" @click="docSelected = []" />
+                                    </template>
+                                </v-list>
+                            </v-menu>
 
-                        <template #item.doc_status="{ item }">
-                            <!-- Storno: Stornobeleg bzw. stornierte Rechnung, Gegenbeleg im Tooltip
-                                 (die Tabelle ist bei 1366 px schon voll) -->
-                            <v-chip
-                                v-if="item.doc_status === 'storno' || item.doc_status === 'cancelled'"
-                                color="error"
-                                variant="tonal"
+                            <v-btn
+                                icon="mdi-refresh"
+                                variant="text"
                                 size="small"
-                                :title="item.storno_ref_number
-                                    ? t(`SearchView.document_table.status_${item.doc_status}_ref`, { number: item.storno_ref_number })
-                                    : undefined"
-                            >
-                                {{ t(`SearchView.document_table.status_${item.doc_status}`) }}
-                            </v-chip>
-                            <v-chip
-                                v-else
-                                :color="item.doc_status === 'open' ? 'warning' : 'success'"
-                                variant="tonal"
-                                size="small"
-                            >
-                                {{ item.doc_status === 'open'
-                                    ? t('SearchView.document_table.status_open')
-                                    : t('SearchView.document_table.status_closed')
-                                }}
-                            </v-chip>
+                                :loading="docLoading"
+                                @click="loadDocData"
+                            />
                         </template>
 
-                        <template #item.itime="{ item }">
-                            {{ formatDateTime(item.itime) }}
-                        </template>
+                        <v-data-table-server
+                            :key="activeTab"
+                            v-model="docSelected"
+                            :headers="docHeaders"
+                            :items="docSearchResults"
+                            :items-length="docTotal"
+                            :items-per-page="docItemsPerPage"
+                            :page="docCurrentOptions.page"
+                            :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
+                            :loading="docLoading"
+                            :no-data-text="t('SearchView.document_table.text_no_results')"
+                            :show-select="isPrintableTab"
+                            item-value="id"
+                            hover
+                            class="zebra-table"
+                            @click:row="onDocRowClick"
+                            @update:options="onDocOptionsUpdate"
+                        >
+                            <template #item.document_number="{ item }">
+                                <span class="font-weight-medium text-no-wrap">{{ item.document_number }}</span>
+                            </template>
 
-                        <template #item.actions="{ item }">
-                            <div class="d-flex justify-end doc-row-actions">
-                                <v-btn
-                                    icon="mdi-printer"
-                                    variant="text"
-                                    size="small"
-                                    :title="t('SearchView.document_actions.print')"
-                                    @click.stop="docPrint(rowScope(item))"
-                                />
-                                <v-btn
-                                    icon="mdi-file-pdf-box"
-                                    variant="text"
-                                    size="small"
+                            <template #item.transdate="{ item }">
+                                <span class="text-no-wrap">{{ formatDate(item.transdate) }}</span>
+                            </template>
+
+                            <template #item.amount="{ item }">
+                                <span v-if="item.amount !== null" class="text-no-wrap">
+                                    {{ formatAmount(item.amount) }}
+                                </span>
+                            </template>
+
+                            <template #item.doc_status="{ item }">
+                                <!-- Storno: Stornobeleg bzw. stornierte Rechnung, Gegenbeleg im Tooltip
+                                     (die Tabelle ist bei 1366 px schon voll) -->
+                                <v-chip
+                                    v-if="item.doc_status === 'storno' || item.doc_status === 'cancelled'"
                                     color="error"
-                                    :title="t('SearchView.document_actions.pdf')"
-                                    @click.stop="docDownloadPdf(rowScope(item))"
-                                />
-                                <v-btn
-                                    icon="mdi-email"
-                                    variant="text"
+                                    variant="tonal"
                                     size="small"
-                                    color="info"
-                                    :title="t('SearchView.document_actions.email')"
-                                    @click.stop="docOpenEmail(rowScope(item))"
-                                />
-                                <v-btn
-                                    icon="mdi-whatsapp"
-                                    variant="text"
+                                    :title="item.storno_ref_number
+                                        ? t(`SearchView.document_table.status_${item.doc_status}_ref`, { number: item.storno_ref_number })
+                                        : undefined"
+                                >
+                                    {{ t(`SearchView.document_table.status_${item.doc_status}`) }}
+                                </v-chip>
+                                <v-chip
+                                    v-else
+                                    :color="item.doc_status === 'open' ? 'warning' : 'success'"
+                                    variant="tonal"
                                     size="small"
-                                    color="green-darken-1"
-                                    :title="t('SearchView.document_actions.whatsapp')"
-                                    @click.stop="docOpenWhatsApp(rowScope(item))"
-                                />
-                            </div>
-                        </template>
-                    </v-data-table-server>
-                </v-card-text>
-            </v-card>
+                                >
+                                    {{ item.doc_status === 'open'
+                                        ? t('SearchView.document_table.status_open')
+                                        : t('SearchView.document_table.status_closed')
+                                    }}
+                                </v-chip>
+                            </template>
 
-            <v-alert v-else type="info" class="text-center mt-4">
-                {{ t('CustomerVendorSearchView.table.text_no_search_table_shown') }}
-            </v-alert>
-        </template>
+                            <template #item.itime="{ item }">
+                                <span class="text-no-wrap search-muted">{{ formatStamp(item.itime) }}</span>
+                            </template>
 
-        <!-- Tab: Fahrzeuge -->
-        <template v-if="activeTab === 'vehicle'">
-            <v-card @keydown.enter.capture="handleVehicleEnterKey">
-                <v-card-text>
-                    <v-row dense>
+                            <template #item.actions="{ item }">
+                                <div class="d-flex justify-end doc-row-actions">
+                                    <v-btn
+                                        icon="mdi-printer"
+                                        variant="text"
+                                        size="small"
+                                        density="comfortable"
+                                        :title="t('SearchView.document_actions.print')"
+                                        @click.stop="docPrint(rowScope(item))"
+                                    />
+                                    <v-btn
+                                        icon="mdi-file-pdf-box"
+                                        variant="text"
+                                        size="small"
+                                        density="comfortable"
+                                        color="error"
+                                        :title="t('SearchView.document_actions.pdf')"
+                                        @click.stop="docDownloadPdf(rowScope(item))"
+                                    />
+                                    <v-btn
+                                        icon="mdi-email"
+                                        variant="text"
+                                        size="small"
+                                        density="comfortable"
+                                        color="info"
+                                        :title="t('SearchView.document_actions.email')"
+                                        @click.stop="docOpenEmail(rowScope(item))"
+                                    />
+                                    <v-btn
+                                        icon="mdi-whatsapp"
+                                        variant="text"
+                                        size="small"
+                                        density="comfortable"
+                                        color="green-darken-1"
+                                        :title="t('SearchView.document_actions.whatsapp')"
+                                        @click.stop="docOpenWhatsApp(rowScope(item))"
+                                    />
+                                </div>
+                            </template>
+                        </v-data-table-server>
+                    </section-card>
+                </template>
+
+                <!-- Tab: Fahrzeuge -->
+                <template v-if="activeTab === 'vehicle'">
+                    <v-row dense class="search-filter filter-row" @keydown.enter.capture="handleVehicleEnterKey">
                         <v-col cols="12" sm="6" md="3">
-                            <v-text-field v-model="vehicleSearchCriteria.c_ln" :label="t('SearchView.vehicle_fields.license_plate')" variant="outlined" density="compact" hide-details clearable />
+                            <v-text-field v-model="vehicleSearchCriteria.c_ln" :label="t('SearchView.vehicle_fields.license_plate')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable :autofocus="mdAndUp" />
                         </v-col>
                         <v-col cols="12" sm="6" md="3">
                             <v-text-field v-model="vehicleSearchCriteria.c_fin" :label="t('SearchView.vehicle_fields.fin')" variant="outlined" density="compact" hide-details clearable />
@@ -374,64 +357,57 @@
                             <v-text-field v-model="vehicleSearchCriteria.hersteller" :label="t('SearchView.vehicle_fields.manufacturer')" variant="outlined" density="compact" hide-details clearable />
                         </v-col>
                     </v-row>
-                    <v-row dense class="mt-2">
-                        <v-col class="d-flex justify-end">
-                            <v-btn color="primary" prepend-icon="mdi-magnify" @click="loadVehicleData">
-                                {{ t('CustomerVendorSearchView.buttons.search') }}
-                            </v-btn>
-                            <v-btn
-                                v-if="hasVehicleSearchCriteria"
-                                color="secondary"
-                                variant="outlined"
-                                prepend-icon="mdi-close"
-                                @click="resetVehicle"
-                                class="ml-2"
-                            >
-                                {{ t('CustomerVendorSearchView.buttons.reset') }}
-                            </v-btn>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </v-card>
 
-            <v-card class="mt-4">
-                <v-card-text>
-                    <v-data-table-server
-                        :headers="vehicleHeaders"
-                        :items="vehicleSearchResults"
-                        :items-length="vehicleTotal"
-                        :items-per-page="vehicleItemsPerPage"
-                        :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
-                        :loading="vehicleLoading"
-                        :no-data-text="t('SearchView.vehicle_fields.no_results')"
-                        hover
-                        class="zebra-table"
-                        @click:row="onVehicleRowClick"
-                        @update:options="onVehicleOptionsUpdate"
+                    <section-card
+                        plain
+                        class="search-results"
+                        :icon="activeTabIcon"
+                        :title="t('SearchView.tabs.vehicle')"
+                        :subtitle="resultsCount(vehicleTotal)"
                     >
-                        <template #item.c_hu="{ item }">
-                            {{ item.c_hu ? formatDateTime(item.c_hu) : '' }}
+                        <template #actions>
+                            <v-btn icon="mdi-refresh" variant="text" size="small" :loading="vehicleLoading" @click="loadVehicleData" />
                         </template>
-                        <template #item.c_it="{ item }">
-                            {{ formatDateTime(item.c_it) }}
-                        </template>
-                    </v-data-table-server>
-                </v-card-text>
-            </v-card>
-        </template>
+                        <v-data-table-server
+                            :headers="vehicleHeaders"
+                            :items="vehicleSearchResults"
+                            :items-length="vehicleTotal"
+                            :items-per-page="vehicleItemsPerPage"
+                            :page="vehicleCurrentOptions.page"
+                            :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
+                            :loading="vehicleLoading"
+                            :no-data-text="t('SearchView.vehicle_fields.no_results')"
+                            hover
+                            class="zebra-table"
+                            @click:row="onVehicleRowClick"
+                            @update:options="onVehicleOptionsUpdate"
+                        >
+                            <template #item.c_ln="{ item }">
+                                <span class="font-weight-medium text-no-wrap">{{ item.c_ln }}</span>
+                            </template>
+                            <template #item.c_fin="{ item }">
+                                <span class="search-code">{{ item.c_fin }}</span>
+                            </template>
+                            <template #item.c_hu="{ item }">
+                                <span class="text-no-wrap">{{ item.c_hu ? formatDate(item.c_hu) : '' }}</span>
+                            </template>
+                            <template #item.c_it="{ item }">
+                                <span class="text-no-wrap search-muted">{{ formatStamp(item.c_it) }}</span>
+                            </template>
+                        </v-data-table-server>
+                    </section-card>
+                </template>
 
-        <!-- Tab: Artikel -->
-        <template v-if="activeTab === 'article'">
-            <v-card @keydown.enter.capture="handleArticleEnterKey">
-                <v-card-text>
-                    <v-row dense>
-                        <v-col cols="12" sm="6" md="3">
+                <!-- Tab: Artikel -->
+                <template v-if="activeTab === 'article'">
+                    <v-row dense class="search-filter filter-row" @keydown.enter.capture="handleArticleEnterKey">
+                        <v-col cols="12" sm="6" md="2">
                             <v-text-field v-model="articleSearchCriteria.partnumber" :label="t('SearchView.article_fields.partnumber')" variant="outlined" density="compact" hide-details clearable />
                         </v-col>
-                        <v-col cols="12" sm="6" md="3">
-                            <v-text-field v-model="articleSearchCriteria.description" :label="t('SearchView.article_fields.description')" variant="outlined" density="compact" hide-details clearable />
+                        <v-col cols="12" sm="6" md="4">
+                            <v-text-field v-model="articleSearchCriteria.description" :label="t('SearchView.article_fields.description')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable :autofocus="mdAndUp" />
                         </v-col>
-                        <v-col cols="12" sm="6" md="2">
+                        <v-col cols="12" sm="4" md="2">
                             <v-select
                                 v-model="articleSearchCriteria.part_type"
                                 :label="t('SearchView.article_fields.part_type')"
@@ -442,72 +418,67 @@
                                 clearable
                             />
                         </v-col>
-                        <v-col cols="6" sm="3" md="1.5">
-                            <v-text-field v-model="articleSearchCriteria.sellprice_from" :label="t('SearchView.article_fields.sellprice_from')" type="number" variant="outlined" density="compact" hide-details clearable />
+                        <v-col cols="6" sm="4" md="2">
+                            <v-text-field v-model="articleSearchCriteria.sellprice_from" :label="t('SearchView.article_fields.sellprice_from')" type="number" suffix="€" variant="outlined" density="compact" hide-details clearable />
                         </v-col>
-                        <v-col cols="6" sm="3" md="1.5">
-                            <v-text-field v-model="articleSearchCriteria.sellprice_to" :label="t('SearchView.article_fields.sellprice_to')" type="number" variant="outlined" density="compact" hide-details clearable />
-                        </v-col>
-                    </v-row>
-                    <v-row dense class="mt-2">
-                        <v-col class="d-flex justify-end">
-                            <v-btn color="primary" prepend-icon="mdi-magnify" @click="searchArticles">
-                                {{ t('CustomerVendorSearchView.buttons.search') }}
-                            </v-btn>
-                            <v-btn
-                                v-if="hasArticleSearchCriteria"
-                                color="secondary"
-                                variant="outlined"
-                                prepend-icon="mdi-close"
-                                @click="resetArticle"
-                                class="ml-2"
-                            >
-                                {{ t('CustomerVendorSearchView.buttons.reset') }}
-                            </v-btn>
+                        <v-col cols="6" sm="4" md="2">
+                            <v-text-field v-model="articleSearchCriteria.sellprice_to" :label="t('SearchView.article_fields.sellprice_to')" type="number" suffix="€" variant="outlined" density="compact" hide-details clearable />
                         </v-col>
                     </v-row>
-                </v-card-text>
-            </v-card>
 
-            <v-card class="mt-4">
-                <v-card-text>
-                    <v-data-table-server
-                        :headers="articleHeaders"
-                        :items="articleSearchResults"
-                        :items-length="articleTotal"
-                        :items-per-page="articleItemsPerPage"
-                        :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
-                        :loading="articleLoading"
-                        :no-data-text="t('SearchView.article_fields.no_results')"
-                        hover
-                        class="zebra-table"
-                        @click:row="onArticleRowClick"
-                        @update:options="onArticleOptionsUpdate"
+                    <section-card
+                        plain
+                        class="search-results"
+                        :icon="activeTabIcon"
+                        :title="t('SearchView.tabs.article')"
+                        :subtitle="resultsCount(articleTotal)"
                     >
-                        <template #item.part_type="{ item }">
-                            {{ item.part_type === 'service' ? t('SearchView.article_fields.part_type_service') : t('SearchView.article_fields.part_type_part') }}
+                        <template #actions>
+                            <v-btn icon="mdi-refresh" variant="text" size="small" :loading="articleLoading" @click="loadArticleData" />
                         </template>
-                        <template #item.sellprice="{ item }">
-                            <span class="text-no-wrap">{{ formatAmount(item.sellprice) }}</span>
-                        </template>
-                        <template #item.obsolete="{ item }">
-                            <v-chip
-                                :color="item.obsolete ? 'error' : 'success'"
-                                variant="tonal"
-                                size="small"
-                            >
-                                {{ item.obsolete ? t('SearchView.article_fields.obsolete_yes') : t('SearchView.article_fields.obsolete_no') }}
-                            </v-chip>
-                        </template>
-                        <template #item.itime="{ item }">
-                            {{ formatDateTime(item.itime) }}
-                        </template>
-                    </v-data-table-server>
-                </v-card-text>
-            </v-card>
-        </template>
-            </v-col>
-        </v-row>
+                        <v-data-table-server
+                            :headers="articleHeaders"
+                            :items="articleSearchResults"
+                            :items-length="articleTotal"
+                            :items-per-page="articleItemsPerPage"
+                            :page="articleCurrentOptions.page"
+                            :items-per-page-options="[10, 25, 50, 100, { title: t('SearchView.all'), value: -1 }]"
+                            :loading="articleLoading"
+                            :no-data-text="t('SearchView.article_fields.no_results')"
+                            hover
+                            class="zebra-table"
+                            @click:row="onArticleRowClick"
+                            @update:options="onArticleOptionsUpdate"
+                        >
+                            <template #item.partnumber="{ item }">
+                                <span class="font-weight-medium text-no-wrap">{{ item.partnumber }}</span>
+                            </template>
+                            <template #item.part_type="{ item }">
+                                <span class="text-no-wrap">
+                                    <v-icon size="small" class="me-1 search-muted">{{ item.part_type === 'service' ? 'mdi-wrench-outline' : 'mdi-package-variant-closed' }}</v-icon>
+                                    {{ item.part_type === 'service' ? t('SearchView.article_fields.part_type_service') : t('SearchView.article_fields.part_type_part') }}
+                                </span>
+                            </template>
+                            <template #item.sellprice="{ item }">
+                                <span class="text-no-wrap">{{ formatAmount(item.sellprice) }}</span>
+                            </template>
+                            <template #item.obsolete="{ item }">
+                                <v-chip
+                                    :color="item.obsolete ? 'error' : 'success'"
+                                    variant="tonal"
+                                    size="small"
+                                >
+                                    {{ item.obsolete ? t('SearchView.article_fields.obsolete_yes') : t('SearchView.article_fields.obsolete_no') }}
+                                </v-chip>
+                            </template>
+                            <template #item.itime="{ item }">
+                                <span class="text-no-wrap search-muted">{{ formatStamp(item.itime) }}</span>
+                            </template>
+                        </v-data-table-server>
+                    </section-card>
+                </template>
+            </div>
+        </div>
     </v-container>
 
     <BrevoMarketingMailDialog
@@ -571,12 +542,15 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
+import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
 import * as alerts from '@/core/utils/alerts.js';
 import * as toasts from '@/core/utils/toasts.js';
 import { formatDate, formatDateTime } from '@/core/utils/dateFormatter.js';
 import NavbarView from '@/core/components/navbar/navbar.view.vue';
+import PageHeader from '@/core/components/layout/page-header.vue';
+import SectionCard from '@/core/components/layout/section-card.vue';
 import BrevoMarketingMailDialog from './dialogs/brevo-marketing-mail.dialog.vue';
 import SqlHelpDialog from './dialogs/sql-help.dialog.vue';
 import SaveQueryDialog from './dialogs/save-query.dialog.vue';
@@ -597,6 +571,7 @@ const { t, locale } = useI18n();
 const oserp = oserpStore();
 const { fetchCustomerOrVendor } = oserp;
 const { saveToHistory } = useViewHistory();
+const { mdAndUp } = useDisplay();
 
 // Props
 const props = defineProps({
@@ -620,6 +595,83 @@ const props = defineProps({
 const activeTab = ref('customer_vendor');
 
 const documentTypes = ['invoice', 'credit_note', 'purchase_invoice', 'quotation', 'order', 'purchase_order', 'delivery_order'];
+
+// Bereiche der Suche, gruppiert wie im Menü; Belege in der Reihenfolge des Ablaufs
+const tabIcons = {
+    customer_vendor: 'mdi-account-group-outline',
+    vehicle: 'mdi-car-side',
+    article: 'mdi-package-variant-closed',
+    quotation: 'mdi-file-document-edit-outline',
+    order: 'mdi-clipboard-text-outline',
+    delivery_order: 'mdi-truck-delivery-outline',
+    invoice: 'mdi-receipt-text-outline',
+    credit_note: 'mdi-cash-refund',
+    purchase_order: 'mdi-cart-outline',
+    purchase_invoice: 'mdi-receipt-text-arrow-left-outline',
+};
+
+const tabGroups = computed(() => [
+    { key: 'master_data', tabs: ['customer_vendor', ...(oserp.isLxCars() ? ['vehicle'] : []), 'article'] },
+    { key: 'ar', tabs: ['quotation', 'order', 'delivery_order', 'invoice', 'credit_note'] },
+    { key: 'ap', tabs: ['purchase_order', 'purchase_invoice'] },
+]);
+
+const visibleTabs = computed(() => tabGroups.value.flatMap(group => group.tabs));
+const activeTabIcon = computed(() => tabIcons[activeTab.value]);
+
+// v-list führt die Auswahl als Liste; ein Klick auf den aktiven Eintrag darf sie nicht leeren
+const activeTabSelection = computed({
+    get: () => [activeTab.value],
+    set: (value) => { if (value.length) activeTab.value = value[0]; }
+});
+
+/**
+ * Trefferzahl als Text, z. B. "212 Ergebnisse"
+ */
+const resultsCount = (count) => `${Number(count).toLocaleString(locale.value)} ${t('SearchView.results_count')}`;
+
+/**
+ * Datum mit Uhrzeit ohne Sekunden — bleibt in der Tabelle einzeilig
+ */
+const formatStamp = (value) => value
+    ? new Date(value).toLocaleString(locale.value, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '')
+    : '';
+
+/**
+ * Meldet die Tabelle dieselbe Seite, Seitengröße und Sortierung wie schon geladen?
+ * Dann nicht noch einmal laden (die Tabelle meldet sich auch beim Einhängen).
+ */
+const sameOptions = (a, b) => a.page === b.page
+    && a.itemsPerPage === b.itemsPerPage
+    && JSON.stringify(a.sortBy ?? []) === JSON.stringify(b.sortBy ?? []);
+
+/**
+ * Hat der aktive Bereich Suchkriterien, die über die Vorgabe hinausgehen?
+ * Steuert den Knopf "Zurücksetzen" im Seitenkopf.
+ */
+const hasActiveCriteria = computed(() => {
+    if (activeTab.value === 'customer_vendor') {
+        if (useSqlQuery.value) return !!hasSqlQuery.value;
+        const defaults = cvDefaultCriteria();
+        return Object.entries(searchCriteria.value).some(([key, value]) => {
+            if (value === null || value === undefined) return false;
+            if (typeof value === 'string' && value.trim() === '') return false;
+            return !(key in defaults) || defaults[key] !== value;
+        }) || Object.keys(defaults).some(key => searchCriteria.value[key] !== defaults[key]);
+    }
+    if (activeTab.value === 'vehicle') return hasVehicleSearchCriteria.value;
+    if (activeTab.value === 'article') return hasArticleSearchCriteria.value;
+    const monat = aktuellerMonat();
+    if (docPeriod.value?.year !== monat.year || docPeriod.value?.month !== monat.month) return true;
+    return Object.keys(currentDocWhere()).some(key => !['transdate_from', 'transdate_to'].includes(key));
+});
+
+function resetActiveTab() {
+    if (activeTab.value === 'customer_vendor') resetCV();
+    else if (activeTab.value === 'vehicle') resetVehicle();
+    else if (activeTab.value === 'article') resetArticle();
+    else resetDoc();
+}
 
 /**
  * Prüft ob der aktive Tab ein Dokument-Tab ist
@@ -683,15 +735,18 @@ const showSaveQueryDialog = ref(false);
 const showSavedQueriesDialog = ref(false);
 
 /**
+ * Vorgabe der Kunden-/Lieferantensuche: nur gültige Einträge, angelegt und geändert bis heute
+ */
+function cvDefaultCriteria() {
+    const today = new Date().toISOString().split('T')[0];
+    return { itime_to: today, mtime_to: today, obsolete: false };
+}
+
+/**
  * Initialisiert Standard-Datumsfelder und lädt erste Seite
  */
 onMounted(() => {
-    const today = new Date().toISOString().split('T')[0];
-    searchCriteria.value = {
-        itime_to: today,
-        mtime_to: today,
-        obsolete: false
-    };
+    searchCriteria.value = cvDefaultCriteria();
     loadCVData();
     // Tab aus der URL übernehmen — der Wechsel lädt die Daten des Tabs
     activeTab.value = tabFromRoute();
@@ -749,15 +804,10 @@ watch(typeFilter, (type) => {
  * Setzt Suchkriterien zurück und lädt erste Seite bei Type-Filter-Wechsel
  */
 watch(typeFilter, async () => {
-    const today = new Date().toISOString().split('T')[0];
     searchResults.value = [];
     cvTotal.value = 0;
     selected.value = [];
-    searchCriteria.value = {
-        itime_to: today,
-        mtime_to: today,
-        obsolete: false
-    };
+    searchCriteria.value = cvDefaultCriteria();
     sqlQuery.value = '';
     cvCurrentOptions.value = { page: 1, itemsPerPage: cvItemsPerPage.value, sortBy: [] };
     await loadCVData();
@@ -782,15 +832,22 @@ watch(searchCriteria, () => {
     if (useSqlQuery.value) return;
     if (cvSearchTimeout) clearTimeout(cvSearchTimeout);
     cvSearchTimeout = setTimeout(() => {
+        if (cvRequestKey() === lastCvKey) return;
         cvCurrentOptions.value.page = 1;
         loadCVData();
     }, 300);
 }, { deep: true });
 
+// Suchbedingung der zuletzt geladenen Liste — die Live-Suche lädt nur, wenn sie sich geändert hat
+let lastCvKey = null;
+const cvRequestKey = () => JSON.stringify([typeFilter.value, useSqlQuery.value, sqlQuery.value, searchCriteria.value]);
+
 /**
  * Handler für Enter-Taste im Kunden/Lieferanten/Personen-Tab
  */
 const handleEnterKey = (event) => {
+    // Im SQL-Modus meldet das SQL-Feld Enter selbst (@search) — sonst würde doppelt gesucht
+    if (useSqlQuery.value) return;
     const target = event.target;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         event.preventDefault();
@@ -820,6 +877,7 @@ const searchCV = async () => {
  */
 const loadCVData = async () => {
     loading.value = true;
+    lastCvKey = cvRequestKey();
 
     let where = null;
     if (hasSqlQuery.value && useSqlQuery.value) {
@@ -897,27 +955,23 @@ const loadCVData = async () => {
  * Handler für Pagination/Sortierung der CV-Tabelle
  */
 const onCVOptionsUpdate = (options) => {
+    if (sameOptions(options, cvCurrentOptions.value)) return;
     cvCurrentOptions.value = options;
     cvItemsPerPage.value = options.itemsPerPage;
-    if (hasSearchedCV.value) loadCVData();
+    loadCVData();
 };
 
 /**
  * Setzt die Kunden/Lieferanten/Personen-Suche zurück
  */
 const resetCV = () => {
-    const today = new Date().toISOString().split('T')[0];
-    searchCriteria.value = {
-        itime_to: today,
-        mtime_to: today,
-        obsolete: false
-    };
+    if (cvSearchTimeout) clearTimeout(cvSearchTimeout);
+    searchCriteria.value = cvDefaultCriteria();
     sqlQuery.value = '';
-    searchResults.value = [];
-    cvTotal.value = 0;
     selected.value = [];
-    hasSearchedCV.value = false;
-    loadedDataType.value = null;
+    cvCurrentOptions.value = { ...cvCurrentOptions.value, page: 1 };
+    // Die Liste bleibt stehen und zeigt wieder alle Einträge
+    loadCVData();
 };
 
 const openSqlHelpDialog = () => { showSqlHelpDialog.value = true; };
@@ -1023,9 +1077,11 @@ watch(activeTab, async (tab) => {
     docSelected.value = [];
     docRowsById.clear();
     docCurrentOptions.value = { page: 1, itemsPerPage: docItemsPerPage.value, sortBy: [] };
+    // Immer, auch außerhalb der Belege: leere Datumsfelder würden sonst als
+    // Handänderung gelten und den gewählten Monat verwerfen
+    applyPeriod();
 
     if (documentTypes.includes(tab)) {
-        applyPeriod();
         await loadDocData();
     } else if (tab === 'vehicle') {
         vehicleSearchCriteria.value = {};
@@ -1089,38 +1145,40 @@ const docHeaders = computed(() => {
     );
 
     if (isPrintableTab.value) {
-        headers.push({ title: '', key: 'actions', sortable: false, align: 'end', width: 180 });
+        headers.push({ title: '', key: 'actions', sortable: false, align: 'end', width: 160 });
     }
 
     return headers;
 });
 
+// Live-Suche wie in den anderen Bereichen: 300 ms nach der letzten Eingabe laden —
+// aber nur, wenn sich die Suchbedingung gegenüber der geladenen Liste geändert hat
+// (Tab- und Monatswechsel laden selbst und ändern dabei die Kriterien).
+let docSearchTimeout = null;
+let lastDocKey = null;
+const docRequestKey = () => JSON.stringify([activeTab.value, currentDocWhere()]);
+
+watch(docSearchCriteria, () => {
+    if (docSearchTimeout) clearTimeout(docSearchTimeout);
+    docSearchTimeout = setTimeout(() => {
+        if (!isDocumentTab.value || docRequestKey() === lastDocKey) return;
+        docSelected.value = [];
+        docCurrentOptions.value = { ...docCurrentOptions.value, page: 1 };
+        loadDocData();
+    }, 300);
+}, { deep: true });
+
 /**
- * Handler für Enter-Taste in den Dokument-Tabs
+ * Handler für Enter-Taste in den Dokument-Tabs: sofort suchen
  */
 const handleDocEnterKey = (event) => {
     const target = event.target;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         event.preventDefault();
-        searchDocuments();
+        if (docSearchTimeout) clearTimeout(docSearchTimeout);
+        docCurrentOptions.value = { ...docCurrentOptions.value, page: 1 };
+        loadDocData();
     }
-};
-
-/**
- * Startet die Dokument-Suche
- */
-const searchDocuments = async () => {
-    if (!hasDocSearchCriteria.value) {
-        alerts.warning(t('CustomerVendorSearchView.alerts.warning_no_search_criteria'))
-            .then(async (result) => {
-                if (result.isConfirmed) {
-                    await loadDocData();
-                }
-            });
-        return;
-    }
-
-    await loadDocData();
 };
 
 /**
@@ -1128,6 +1186,7 @@ const searchDocuments = async () => {
  */
 const loadDocData = async () => {
     docLoading.value = true;
+    lastDocKey = docRequestKey();
 
     const where = {};
     for (const [key, value] of Object.entries(docSearchCriteria.value)) {
@@ -1181,20 +1240,26 @@ const loadDocData = async () => {
  * Handler für Pagination/Sortierung der Dokument-Tabelle
  */
 const onDocOptionsUpdate = (options) => {
+    if (sameOptions(options, docCurrentOptions.value)) return;
     docCurrentOptions.value = options;
     docItemsPerPage.value = options.itemsPerPage;
-    if (hasSearchedDoc.value) loadDocData();
+    loadDocData();
 };
 
 /**
  * Setzt die Dokument-Suche zurück
  */
 const resetDoc = () => {
-    docSearchCriteria.value = {};
-    docSelected.value = [];
+    if (docSearchTimeout) clearTimeout(docSearchTimeout);
     const monat = aktuellerMonat();
-    if (docPeriod.value?.year === monat.year && docPeriod.value?.month === monat.month) {
-        applyPeriod();
+    const range = periodRange(monat);
+    const sameMonth = docPeriod.value?.year === monat.year && docPeriod.value?.month === monat.month;
+    // Kriterien gleich mit dem Zeitraum des aktuellen Monats setzen: leere Datumsfelder
+    // gälten als Handänderung und würden den Monat wieder verwerfen
+    docSearchCriteria.value = { transdate_from: range.from, transdate_to: range.to };
+    docSelected.value = [];
+    if (sameMonth) {
+        docCurrentOptions.value = { ...docCurrentOptions.value, page: 1 };
         loadDocData();
     } else {
         docPeriod.value = monat;
@@ -1718,9 +1783,12 @@ const hasVehicleSearchCriteria = computed(() => {
 
 // Live-Suche: bei jeder Eingabe nach 300ms automatisch suchen
 let vehicleSearchTimeout = null;
+let lastVehicleKey = null;
 watch(vehicleSearchCriteria, () => {
     if (vehicleSearchTimeout) clearTimeout(vehicleSearchTimeout);
     vehicleSearchTimeout = setTimeout(() => {
+        // Tabwechsel und Zurücksetzen laden selbst — nur bei geänderter Suchbedingung erneut
+        if (JSON.stringify(vehicleSearchCriteria.value) === lastVehicleKey) return;
         vehicleCurrentOptions.value.page = 1;
         loadVehicleData();
     }, 300);
@@ -1736,6 +1804,7 @@ const handleVehicleEnterKey = (event) => {
 
 const loadVehicleData = async () => {
     vehicleLoading.value = true;
+    lastVehicleKey = JSON.stringify(vehicleSearchCriteria.value);
 
     const where = {};
     for (const [key, value] of Object.entries(vehicleSearchCriteria.value)) {
@@ -1776,6 +1845,7 @@ const loadVehicleData = async () => {
 };
 
 const onVehicleOptionsUpdate = (options) => {
+    if (sameOptions(options, vehicleCurrentOptions.value)) return;
     vehicleCurrentOptions.value = options;
     vehicleItemsPerPage.value = options.itemsPerPage;
     loadVehicleData();
@@ -1832,9 +1902,12 @@ const hasArticleSearchCriteria = computed(() => {
 
 // Live-Suche: bei jeder Eingabe nach 300ms automatisch suchen
 let articleSearchTimeout = null;
+let lastArticleKey = null;
 watch(articleSearchCriteria, () => {
     if (articleSearchTimeout) clearTimeout(articleSearchTimeout);
     articleSearchTimeout = setTimeout(() => {
+        // Tabwechsel und Zurücksetzen laden selbst — nur bei geänderter Suchbedingung erneut
+        if (JSON.stringify(articleSearchCriteria.value) === lastArticleKey) return;
         articleCurrentOptions.value.page = 1;
         loadArticleData();
     }, 300);
@@ -1849,27 +1922,11 @@ const handleArticleEnterKey = (event) => {
 };
 
 /**
- * Startet die Artikelsuche
- */
-const searchArticles = async () => {
-    if (!hasArticleSearchCriteria.value) {
-        alerts.warning(t('CustomerVendorSearchView.alerts.warning_no_search_criteria'))
-            .then(async (result) => {
-                if (result.isConfirmed) {
-                    await loadArticleData();
-                }
-            });
-        return;
-    }
-
-    await loadArticleData();
-};
-
-/**
  * Lädt Artikel-Suchergebnisse vom Backend
  */
 const loadArticleData = async () => {
     articleLoading.value = true;
+    lastArticleKey = JSON.stringify(articleSearchCriteria.value);
 
     const where = {};
     for (const [key, value] of Object.entries(articleSearchCriteria.value)) {
@@ -1910,6 +1967,7 @@ const loadArticleData = async () => {
 };
 
 const onArticleOptionsUpdate = (options) => {
+    if (sameOptions(options, articleCurrentOptions.value)) return;
     articleCurrentOptions.value = options;
     articleItemsPerPage.value = options.itemsPerPage;
     loadArticleData();
@@ -1935,3 +1993,91 @@ const onArticleRowClick = (event, row) => {
     router.push({ name: 'article-edit', params: { id: item.id } });
 };
 </script>
+
+<style scoped>
+/* Bereichswahl links, Suche rechts; unter md steht die Reiterzeile darüber */
+.search-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--oserp-gap-lg);
+    align-items: start;
+}
+@media (min-width: 960px) {
+    .search-layout {
+        grid-template-columns: 228px minmax(0, 1fr);
+    }
+    .search-nav {
+        position: sticky;
+        top: calc(var(--v-layout-top, 0px) + var(--oserp-gap));
+    }
+}
+.search-nav__list {
+    padding: var(--oserp-gap-xs);
+    border: 1px solid var(--oserp-border);
+    border-radius: var(--oserp-radius);
+    background: var(--oserp-surface);
+}
+.search-nav__group {
+    min-height: 0;
+    padding-top: var(--oserp-gap-sm);
+    padding-bottom: var(--oserp-gap-xs);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--oserp-text-muted);
+}
+/* Symbol und Text rücken zusammen (Vuetify hält sonst 32 px Abstand) */
+.search-nav__list :deep(.v-list-item__spacer) {
+    width: var(--oserp-gap);
+}
+.search-nav__list :deep(.v-list-item__prepend > .v-icon) {
+    opacity: 0.75;
+}
+.search-nav__list :deep(.v-list-item--active .v-list-item__prepend > .v-icon) {
+    opacity: 1;
+}
+.search-nav__list :deep(.v-list-item--active .v-list-item-title) {
+    font-weight: 600;
+}
+.search-nav__tabs {
+    border-bottom: 1px solid var(--oserp-border-soft);
+}
+.search-main {
+    min-width: 0;
+}
+.filter-row {
+    row-gap: var(--oserp-gap-sm);
+}
+.search-results {
+    margin-top: var(--oserp-gap-lg);
+}
+.search-muted {
+    color: var(--oserp-text-muted);
+}
+.search-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+.zebra-table :deep(tbody tr:nth-child(odd)) {
+    background-color: rgba(var(--v-theme-on-surface), 0.03);
+}
+.zebra-table :deep(tbody tr:hover) {
+    background-color: rgba(var(--v-theme-primary), 0.08) !important;
+}
+.zebra-table :deep(tbody tr) {
+    cursor: pointer;
+}
+.zebra-table :deep(thead th) {
+    white-space: nowrap;
+}
+/* Etwas engere Zellen: die Beleglisten passen so bei 1366 px ohne Querrollen */
+.zebra-table :deep(th),
+.zebra-table :deep(td) {
+    padding-inline: var(--oserp-gap) !important;
+}
+.doc-row-actions {
+    flex-wrap: nowrap;
+}
+</style>

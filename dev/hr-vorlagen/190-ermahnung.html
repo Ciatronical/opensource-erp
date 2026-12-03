@@ -1,0 +1,15 @@
+---
+{ "key": "reminder", "category": "warning", "name": "Ermahnung",
+  "description": "Milder als die Abmahnung: Hinweis auf ein Fehlverhalten ohne Androhung der Kündigung",
+  "subject": "Ermahnung", "signature_mode": "letter", "receipt": true, "sortkey": 190,
+  "fields": [
+    { "key": "incident_date", "label": "Datum des Vorfalls", "type": "date", "required": true, "default": "=today" },
+    { "key": "incident", "label": "Sachverhalt", "type": "textarea", "required": true },
+    { "key": "expectation", "label": "Erwartetes Verhalten", "type": "text", "required": true }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>wir möchten Sie auf folgenden Vorfall vom {{incident_date}} hinweisen:</p>
+<p>{{incident}}</p>
+<p>Dieses Verhalten entspricht nicht Ihren arbeitsvertraglichen Pflichten. Wir bitten Sie, künftig {{expectation}}.</p>
+<p>Wir gehen davon aus, dass es sich um einen einmaligen Vorfall handelt, und sehen deshalb von einer Abmahnung ab. Im Wiederholungsfall müssen Sie jedoch mit einer Abmahnung rechnen.</p>

@@ -1,0 +1,16 @@
+---
+{ "key": "warning_absence", "category": "warning", "name": "Abmahnung: unentschuldigtes Fehlen",
+  "description": "Nicht zur Arbeit erschienen, ohne sich abzumelden",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 120,
+  "fields": [
+    { "key": "from_date", "label": "Gefehlt am / ab", "type": "date", "required": true },
+    { "key": "to_date", "label": "bis einschließlich", "type": "date", "hint": "leer lassen, wenn nur ein Tag", "before": " und an den folgenden Arbeitstagen bis einschließlich " },
+    { "key": "details", "label": "Ergänzung", "type": "textarea", "hint": "optional, z. B. „Telefonisch waren Sie nicht erreichbar.“" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Sie sind am {{from_date}}{{to_date}} nicht zur Arbeit erschienen. Sie haben uns weder vorab noch am selben Tag über Ihre Abwesenheit informiert und bis heute keinen Grund dafür genannt. Urlaub war Ihnen für diese Zeit nicht gewährt, eine Arbeitsunfähigkeit haben Sie nicht angezeigt.</p>
+<p>{{details}}</p>
+<p>Damit haben Sie gegen Ihre arbeitsvertragliche Hauptpflicht verstoßen, Ihre Arbeitsleistung zu erbringen. Für die Fehlzeit besteht kein Anspruch auf Vergütung. Wir erwarten, dass Sie künftig zu den festgelegten Arbeitszeiten erscheinen und uns jede Verhinderung unverzüglich mitteilen.</p>
+{{> abmahnung_schluss}}

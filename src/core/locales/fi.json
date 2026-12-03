@@ -85,6 +85,8 @@
             "callTranscript": "Puhelun analyysi",
             "banking": "Maksuvalmiusennuste",
             "orderConfirm": "Tilausvahvistus",
+            "emailSpam": "Roskapostisuodatin (sähköposti)",
+            "emailDraft": "Sähköpostiluonnos",
             "tradingResearch": "Tekoälykaupankäynti (uutistilanne, strategiaehdotukset)",
             "ebay": "eBay (tuotesivu, otsikko, tuotteen ominaisuudet)"
         },

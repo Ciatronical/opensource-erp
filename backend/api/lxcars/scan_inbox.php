@@ -183,6 +183,68 @@ function _scanInboxPdfToJpeg(string $pdf): ?string {
 }
 
 /**
+ * Gibt ein Bild oder PDF aus einer WhatsApp-Nachricht an den Fahrzeugscheinscanner.
+ *
+ * Die Datei wird wie ein Scan aus dem Eingangsverzeichnis erkannt und erscheint
+ * in der Scanliste (PDF vorab zur JPEG-Seite gerastert, wenn pdftoppm vorhanden).
+ *
+ * @param string $data['media_id'] media_url der WhatsApp-Nachricht (Meta Media-ID oder lokaler Pfad)
+ * @param string $data['filename'] Dateiname für die Scanliste (optional)
+ * @testdata {"media_id": "whatsapp_cache/123456789.jpg", "filename": "fahrzeugschein.jpg"}
+ */
+function scanWhatsAppMedia($data) {
+    require_once __DIR__.'/../whatsapp/whatsapp.php';
+    $db = DbhCompany::begin();
+
+    $mediaId = trim($data['media_id'] ?? '');
+    if ($mediaId === '') {
+        resultInfo(false, 'VALIDATION_ERROR', 'media_id ist erforderlich');
+        return;
+    }
+
+    $media = _fetchWhatsAppMediaData($mediaId);
+    if (!$media || strlen($media['data']) < 100) {
+        resultInfo(false, 'WHATSAPP_MEDIA_ERROR', 'Datei konnte nicht geladen werden');
+        return;
+    }
+
+    $mime  = strtolower(trim(explode(';', $media['mime_type'])[0]));
+    $isPdf = $mime === 'application/pdf' || strncmp($media['data'], '%PDF', 4) === 0;
+    if (!$isPdf && !in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        resultInfo(false, 'UNSUPPORTED_TYPE', 'Dateityp nicht unterstützt (' . implode(', ', SCAN_INBOX_EXTENSIONS) . ')');
+        return;
+    }
+
+    $raw = $media['data'];
+    if ($isPdf) {
+        $tmp = tempnam(sys_get_temp_dir(), 'oserp-wa-');
+        file_put_contents($tmp, $raw);
+        $jpeg = _scanInboxPdfToJpeg($tmp);
+        @unlink($tmp);
+        if ($jpeg !== null) {
+            $raw = $jpeg;
+            $isPdf = false;
+        }
+    }
+
+    $filename = basename(trim($data['filename'] ?? ''));
+    $run = _scanFahrzeugscheinRun($db, base64_encode($raw), $isPdf, [
+        'filename'  => $filename !== '' ? $filename : 'whatsapp_' . date('Ymd-His') . ($isPdf ? '.pdf' : '.jpg'),
+        'temp_file' => false,     // Original liegt im tmp-Cache (original.jpg)
+        'id_prefix' => 'whatsapp_',
+    ]);
+    if (!$run['ok']) {
+        resultInfo(false, $run['error'], $run['message']);
+        return;
+    }
+
+    resultInfo(true, 'OK', [
+        'scan_id' => $run['payload']['scan_id'],
+        'plate'   => trim((string)($run['payload']['car']['c_ln'] ?? '')),
+    ]);
+}
+
+/**
  * Herzschlag des Dienstes: wird im Eingangsverzeichnis abgelegt, die
  * Firmenkonfiguration zeigt daraus Dienststatus und letzte Verarbeitung.
  *

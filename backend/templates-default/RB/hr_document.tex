@@ -12,9 +12,11 @@
 % Die Vorlage lässt dafür Platz über der Linie.
 %
 % Variablen: letter_date, subject, body, name, street, zipcode, city, country,
-%            personnel_number, signer_name, company, full_name, preview,
-%            contract (1 = beide Parteien unterschreiben, kein Gruß),
-%            receipt  (1 = Empfangsbestätigung des Mitarbeiters am Ende)
+%            personnel_number, signer_name, company, company_city, full_name, preview,
+%            window / letter_mode (1 = Brief: Anschriftfeld, Gruß, Unterschrift Arbeitgeber),
+%            contract    (1 = Vertrag: Überschrift mittig, beide Parteien unterschreiben),
+%            certificate (1 = Zeugnis/Bescheinigung: Überschrift mittig, Ort, Datum, Unterschrift),
+%            receipt     (1 = Empfangsbestätigung des Mitarbeiters am Ende)
 
 % Variablen, die in settings verwendet werden
 \newcommand{\lxlangcode} {<%template_meta.language.template_code%>}
@@ -24,6 +26,11 @@
 
 % settings: Einstellungen, Logo, Briefpapier, Kopfzeile, Fusszeile
 \input{insettings.tex}
+
+% Seitenränder wie beim Brief: links 25 mm, rechts 20 mm (DIN 5008).
+% insettings.tex setzt die Breite für Belege mit Tabellen (182 mm, 14 mm Rand) —
+% für Fließtext zu breit, und die Anschrift säße zu weit links im Fenster.
+\geometry{left=25mm, width=165mm}
 
 % Fett und kursiv zugleich, siehe letter.tex
 \usepackage{lmodern}
@@ -48,7 +55,8 @@
 
 \ourfont
 
-% Anschrift im Fensterbereich
+<%if window%>
+% Brief: Anschrift im Fensterbereich
 \begin{minipage}[t]{8.5cm}
   \scriptsize
 
@@ -85,6 +93,30 @@
 
 \vspace{0.6cm}
 <%end if%>
+<%end if%>
+<%if contract%>
+% Vertrag: kein Anschriftfeld, die Parteien stehen im Text
+<%if preview%>\hfill{\large\textbf{\color{gray}VORSCHAU}}
+
+<%end if%>
+\begin{center}
+{\LARGE\textbf{<%subject%>}}
+\end{center}
+
+\vspace{0.4cm}
+<%end if%>
+<%if certificate%>
+% Zeugnis und Bescheinigung: kein Anschriftfeld, Überschrift mittig
+<%if preview%>\hfill{\large\textbf{\color{gray}VORSCHAU}}
+
+<%end if%>
+\vspace*{0.6cm}
+\begin{center}
+{\LARGE\textbf{<%subject%>}}
+\end{center}
+
+\vspace{0.6cm}
+<%end if%>
 
 \setlength{\parskip}{0.3cm}
 
@@ -101,6 +133,15 @@
 \vspace*{0.2cm}
 
 \hrunterschrift{<%company%> (Arbeitgeber)}\hrunterschrift{<%full_name%> (Arbeitnehmer)}
+\end{minipage}
+<%end if%>
+<%if certificate%>
+\vspace*{0.9cm}
+
+\begin{minipage}{\textwidth}
+<%if company_city%><%company_city%>, <%end if%><%letter_date%>
+
+\hrunterschrift{<%if signer_name%><%signer_name%>\\<%end if%><%company%>}
 \end{minipage}
 <%end if%>
 <%if letter_mode%>

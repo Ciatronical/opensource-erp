@@ -66,7 +66,17 @@
         "forwardNoResults": "Nenhum destinatário encontrado",
         "forwardCustomer": "Cliente",
         "forwardVendor": "Fornecedor",
-        "reaction": "Reação do cliente"
+        "reaction": "Reação do cliente",
+        "markUnread": "Marcar como não lida",
+        "markUnreadError": "Não foi possível marcar como não lida",
+        "scanFahrzeugschein": "Enviar para o scanner de documentos do veículo",
+        "scanSuccess": "Documento do veículo reconhecido",
+        "scanSuccessPlate": "Documento do veículo reconhecido: {plate}",
+        "scanError": "Não foi possível digitalizar o documento do veículo",
+        "scanOpenList": "Abrir lista de digitalizações",
+        "markRead": "Marcar como lido",
+        "selected": "{count} selecionadas",
+        "clearSelection": "Limpar seleção"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

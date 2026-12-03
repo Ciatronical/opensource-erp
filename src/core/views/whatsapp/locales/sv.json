@@ -66,7 +66,17 @@
         "forwardNoResults": "Ingen mottagare hittades",
         "forwardCustomer": "Kund",
         "forwardVendor": "Leverantör",
-        "reaction": "Kundens reaktion"
+        "reaction": "Kundens reaktion",
+        "markUnread": "Markera som oläst",
+        "markUnreadError": "Kunde inte markeras som oläst",
+        "scanFahrzeugschein": "Skicka till registreringsbevisskannern",
+        "scanSuccess": "Registreringsbevis igenkänt",
+        "scanSuccessPlate": "Registreringsbevis igenkänt: {plate}",
+        "scanError": "Registreringsbeviset kunde inte skannas",
+        "scanOpenList": "Öppna skanningslistan",
+        "markRead": "Markera som last",
+        "selected": "{count} markerade",
+        "clearSelection": "Avmarkera"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

@@ -85,6 +85,8 @@
             "callTranscript": "Analyse af opkald",
             "banking": "Likviditetsprognose",
             "orderConfirm": "Ordrebekræftelse",
+            "emailSpam": "Spamfilter (e-mail)",
+            "emailDraft": "E-mailkladde",
             "tradingResearch": "AI-handel (nyhedsbillede, strategiforslag)",
             "ebay": "eBay (produktside, titel, varespecifikationer)"
         },

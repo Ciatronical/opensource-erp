@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "搜索",
         "all": "全部",
+        "results_count": "结果",
+        "groups": {
+            "master_data": "主数据",
+            "ar": "销售",
+            "ap": "采购"
+        },
         "tabs": {
             "customer_vendor": "客户/供应商/联系人",
             "invoice": "发票",

@@ -1,0 +1,43 @@
+---
+{ "key": "reference_qualified", "category": "reference", "name": "Qualifiziertes Arbeitszeugnis",
+  "description": "Mit Bewertung von Leistung und Verhalten – Note wählen, der Zeugnistext entsteht daraus",
+  "subject": "Arbeitszeugnis", "signature_mode": "certificate", "receipt": false, "sortkey": 320,
+  "fields": [
+    { "key": "end_date", "label": "Beschäftigt bis", "type": "date", "required": true, "default": "=exit_date" },
+    { "key": "tasks", "label": "Aufgaben", "type": "textarea", "required": true, "hint": "je Zeile eine Aufgabe" },
+    { "key": "performance", "label": "Leistung", "type": "select", "required": true, "default": "gut",
+      "options": [
+        { "label": "sehr gut", "text": "{{title_name}} verfügt über ein hervorragendes Fachwissen, das {{pron_er}} jederzeit sicher und sehr erfolgreich in der Praxis einsetzte. {{pron_er_cap}} arbeitete stets äußerst zuverlässig, selbstständig und sorgfältig und zeigte außergewöhnliche Einsatzbereitschaft. Auch unter hoher Belastung lieferte {{pron_er}} Arbeitsergebnisse von sehr guter Qualität. Die {{pron_ihm}} übertragenen Aufgaben erledigte {{pron_er}} stets zu unserer vollsten Zufriedenheit." },
+        { "label": "gut", "text": "{{title_name}} verfügt über ein umfassendes Fachwissen, das {{pron_er}} sicher und erfolgreich in der Praxis einsetzte. {{pron_er_cap}} arbeitete stets zuverlässig, selbstständig und sorgfältig und zeigte hohe Einsatzbereitschaft. Auch unter Belastung lieferte {{pron_er}} Arbeitsergebnisse von guter Qualität. Die {{pron_ihm}} übertragenen Aufgaben erledigte {{pron_er}} stets zu unserer vollen Zufriedenheit." },
+        { "label": "befriedigend", "text": "{{title_name}} verfügt über ein solides Fachwissen, das {{pron_er}} in der Praxis einsetzte. {{pron_er_cap}} arbeitete zuverlässig und sorgfältig und zeigte Einsatzbereitschaft. Die {{pron_ihm}} übertragenen Aufgaben erledigte {{pron_er}} zu unserer vollen Zufriedenheit." },
+        { "label": "ausreichend", "text": "{{title_name}} verfügt über das erforderliche Fachwissen. Die {{pron_ihm}} übertragenen Aufgaben erledigte {{pron_er}} zu unserer Zufriedenheit." }
+      ] },
+    { "key": "conduct", "label": "Verhalten", "type": "select", "required": true, "default": "gut",
+      "options": [
+        { "label": "sehr gut", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden war stets vorbildlich." },
+        { "label": "gut", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden war stets einwandfrei." },
+        { "label": "befriedigend", "text": "{{pron_sein_cap}} Verhalten gegenüber Vorgesetzten, Kollegen und Kunden war einwandfrei." },
+        { "label": "ausreichend", "text": "{{pron_sein_cap}} Verhalten gegenüber Kollegen und Vorgesetzten gab keinen Anlass zu Beanstandungen." }
+      ] },
+    { "key": "reason", "label": "Grund des Ausscheidens", "type": "select", "required": true, "default": "eigener Wunsch",
+      "options": [
+        { "label": "eigener Wunsch", "text": "{{title_name}} verlässt unser Unternehmen auf eigenen Wunsch." },
+        { "label": "betriebsbedingt", "text": "Das Arbeitsverhältnis endet aus betrieblichen Gründen." },
+        { "label": "Ablauf der Befristung", "text": "Das Arbeitsverhältnis endet mit Ablauf der vereinbarten Befristung." },
+        { "label": "einvernehmlich", "text": "Das Arbeitsverhältnis endet im gegenseitigen Einvernehmen." },
+        { "label": "ohne Angabe", "text": "" }
+      ] },
+    { "key": "closing", "label": "Schlussformel", "type": "select", "required": true, "default": "Dank, Bedauern, Wünsche",
+      "options": [
+        { "label": "Dank, Bedauern, Wünsche", "text": "Wir bedauern {{pron_sein}} Ausscheiden sehr, danken {{pron_ihm}} für die stets gute Zusammenarbeit und wünschen {{pron_ihm}} für die berufliche und private Zukunft alles Gute und weiterhin viel Erfolg." },
+        { "label": "Dank und Wünsche", "text": "Wir danken {{pron_ihm}} für die Zusammenarbeit und wünschen {{pron_ihm}} für die Zukunft alles Gute." },
+        { "label": "nur Wünsche", "text": "Wir wünschen {{pron_ihm}} für die Zukunft alles Gute." }
+      ] }
+  ] }
+---
+<p>{{salutation}} {{full_name}}, geboren am {{birth_date}}, war vom {{entry_date}} bis zum {{end_date}} in unserem Unternehmen als {{job_title}} beschäftigt.</p>
+<p>Zu {{pron_sein}}en Aufgaben gehörten:</p>
+<p>{{tasks}}</p>
+<p>{{performance}}</p>
+<p>{{conduct}}</p>
+<p>{{reason}} {{closing}}</p>

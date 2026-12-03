@@ -66,7 +66,17 @@
         "forwardNoResults": "Saņēmējs nav atrasts",
         "forwardCustomer": "Klients",
         "forwardVendor": "Piegādātājs",
-        "reaction": "Klienta reakcija"
+        "reaction": "Klienta reakcija",
+        "markUnread": "Atzīmēt kā nelasītu",
+        "markUnreadError": "Neizdevās atzīmēt kā nelasītu",
+        "scanFahrzeugschein": "Nodot reģistrācijas apliecību skenerim",
+        "scanSuccess": "Reģistrācijas apliecība atpazīta",
+        "scanSuccessPlate": "Reģistrācijas apliecība atpazīta: {plate}",
+        "scanError": "Reģistrācijas apliecību neizdevās noskenēt",
+        "scanOpenList": "Atvērt skenējumu sarakstu",
+        "markRead": "Atzīmēt kā lasītu",
+        "selected": "Atlasīts: {count}",
+        "clearSelection": "Atcelt atlasi"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

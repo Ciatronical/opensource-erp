@@ -2,6 +2,8 @@
     "SearchView": {
         "title": "Пошук",
         "all": "Всі",
+        "results_count": "Результати",
+        "groups": { "master_data": "Основні дані", "ar": "Продажі", "ap": "Закупівлі" },
         "tabs": {
             "customer_vendor": "Клієнт/Постачальник/Особа",
             "invoice": "Рахунки",

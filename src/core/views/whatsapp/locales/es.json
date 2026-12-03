@@ -66,7 +66,17 @@
         "forwardNoResults": "No se encontró ningún destinatario",
         "forwardCustomer": "Cliente",
         "forwardVendor": "Proveedor",
-        "reaction": "Reacción del cliente"
+        "reaction": "Reacción del cliente",
+        "markUnread": "Marcar como no leído",
+        "markUnreadError": "No se pudo marcar como no leído",
+        "scanFahrzeugschein": "Enviar al escáner de permisos de circulación",
+        "scanSuccess": "Permiso de circulación reconocido",
+        "scanSuccessPlate": "Permiso de circulación reconocido: {plate}",
+        "scanError": "No se pudo escanear el permiso de circulación",
+        "scanOpenList": "Abrir la lista de escaneos",
+        "markRead": "Marcar como leído",
+        "selected": "{count} seleccionados",
+        "clearSelection": "Anular selección"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

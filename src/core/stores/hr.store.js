@@ -136,6 +136,40 @@ export const hrStore = defineStore('hrStore', () => {
         return (await post('getPersonnelQuestionnairePdf', { employee_id, blank })).results
     }
 
+    // Mitarbeiter einstellen: legt Mitarbeiter, Stammdaten, Gehalt und Urlaub an
+    async function hirePersonnelEmployee(data, brutto, steuerklasse) {
+        return (await post('hirePersonnelEmployee', { data, brutto, steuerklasse })).results
+    }
+
+    // Personalstammblatt; file = true legt es zusätzlich in der Akte ab
+    async function fetchPersonnelMasterSheetPdf(employee_id, file = false) {
+        return (await post('getPersonnelMasterSheetPdf', { employee_id, file })).results
+    }
+
+    // Mehrere abgelegte PDF als ein Druckstück, wahlweise mit vorausgefülltem Fragebogen
+    async function fetchPersonnelDocumentsPdf(ids, questionnaire_employee_id = 0) {
+        return (await post('getPersonnelDocumentsPdf', { ids, questionnaire_employee_id })).results
+    }
+
+    async function fetchPersonnelExport(include_inactive = false) {
+        return (await post('getPersonnelExport', { include_inactive })).results
+    }
+
+    // Benutzerkonto als Mitarbeiter führen oder ausnehmen (Wandanzeige …)
+    async function savePersonnelStaff(employee_id, is_staff) {
+        return (await post('savePersonnelStaff', { employee_id, is_staff })).results
+    }
+
+    async function fetchPersonnelPlaceholders() {
+        return (await post('getPersonnelPlaceholders')).results
+    }
+
+    // Orte zu einer Postleitzahl (Tabelle zipcode_location_oserp)
+    async function lookupZipcode(zipcode) {
+        const response = await axios.post('/api/customer_vendor/', { action: 'lookupZipcode', zipcode })
+        return response.data.success ? (response.data.payload.cities || []) : []
+    }
+
     // Upload als multipart: der Axios-Interceptor lässt FormData unangetastet
     async function uploadPersonnelDocument(fields, file) {
         const formData = new FormData()
@@ -169,9 +203,10 @@ export const hrStore = defineStore('hrStore', () => {
         return await post('deletePersonnelTemplate', { id })
     }
 
-    async function fetchPersonnelLetterDraft(employee_id, template) {
+    // receipt_date: Zugang einer Kündigung — Grundlage der berechneten Kündigungsfrist
+    async function fetchPersonnelLetterDraft(employee_id, template, receipt_date = '') {
         return (await post('getPersonnelLetterDraft', {
-            employee_id, template_id: template.id || 0, default_key: template.id ? '' : template.default_key
+            employee_id, template_id: template.id || 0, default_key: template.id ? '' : template.default_key, receipt_date
         })).results
     }
 
@@ -179,8 +214,9 @@ export const hrStore = defineStore('hrStore', () => {
         return (await post('getPersonnelLetterPdf', { employee_id, letter })).results
     }
 
-    async function savePersonnelLetter(employee_id, category, title, letter) {
-        return (await post('savePersonnelLetter', { employee_id, category, title, letter })).results
+    // apply: Stammdaten, die das Schreiben mitschreibt (z. B. Austrittsdatum)
+    async function savePersonnelLetter(employee_id, category, title, letter, apply = {}) {
+        return (await post('savePersonnelLetter', { employee_id, category, title, letter, apply })).results
     }
 
     return {
@@ -196,7 +232,9 @@ export const hrStore = defineStore('hrStore', () => {
         fetchMechanicPerformance, saveEmployeeWorkHours,
         fetchPersonnelOverview, fetchPersonnelFile, savePersonnelData, fetchPersonnelQuestionnairePdf,
         uploadPersonnelDocument, updatePersonnelDocument, deletePersonnelDocument, personnelDocumentUrl,
-        savePersonnelTemplate, deletePersonnelTemplate,
-        fetchPersonnelLetterDraft, fetchPersonnelLetterPdf, savePersonnelLetter
+        savePersonnelTemplate, deletePersonnelTemplate, savePersonnelStaff,
+        fetchPersonnelLetterDraft, fetchPersonnelLetterPdf, savePersonnelLetter,
+        hirePersonnelEmployee, fetchPersonnelMasterSheetPdf, fetchPersonnelDocumentsPdf,
+        fetchPersonnelExport, fetchPersonnelPlaceholders, lookupZipcode
     }
 })

@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Meklēšana",
         "all": "Alle",
+        "results_count": "Rezultāti",
+        "groups": {
+            "master_data": "Pamatdati",
+            "ar": "Pārdošana",
+            "ap": "Iepirkumi"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

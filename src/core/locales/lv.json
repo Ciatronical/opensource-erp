@@ -85,6 +85,8 @@
             "callTranscript": "Zvana analīze",
             "banking": "Likviditātes prognoze",
             "orderConfirm": "Pasūtījumu apstiprināšana",
+            "emailSpam": "Surogātpasta filtrs (e-pasts)",
+            "emailDraft": "E-pasta melnraksts",
             "tradingResearch": "MI tirdzniecība (ziņu novērtējums, stratēģiju ierosinājumi)",
             "ebay": "eBay (produkta lapa, virsraksts, preces īpašības)"
         },

@@ -90,6 +90,8 @@
             "callTranscript": "Call analysis",
             "banking": "Liquidity forecast",
             "orderConfirm": "Order confirmation",
+            "emailSpam": "Spam filter (email)",
+            "emailDraft": "Email draft",
             "tradingResearch": "AI trading (news assessment, strategy ideas)"
         },
         "externalDisabled": "External AI off",

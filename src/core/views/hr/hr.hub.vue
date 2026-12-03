@@ -14,6 +14,9 @@
             <v-tab value="dashboard" prepend-icon="mdi-view-dashboard">
                 {{ t('HrView.tabs.dashboard') }}
             </v-tab>
+            <v-tab v-if="canManage" value="settings" prepend-icon="mdi-account-box-multiple-outline">
+                {{ t('HrView.tabs.settings') }}
+            </v-tab>
             <v-tab v-if="canManage" value="payroll" prepend-icon="mdi-cash-multiple">
                 {{ t('HrView.tabs.payroll') }}
             </v-tab>
@@ -26,9 +29,6 @@
                     inline
                     class="ml-1"
                 />
-            </v-tab>
-            <v-tab v-if="canManage" value="settings" prepend-icon="mdi-cog">
-                {{ t('HrView.tabs.settings') }}
             </v-tab>
             <v-tab v-if="canManage" value="tax" prepend-icon="mdi-table-cog">
                 {{ t('HrView.tabs.tax') }}

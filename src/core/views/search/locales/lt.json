@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Paieška",
         "all": "Alle",
+        "results_count": "Rezultatai",
+        "groups": {
+            "master_data": "Pagrindiniai duomenys",
+            "ar": "Pardavimai",
+            "ap": "Pirkimai"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

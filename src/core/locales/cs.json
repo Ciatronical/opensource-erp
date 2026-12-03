@@ -85,6 +85,8 @@
             "callTranscript": "Vyhodnocení hovoru",
             "banking": "Prognóza likvidity",
             "orderConfirm": "Potvrzení objednávky",
+            "emailSpam": "Spamový filtr (e-mail)",
+            "emailDraft": "Koncept e-mailu",
             "tradingResearch": "AI obchodování (zpravodajská situace, návrhy strategií)",
             "ebay": "eBay (produktová stránka, titulek, vlastnosti položky)"
         },

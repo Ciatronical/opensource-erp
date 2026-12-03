@@ -1,0 +1,16 @@
+---
+{ "key": "meeting_invitation", "category": "other", "name": "Einladung zum Personalgespräch",
+  "description": "Termin für ein Gespräch schriftlich festhalten",
+  "subject": "Einladung zum Personalgespräch", "signature_mode": "letter", "receipt": true, "sortkey": 430,
+  "fields": [
+    { "key": "meeting_date", "label": "Datum", "type": "date", "required": true },
+    { "key": "meeting_time", "label": "Uhrzeit", "type": "time", "required": true },
+    { "key": "place", "label": "Ort", "type": "text", "required": true, "default": "im Büro" },
+    { "key": "topic", "label": "Thema", "type": "text", "required": true, "hint": "z. B. „Ihre Arbeitszeiten“ – das Gespräch muss die Arbeitsleistung oder das Verhalten im Betrieb betreffen" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>wir laden Sie zu einem Personalgespräch ein:</p>
+<p><strong>{{meeting_date}} um {{meeting_time}} Uhr, {{place}}</strong></p>
+<p>Thema des Gesprächs: {{topic}}.</p>
+<p>Das Gespräch findet während Ihrer Arbeitszeit statt; die Teilnahme gehört zu Ihren arbeitsvertraglichen Pflichten. Sollten Sie an dem Termin verhindert sein, teilen Sie uns das bitte umgehend mit.</p>

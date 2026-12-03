@@ -85,6 +85,8 @@
             "callTranscript": "Çağrı değerlendirmesi",
             "banking": "Likidite tahmini",
             "orderConfirm": "Sipariş onayı",
+            "emailSpam": "Spam filtresi (e-posta)",
+            "emailDraft": "E-posta taslağı",
             "tradingResearch": "Yapay zekâ ticareti (haber değerlendirmesi, strateji önerileri)",
             "ebay": "eBay (ürün sayfası, başlık, ürün özellikleri)"
         },

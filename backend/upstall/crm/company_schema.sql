@@ -2998,6 +2998,20 @@ COMMENT ON TABLE hr_work_hours IS 'Regelarbeitszeit (Sollstunden) pro Mitarbeite
 -- hr_document_template_defaults  mitgelieferte Vorlagen (Seed-CSV, wird beim Update ersetzt)
 -- hr_document_templates       Vorlagen der Firma; default_key gesetzt = überschreibt die mitgelieferte
 
+-- Benutzerkonten, die keine Mitarbeiter sind (Wandanzeige, Werkstatt-Tablet,
+-- Schnittstellen-Benutzer …): Sie erscheinen weder in den Personalakten noch
+-- in Lohn und Urlaub. Wer hier nicht steht, gilt als Mitarbeiter.
+CREATE TABLE IF NOT EXISTS hr_non_staff (
+    employee_id INTEGER NOT NULL PRIMARY KEY REFERENCES employee(id) ON DELETE CASCADE,
+    itime       TIMESTAMP NOT NULL DEFAULT NOW(),
+    created_by  INTEGER REFERENCES employee(id) ON DELETE SET NULL
+);
+COMMENT ON TABLE hr_non_staff IS 'Benutzerkonten ohne Arbeitsverhältnis (z. B. Wandanzeige): ausgenommen von Personalakten, Lohn und Urlaub';
+
+CREATE OR REPLACE FUNCTION hr_is_staff(p_employee_id integer) RETURNS boolean AS $$
+    SELECT NOT EXISTS (SELECT 1 FROM hr_non_staff n WHERE n.employee_id = p_employee_id);
+$$ LANGUAGE sql STABLE;
+
 CREATE TABLE IF NOT EXISTS hr_employee_data (
     id                      INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     employee_id             INTEGER NOT NULL REFERENCES employee(id) ON DELETE CASCADE,
@@ -3050,6 +3064,11 @@ CREATE TABLE IF NOT EXISTS hr_employee_data (
     notes                   TEXT,
     itime                   TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
     mtime                   TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    department              TEXT,
+    wage_type               TEXT,
+    hourly_wage             NUMERIC(8,2),
+    vacation_days           NUMERIC(4,1),
+    work_days               NUMERIC(3,1),
     UNIQUE(employee_id)
 );
 
@@ -3058,6 +3077,9 @@ COMMENT ON COLUMN hr_employee_data.tax_id IS 'Steuerliche Identifikationsnummer 
 COMMENT ON COLUMN hr_employee_data.sv_number IS 'Sozialversicherungsnummer (Rentenversicherungsnummer)';
 COMMENT ON COLUMN hr_employee_data.has_children IS 'Elterneigenschaft (Beitragszuschlag Pflegeversicherung entfällt)';
 COMMENT ON COLUMN hr_employee_data.employment_type IS 'full_time, part_time, minijob, trainee, working_student, temporary';
+COMMENT ON COLUMN hr_employee_data.wage_type IS 'monthly = Monatsgehalt (hr_salary_settings.brutto), hourly = Stundenlohn (hourly_wage)';
+COMMENT ON COLUMN hr_employee_data.vacation_days IS 'Vertraglicher Jahresurlaub in Arbeitstagen';
+COMMENT ON COLUMN hr_employee_data.work_days IS 'Arbeitstage je Woche';
 
 CREATE TABLE IF NOT EXISTS hr_document_categories (
     key                 TEXT NOT NULL PRIMARY KEY,
@@ -3102,10 +3124,22 @@ CREATE TABLE IF NOT EXISTS hr_document_template_defaults (
     body                TEXT,
     signature_mode      TEXT NOT NULL DEFAULT 'letter',
     receipt             BOOLEAN NOT NULL DEFAULT FALSE,
-    sortkey             INTEGER NOT NULL DEFAULT 0
+    sortkey             INTEGER NOT NULL DEFAULT 0,
+    description         TEXT,
+    fields              JSONB NOT NULL DEFAULT '[]',
+    hiring              BOOLEAN NOT NULL DEFAULT FALSE,
+    employment_types    TEXT,
+    version             TEXT
 );
 
 COMMENT ON TABLE hr_document_template_defaults IS 'Mitgelieferte Vorlagen für Personalschreiben (Seed-CSV, nicht bearbeiten)';
+COMMENT ON COLUMN hr_document_template_defaults.version IS 'Stand der Seed-CSV, aus der die Zeile stammt';
+
+-- Seed-CSV werden nur in leere Tabellen eingespielt. Damit geänderte Vorlagen
+-- ankommen, leert diese Zeile die Tabelle, sobald ihr Stand nicht mehr zur CSV
+-- passt; der CSV-Import danach füllt sie neu. Den Stand trägt
+-- tools/build-hr-templates.py hier und in der CSV ein — nicht von Hand ändern.
+DELETE FROM hr_document_template_defaults WHERE version IS DISTINCT FROM '0a532d271dc9';
 COMMENT ON COLUMN hr_document_template_defaults.signature_mode IS 'letter = Gruß und Unterschrift Arbeitgeber, contract = beide Parteien unterschreiben';
 COMMENT ON COLUMN hr_document_template_defaults.receipt IS 'Empfangsbestätigung des Mitarbeiters am Ende des Schreibens';
 
@@ -3120,10 +3154,76 @@ CREATE TABLE IF NOT EXISTS hr_document_templates (
     receipt             BOOLEAN NOT NULL DEFAULT FALSE,
     employee_id         INTEGER,
     itime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
-    mtime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+    mtime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    description         TEXT,
+    fields              JSONB NOT NULL DEFAULT '[]',
+    hiring              BOOLEAN NOT NULL DEFAULT FALSE,
+    employment_types    TEXT
 );
 
 COMMENT ON TABLE hr_document_templates IS 'Vorlagen der Firma für Personalschreiben; default_key = angepasste mitgelieferte Vorlage';
+COMMENT ON COLUMN hr_document_templates.fields IS 'Eingabefelder der Vorlage: [{key, label, type, required, default, hint, options, text, if, sets, context}]';
+COMMENT ON COLUMN hr_document_templates.hiring IS 'Vorlage wird beim Einstellen eines Mitarbeiters angeboten';
+COMMENT ON COLUMN hr_document_templates.employment_types IS 'Beschäftigungsarten (kommagetrennt), für die die Vorlage beim Einstellen vorgewählt ist; leer = alle';
+
+-- Zahlen in deutscher Schreibweise für Personalschreiben: Betrag (1.234,50)
+-- und Zahl ohne überflüssige Nachkommastellen (37,5 / 40)
+CREATE OR REPLACE FUNCTION hr_money(p_value numeric) RETURNS text AS $$
+    SELECT translate(to_char(p_value, 'FM999,999,990.00'), ',.', '.,');
+$$ LANGUAGE sql IMMUTABLE;
+
+CREATE OR REPLACE FUNCTION hr_number(p_value numeric) RETURNS text AS $$
+    SELECT replace(rtrim(to_char(p_value, 'FM999990.99'), '.'), '.', ',');
+$$ LANGUAGE sql IMMUTABLE;
+
+-- Gesetzliche Kündigungsfrist für eine Kündigung durch den Arbeitgeber (§ 622 BGB).
+-- p_receipt ist der Tag, an dem die Kündigung zugeht. In der Probezeit (höchstens
+-- sechs Monate) gelten zwei Wochen, sonst die Grundfrist von vier Wochen zum 15.
+-- oder zum Monatsende, ab zwei Jahren Betriebszugehörigkeit die verlängerten
+-- Fristen zum Monatsende. Vertraglich oder tariflich abweichende Fristen kennt
+-- die Funktion nicht — der Benutzer kann das vorgeschlagene Datum überschreiben.
+CREATE OR REPLACE FUNCTION hr_notice(
+    p_entry date, p_receipt date, p_probation_end date,
+    OUT end_date date, OUT period_text text, OUT tenure_years integer
+) AS $$
+DECLARE
+    v_months integer;
+    v_target date;
+BEGIN
+    IF p_receipt IS NULL THEN
+        p_receipt := CURRENT_DATE;
+    END IF;
+    IF p_entry IS NULL THEN
+        RETURN;
+    END IF;
+    tenure_years := GREATEST(0, date_part('year', age(p_receipt, p_entry))::integer);
+
+    IF p_probation_end IS NOT NULL AND p_receipt <= p_probation_end
+       AND p_receipt < (p_entry + INTERVAL '6 months')::date THEN
+        end_date := p_receipt + 14;
+        period_text := 'zwei Wochen (Probezeit, § 622 Abs. 3 BGB)';
+        RETURN;
+    END IF;
+
+    v_months := CASE WHEN tenure_years >= 20 THEN 7 WHEN tenure_years >= 15 THEN 6
+                     WHEN tenure_years >= 12 THEN 5 WHEN tenure_years >= 10 THEN 4
+                     WHEN tenure_years >= 8 THEN 3 WHEN tenure_years >= 5 THEN 2
+                     WHEN tenure_years >= 2 THEN 1 ELSE 0 END;
+
+    IF v_months = 0 THEN
+        v_target := p_receipt + 28;
+        end_date := CASE WHEN date_part('day', v_target) <= 15
+                         THEN (date_trunc('month', v_target) + INTERVAL '14 days')::date
+                         ELSE (date_trunc('month', v_target) + INTERVAL '1 month - 1 day')::date END;
+        period_text := 'vier Wochen zum 15. oder zum Ende eines Kalendermonats (§ 622 Abs. 1 BGB)';
+    ELSE
+        v_target := (p_receipt + make_interval(months => v_months))::date;
+        end_date := (date_trunc('month', v_target) + INTERVAL '1 month - 1 day')::date;
+        period_text := (ARRAY['ein Monat', 'zwei Monate', 'drei Monate', 'vier Monate', 'fünf Monate', 'sechs Monate', 'sieben Monate'])[v_months]
+                       || ' zum Ende eines Kalendermonats (§ 622 Abs. 2 BGB)';
+    END IF;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
 -- Vorberechnete Lohnsteuertabelle (befuellt via PAP-Algorithmus)
 CREATE TABLE IF NOT EXISTS hr_lohnsteuer_table (
@@ -6656,4 +6756,301 @@ AS $function$
             FROM record_sent_log(p_table, p_id) l
            ORDER BY l.channel, l.sent_at DESC
       ) s
+$function$;
+
+-- ============================================================================
+-- Lernender Spamfilter des E-Mail-Clients
+-- ============================================================================
+-- Der Filter merkt sich, was der Benutzer tut (in den Spamordner verschieben,
+-- „Kein Spam“), und beurteilt neue Nachrichten danach:
+--   1. Absender ist Kunde/Lieferant/Ansprechperson oder wurde schon angeschrieben → kein Spam
+--   2. Absender wurde vom Benutzer als Spam markiert → Spam
+--   2a. Einliefernder Server oder Domain steht auf einer Sperrliste (DNSBL, z. B. Spamhaus) → Spam
+--   3. Wortstatistik (naiver Bayes über email_spam_tokens) aus den Entscheidungen
+--   4. KI (backend/api/email/spam.php) mit den ähnlichsten Entscheidungen des
+--      Benutzers als Beispielen — so wird aus einer verschobenen Nachricht eine Regel
+--      für gleichartige Nachrichten
+-- Gelernt wird aus Inhalt und Absenderadresse. Der Personenname des Absenders
+-- ist bewusst kein Merkmal (email_spam_tokenize nimmt ihn heraus).
+--
+-- Schalter in defaults_oserp: email_spam_mode (off | local | ai, Vorgabe ai) und
+-- email_spam_threshold (Sicherheit ab der verschoben wird, 50–99, Vorgabe 85).
+
+CREATE TABLE IF NOT EXISTS email_spam_tokens (
+    token       TEXT PRIMARY KEY,
+    spam_count  INTEGER NOT NULL DEFAULT 0,
+    ham_count   INTEGER NOT NULL DEFAULT 0
+);
+COMMENT ON TABLE email_spam_tokens IS 'Spamfilter: Wortstatistik aus den Entscheidungen des Benutzers';
+COMMENT ON COLUMN email_spam_tokens.token IS 'Wort aus dem Text, s:<wort> aus dem Betreff, from:<adresse>, domain:<domain>, meta:<merkmal>';
+COMMENT ON COLUMN email_spam_tokens.spam_count IS 'Anzahl gelernter Spam-Nachrichten mit diesem Merkmal';
+COMMENT ON COLUMN email_spam_tokens.ham_count IS 'Anzahl gelernter erwünschter Nachrichten mit diesem Merkmal';
+
+CREATE TABLE IF NOT EXISTS email_spam_messages (
+    id            SERIAL PRIMARY KEY,
+    message_id    TEXT NOT NULL,
+    from_address  TEXT,
+    from_domain   TEXT,
+    subject       TEXT,
+    excerpt       TEXT,
+    tokens        TEXT[] NOT NULL DEFAULT '{}',
+    verdict       TEXT NOT NULL,
+    source        TEXT NOT NULL,
+    trained       BOOLEAN NOT NULL DEFAULT false,
+    score         NUMERIC(5,4),
+    category      TEXT,
+    reason        TEXT,
+    moved         BOOLEAN NOT NULL DEFAULT false,
+    employee_id   INTEGER,
+    itime         TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT now(),
+    mtime         TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT now(),
+    CONSTRAINT email_spam_messages_message_id_unique UNIQUE (message_id)
+);
+COMMENT ON TABLE email_spam_messages IS 'Spamfilter: beurteilte Nachrichten (Entscheidungen des Benutzers und des Filters)';
+COMMENT ON COLUMN email_spam_messages.message_id IS 'Message-ID der Nachricht';
+COMMENT ON COLUMN email_spam_messages.excerpt IS 'Textanfang — Beispiel für die KI und Anzeige im Protokoll';
+COMMENT ON COLUMN email_spam_messages.tokens IS 'Merkmale der Nachricht (email_spam_tokenize) — zum Umlernen und für ähnliche Nachrichten';
+COMMENT ON COLUMN email_spam_messages.verdict IS 'spam | ham';
+COMMENT ON COLUMN email_spam_messages.source IS 'user (Benutzer im Client) | folder (lag im Spamordner) | known (bekannter Absender) | filter (Statistik, Absenderregel) | ai (KI)';
+COMMENT ON COLUMN email_spam_messages.trained IS 'Ist in email_spam_tokens eingerechnet (user, folder, known)';
+COMMENT ON COLUMN email_spam_messages.score IS 'Sicherheit der Einstufung als Spam, 0–1';
+COMMENT ON COLUMN email_spam_messages.category IS 'Art laut KI (werbung, phishing, bewerbung …)';
+COMMENT ON COLUMN email_spam_messages.reason IS 'Begründung in einem Satz — steht im Client an der Nachricht';
+COMMENT ON COLUMN email_spam_messages.moved IS 'Der Filter hat die Nachricht in den Spamordner verschoben';
+COMMENT ON COLUMN email_spam_messages.employee_id IS 'Mitarbeiter bei source = user';
+
+CREATE INDEX IF NOT EXISTS idx_email_spam_messages_tokens ON email_spam_messages USING gin (tokens);
+CREATE INDEX IF NOT EXISTS idx_email_spam_messages_from_address ON email_spam_messages(from_address);
+CREATE INDEX IF NOT EXISTS idx_email_spam_messages_mtime ON email_spam_messages(mtime DESC);
+
+INSERT INTO defaults_oserp (key, value)
+SELECT v.key, v.value FROM (VALUES ('email_spam_mode', 'ai'), ('email_spam_threshold', '85'),
+                                   -- Sperrlisten (DNSBL): Schalter und Zonen, mehrere durch Komma getrennt
+                                   ('email_spam_blocklists', '1'),
+                                   ('email_spam_ip_blocklists', 'zen.spamhaus.org, bl.spamcop.net, psbl.surriel.com'),
+                                   ('email_spam_domain_blocklists', 'dbl.spamhaus.org')) AS v(key, value)
+ WHERE NOT EXISTS (SELECT 1 FROM defaults_oserp d WHERE d.key = v.key);
+
+-- Spamhaus beantwortet keine Abfragen über große öffentliche DNS-Dienste (Antwort
+-- 127.255.255.x, wird als „kein Treffer“ gewertet). SpamCop und PSBL antworten auch
+-- dort — die erste Vorgabe (nur Spamhaus) deshalb erweitern.
+UPDATE defaults_oserp SET value = 'zen.spamhaus.org, bl.spamcop.net, psbl.surriel.com'
+ WHERE key = 'email_spam_ip_blocklists' AND value = 'zen.spamhaus.org';
+
+-- Merkmale einer Nachricht. Die Wörter des Absendernamens (Anzeigename und
+-- Teil vor dem @) werden aus Betreff und Text entfernt: Gelernt wird, was
+-- jemand schreibt und von welcher Adresse — nicht, wie jemand heißt.
+CREATE OR REPLACE FUNCTION email_spam_tokenize(p_from TEXT, p_from_name TEXT, p_subject TEXT, p_body TEXT, p_meta TEXT[])
+    RETURNS TEXT[]
+    LANGUAGE sql
+    IMMUTABLE
+AS $function$
+    WITH name_words AS (
+        SELECT DISTINCT w
+          FROM regexp_split_to_table(lower(coalesce(p_from_name, '') || ' ' || split_part(coalesce(p_from, ''), '@', 1)), '[^[:alpha:]]+') w
+         WHERE length(w) >= 3
+    ),
+    body_words AS (
+        SELECT w, min(ord) AS first_ord
+          FROM regexp_split_to_table(lower(left(coalesce(p_body, ''), 6000)), '[^[:alnum:]]+') WITH ORDINALITY AS x(w, ord)
+         WHERE length(w) BETWEEN 3 AND 30 AND w !~ '^[0-9]+$' AND w NOT IN (SELECT w FROM name_words)
+         GROUP BY w
+         ORDER BY first_ord
+         LIMIT 250
+    ),
+    all_tokens AS (
+        SELECT 's:' || w AS token
+          FROM regexp_split_to_table(lower(coalesce(p_subject, '')), '[^[:alnum:]]+') w
+         WHERE length(w) BETWEEN 3 AND 30 AND w !~ '^[0-9]+$' AND w NOT IN (SELECT w FROM name_words)
+        UNION SELECT w FROM body_words
+        UNION SELECT 'from:' || lower(trim(p_from)) WHERE coalesce(trim(p_from), '') <> ''
+        UNION SELECT 'domain:' || split_part(lower(trim(p_from)), '@', 2) WHERE position('@' IN coalesce(p_from, '')) > 0
+        UNION SELECT 'meta:' || lower(m) FROM unnest(coalesce(p_meta, '{}'::text[])) m WHERE coalesce(m, '') <> ''
+    )
+    SELECT coalesce(array_agg(token), '{}'::text[]) FROM all_tokens
+$function$;
+
+-- Wortstatistik: Wahrscheinlichkeit für Spam (Verfahren nach Robinson — je Merkmal
+-- eine geglättete Spamquote, die 20 aussagekräftigsten werden verrechnet).
+-- NULL, solange weder Spam noch Erwünschtes gelernt wurde.
+CREATE OR REPLACE FUNCTION email_spam_score(p_tokens TEXT[])
+    RETURNS NUMERIC
+    LANGUAGE sql
+    STABLE
+AS $function$
+    WITH n AS (
+        SELECT count(*) FILTER (WHERE verdict = 'spam')::numeric AS ns,
+               count(*) FILTER (WHERE verdict = 'ham')::numeric AS nh
+          FROM email_spam_messages WHERE trained
+    ),
+    p AS (
+        SELECT (0.5 + (k.spam_count + k.ham_count)
+                      * ((k.spam_count / n.ns) / ((k.spam_count / n.ns) + (k.ham_count / n.nh))))
+               / (1 + k.spam_count + k.ham_count) AS f
+          FROM email_spam_tokens k, n
+         WHERE n.ns > 0 AND n.nh > 0
+           AND k.token = ANY(p_tokens)
+           AND k.spam_count + k.ham_count > 0
+    ),
+    top AS (SELECT f FROM p ORDER BY abs(f - 0.5) DESC LIMIT 20)
+    SELECT CASE WHEN count(*) = 0 THEN NULL
+                ELSE round((1 / (1 + exp(-sum(ln(f / (1 - f))))))::numeric, 4) END
+      FROM top
+$function$;
+
+-- Eine Nachricht beurteilen: alles, was backend/api/email/spam.php für die
+-- Entscheidung braucht, in einem JSON.
+--   existing     frühere Einstufung dieser Nachricht (oder null)
+--   sender_known Absender ist Kunde/Lieferant/Ansprechperson oder wurde angeschrieben
+--   sender_spam / sender_ham  Entscheidungen des Benutzers zu dieser Adresse
+--   score        Wortstatistik (null = noch nichts gelernt)
+--   trained_spam / trained_ham  Umfang des Gelernten
+--   examples     die ähnlichsten Entscheidungen des Benutzers (für die KI)
+--   mode / threshold  Schalter
+CREATE OR REPLACE FUNCTION email_spam_assess(p_message_id TEXT, p_from TEXT, p_from_name TEXT, p_subject TEXT, p_body TEXT, p_meta TEXT[])
+    RETURNS JSONB
+    LANGUAGE plpgsql
+    STABLE
+AS $function$
+DECLARE
+    v_tokens TEXT[] := email_spam_tokenize(p_from, p_from_name, p_subject, p_body, p_meta);
+    v_from   TEXT := lower(trim(coalesce(p_from, '')));
+BEGIN
+    RETURN jsonb_build_object(
+        'existing', (SELECT jsonb_build_object('verdict', m.verdict, 'source', m.source, 'moved', m.moved, 'reason', m.reason)
+                       FROM email_spam_messages m WHERE m.message_id = p_message_id),
+        'sender_known', v_from <> '' AND (
+            EXISTS (SELECT 1 FROM cv_ids_by_email(ARRAY[v_from]))
+            OR EXISTS (SELECT 1 FROM email_journal j WHERE lower(j.recipients) LIKE '%' || replace(replace(v_from, '%', '\%'), '_', '\_') || '%')
+        ),
+        'sender_spam', (SELECT count(*) FROM email_spam_messages m
+                         WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'spam'),
+        'sender_ham', (SELECT count(*) FROM email_spam_messages m
+                        WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'ham'),
+        'score', email_spam_score(v_tokens),
+        'trained_spam', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'spam'),
+        'trained_ham', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'ham'),
+        'examples', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                                'decision', CASE s.verdict WHEN 'spam' THEN 'Spam' ELSE 'kein Spam' END,
+                                'from_domain', s.from_domain, 'subject', s.subject, 'excerpt', left(s.excerpt, 300))
+                            ORDER BY s.overlap DESC, s.mtime DESC), '[]'::jsonb)
+                       FROM (SELECT m.verdict, m.from_domain, m.subject, m.excerpt, m.mtime,
+                                    (SELECT count(*) FROM unnest(m.tokens) x WHERE x = ANY(v_tokens)) AS overlap
+                               FROM email_spam_messages m
+                              WHERE m.source IN ('user', 'folder') AND m.tokens && v_tokens
+                                AND m.message_id IS DISTINCT FROM p_message_id
+                              ORDER BY overlap DESC, m.mtime DESC
+                              LIMIT 8) s),
+        'mode', coalesce((SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_spam_mode'), 'ai'),
+        'threshold', least(greatest(coalesce((SELECT nullif(regexp_replace(value, '\D', '', 'g'), '')::int
+                                               FROM defaults_oserp WHERE key = 'email_spam_threshold'), 85), 50), 99)
+    );
+END;
+$function$;
+
+-- Einstufung festhalten und daraus lernen.
+-- Gelernt (email_spam_tokens) wird aus user, folder und known. Ändert der Benutzer
+-- eine Einstufung, wird die alte aus der Statistik herausgerechnet. Eine
+-- Entscheidung des Benutzers überschreibt der Filter nie.
+-- Rückgabe: false, wenn eine Entscheidung des Benutzers bestehen blieb.
+CREATE OR REPLACE FUNCTION email_spam_record(
+    p_message_id TEXT, p_from TEXT, p_from_name TEXT, p_subject TEXT, p_body TEXT, p_meta TEXT[],
+    p_verdict TEXT, p_source TEXT, p_score NUMERIC, p_category TEXT, p_reason TEXT, p_moved BOOLEAN, p_employee_id INTEGER)
+    RETURNS BOOLEAN
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_old    email_spam_messages%ROWTYPE;
+    v_tokens TEXT[];
+    v_train  BOOLEAN := p_source IN ('user', 'folder', 'known');
+    v_from   TEXT := lower(trim(coalesce(p_from, '')));
+    v_exists BOOLEAN;
+    -- Mitarbeiter aus der DB-Sitzung (DbhCompany setzt oserp.employee_id), wenn keiner übergeben wurde
+    v_employee_id INTEGER := CASE WHEN p_source = 'user'
+                                  THEN coalesce(p_employee_id, nullif(current_setting('oserp.employee_id', true), '')::integer) END;
+BEGIN
+    IF coalesce(p_message_id, '') = '' OR p_verdict NOT IN ('spam', 'ham') THEN
+        RETURN false;
+    END IF;
+
+    SELECT * INTO v_old FROM email_spam_messages WHERE message_id = p_message_id FOR UPDATE;
+    v_exists := FOUND;  -- FOUND wird von den folgenden Anweisungen überschrieben
+
+    IF v_exists AND v_old.source = 'user' AND p_source <> 'user' THEN
+        RETURN false;
+    END IF;
+
+    -- Ohne neuen Inhalt (Umstufen aus dem Protokoll) gelten die gespeicherten Merkmale
+    IF v_exists AND coalesce(p_subject, '') = '' AND coalesce(p_body, '') = '' THEN
+        v_tokens := v_old.tokens;
+    ELSE
+        v_tokens := email_spam_tokenize(p_from, p_from_name, p_subject, p_body, p_meta);
+    END IF;
+
+    -- Alte Einstufung aus der Statistik nehmen
+    IF v_exists AND v_old.trained THEN
+        UPDATE email_spam_tokens k
+           SET spam_count = greatest(k.spam_count - CASE WHEN v_old.verdict = 'spam' THEN 1 ELSE 0 END, 0),
+               ham_count  = greatest(k.ham_count  - CASE WHEN v_old.verdict = 'ham'  THEN 1 ELSE 0 END, 0)
+         WHERE k.token = ANY(v_old.tokens);
+    END IF;
+
+    IF v_train THEN
+        INSERT INTO email_spam_tokens (token, spam_count, ham_count)
+        SELECT t, CASE WHEN p_verdict = 'spam' THEN 1 ELSE 0 END, CASE WHEN p_verdict = 'ham' THEN 1 ELSE 0 END
+          FROM unnest(v_tokens) t
+        ON CONFLICT (token) DO UPDATE
+           SET spam_count = email_spam_tokens.spam_count + EXCLUDED.spam_count,
+               ham_count  = email_spam_tokens.ham_count + EXCLUDED.ham_count;
+    END IF;
+
+    IF v_exists THEN
+        UPDATE email_spam_messages
+           SET verdict = p_verdict, source = p_source, trained = v_train, tokens = v_tokens,
+               score = p_score, category = coalesce(p_category, category),
+               reason = p_reason, moved = p_moved,
+               employee_id = coalesce(v_employee_id, employee_id), mtime = now()
+         WHERE id = v_old.id;
+    ELSE
+        INSERT INTO email_spam_messages (message_id, from_address, from_domain, subject, excerpt, tokens,
+                                         verdict, source, trained, score, category, reason, moved, employee_id)
+        VALUES (p_message_id, v_from, split_part(v_from, '@', 2), left(coalesce(p_subject, ''), 300),
+                left(regexp_replace(coalesce(p_body, ''), '\s+', ' ', 'g'), 600), v_tokens,
+                p_verdict, p_source, v_train, p_score, p_category, p_reason, p_moved, v_employee_id);
+    END IF;
+
+    -- Aufräumen: Einstufungen des Filters ohne Lernwert nach 180 Tagen
+    DELETE FROM email_spam_messages WHERE NOT trained AND mtime < now() - interval '180 days';
+    RETURN true;
+END;
+$function$;
+
+-- Übersicht für den Dialog „Spamfilter“ im E-Mail-Client: Schalter, Umfang des
+-- Gelernten und die letzten Einstufungen als Spam.
+CREATE OR REPLACE FUNCTION email_spam_overview()
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT jsonb_build_object(
+        'mode', coalesce((SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_spam_mode'), 'ai'),
+        'threshold', least(greatest(coalesce((SELECT nullif(regexp_replace(value, '\D', '', 'g'), '')::int
+                                               FROM defaults_oserp WHERE key = 'email_spam_threshold'), 85), 50), 99),
+        'ai_available', coalesce((SELECT trim(value) <> '' FROM defaults_oserp WHERE key = 'anthropic_api_key'), false)
+                        AND coalesce((SELECT lower(trim(value)) IN ('1', 'true', 't') FROM defaults_oserp WHERE key = 'ai_external_enabled'), true),
+        'blocklists', coalesce((SELECT lower(trim(value)) IN ('1', 'true', 't', 'on') FROM defaults_oserp WHERE key = 'email_spam_blocklists'), true),
+        'blocklist_zones', concat_ws(', ',
+            (SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_spam_ip_blocklists'),
+            (SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_spam_domain_blocklists')),
+        'learned_spam', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'spam'),
+        'learned_ham', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'ham'),
+        'moved_30_days', (SELECT count(*) FROM email_spam_messages WHERE moved AND mtime > now() - interval '30 days'),
+        'log', (SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.mtime DESC), '[]'::jsonb)
+                  FROM (SELECT m.id, m.message_id, m.from_address, m.subject, m.verdict, m.source, m.score,
+                               m.category, m.reason, m.moved, m.mtime
+                          FROM email_spam_messages m
+                         WHERE m.source IN ('user', 'filter', 'ai') AND (m.verdict = 'spam' OR m.source = 'user')
+                         ORDER BY m.mtime DESC
+                         LIMIT 60) l)
+    )
 $function$;

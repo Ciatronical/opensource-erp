@@ -1,0 +1,17 @@
+---
+{ "key": "warning_phone", "category": "warning", "name": "Abmahnung: private Handynutzung",
+  "description": "Privates Telefonieren oder Surfen während der Arbeitszeit trotz Verbot",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 160,
+  "fields": [
+    { "key": "incident_date", "label": "Datum", "type": "date", "required": true, "default": "=today" },
+    { "key": "incident_time", "label": "Uhrzeit (etwa)", "type": "time", "required": true },
+    { "key": "duration", "label": "Dauer / Beobachtung", "type": "text", "required": true, "hint": "z. B. „etwa 20 Minuten lang Videos angesehen“" },
+    { "key": "witness", "label": "Beobachtet von", "type": "text", "hint": "optional", "before": "Beobachtet hat dies ", "after": "." }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}} haben Sie gegen {{incident_time}} Uhr während Ihrer Arbeitszeit Ihr privates Mobiltelefon benutzt: {{duration}}.</p>
+<p>{{witness}}</p>
+<p>Die private Nutzung des Mobiltelefons während der Arbeitszeit ist in unserem Betrieb untersagt; das ist Ihnen bekannt. Sie haben damit gegen Ihre arbeitsvertraglichen Pflichten verstoßen und in dieser Zeit Ihre Arbeitsleistung nicht erbracht. Wir erwarten, dass Sie Ihr privates Mobiltelefon künftig nur in den Pausen benutzen.</p>
+{{> abmahnung_schluss}}

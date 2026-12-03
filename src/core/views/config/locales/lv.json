@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Reģistrācijas apliecības tiek atpazītas lokāli šajā serverī (pakalpojums oserp-fahrzeugschein-scanner, ports 3003), nevis caur fahrzeugschein-scanner.de. Neviens attēls neatstāj datoru.",
         "lxcarsLocalScannerUrl": "Sava skenera adrese",
         "lxcarsLocalScannerUrl_help": "Noklusējums: http://127.0.0.1:3003 (mainīt tikai tad, ja pakalpojums darbojas citā datorā)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: neskenēt failus, kuru nosaukumā ir",
+        "lxcarsScanExcludeKeywords_help": "Ar komatiem atdalīti vārdi. Ja saņemta WhatsApp faila nosaukums vai paraksts satur kādu no tiem, poga „Nodot reģistrācijas apliecību skenerim” netiek rādīta. Lielie un mazie burti netiek šķiroti.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

@@ -59,7 +59,7 @@ function getHrDashboard($data) {
         SELECT json_build_object(
             'active_employees', (
                 SELECT COUNT(*) FROM employee
-                WHERE $manager AND deleted IS NOT TRUE AND login IS NOT NULL AND login != ''
+                WHERE $manager AND deleted IS NOT TRUE AND login IS NOT NULL AND login != '' AND hr_is_staff(id)
             ),
             'last_payroll_run', (
                 SELECT json_build_object(
@@ -141,7 +141,7 @@ function getSalarySettings($data) {
                 ) ORDER BY e.name)
                 FROM employee e
                 LEFT JOIN hr_salary_settings s ON s.employee_id = e.id
-                WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != ''
+                WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != '' AND hr_is_staff(e.id)
             ), '[]'::json)
         ) AS result
     SQL;
@@ -374,7 +374,7 @@ function createPayrollRun($data) {
                COALESCE(s.av_prozent_ag, 1.300) AS av_prozent_ag
         FROM employee e
         LEFT JOIN hr_salary_settings s ON s.employee_id = e.id
-        WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != ''
+        WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != '' AND hr_is_staff(e.id)
         SQL,
         []
     );
@@ -588,7 +588,7 @@ function getVacationOverview($data) {
                 FROM employee e
                 LEFT JOIN hr_vacation_entitlements ent
                     ON ent.employee_id = e.id AND ent.year = $year
-                WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != ''
+                WHERE e.deleted IS NOT TRUE AND e.login IS NOT NULL AND e.login != '' AND hr_is_staff(e.id)
             ), '[]'::json),
             'pending_requests', COALESCE((
                 SELECT json_agg(json_build_object(

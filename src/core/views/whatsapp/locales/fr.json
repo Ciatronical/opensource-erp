@@ -66,7 +66,17 @@
         "forwardNoResults": "Aucun destinataire trouvé",
         "forwardCustomer": "Client",
         "forwardVendor": "Fournisseur",
-        "reaction": "Réaction du client"
+        "reaction": "Réaction du client",
+        "markUnread": "Marquer comme non lu",
+        "markUnreadError": "Impossible de marquer comme non lu",
+        "scanFahrzeugschein": "Envoyer au scanner de carte grise",
+        "scanSuccess": "Carte grise reconnue",
+        "scanSuccessPlate": "Carte grise reconnue : {plate}",
+        "scanError": "La carte grise n'a pas pu être scannée",
+        "scanOpenList": "Ouvrir la liste des scans",
+        "markRead": "Marquer comme lu",
+        "selected": "{count} sélectionnés",
+        "clearSelection": "Annuler la sélection"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

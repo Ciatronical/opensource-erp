@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Registracijos liudijimai atpažįstami lokaliai šiame serveryje (paslauga oserp-fahrzeugschein-scanner, prievadas 3003), o ne per fahrzeugschein-scanner.de. Jokie vaizdai nepalieka kompiuterio.",
         "lxcarsLocalScannerUrl": "Savo skaitytuvo adresas",
         "lxcarsLocalScannerUrl_help": "Numatytasis: http://127.0.0.1:3003 (keisti tik jei paslauga veikia kitame kompiuteryje)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: neskenuoti failų, kurių pavadinime yra",
+        "lxcarsScanExcludeKeywords_help": "Kableliais atskirti žodžiai. Jei gauto WhatsApp failo pavadinime ar antraštėje yra vienas iš jų, mygtukas „Perduoti registracijos liudijimų skaitytuvui“ nerodomas. Didžiosios ir mažosios raidės neskiriamos.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

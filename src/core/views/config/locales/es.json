@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Los permisos de circulación se reconocen localmente en este servidor (servicio oserp-fahrzeugschein-scanner, puerto 3003) en lugar de a través de fahrzeugschein-scanner.de. Ninguna imagen sale del equipo.",
         "lxcarsLocalScannerUrl": "Dirección del escáner propio",
         "lxcarsLocalScannerUrl_help": "Predeterminado: http://127.0.0.1:3003 (cambiar solo si el servicio se ejecuta en otro equipo)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: no escanear nombres de archivo que contengan",
+        "lxcarsScanExcludeKeywords_help": "Palabras separadas por comas. Si el nombre de archivo o el pie de un archivo de WhatsApp recibido contiene una de ellas, no aparece el botón «Enviar al escáner de permisos de circulación». No distingue mayúsculas y minúsculas.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

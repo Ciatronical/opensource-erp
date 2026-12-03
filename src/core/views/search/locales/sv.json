@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Sok",
         "all": "Alle",
+        "results_count": "Resultat",
+        "groups": {
+            "master_data": "Grunddata",
+            "ar": "Försäljning",
+            "ap": "Inköp"
+        },
         "tabs": {
             "customer_vendor": "Kund/Leverantor/Person",
             "invoice": "Fakturaen",

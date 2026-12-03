@@ -1,0 +1,15 @@
+---
+{ "key": "termination_extraordinary", "category": "termination", "name": "Fristlose Kündigung",
+  "description": "Außerordentlich aus wichtigem Grund (§ 626 BGB), hilfsweise ordentlich – binnen zwei Wochen nach Kenntnis des Grundes",
+  "subject": "Außerordentliche fristlose Kündigung Ihres Arbeitsverhältnisses", "signature_mode": "letter", "receipt": true, "sortkey": 230,
+  "fields": [
+    { "key": "receipt_date", "label": "Übergabe / Zugang am", "type": "date", "required": true, "default": "=today", "context": "receipt_date", "sets": "exit_date",
+      "hint": "Mit dem Zugang endet das Arbeitsverhältnis" },
+    { "key": "alt_end_date", "label": "Hilfsweise ordentlich zum", "type": "date", "required": true, "default": "=notice_end", "info": "notice_text" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>hiermit kündigen wir das mit Ihnen seit dem {{entry_date}} bestehende Arbeitsverhältnis außerordentlich und fristlos aus wichtigem Grund (§ 626 BGB) mit sofortiger Wirkung. Hilfsweise kündigen wir ordentlich und fristgerecht zum {{alt_end_date}}, weiter hilfsweise zum nächstmöglichen Termin.</p>
+<p>Auf Ihr Verlangen teilen wir Ihnen den Kündigungsgrund unverzüglich schriftlich mit (§ 626 Abs. 2 Satz 3 BGB).</p>
+<p>Sie sind verpflichtet, sich innerhalb von drei Tagen nach Zugang dieses Schreibens bei der Agentur für Arbeit arbeitsuchend zu melden (§ 38 Abs. 1 SGB III). Eine verspätete Meldung kann zu einer Sperrzeit beim Arbeitslosengeld führen. Sie sind außerdem verpflichtet, selbst aktiv nach einer neuen Beschäftigung zu suchen.</p>
+<p>Bitte geben Sie unverzüglich alle Gegenstände und Unterlagen des Unternehmens zurück, die sich in Ihrem Besitz befinden (Schlüssel, Werkzeug, Arbeitskleidung, Datenträger). Ihre Arbeitspapiere erhalten Sie mit der Schlussabrechnung.</p>

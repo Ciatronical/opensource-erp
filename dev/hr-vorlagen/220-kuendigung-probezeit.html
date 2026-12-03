@@ -1,0 +1,21 @@
+---
+{ "key": "termination_probation", "category": "termination", "name": "Kündigung in der Probezeit",
+  "description": "Zwei Wochen Frist während der vereinbarten Probezeit (§ 622 Abs. 3 BGB)",
+  "subject": "Kündigung Ihres Arbeitsverhältnisses in der Probezeit", "signature_mode": "letter", "receipt": true, "sortkey": 220,
+  "fields": [
+    { "key": "receipt_date", "label": "Übergabe / Zugang am", "type": "date", "required": true, "default": "=today", "context": "receipt_date",
+      "hint": "Die Kündigung muss vor Ablauf der Probezeit zugehen" },
+    { "key": "end_date", "label": "Beendigung zum", "type": "date", "required": true, "default": "=notice_end", "sets": "exit_date", "info": "notice_text" },
+    { "key": "release", "label": "Freistellung", "type": "checkbox",
+      "text": "<p>Wir stellen Sie ab sofort bis zur Beendigung des Arbeitsverhältnisses unter Fortzahlung der Vergütung und unter Anrechnung Ihrer Urlaubs- und Freizeitausgleichsansprüche unwiderruflich von der Arbeitsleistung frei.</p>" },
+    { "key": "vacation", "label": "Resturlaub wird bis zum Ende gewährt", "type": "checkbox", "default": true,
+      "text": "<p>Ihren restlichen Urlaub gewähren wir Ihnen bis zum Ablauf der Kündigungsfrist.</p>" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>hiermit kündigen wir das mit Ihnen seit dem {{entry_date}} bestehende Arbeitsverhältnis innerhalb der vereinbarten Probezeit ordentlich mit einer Frist von zwei Wochen (§ 622 Abs. 3 BGB) zum {{end_date}}, hilfsweise zum nächstmöglichen Termin.</p>
+{{> meldepflicht}}
+{{release}}
+{{vacation}}
+{{> rueckgabe}}
+<p>Wir wünschen Ihnen für Ihre Zukunft alles Gute.</p>

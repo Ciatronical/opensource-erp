@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Os documentos do veículo são reconhecidos localmente neste servidor (serviço oserp-fahrzeugschein-scanner, porta 3003) em vez de via fahrzeugschein-scanner.de. Nenhuma imagem sai do computador.",
         "lxcarsLocalScannerUrl": "Endereço do scanner próprio",
         "lxcarsLocalScannerUrl_help": "Padrão: http://127.0.0.1:3003 (alterar apenas se o serviço correr noutro computador)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: não digitalizar nomes de ficheiro que contenham",
+        "lxcarsScanExcludeKeywords_help": "Palavras separadas por vírgulas. Se o nome do ficheiro ou a legenda de um ficheiro WhatsApp recebido contiver uma delas, o botão «Enviar para o scanner de documentos do veículo» não aparece. Não diferencia maiúsculas de minúsculas.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

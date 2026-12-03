@@ -1,0 +1,15 @@
+---
+{ "key": "limited_extension", "category": "contract", "name": "Verlängerung der Befristung",
+  "description": "Befristeten Vertrag vor Ablauf verlängern (höchstens dreimal, insgesamt zwei Jahre)",
+  "subject": "Verlängerung des befristeten Arbeitsvertrags", "signature_mode": "contract", "receipt": false, "sortkey": 50,
+  "fields": [
+    { "key": "old_end", "label": "Bisher befristet bis", "type": "date", "required": true, "default": "=limited_until" },
+    { "key": "new_end", "label": "Verlängert bis", "type": "date", "required": true, "sets": "limited_until",
+      "hint": "Vor Ablauf der bisherigen Befristung unterschreiben, sonst entsteht ein unbefristetes Arbeitsverhältnis" }
+  ] }
+---
+{{> parteien}}
+<p>Das zwischen den Parteien seit dem {{entry_date}} bestehende, bis zum {{old_end}} befristete Arbeitsverhältnis wird über diesen Zeitpunkt hinaus bis zum {{new_end}} verlängert (§ 14 Abs. 2 TzBfG). Es endet mit Ablauf dieses Tages, ohne dass es einer Kündigung bedarf.</p>
+<p>Alle übrigen Bestimmungen des Arbeitsvertrags gelten unverändert fort.</p>
+<p>Der Arbeitnehmer ist verpflichtet, sich spätestens drei Monate vor dem Ende des Arbeitsverhältnisses bei der Agentur für Arbeit arbeitsuchend zu melden (§ 38 Abs. 1 SGB III).</p>
+<p>Jede Partei erhält eine unterschriebene Ausfertigung dieser Vereinbarung.</p>

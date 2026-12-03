@@ -1,0 +1,17 @@
+---
+{ "key": "warning_behavior", "category": "warning", "name": "Abmahnung: Verhalten gegenüber Kunden oder Kollegen",
+  "description": "Beleidigung, unangemessener Ton, Störung des Betriebsfriedens",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 170,
+  "fields": [
+    { "key": "incident_date", "label": "Datum", "type": "date", "required": true, "default": "=today" },
+    { "key": "incident_time", "label": "Uhrzeit (etwa)", "type": "time", "before": " gegen ", "after": " Uhr" },
+    { "key": "person", "label": "Gegenüber wem?", "type": "text", "required": true, "hint": "z. B. „dem Kunden Herrn Schulz“ oder „Ihrem Kollegen Herrn Weber“" },
+    { "key": "incident", "label": "Was ist vorgefallen?", "type": "textarea", "required": true, "hint": "möglichst wörtlich und mit Zeugen" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}}{{incident_time}} haben Sie sich gegenüber {{person}} wie folgt verhalten:</p>
+<p>{{incident}}</p>
+<p>Dieses Verhalten ist nicht hinnehmbar. Sie haben damit gegen Ihre arbeitsvertragliche Pflicht verstoßen, auf die Interessen Ihres Arbeitgebers Rücksicht zu nehmen und sich gegenüber Kunden und Kollegen korrekt und respektvoll zu verhalten (§ 241 Abs. 2 BGB). Wir erwarten, dass Sie sich künftig jederzeit sachlich und höflich verhalten.</p>
+{{> abmahnung_schluss}}

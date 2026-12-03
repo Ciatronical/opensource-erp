@@ -66,7 +66,17 @@
         "forwardNoResults": "Ingen modtager fundet",
         "forwardCustomer": "Kunde",
         "forwardVendor": "Leverandør",
-        "reaction": "Kundens reaktion"
+        "reaction": "Kundens reaktion",
+        "markUnread": "Markér som ulæst",
+        "markUnreadError": "Kunne ikke markeres som ulæst",
+        "scanFahrzeugschein": "Send til registreringsattest-scanner",
+        "scanSuccess": "Registreringsattest genkendt",
+        "scanSuccessPlate": "Registreringsattest genkendt: {plate}",
+        "scanError": "Registreringsattesten kunne ikke scannes",
+        "scanOpenList": "Åbn scanningslisten",
+        "markRead": "Marker som laest",
+        "selected": "{count} valgt",
+        "clearSelection": "Ryd markering"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

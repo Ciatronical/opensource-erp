@@ -18,9 +18,20 @@
            Beschreibung, Kennzeichen, Rechnung, Bestätigt, Betrag), die Kontaktdaten
            nur eine Beschriftungsliste — auf Laptops (1280–1366 px) kam die Vorgänge-
            Karte sonst nicht ohne horizontales Scrollen aus. -->
-      <v-col cols="12" md="6" lg="5">
+      <v-col cols="12" :md="messagingOpen ? 12 : 6" :lg="messagingOpen ? 12 : 5">
         <section-card :title="$t('CrmView.contactData')" icon="mdi-account-box" plain class="h-100">
           <template #actions>
+            <!-- Nachrichten-Reiter überdecken die Vorgänge — hier geht es zurück -->
+            <v-btn
+              v-if="messagingOpen"
+              size="small"
+              variant="tonal"
+              color="primary"
+              prepend-icon="mdi-file-document-multiple"
+              @click="showOccurrences"
+            >
+              {{ $t('CrmView.occurrences') }}
+            </v-btn>
             <v-btn
               v-if="editRoute"
               icon
@@ -33,12 +44,12 @@
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
           </template>
-          <CrmCustomerVendorDetailsView />
+          <CrmCustomerVendorDetailsView ref="cvDetails" @tab-change="cvDetailsTab = $event" />
         </section-card>
       </v-col>
 
       <!-- Vorgaenge -->
-      <v-col cols="12" md="6" lg="7">
+      <v-col v-show="!messagingOpen" cols="12" md="6" lg="7">
         <section-card :title="$t('CrmView.occurrences')" icon="mdi-file-document-multiple" plain class="h-100">
           <template #actions>
             <v-text-field
@@ -364,6 +375,13 @@ export default {
 
     // Volltextfilter fuer die Vorgangs-Tabs (rechts neben dem Titel)
     const occurrenceFilter = ref('');
+
+    // Reiter der Kontaktdaten-Karte: E-Mail, WhatsApp, SMS und Telegram bekommen
+    // die volle Breite und überdecken die Vorgänge
+    const cvDetails = ref(null)
+    const cvDetailsTab = ref('contact')
+    const messagingOpen = computed(() => ['emails', 'whatsapp', 'sms', 'telegram'].includes(cvDetailsTab.value))
+    const showOccurrences = () => cvDetails.value?.setTab('contact')
 
     const profile = computed(() => oserp.customer_vendor?.profile)
     const isCustomer = computed(() => profile.value?.src !== 'V')
@@ -815,6 +833,7 @@ export default {
 
     return {
       oserp, router, occurrenceFilter, isCustomer, newLetter, profile,
+      cvDetails, cvDetailsTab, messagingOpen, showOccurrences,
       visitDialog, openVisitDialog, saveVisit, deleteVisit,
       contactHistoryHeaders, filteredHistory, historyFilter, historyCounts,
       emailsLoading, emailsNotConfigured,

@@ -85,6 +85,8 @@
             "callTranscript": "Analiza apelului",
             "banking": "Prognoză de lichiditate",
             "orderConfirm": "Confirmarea comenzii",
+            "emailSpam": "Filtru de spam (e-mail)",
+            "emailDraft": "Ciornă de e-mail",
             "tradingResearch": "Tranzacționare AI (analiza știrilor, idei de strategie)",
             "ebay": "eBay (pagină de produs, titlu, caracteristicile articolului)"
         },

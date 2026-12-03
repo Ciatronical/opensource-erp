@@ -66,7 +66,17 @@
         "forwardNoResults": "Ingen mottaker funnet",
         "forwardCustomer": "Kunde",
         "forwardVendor": "Leverandør",
-        "reaction": "Kundens reaksjon"
+        "reaction": "Kundens reaksjon",
+        "markUnread": "Merk som ulest",
+        "markUnreadError": "Kunne ikke merkes som ulest",
+        "scanFahrzeugschein": "Send til vognkortskanneren",
+        "scanSuccess": "Vognkort gjenkjent",
+        "scanSuccessPlate": "Vognkort gjenkjent: {plate}",
+        "scanError": "Vognkortet kunne ikke skannes",
+        "scanOpenList": "Åpne skannelisten",
+        "markRead": "Marker som lest",
+        "selected": "{count} valgt",
+        "clearSelection": "Fjern markering"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

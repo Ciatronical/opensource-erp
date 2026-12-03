@@ -1,12 +1,18 @@
 <!-- src/core/views/whatsapp/whatsapp.view.vue -->
 <template>
     <NavbarView />
-    <v-container class="pt-2 pb-6" fluid>
-        <!-- Titel -->
-        <div class="d-flex align-center mb-3">
-            <v-icon color="green-darken-2" class="mr-1">mdi-whatsapp</v-icon>
-            <h1 class="text-h6 mb-0">{{ t('WhatsAppView.title') }}</h1>
-        </div>
+    <v-container class="wa-page wa-theme" fluid>
+        <page-header>
+            <template #title>
+                <v-icon class="wa-page__logo">mdi-whatsapp</v-icon>
+                {{ t('WhatsAppView.title') }}
+            </template>
+            <template #actions>
+                <v-btn color="primary" prepend-icon="mdi-message-plus-outline" :disabled="configError" @click="showCompose = true">
+                    {{ t('WhatsAppView.compose') }}
+                </v-btn>
+            </template>
+        </page-header>
 
         <!-- Nicht konfiguriert -->
         <v-alert v-if="configError" type="warning" variant="tonal" density="compact" class="mb-3">
@@ -17,109 +23,147 @@
             <v-row>
                 <!-- Linke Spalte: Konversationen -->
                 <v-col cols="12" md="4">
-                    <v-btn color="green-darken-2" block class="mb-3" @click="showCompose = true">
-                        <v-icon start size="small">mdi-message-plus</v-icon>
-                        {{ t('WhatsAppView.compose') }}
-                    </v-btn>
-
-                    <v-card variant="outlined" elevation="0">
-                        <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center ga-2">
+                    <section-card :title="t('WhatsAppView.conversations')" icon="mdi-forum-outline" plain>
+                        <template #actions>
+                            <v-btn icon="mdi-refresh" size="small" variant="text" :loading="loading" @click="loadConversations" />
+                        </template>
+                        <div class="wa-page__search">
                             <v-text-field
                                 v-model="searchText"
                                 :placeholder="t('WhatsAppView.search')"
-                                variant="outlined"
-                                density="compact"
-                                hide-details
                                 prepend-inner-icon="mdi-magnify"
                                 clearable
-                                class="flex-grow-1"
+                                hide-details
                                 @click:clear="searchText = ''"
                             />
-                            <v-btn variant="text" size="small" @click="loadConversations" :loading="loading">
-                                <v-icon size="small">mdi-refresh</v-icon>
-                            </v-btn>
-                        </v-card-title>
-                        <v-divider />
+                        </div>
+
+                        <!-- Sammelaktionen bei Auswahl (wie in der E-Mail-Liste) -->
+                        <div v-if="selection.size" class="conv-selbar">
+                            <v-checkbox-btn
+                                :model-value="selection.size === conversations.length"
+                                :indeterminate="selection.size < conversations.length"
+                                density="compact"
+                                @update:model-value="toggleAllConversations"
+                            />
+                            <span class="conv-selbar__count">{{ t('WhatsAppView.selected', { count: selection.size }) }}</span>
+                            <v-spacer />
+                            <v-btn icon="mdi-email-open-outline" size="small" variant="text" :title="t('WhatsAppView.markRead')" :disabled="markingUnread" @click="setConversationsRead([...selection], true)" />
+                            <v-btn icon="mdi-email-outline" size="small" variant="text" :title="t('WhatsAppView.markUnread')" :disabled="markingUnread" @click="setConversationsRead([...selection], false)" />
+                            <v-btn icon="mdi-close" size="small" variant="text" :title="t('WhatsAppView.clearSelection')" @click="selection.clear()" />
+                        </div>
 
                         <!-- Loading -->
-                        <div v-if="loading && !conversations.length" class="text-center py-8">
-                            <v-progress-circular indeterminate size="32" width="3" />
-                            <div class="text-body-2 text-medium-emphasis mt-2">{{ t('WhatsAppView.loading') }}</div>
+                        <div v-if="loading && !conversations.length" class="wa-page__empty">
+                            <v-progress-circular indeterminate />
+                            <div class="mt-2">{{ t('WhatsAppView.loading') }}</div>
                         </div>
 
                         <!-- Leere Liste -->
-                        <div v-else-if="!conversations.length && !loading" class="text-center text-medium-emphasis py-8">
-                            <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-chat-outline</v-icon>
+                        <div v-else-if="!conversations.length && !loading" class="wa-page__empty">
+                            <v-icon size="44" class="mb-2">mdi-chat-outline</v-icon>
                             <div>{{ t('WhatsAppView.noConversations') }}</div>
                         </div>
 
                         <!-- Konversationsliste -->
-                        <v-list v-else density="compact" class="pa-0">
+                        <v-list v-else density="compact" class="pa-0 wa-page__list">
                             <v-list-item
                                 v-for="conv in conversations"
                                 :key="conv.phone_number"
                                 :active="selectedConv?.phone_number === conv.phone_number"
+                                color="primary"
                                 @click="selectConversation(conv)"
                                 class="conv-list-item"
+                                :class="{
+                                    'conv-list-item--unread': conv.unread_count > 0,
+                                    'conv-list-item--checked': selection.has(conv.phone_number),
+                                }"
                             >
                                 <template #prepend>
-                                    <v-avatar size="36" color="green-lighten-4" class="text-green-darken-2 font-weight-bold text-body-2">
-                                        {{ initials(conv.customer_name || conv.contact_name || conv.phone_number) }}
-                                    </v-avatar>
+                                    <!-- Auswahlkästchen ersetzt das Kürzel beim Überfahren und bei Auswahl -->
+                                    <div class="conv-list-item__lead" @click.stop>
+                                        <v-checkbox-btn
+                                            :model-value="selection.has(conv.phone_number)"
+                                            density="compact"
+                                            class="conv-list-item__check"
+                                            @update:model-value="toggleConversation(conv, $event)"
+                                        />
+                                        <v-avatar size="36" class="conv-list-item__avatar wa-page__avatar" :style="{ background: avatarColor(conv.phone_number) }">
+                                            {{ initials(conv.customer_name || conv.contact_name || conv.phone_number) }}
+                                        </v-avatar>
+                                    </div>
                                 </template>
                                 <v-list-item-title class="text-body-2">
                                     {{ conv.customer_name || conv.contact_name || conv.phone_number }}
                                 </v-list-item-title>
                                 <v-list-item-subtitle class="text-caption">
-                                    <span v-if="conv.last_direction === 'O'" class="text-medium-emphasis">{{ t('WhatsAppView.you') }}: </span>
+                                    <span v-if="conv.last_direction === 'O'">{{ t('WhatsAppView.you') }}: </span>
                                     {{ truncate(conv.last_message, 40) }}
                                 </v-list-item-subtitle>
                                 <template #append>
+                                    <!-- Schnellaktion beim Überfahren: ein Klick, ohne den Chat zu öffnen -->
+                                    <v-btn
+                                        v-if="conv.last_inbound_time"
+                                        class="conv-list-item__quick"
+                                        :icon="conv.unread_count > 0 ? 'mdi-email-open-outline' : 'mdi-email-outline'"
+                                        size="small"
+                                        variant="text"
+                                        :title="conv.unread_count > 0 ? t('WhatsAppView.markRead') : t('WhatsAppView.markUnread')"
+                                        @click.stop="setConversationsRead([conv.phone_number], conv.unread_count > 0)"
+                                    />
                                     <div class="text-right">
-                                        <div class="text-caption text-medium-emphasis">{{ formatDate(conv.last_message_time) }}</div>
+                                        <div class="text-caption wa-page__muted">{{ formatDate(conv.last_message_time) }}</div>
                                         <v-badge
                                             v-if="conv.unread_count > 0"
                                             :content="conv.unread_count"
-                                            color="green-darken-2"
+                                            color="primary"
                                             inline
                                         />
                                     </div>
                                 </template>
                             </v-list-item>
                         </v-list>
-                    </v-card>
+                    </section-card>
                 </v-col>
 
                 <!-- Rechte Spalte: Chat -->
                 <v-col v-if="selectedConv" cols="12" md="8">
-                    <v-card variant="outlined" elevation="0">
-                        <!-- Chat Header -->
-                        <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center">
-                            <v-avatar size="32" color="green-lighten-4" class="mr-2 text-green-darken-2 font-weight-bold text-body-2">
-                                {{ initials(selectedConv.customer_name || selectedConv.contact_name || selectedConv.phone_number) }}
-                            </v-avatar>
-                            <div
-                                class="flex-grow-1"
-                                :class="{ 'cursor-pointer': selectedConv.customer_id }"
+                    <section-card plain>
+                        <!-- Chat-Kopf: Kürzel, Name (führt zum Kunden) und Rufnummer -->
+                        <template #title>
+                            <span
+                                class="wa-page__chat-head"
+                                :class="{ 'wa-page__chat-head--link': selectedConv.customer_id }"
                                 @click="selectedConv.customer_id && openCustomer(selectedConv)"
                             >
-                                <div class="text-subtitle-2" :class="{ 'text-primary': selectedConv.customer_id }">{{ selectedConv.customer_name || selectedConv.contact_name || selectedConv.phone_number }}</div>
-                                <div class="text-caption text-medium-emphasis">{{ selectedConv.phone_number }}</div>
-                            </div>
-                            <v-btn variant="text" size="x-small" icon @click="selectedConv = null; chatMessages = []">
-                                <v-icon size="small">mdi-close</v-icon>
-                            </v-btn>
-                        </v-card-title>
-                        <v-divider />
+                                <v-avatar size="32" class="wa-page__avatar" :style="{ background: avatarColor(selectedConv.phone_number) }">
+                                    {{ initials(selectedConv.customer_name || selectedConv.contact_name || selectedConv.phone_number) }}
+                                </v-avatar>
+                                <span class="wa-page__chat-name">{{ selectedConv.customer_name || selectedConv.contact_name || selectedConv.phone_number }}</span>
+                                <span class="wa-page__chat-phone">{{ selectedConv.phone_number }}</span>
+                            </span>
+                        </template>
+                        <template #actions>
+                            <v-btn
+                                v-if="hasInboundMessage"
+                                icon="mdi-email-outline"
+                                size="small"
+                                variant="text"
+                                :title="t('WhatsAppView.markUnread')"
+                                :loading="markingUnread"
+                                @click="setConversationsRead([selectedConv.phone_number], false)"
+                            />
+                            <v-btn icon="mdi-close" size="small" variant="text" @click="selectedConv = null; chatMessages = []" />
+                        </template>
 
                         <!-- Chat Messages -->
-                        <div v-if="loadingChat" class="text-center py-6">
-                            <v-progress-circular indeterminate size="24" width="2" />
+                        <div v-if="loadingChat" class="wa-page__empty">
+                            <v-progress-circular indeterminate />
                         </div>
 
                         <div v-else ref="chatContainer" class="chat-container">
-                            <div v-if="!chatMessages.length" class="text-center text-medium-emphasis py-8">
-                                <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-chat-outline</v-icon>
+                            <div v-if="!chatMessages.length" class="wa-page__empty">
+                                <v-icon size="44" class="mb-2">mdi-chat-outline</v-icon>
                                 <div>{{ t('WhatsAppView.noMessages') }}</div>
                             </div>
                             <template v-else>
@@ -162,6 +206,9 @@
                                                 <v-btn v-if="msg.media_url && selectedConv?.customer_id" icon size="x-small" variant="text" :title="t('WhatsAppView.saveToFolder')" :loading="savingMedia[msg.id]" @click.stop="saveMediaToFolder(msg)">
                                                     <v-icon size="18" color="primary">mdi-folder-download</v-icon>
                                                 </v-btn>
+                                                <v-btn v-if="canScanMedia(msg)" icon size="x-small" variant="text" :title="t('WhatsAppView.scanFahrzeugschein')" :loading="scanningMedia[msg.id]" @click.stop="scanMedia(msg)">
+                                                    <v-icon size="18" color="primary">mdi-card-search-outline</v-icon>
+                                                </v-btn>
                                                 <v-icon v-if="msg.media_url" size="20" color="grey" class="ms-auto">mdi-download</v-icon>
                                                 <v-progress-circular v-if="mediaLoading[msg.id]" indeterminate size="18" width="2" class="ms-auto" />
                                             </div>
@@ -176,27 +223,41 @@
                                                             class="chat-image__img"
                                                             @click="openImageViewer(mediaCache[msg.id], msg.media_caption)"
                                                         />
-                                                        <v-btn
-                                                            class="chat-image__download"
-                                                            size="x-small"
-                                                            variant="tonal"
-                                                            icon
-                                                            @click.stop="downloadMedia(msg)"
-                                                        >
-                                                            <v-icon size="16">mdi-download</v-icon>
-                                                        </v-btn>
-                                                        <v-btn
-                                                            v-if="selectedConv?.customer_id"
-                                                            class="chat-image__save"
-                                                            size="x-small"
-                                                            variant="tonal"
-                                                            icon
-                                                            :loading="savingMedia[msg.id]"
-                                                            :title="t('WhatsAppView.saveToFolder')"
-                                                            @click.stop="saveMediaToFolder(msg)"
-                                                        >
-                                                            <v-icon size="16">mdi-folder-download</v-icon>
-                                                        </v-btn>
+                                                        <div class="chat-image__actions" :class="{ 'chat-image__actions--busy': scanningMedia[msg.id] }">
+                                                            <v-btn
+                                                                v-if="canScanMedia(msg)"
+                                                                class="chat-image__action"
+                                                                size="x-small"
+                                                                variant="tonal"
+                                                                icon
+                                                                :loading="scanningMedia[msg.id]"
+                                                                :title="t('WhatsAppView.scanFahrzeugschein')"
+                                                                @click.stop="scanMedia(msg)"
+                                                            >
+                                                                <v-icon size="16">mdi-card-search-outline</v-icon>
+                                                            </v-btn>
+                                                            <v-btn
+                                                                v-if="selectedConv?.customer_id"
+                                                                class="chat-image__action"
+                                                                size="x-small"
+                                                                variant="tonal"
+                                                                icon
+                                                                :loading="savingMedia[msg.id]"
+                                                                :title="t('WhatsAppView.saveToFolder')"
+                                                                @click.stop="saveMediaToFolder(msg)"
+                                                            >
+                                                                <v-icon size="16">mdi-folder-download</v-icon>
+                                                            </v-btn>
+                                                            <v-btn
+                                                                class="chat-image__action"
+                                                                size="x-small"
+                                                                variant="tonal"
+                                                                icon
+                                                                @click.stop="downloadMedia(msg)"
+                                                            >
+                                                                <v-icon size="16">mdi-download</v-icon>
+                                                            </v-btn>
+                                                        </div>
                                                     </div>
                                                 </template>
                                                 <div v-else-if="msg.media_url" class="chat-image__placeholder">
@@ -334,6 +395,9 @@
                                                     <v-btn v-if="selectedConv?.customer_id" icon size="x-small" variant="text" :title="t('WhatsAppView.saveToFolder')" :loading="savingMedia[msg.id]" @click.stop="saveMediaToFolder(msg)">
                                                         <v-icon size="18" color="primary">mdi-folder-download</v-icon>
                                                     </v-btn>
+                                                    <v-btn v-if="canScanMedia(msg)" icon size="x-small" variant="text" :title="t('WhatsAppView.scanFahrzeugschein')" :loading="scanningMedia[msg.id]" @click.stop="scanMedia(msg)">
+                                                        <v-icon size="18" color="primary">mdi-card-search-outline</v-icon>
+                                                    </v-btn>
                                                     <v-icon size="20" color="grey" class="ms-auto">mdi-download</v-icon>
                                                     <v-progress-circular v-if="mediaLoading[msg.id]" indeterminate size="18" width="2" class="ms-auto" />
                                                 </div>
@@ -381,9 +445,9 @@
                         </div>
 
                         <!-- Anhang-Vorschau -->
-                        <div v-if="attachedFile" class="px-3 pt-2">
+                        <div v-if="attachedFile" class="wa-page__attachment">
                             <v-chip
-                                color="green"
+                                color="primary"
                                 variant="tonal"
                                 closable
                                 prepend-icon="mdi-paperclip"
@@ -394,16 +458,14 @@
                         </div>
 
                         <!-- Nachricht senden -->
-                        <v-divider />
-                        <div class="pa-3">
-                            <div class="d-flex align-end ga-2">
+                        <div class="wa-page__composer">
+                            <div class="d-flex align-end ga-1">
                                 <v-menu location="top start">
                                     <template #activator="{ props }">
                                         <v-btn
                                             v-bind="props"
                                             icon="mdi-paperclip"
                                             variant="text"
-                                            size="large"
                                         />
                                     </template>
                                     <v-list density="compact">
@@ -434,7 +496,6 @@
                                             v-bind="emojiProps"
                                             icon="mdi-emoticon-happy-outline"
                                             variant="text"
-                                            size="large"
                                         />
                                     </template>
                                     <EmojiPicker
@@ -448,35 +509,32 @@
                                 <v-textarea
                                     v-model="replyMessage"
                                     :placeholder="t('WhatsAppView.message')"
-                                    variant="outlined"
-                                    density="compact"
-                                    rows="2"
+                                    rows="1"
+                                    max-rows="6"
                                     auto-grow
                                     hide-details
+                                    bg-color="surface"
+                                    class="mx-1"
                                     @keydown.enter.exact.prevent="doSendReply"
                                 />
                                 <v-btn
-                                    color="green-darken-2"
+                                    color="primary"
                                     :loading="sending"
                                     :disabled="!replyMessage.trim() && !attachedFile"
                                     @click="doSendReply"
                                     icon="mdi-send"
-                                    size="large"
+                                    variant="flat"
                                 />
                             </div>
                         </div>
 
                         <!-- Kundendokumente-Dialog -->
                         <v-dialog v-model="showDocPicker" max-width="500">
-                            <v-card>
-                                <v-card-title class="bg-primary d-flex align-center">
-                                    <v-icon class="mr-2">mdi-folder-open</v-icon>
-                                    {{ t('WhatsAppView.customerDocs') }}
-                                    <v-spacer />
-                                    <v-btn icon="mdi-close" variant="text" size="small" @click="showDocPicker = false" />
-                                </v-card-title>
-                                <v-card-text class="pa-0">
-                                    <v-list v-if="customerFiles.length" density="compact">
+                            <section-card class="wa-theme" :title="t('WhatsAppView.customerDocs')" icon="mdi-folder-open-outline" plain>
+                                <template #actions>
+                                    <v-btn icon="mdi-close" size="small" variant="text" @click="showDocPicker = false" />
+                                </template>
+                                    <v-list v-if="customerFiles.length" density="compact" class="wa-page__doclist">
                                         <v-list-item
                                             v-for="file in customerFiles"
                                             :key="file.path"
@@ -485,78 +543,59 @@
                                             @click="selectCustomerFile(file)"
                                         />
                                     </v-list>
-                                    <div v-else-if="docPickerLoading" class="d-flex justify-center pa-6">
+                                    <div v-else-if="docPickerLoading" class="wa-page__empty">
                                         <v-progress-circular indeterminate />
                                     </div>
-                                    <div v-else class="text-center pa-6 text-grey">
+                                    <div v-else class="wa-page__empty">
                                         {{ t('WhatsAppView.noDocuments') }}
                                     </div>
-                                </v-card-text>
-                            </v-card>
+                            </section-card>
                         </v-dialog>
-                    </v-card>
+                    </section-card>
                 </v-col>
 
                 <!-- Kein Chat ausgewählt -->
                 <v-col v-else cols="12" md="8">
-                    <v-card variant="outlined" elevation="0" class="d-flex align-center justify-center" style="min-height: 400px;">
-                        <div class="text-center text-medium-emphasis">
-                            <v-icon size="80" color="grey-lighten-2" class="mb-3">mdi-whatsapp</v-icon>
-                            <div class="text-h6 text-grey-lighten-1">{{ t('WhatsAppView.title') }}</div>
+                    <section-card plain>
+                        <div class="wa-page__placeholder">
+                            <v-icon size="72" class="mb-3">mdi-whatsapp</v-icon>
+                            <div>{{ t('WhatsAppView.title') }}</div>
                         </div>
-                    </v-card>
+                    </section-card>
                 </v-col>
             </v-row>
         </template>
 
         <!-- Bild-Betrachter Dialog -->
         <v-dialog v-model="showImageViewer" max-width="900">
-            <v-card>
-                <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center">
-                    <v-icon class="mr-2" size="small">mdi-image</v-icon>
-                    <span class="text-subtitle-1">{{ t('WhatsAppView.image') }}</span>
-                    <v-spacer />
-                    <v-btn variant="text" size="small" @click="downloadViewerImage" :title="t('WhatsAppView.download')">
-                        <v-icon size="small">mdi-download</v-icon>
-                    </v-btn>
-                    <v-btn variant="text" size="x-small" icon @click="showImageViewer = false">
-                        <v-icon>mdi-close</v-icon>
-                    </v-btn>
-                </v-card-title>
-                <v-divider />
-                <v-card-text class="pa-0 text-center" style="background: #1a1a1a;">
-                    <img :src="viewerImageSrc" style="max-width: 100%; max-height: 80vh; object-fit: contain;" />
-                </v-card-text>
-                <template v-if="viewerCaption">
-                    <v-divider />
-                    <v-card-text class="py-2 text-body-2">{{ viewerCaption }}</v-card-text>
+            <section-card class="wa-theme" :title="t('WhatsAppView.image')" icon="mdi-image-outline" plain>
+                <template #actions>
+                    <v-btn icon="mdi-download" size="small" variant="text" :title="t('WhatsAppView.download')" @click="downloadViewerImage" />
+                    <v-btn icon="mdi-close" size="small" variant="text" @click="showImageViewer = false" />
                 </template>
-            </v-card>
+                <div class="wa-page__viewer">
+                    <img :src="viewerImageSrc" />
+                </div>
+                <div v-if="viewerCaption" class="wa-page__viewer-caption">{{ viewerCaption }}</div>
+            </section-card>
         </v-dialog>
 
         <!-- Speichern-Dialog -->
         <v-dialog v-model="showSaveDialog" max-width="500">
-            <v-card>
-                <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center">
-                    <v-icon class="mr-2" size="small" color="primary">mdi-folder-download</v-icon>
-                    <span class="text-subtitle-1">{{ t('WhatsAppView.saveToFolder') }}</span>
-                    <v-spacer />
-                    <v-btn variant="text" size="x-small" icon @click="showSaveDialog = false">
-                        <v-icon>mdi-close</v-icon>
-                    </v-btn>
-                </v-card-title>
-                <v-divider />
-                <v-card-text class="py-3">
+            <section-card class="wa-theme" :title="t('WhatsAppView.saveToFolder')" icon="mdi-folder-download-outline">
+                <template #actions>
+                    <v-btn icon="mdi-close" size="small" variant="text" @click="showSaveDialog = false" />
+                </template>
                     <!-- Speicherort -->
                     <div class="text-caption font-weight-medium mb-1">{{ t('WhatsAppView.saveLocation') }}</div>
-                    <div class="d-flex align-center mb-3 pa-2 rounded" style="background: rgba(0,0,0,0.04);">
-                        <v-icon size="small" class="mr-1" color="amber-darken-2">mdi-folder-open</v-icon>
+                    <div class="wa-page__save-path">
+                        <v-icon size="small" class="mr-1">mdi-folder-open-outline</v-icon>
                         <span class="text-body-2">/{{ saveCurrentPath || t('WhatsAppView.rootFolder') }}</span>
                     </div>
 
                     <!-- Ordner-Navigation (optional in Unterordner wechseln) -->
                     <div v-if="saveFolders.length || saveCurrentPath" class="text-caption font-weight-medium mb-1">{{ t('WhatsAppView.changeFolder') }}</div>
-                    <v-card v-if="saveFolders.length || saveCurrentPath" variant="outlined" class="mb-3" style="max-height: 200px; overflow-y: auto;">
+                    <v-card v-if="saveFolders.length || saveCurrentPath" variant="outlined" class="wa-page__save-folders">
                         <v-list density="compact" class="pa-0">
                             <v-list-item
                                 v-if="saveCurrentPath"
@@ -582,36 +621,22 @@
                     <v-text-field
                         v-model="saveFilename"
                         :label="t('WhatsAppView.saveFilename')"
-                        variant="outlined"
-                        density="compact"
-                        hide-details
                     />
-                </v-card-text>
-                <v-divider />
-                <v-card-actions class="px-3 py-2">
-                    <v-spacer />
+                <div class="wa-page__dialog-actions">
                     <v-btn variant="text" @click="showSaveDialog = false">{{ t('WhatsAppView.cancel') }}</v-btn>
-                    <v-btn color="primary" :loading="savingToFolder" :disabled="!saveFilename.trim()" @click="doSaveToFolder">
-                        <v-icon start size="small">mdi-content-save</v-icon>
+                    <v-btn color="primary" prepend-icon="mdi-content-save-outline" :loading="savingToFolder" :disabled="!saveFilename.trim()" @click="doSaveToFolder">
                         {{ t('WhatsAppView.saveBtn') }}
                     </v-btn>
-                </v-card-actions>
-            </v-card>
+                </div>
+            </section-card>
         </v-dialog>
 
         <!-- Compose Dialog -->
         <v-dialog v-model="showCompose" max-width="500" persistent>
-            <v-card>
-                <v-card-title class="py-2 px-3 bg-grey-lighten-4 d-flex align-center">
-                    <v-icon class="mr-2" size="small" color="green-darken-2">mdi-message-plus</v-icon>
-                    <span class="text-subtitle-1">{{ t('WhatsAppView.compose') }}</span>
-                    <v-spacer />
-                    <v-btn variant="text" size="x-small" icon @click="showCompose = false">
-                        <v-icon>mdi-close</v-icon>
-                    </v-btn>
-                </v-card-title>
-                <v-divider />
-                <v-card-text class="py-3">
+            <section-card class="wa-theme" :title="t('WhatsAppView.compose')" icon="mdi-message-plus-outline">
+                <template #actions>
+                    <v-btn icon="mdi-close" size="small" variant="text" @click="showCompose = false" />
+                </template>
                     <!-- Kundensuche -->
                     <v-autocomplete
                         v-model="composeCustomer"
@@ -620,9 +645,7 @@
                         :loading="customerLoading"
                         :placeholder="t('WhatsAppView.searchCustomer')"
                         :label="t('WhatsAppView.customer')"
-                        variant="outlined"
-                        density="compact"
-                        class="mb-2"
+                        class="mb-3"
                         item-value="id"
                         item-title="name"
                         return-object
@@ -637,7 +660,7 @@
                             <v-list-item v-bind="itemProps">
                                 <template #subtitle>
                                     <span>{{ item.number }}</span>
-                                    <span class="ml-2 text-green-darken-2">{{ item.phones.join(', ') }}</span>
+                                    <span class="ml-2">{{ item.phones.join(', ') }}</span>
                                 </template>
                             </v-list-item>
                         </template>
@@ -649,43 +672,32 @@
                         v-model="composeData.to"
                         :items="composePhones"
                         :label="t('WhatsAppView.selectPhone')"
-                        variant="outlined"
-                        density="compact"
-                        class="mb-2"
+                        class="mb-3"
                     />
                     <v-text-field
                         v-else
                         v-model="composeData.to"
                         :label="t('WhatsAppView.to')"
-                        variant="outlined"
-                        density="compact"
-                        class="mb-2"
+                        class="mb-3"
                         prepend-inner-icon="mdi-phone"
                     />
 
                     <v-textarea
                         v-model="composeData.message"
                         :label="t('WhatsAppView.message')"
-                        variant="outlined"
-                        density="compact"
                         rows="5"
                         auto-grow
                         @keydown.enter.exact.prevent="doSendCompose"
                     />
-
-                </v-card-text>
-                <v-divider />
-                <v-card-actions class="px-3 py-2">
-                    <v-spacer />
+                <div class="wa-page__dialog-actions">
                     <v-btn variant="text" @click="showCompose = false">
                         {{ t('WhatsAppView.cancel') }}
                     </v-btn>
-                    <v-btn color="green-darken-2" :loading="composeSending" :disabled="!composeData.to || !composeData.message.trim()" @click="doSendCompose">
-                        <v-icon start size="small">mdi-send</v-icon>
+                    <v-btn color="primary" prepend-icon="mdi-send" :loading="composeSending" :disabled="!composeData.to || !composeData.message.trim()" @click="doSendCompose">
                         {{ t('WhatsAppView.send') }}
                     </v-btn>
-                </v-card-actions>
-            </v-card>
+                </div>
+            </section-card>
         </v-dialog>
 
         <!-- Weiterleiten-Dialog -->
@@ -693,25 +705,22 @@
 
         <!-- Löschen-Bestätigungsdialog -->
         <v-dialog v-model="showDeleteConfirm" max-width="400">
-            <v-card>
-                <v-card-title class="d-flex align-center">
-                    {{ t('WhatsAppView.deleteMessage') }}
-                    <v-spacer />
-                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="showDeleteConfirm = false" />
-                </v-card-title>
-                <v-card-text>{{ t('WhatsAppView.deleteConfirm') }}</v-card-text>
-                <v-card-actions>
-                    <v-spacer />
+            <section-card class="wa-theme" :title="t('WhatsAppView.deleteMessage')" icon="mdi-delete-outline">
+                <template #actions>
+                    <v-btn icon="mdi-close" size="small" variant="text" @click="showDeleteConfirm = false" />
+                </template>
+                <div>{{ t('WhatsAppView.deleteConfirm') }}</div>
+                <div class="wa-page__dialog-actions">
                     <v-btn variant="text" @click="showDeleteConfirm = false">{{ t('WhatsAppView.cancel') }}</v-btn>
-                    <v-btn color="red" variant="flat" :loading="deleting" @click="doDeleteMessage">{{ t('WhatsAppView.deleteMessage') }}</v-btn>
-                </v-card-actions>
-            </v-card>
+                    <v-btn color="error" variant="flat" :loading="deleting" @click="doDeleteMessage">{{ t('WhatsAppView.deleteMessage') }}</v-btn>
+                </div>
+            </section-card>
         </v-dialog>
     </v-container>
 </template>
 
 <script>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
@@ -719,7 +728,10 @@ import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toast from '@/core/utils/toasts.js'
 import { waMediaCache } from '@/core/utils/whatsappMediaCache.js'
 import { pickMobilePhone } from '@/core/utils/phoneFormat.js'
+import { useWhatsAppScan } from '@/core/composables/useWhatsAppScan.js'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
+import PageHeader from '@/core/components/layout/page-header.vue'
+import SectionCard from '@/core/components/layout/section-card.vue'
 import WhatsappForwardDialog, { canForwardWhatsApp } from '@/core/components/whatsapp-forward.dialog.vue'
 import EmojiPicker from 'vue3-emoji-picker'
 import 'vue3-emoji-picker/css'
@@ -729,7 +741,7 @@ const mediaCache = waMediaCache
 
 export default {
     name: 'WhatsAppView',
-    components: { NavbarView, EmojiPicker, WhatsappForwardDialog },
+    components: { NavbarView, PageHeader, SectionCard, EmojiPicker, WhatsappForwardDialog },
 
     setup() {
         const { t } = useI18n()
@@ -760,6 +772,53 @@ export default {
         const docPickerLoading = ref(false)
 
         const showEmojiPicker = ref(false)
+
+        // Fahrzeugscheinscanner (nur mit LxCars)
+        const { scanningMedia, canScanMedia, scanMedia } = useWhatsAppScan()
+
+        // Als ungelesen markieren
+        const markingUnread = ref(false)
+        const hasInboundMessage = computed(() => chatMessages.value.some(m => m.direction === 'I'))
+
+        // Auswahl in der Übersicht (Telefonnummern) für die Sammelaktionen
+        const selection = reactive(new Set())
+
+        function toggleConversation(conv, on) {
+            if (on) selection.add(conv.phone_number)
+            else selection.delete(conv.phone_number)
+        }
+
+        function toggleAllConversations(on) {
+            selection.clear()
+            if (on) conversations.value.forEach(c => selection.add(c.phone_number))
+        }
+
+        // Konversationen als gelesen (read = true) oder ungelesen markieren
+        async function setConversationsRead(phone_numbers, read) {
+            if (!phone_numbers.length || markingUnread.value) return
+            markingUnread.value = true
+            try {
+                const resp = await axios.post('/api/whatsapp/', {
+                    action: read ? 'markWhatsAppRead' : 'markWhatsAppUnread',
+                    phone_numbers
+                })
+                if (resp.data.success) {
+                    // Offenen Chat schließen — er würde beim nächsten Laden wieder als gelesen markiert
+                    if (!read && selectedConv.value && phone_numbers.includes(selectedConv.value.phone_number)) {
+                        selectedConv.value = null
+                        chatMessages.value = []
+                    }
+                    selection.clear()
+                    await loadConversations()
+                } else {
+                    toast.error(t('WhatsAppView.markUnreadError'))
+                }
+            } catch {
+                toast.error(t('WhatsAppView.markUnreadError'))
+            } finally {
+                markingUnread.value = false
+            }
+        }
 
         // Nachricht löschen
         const showDeleteConfirm = ref(false)
@@ -844,6 +903,9 @@ export default {
                 })
                 if (resp.data.success) {
                     conversations.value = resp.data.payload?.conversations || []
+                    // Auswahl auf die noch sichtbaren Konversationen beschränken
+                    const visible = new Set(conversations.value.map(c => c.phone_number))
+                    selection.forEach(phone_number => { if (!visible.has(phone_number)) selection.delete(phone_number) })
                 }
             } catch {
                 // WhatsApp nicht verfügbar
@@ -1389,6 +1451,13 @@ export default {
             return str.length > len ? str.substring(0, len) + '...' : str
         }
 
+        // Kürzelfarbe je Gesprächspartner, gleiche Berechnung wie in der E-Mail-Liste
+        function avatarColor(key) {
+            let hash = 0
+            for (const ch of String(key || '')) hash = (hash * 31 + ch.charCodeAt(0)) % 360
+            return `hsl(${hash} 45% 45%)`
+        }
+
         function initials(name) {
             if (!name) return '?'
             const parts = name.trim().split(/\s+/)
@@ -1419,8 +1488,9 @@ export default {
                         composeData.value = { to: phoneFromQuery, message: '' }
                         showCompose.value = true
                     }
-                } else if (conversations.value.length && !selectedConv.value) {
-                    // Default: neueste Konversation auswaehlen
+                } else if (conversations.value.length && !selectedConv.value && !(conversations.value[0].unread_count > 0)) {
+                    // Default: neueste Konversation auswählen — außer sie ist ungelesen,
+                    // sonst ginge die Ungelesen-Marke schon beim Aufruf der Seite verloren
                     selectConversation(conversations.value[0])
                 }
 
@@ -1464,6 +1534,9 @@ export default {
             showSaveDialog, saveCurrentPath, saveFolders, saveFilename, saveFolderLoading, savingToFolder,
             showImageViewer, viewerImageSrc, viewerCaption,
             showEmojiPicker, onEmojiSelect,
+            scanningMedia, canScanMedia, scanMedia,
+            markingUnread, hasInboundMessage, setConversationsRead,
+            selection, toggleConversation, toggleAllConversations,
             showDeleteConfirm, deleting, confirmDeleteMessage, doDeleteMessage,
             showForwardDialog, forwardMessage,
             openForwardDialog, onForwarded, canForwardWhatsApp,
@@ -1474,7 +1547,7 @@ export default {
             openImageViewer, downloadDocument, downloadMedia, downloadViewerImage,
             saveMediaToFolder, navigateSaveFolder, doSaveToFolder,
             formatDate, formatDateTime, formatTime, formatDateLabel,
-            showDateSeparator, statusIcon, truncate, initials,
+            showDateSeparator, statusIcon, truncate, initials, avatarColor,
             linkifyText, parseLocationCoords, buildMapEmbedUrl, parseContacts, createFromContact
         }
     }
@@ -1482,19 +1555,227 @@ export default {
 </script>
 
 <style scoped>
-.bg-grey-lighten-4 {
-    background-color: var(--oserp-section-head-bg);
+/* WhatsApp-Grün als feste Markenfarbe dieser Ansicht – unabhängig vom
+   gewählten Farbschema (bei Graphit oder Blau wäre sonst alles grau).
+   Vuetify setzt --v-theme-primary an jedem Baustein mit Theme-Klasse neu,
+   deshalb gilt die Überschreibung auch für die Theme-Klassen darunter. */
+.wa-theme,
+.wa-theme :deep(.v-theme--light),
+.wa-theme :deep(.v-theme--dark) {
+    --wa-green: #008069;
+    --v-theme-primary: 0, 128, 105;
+    --v-theme-on-primary: 255, 255, 255;
+    --oserp-primary: var(--wa-green);
+    --oserp-on-primary: #ffffff;
+    --oserp-primary-strong: color-mix(in srgb, var(--wa-green) 82%, #000);
+    --oserp-primary-soft: color-mix(in srgb, var(--wa-green) 14%, rgb(var(--v-theme-surface)));
+    --oserp-primary-faint: color-mix(in srgb, var(--wa-green) 6%, rgb(var(--v-theme-surface)));
+    --oserp-section-head-bg: color-mix(in srgb, var(--wa-green) 9%, rgb(var(--v-theme-surface)));
+    --oserp-surface-soft: color-mix(in srgb, var(--wa-green) 5%, rgb(var(--v-theme-surface)));
+}
+
+.wa-page {
+    padding: var(--oserp-page-pad);
+}
+
+/* Kürzel wie in der E-Mail-Liste: weiße Schrift auf der Farbe des Gesprächspartners */
+.wa-page__avatar {
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.wa-page__logo {
+    color: #25d366;
+    margin-inline-end: var(--oserp-gap-xs);
+    vertical-align: -0.1em;
+}
+
+.wa-page__search {
+    padding: var(--oserp-gap-sm) var(--oserp-gap);
+    border-bottom: 1px solid var(--oserp-border-soft);
+}
+
+.wa-page__list {
+    max-height: calc(100vh - 330px);
+    overflow-y: auto;
+}
+
+.wa-page__muted {
+    color: var(--oserp-text-muted);
+}
+
+.wa-page__empty,
+.wa-page__placeholder {
+    text-align: center;
+    padding: var(--oserp-gap-xl);
+    color: var(--oserp-text-muted);
+}
+
+.wa-page__placeholder {
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Chat-Kopf: Kürzel, Name, Rufnummer in einer Zeile */
+.wa-page__chat-head {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-xs) var(--oserp-gap-sm);
+}
+
+.wa-page__chat-head--link {
+    cursor: pointer;
+}
+
+.wa-page__chat-head--link:hover .wa-page__chat-name {
+    color: var(--oserp-primary);
+    text-decoration: underline;
+}
+
+.wa-page__chat-phone {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--oserp-text-muted);
+}
+
+.wa-page__attachment {
+    padding: var(--oserp-gap-sm) var(--oserp-gap) 0;
+    background: var(--oserp-surface-soft);
+    border-top: 1px solid var(--oserp-border-soft);
+}
+
+.wa-page__composer {
+    padding: var(--oserp-gap-sm);
+    background: var(--oserp-surface-soft);
+    border-top: 1px solid var(--oserp-border-soft);
+}
+
+.wa-page__attachment + .wa-page__composer {
+    border-top: none;
+}
+
+.wa-page__dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--oserp-gap-sm);
+    margin-top: var(--oserp-gap-lg);
+}
+
+.wa-page__doclist {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.wa-page__viewer {
+    text-align: center;
+    background: #1a1a1a;
+    line-height: 0;
+}
+
+.wa-page__viewer img {
+    max-width: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+}
+
+.wa-page__viewer-caption {
+    padding: var(--oserp-gap-sm) var(--oserp-gap);
+    font-size: 0.875rem;
+    border-top: 1px solid var(--oserp-border-soft);
+}
+
+.wa-page__save-path {
+    display: flex;
+    align-items: center;
+    margin-bottom: var(--oserp-gap);
+    padding: var(--oserp-gap-sm);
+    border-radius: var(--oserp-radius-sm);
+    background: var(--oserp-surface-soft);
+    font-size: 0.875rem;
+}
+
+.wa-page__save-folders {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-bottom: var(--oserp-gap);
+    border-color: var(--oserp-border);
 }
 
 .conv-list-item {
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    border-bottom: 1px solid var(--oserp-border-soft);
+    border-left: 3px solid transparent;
+}
+
+/* Ungelesen: Randmarke und fette Schrift, wie in der E-Mail-Liste */
+.conv-list-item--unread {
+    border-left-color: var(--oserp-primary);
+}
+
+.conv-list-item--unread :deep(.v-list-item-title),
+.conv-list-item--unread :deep(.v-list-item-subtitle) {
+    font-weight: 700;
+}
+
+.conv-list-item--checked {
+    background: var(--oserp-primary-soft);
+}
+
+.conv-list-item__lead {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin-inline-end: var(--oserp-gap);
+}
+
+/* Auswahlkästchen ersetzt das Kürzel beim Überfahren und bei Auswahl */
+.conv-list-item__check {
+    position: absolute;
+    inset: 0;
+    display: none;
+    justify-content: center;
+}
+
+.conv-list-item:hover .conv-list-item__check,
+.conv-list-item--checked .conv-list-item__check {
+    display: flex;
+}
+
+.conv-list-item:hover .conv-list-item__avatar,
+.conv-list-item--checked .conv-list-item__avatar {
+    visibility: hidden;
+}
+
+.conv-list-item__quick {
+    display: none;
+}
+
+.conv-list-item:hover .conv-list-item__quick {
+    display: inline-flex;
+}
+
+.conv-selbar {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-xs);
+    padding: var(--oserp-gap-xs) var(--oserp-gap-sm);
+    border-bottom: 1px solid var(--oserp-border-soft);
+}
+
+.conv-selbar__count {
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
 }
 
 /* ============================================
    CHAT CONTAINER - WhatsApp-style
    ============================================ */
 .chat-container {
-    max-height: 500px;
+    height: max(320px, calc(100vh - 400px));
     overflow-y: auto;
     background-color: #efeae2;
     background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4cfc6' fill-opacity='0.25'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
@@ -1693,8 +1974,25 @@ export default {
 }
 
 .chat-image__wrapper:hover .chat-image__download,
-.chat-image__wrapper:hover .chat-image__save {
+.chat-image__wrapper:hover .chat-image__save,
+.chat-image__wrapper:hover .chat-image__actions,
+.chat-image__actions--busy {
     opacity: 1;
+}
+
+/* Bild: Aktionsleiste oben rechts (Scanner, Ordner, Download) */
+.chat-image__actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.chat-image__action {
+    background: rgba(255, 255, 255, 0.85) !important;
 }
 
 .chat-image__save {

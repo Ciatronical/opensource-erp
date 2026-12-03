@@ -375,16 +375,29 @@ function getWhatsAppChat($data) {
 }
 
 /**
- * Eingehende Nachrichten einer Telefonnummer als gelesen markieren
+ * Telefonnummern aus der Anfrage als JSON-Liste (für jsonb_array_elements_text)
+ *
+ * @param array $data phone_numbers (Liste) oder phone_number (einzeln)
+ * @return string|null JSON-Liste, null wenn keine Nummer übergeben wurde
+ */
+function _whatsAppPhonesJson($data): ?string {
+    $phones = $data['phone_numbers'] ?? [$data['phone_number'] ?? ''];
+    $phones = array_values(array_filter(array_map(fn($p) => trim((string)$p), (array)$phones), fn($p) => $p !== ''));
+    return $phones ? json_encode($phones) : null;
+}
+
+/**
+ * Eingehende Nachrichten einer oder mehrerer Telefonnummern als gelesen markieren
  *
  * @param string $data['phone_number'] Telefonnummer
+ * @param array  $data['phone_numbers'] Mehrere Telefonnummern (Sammelaktion der Übersicht)
  * @testdata {"phone_number": "+491234567890"}
  */
 function markWhatsAppRead($data) {
     $db = DbhCompany::begin();
-    $phoneNumber = trim($data['phone_number'] ?? '');
+    $phones = _whatsAppPhonesJson($data);
 
-    if (empty($phoneNumber)) {
+    if ($phones === null) {
         resultInfo(false, 'INVALID_INPUT', 'Telefonnummer ist erforderlich');
         return;
     }
@@ -392,11 +405,50 @@ function markWhatsAppRead($data) {
     $db->execute(
         "UPDATE whatsapp_messages
          SET status = 'read', mtime = NOW()
-         WHERE phone_number = :phone AND direction = 'I' AND status = 'received'",
-        [':phone' => $phoneNumber]
+         WHERE phone_number IN (SELECT jsonb_array_elements_text(CAST(:phones AS jsonb)))
+           AND direction = 'I' AND status = 'received'",
+        [':phones' => $phones]
     );
 
     resultInfo(true, '');
+}
+
+/**
+ * Konversationen wieder als ungelesen markieren
+ *
+ * Setzt je Telefonnummer die letzte eingehende Nachricht (auch eine Reaktion,
+ * z. B. Daumen hoch) zurück auf 'received' —
+ * die Konversation trägt damit wieder die Ungelesen-Marke, bis sie erneut geöffnet wird.
+ *
+ * @param string $data['phone_number'] Telefonnummer
+ * @param array  $data['phone_numbers'] Mehrere Telefonnummern (Sammelaktion der Übersicht)
+ * @testdata {"phone_number": "+491234567890"}
+ */
+function markWhatsAppUnread($data) {
+    $db = DbhCompany::begin();
+    $phones = _whatsAppPhonesJson($data);
+
+    if ($phones === null) {
+        resultInfo(false, 'INVALID_INPUT', 'Telefonnummer ist erforderlich');
+        return;
+    }
+
+    $rows = $db->getAll(
+        "UPDATE whatsapp_messages
+         SET status = 'received', mtime = NOW()
+         WHERE id IN (SELECT DISTINCT ON (phone_number) id FROM whatsapp_messages
+                      WHERE phone_number IN (SELECT jsonb_array_elements_text(CAST(:phones AS jsonb)))
+                        AND direction = 'I' AND hidden = FALSE
+                      ORDER BY phone_number, itime DESC)
+         RETURNING phone_number",
+        [':phones' => $phones]
+    ) ?: [];
+
+    if (!$rows) {
+        resultInfo(false, 'NO_INBOUND_MESSAGE', 'Keine eingehende Nachricht vorhanden');
+        return;
+    }
+    resultInfo(true, '', ['phone_numbers' => array_column($rows, 'phone_number')]);
 }
 
 /**

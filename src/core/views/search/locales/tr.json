@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Suche",
         "all": "Alle",
+        "results_count": "Sonuclar",
+        "groups": {
+            "master_data": "Ana veriler",
+            "ar": "Satış",
+            "ap": "Satın alma"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

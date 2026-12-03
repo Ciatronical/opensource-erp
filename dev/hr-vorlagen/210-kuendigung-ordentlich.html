@@ -1,0 +1,24 @@
+---
+{ "key": "termination_ordinary", "category": "termination", "name": "Ordentliche Kündigung",
+  "description": "Fristgerechte Kündigung; die gesetzliche Frist wird aus Eintritt und Zugang berechnet",
+  "subject": "Ordentliche Kündigung Ihres Arbeitsverhältnisses", "signature_mode": "letter", "receipt": true, "sortkey": 210,
+  "fields": [
+    { "key": "receipt_date", "label": "Übergabe / Zugang am", "type": "date", "required": true, "default": "=today", "context": "receipt_date",
+      "hint": "Bei Einwurf in den Briefkasten: der Tag, an dem mit der Leerung zu rechnen ist" },
+    { "key": "end_date", "label": "Beendigung zum", "type": "date", "required": true, "default": "=notice_end", "sets": "exit_date", "info": "notice_text" },
+    { "key": "release", "label": "Freistellung", "type": "checkbox",
+      "text": "<p>Wir stellen Sie ab dem {{release_from}} bis zur Beendigung des Arbeitsverhältnisses unter Fortzahlung der Vergütung und unter Anrechnung Ihrer Urlaubs- und Freizeitausgleichsansprüche unwiderruflich von der Arbeitsleistung frei.</p>" },
+    { "key": "release_from", "label": "Freigestellt ab", "type": "date", "if": "release", "default": "=today" },
+    { "key": "vacation", "label": "Resturlaub wird bis zum Ende gewährt", "type": "checkbox", "default": true,
+      "text": "<p>Ihren restlichen Urlaub gewähren wir Ihnen bis zum Ablauf der Kündigungsfrist.</p>" },
+    { "key": "thanks", "label": "Dank und gute Wünsche", "type": "checkbox", "default": true,
+      "text": "<p>Wir danken Ihnen für Ihre Mitarbeit und wünschen Ihnen für Ihre Zukunft alles Gute.</p>" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>hiermit kündigen wir das mit Ihnen seit dem {{entry_date}} bestehende Arbeitsverhältnis ordentlich und fristgerecht zum {{end_date}}, hilfsweise zum nächstmöglichen Termin.</p>
+{{> meldepflicht}}
+{{release}}
+{{vacation}}
+{{> rueckgabe}}
+{{thanks}}

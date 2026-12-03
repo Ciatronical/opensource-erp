@@ -66,7 +66,17 @@
         "forwardNoResults": "Получатель не найден",
         "forwardCustomer": "Клиент",
         "forwardVendor": "Поставщик",
-        "reaction": "Реакция клиента"
+        "reaction": "Реакция клиента",
+        "markUnread": "Отметить как непрочитанное",
+        "markUnreadError": "Не удалось отметить как непрочитанное",
+        "scanFahrzeugschein": "Передать в сканер свидетельств о регистрации",
+        "scanSuccess": "Свидетельство о регистрации распознано",
+        "scanSuccessPlate": "Свидетельство о регистрации распознано: {plate}",
+        "scanError": "Не удалось отсканировать свидетельство о регистрации",
+        "scanOpenList": "Открыть список сканов",
+        "markRead": "Отметить как прочитанное",
+        "selected": "Выбрано: {count}",
+        "clearSelection": "Снять выделение"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

@@ -1,0 +1,35 @@
+---
+{ "key": "termination_agreement", "category": "termination_agreement", "name": "Aufhebungsvertrag",
+  "description": "Einvernehmliche Beendigung, wahlweise mit Abfindung und Freistellung",
+  "subject": "Aufhebungsvertrag", "signature_mode": "contract", "receipt": false, "sortkey": 250,
+  "fields": [
+    { "key": "end_date", "label": "Beendigung zum", "type": "date", "required": true, "default": "=notice_end", "sets": "exit_date", "info": "notice_text",
+      "hint": "Wird die Kündigungsfrist unterschritten, ruht der Anspruch auf Arbeitslosengeld" },
+    { "key": "release", "label": "Freistellung", "type": "checkbox",
+      "text": "Der Arbeitnehmer wird ab dem {{release_from}} bis zum Beendigungszeitpunkt unter Fortzahlung der Vergütung und unter Anrechnung sämtlicher Urlaubs- und Freizeitausgleichsansprüche unwiderruflich von der Arbeitsleistung freigestellt." },
+    { "key": "release_from", "label": "Freigestellt ab", "type": "date", "if": "release", "default": "=today" },
+    { "key": "severance", "label": "Abfindung", "type": "checkbox",
+      "text": "<p><strong>Abfindung</strong></p><p>Der Arbeitnehmer erhält für den Verlust des Arbeitsplatzes eine Abfindung in Höhe von {{severance_amount}} EUR brutto (§§ 9, 10 KSchG entsprechend). Die Abfindung wird mit der letzten Vergütungsabrechnung fällig.</p>" },
+    { "key": "severance_amount", "label": "Abfindung brutto", "type": "money", "if": "severance", "unit": "EUR" },
+    { "key": "grade", "label": "Zeugnisnote", "type": "select", "default": "gut",
+      "options": [ { "label": "sehr gut", "text": "sehr gut" }, { "label": "gut", "text": "gut" }, { "label": "befriedigend", "text": "befriedigend" } ] }
+  ] }
+---
+{{> parteien}}
+<p><strong>Beendigung des Arbeitsverhältnisses</strong></p>
+<p>Die Parteien sind sich einig, dass das zwischen ihnen seit dem {{entry_date}} bestehende Arbeitsverhältnis auf Veranlassung des Arbeitgebers im gegenseitigen Einvernehmen mit Ablauf des {{end_date}} endet.</p>
+<p><strong>Vergütung und Freistellung</strong></p>
+<p>Bis zum Beendigungszeitpunkt rechnet der Arbeitgeber das Arbeitsverhältnis ordnungsgemäß ab und zahlt die vereinbarte Vergütung. {{release}}</p>
+{{severance}}
+<p><strong>Urlaub</strong></p>
+<p>Der Arbeitnehmer nimmt seinen restlichen Urlaub bis zum Beendigungszeitpunkt. Urlaub, der aus betrieblichen Gründen nicht mehr genommen werden kann, wird abgegolten.</p>
+<p><strong>Zeugnis</strong></p>
+<p>Der Arbeitnehmer erhält ein wohlwollendes, qualifiziertes Arbeitszeugnis mit der Leistungs- und Führungsbewertung „{{grade}}“ sowie einer Dankes- und Bedauernsformel.</p>
+<p><strong>Rückgabe von Firmeneigentum</strong></p>
+<p>Der Arbeitnehmer gibt spätestens an seinem letzten Arbeitstag alle Gegenstände und Unterlagen des Arbeitgebers zurück, die sich in seinem Besitz befinden.</p>
+<p><strong>Hinweise</strong></p>
+<p>Der Arbeitnehmer wurde darauf hingewiesen, dass er sich nach § 38 Abs. 1 SGB III rechtzeitig bei der Agentur für Arbeit arbeitsuchend melden muss und dass der Abschluss dieses Vertrags zu einer Sperrzeit beim Arbeitslosengeld führen kann. Verbindliche Auskünfte hierzu erteilen die Agentur für Arbeit und die Sozialversicherungsträger. Der Arbeitnehmer hatte ausreichend Gelegenheit, diesen Vertrag zu prüfen und sich beraten zu lassen.</p>
+<p><strong>Erledigung</strong></p>
+<p>Mit der Erfüllung dieses Vertrags sind alle gegenseitigen finanziellen Ansprüche aus dem Arbeitsverhältnis und seiner Beendigung erledigt, soweit auf sie verzichtet werden kann.</p>
+<p><strong>Schlussbestimmungen</strong></p>
+<p>Änderungen und Ergänzungen dieses Vertrags bedürfen der Schriftform. Sollte eine Bestimmung unwirksam sein, bleibt der Vertrag im Übrigen wirksam. Jede Partei erhält eine unterschriebene Ausfertigung.</p>

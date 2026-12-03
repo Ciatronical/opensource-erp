@@ -1,0 +1,21 @@
+---
+{ "key": "employment_certificate", "category": "other", "name": "Arbeitsbescheinigung",
+  "description": "Beschäftigungsnachweis für Vermieter, Bank oder Behörde",
+  "subject": "Arbeitsbescheinigung", "signature_mode": "certificate", "receipt": false, "sortkey": 410,
+  "fields": [
+    { "key": "status", "label": "Stand des Arbeitsverhältnisses", "type": "select", "required": true, "default": "unbefristet, ungekündigt",
+      "options": [
+        { "label": "unbefristet, ungekündigt", "text": "Das Arbeitsverhältnis ist unbefristet und ungekündigt." },
+        { "label": "befristet", "text": "Das Arbeitsverhältnis ist bis zum {{limited_until}} befristet und ungekündigt." },
+        { "label": "in der Probezeit", "text": "Das Arbeitsverhältnis ist unbefristet und ungekündigt; die Probezeit endet am {{probation_end}}." },
+        { "label": "ohne Angabe", "text": "" }
+      ] },
+    { "key": "income", "label": "Vergütung nennen", "type": "checkbox",
+      "text": "<p>{{title_name}} erhält {{remuneration}}.</p>" },
+    { "key": "purpose", "label": "Zur Vorlage bei", "type": "text", "before": "Diese Bescheinigung wird zur Vorlage bei ", "after": " ausgestellt.", "hint": "optional, z. B. „der Hausverwaltung“" }
+  ] }
+---
+<p>Hiermit bestätigen wir, dass {{salutation}} {{full_name}}, geboren am {{birth_date}}, wohnhaft {{street}}, {{zipcode}} {{city}}, seit dem {{entry_date}} in unserem Unternehmen als {{job_title}} in {{employment_type}} mit {{weekly_hours}} Stunden in der Woche beschäftigt ist.</p>
+<p>{{status}}</p>
+{{income}}
+<p>{{purpose}}</p>

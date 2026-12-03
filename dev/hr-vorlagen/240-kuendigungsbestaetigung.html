@@ -1,0 +1,19 @@
+---
+{ "key": "termination_confirmation", "category": "termination", "name": "Bestätigung einer Eigenkündigung",
+  "description": "Der Mitarbeiter hat selbst gekündigt – Eingang und Beendigungsdatum bestätigen",
+  "subject": "Bestätigung Ihrer Kündigung", "signature_mode": "letter", "receipt": false, "sortkey": 240,
+  "fields": [
+    { "key": "resignation_date", "label": "Kündigungsschreiben vom", "type": "date", "required": true },
+    { "key": "received_date", "label": "Bei uns eingegangen am", "type": "date", "required": true, "default": "=today" },
+    { "key": "end_date", "label": "Arbeitsverhältnis endet am", "type": "date", "required": true, "sets": "exit_date" },
+    { "key": "vacation_left", "label": "Resturlaub (Tage)", "type": "number", "default": "=vacation_remaining", "before": "Ihr restlicher Urlaubsanspruch beträgt ", "after": " Arbeitstage. Bitte stimmen Sie die Urlaubstage mit uns ab.", "hint": "leer lassen, um den Absatz wegzulassen" },
+    { "key": "regret", "label": "Bedauern ausdrücken", "type": "checkbox", "default": true,
+      "text": "<p>Wir bedauern Ihre Entscheidung, danken Ihnen für Ihre Mitarbeit und wünschen Ihnen für Ihre Zukunft alles Gute.</p>" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>Ihre Kündigung vom {{resignation_date}} haben wir am {{received_date}} erhalten. Wir bestätigen, dass Ihr Arbeitsverhältnis mit Ablauf des {{end_date}} endet.</p>
+<p>{{vacation_left}}</p>
+{{> rueckgabe}}
+<p>Wir weisen Sie darauf hin, dass Sie verpflichtet sind, sich spätestens drei Monate vor Beendigung des Arbeitsverhältnisses, bei kürzerer Frist innerhalb von drei Tagen nach Kenntnis des Beendigungszeitpunkts, bei der Agentur für Arbeit arbeitsuchend zu melden (§ 38 Abs. 1 SGB III).</p>
+{{regret}}

@@ -44,6 +44,8 @@ benutzt.
 | Auftragsbestätigung | `order_confirm_ai_model` | Sonnet 5 | nein |
 | KI-Trading (Nachrichtenlage, Strategievorschläge) | `trading_research_ai_model` | Sonnet 5 | nein |
 | Liquiditätsprognose | `banking_ai_model` | Opus 5 | nein |
+| Spamfilter (E-Mail-Client) | `email_spam_ai_model` | Haiku 4.5 | nein |
+| E-Mail-Entwurf (E-Mail-Client) | `email_draft_ai_model` | Sonnet 5 | nein |
 
 „Prompt" heisst: Der Assistent hat eine Benutzereingabe, an der die Modellwahl
 sitzt. Die Wahl dort gilt nur für die Sitzung im Browser, wird im sessionStorage

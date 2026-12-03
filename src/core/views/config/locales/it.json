@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Le carte di circolazione vengono riconosciute localmente su questo server (servizio oserp-fahrzeugschein-scanner, porta 3003) invece che tramite fahrzeugschein-scanner.de. Nessuna immagine lascia il computer.",
         "lxcarsLocalScannerUrl": "Indirizzo dello scanner proprio",
         "lxcarsLocalScannerUrl_help": "Predefinito: http://127.0.0.1:3003 (cambiare solo se il servizio gira su un altro computer)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: non scansionare nomi file contenenti",
+        "lxcarsScanExcludeKeywords_help": "Parole separate da virgole. Se il nome del file o la didascalia di un file WhatsApp ricevuto ne contiene una, il pulsante «Invia allo scanner della carta di circolazione» non viene mostrato. Maiuscole e minuscole non contano.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

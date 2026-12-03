@@ -1,0 +1,16 @@
+---
+{ "key": "vacation_certificate", "category": "other", "name": "Urlaubsbescheinigung",
+  "description": "Bei Austritt: gewährter und abgegoltener Urlaub des Jahres (§ 6 Abs. 2 BUrlG)",
+  "subject": "Urlaubsbescheinigung", "signature_mode": "certificate", "receipt": false, "sortkey": 420,
+  "fields": [
+    { "key": "year", "label": "Kalenderjahr", "type": "number", "required": true, "default": "=year" },
+    { "key": "end_date", "label": "Beschäftigt bis", "type": "date", "required": true, "default": "=exit_date" },
+    { "key": "entitlement", "label": "Jahresurlaub (Tage)", "type": "number", "required": true, "default": "=vacation_total" },
+    { "key": "taken", "label": "Gewährt (Tage)", "type": "number", "required": true, "default": "=vacation_taken" },
+    { "key": "paid", "label": "Abgegolten (Tage)", "type": "number", "required": true, "default": 0 }
+  ] }
+---
+<p>{{salutation}} {{full_name}}, geboren am {{birth_date}}, war vom {{entry_date}} bis zum {{end_date}} in unserem Unternehmen beschäftigt.</p>
+<p>Der Jahresurlaub beträgt {{entitlement}} Arbeitstage bei {{work_days}} Arbeitstagen in der Woche.</p>
+<p>Für das Kalenderjahr {{year}} haben wir {{taken}} Arbeitstage Urlaub gewährt und {{paid}} Arbeitstage Urlaub abgegolten.</p>
+<p>Diese Bescheinigung wird nach § 6 Abs. 2 des Bundesurlaubsgesetzes zur Vorlage bei einem neuen Arbeitgeber ausgestellt.</p>

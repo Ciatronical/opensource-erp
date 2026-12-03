@@ -83,6 +83,8 @@ class ImapClient {
                 $name = $this->decodeUtf7($m[3]);
                 $folders[] = [
                     'name' => $name,
+                    'delimiter' => $m[2],
+                    'role' => $this->folderRole($name, $flags, $m[2]),
                     'flags' => $flags,
                     'hasChildren' => str_contains($flags, '\\HasChildren'),
                     'noSelect' => str_contains($flags, '\\Noselect'),
@@ -96,7 +98,10 @@ class ImapClient {
      * Ordner auswählen, gibt Anzahl Nachrichten zurück
      */
     public function selectFolder(string $folder): int {
-        $resp = $this->command('SELECT "' . $this->escapeString($folder) . '"');
+        $resp = $this->command('SELECT ' . $this->mailbox($folder));
+        if (!$this->isOk($resp)) {
+            throw new \RuntimeException('IMAP-Ordner nicht gefunden: ' . $folder);
+        }
         if (preg_match('/\* (\d+) EXISTS/', $resp, $m)) {
             return (int)$m[1];
         }
@@ -165,7 +170,7 @@ class ImapClient {
     public function appendToFolder(string $folder, string $rawMessage, string $flags = '\\Seen'): void {
         $tag = 'A' . (++$this->tagCounter);
         $size = strlen($rawMessage);
-        $cmd = $tag . ' APPEND "' . $this->escapeString($folder) . '" (' . $flags . ') {' . $size . '}' . "\r\n";
+        $cmd = $tag . ' APPEND ' . $this->mailbox($folder) . ' (' . $flags . ') {' . $size . '}' . "\r\n";
         fwrite($this->socket, $cmd);
 
         // Server antwortet mit "+" wenn bereit fuer Literal-Daten
@@ -219,6 +224,319 @@ class ImapClient {
         return null;
     }
 
+    // ==================== Ordnerrollen, Zähler, Verschieben ====================
+
+    /**
+     * Rolle eines Ordners: inbox, sent, drafts, junk, trash, archive oder ''
+     *
+     * Zuerst die Kennzeichen des Servers (RFC 6154: \Sent, \Junk …), sonst der
+     * letzte Namensteil — die Namen sind die, die verbreitete Server und
+     * Mailprogramme für diese Ordner anlegen.
+     */
+    private function folderRole(string $name, string $flags, string $delimiter): string {
+        if (strcasecmp($name, 'INBOX') === 0) return 'inbox';
+        foreach (['\\Sent' => 'sent', '\\Drafts' => 'drafts', '\\Junk' => 'junk', '\\Trash' => 'trash', '\\Archive' => 'archive'] as $flag => $role) {
+            if (stripos($flags, $flag) !== false) return $role;
+        }
+        $leaf = $delimiter !== '' && str_contains($name, $delimiter) ? substr($name, strrpos($name, $delimiter) + strlen($delimiter)) : $name;
+        $leaf = mb_strtolower($leaf);
+        $names = [
+            'sent'    => ['sent', 'sent messages', 'sent items', 'gesendet', 'gesendete objekte', 'gesendete elemente'],
+            'drafts'  => ['drafts', 'draft', 'entwürfe', 'entwurf'],
+            'junk'    => ['junk', 'spam', 'junk e-mail', 'junk-e-mail', 'bulk mail', 'spamverdacht', 'unerwünscht'],
+            'trash'   => ['trash', 'papierkorb', 'deleted', 'deleted items', 'deleted messages', 'gelöscht', 'gelöschte objekte', 'gelöschte elemente'],
+            'archive' => ['archive', 'archiv', 'archives'],
+        ];
+        foreach ($names as $role => $list) {
+            if (in_array($leaf, $list, true)) return $role;
+        }
+        return '';
+    }
+
+    /**
+     * Ordner einer Rolle (junk, trash, archive, sent, drafts) ermitteln
+     *
+     * @param string|null $createAs legt den Ordner unter diesem Namen an, wenn es keinen gibt
+     * @return string|null Ordnername
+     */
+    public function findSpecialFolder(string $role, ?string $createAs = null): ?string {
+        $folders = $this->listFolders();
+        foreach ($folders as $f) {
+            if ($f['role'] === $role && !$f['noSelect']) return $f['name'];
+        }
+        if ($createAs === null) return null;
+        // Unterordner des Posteingangs, wenn der Server alle Ordner dort führt (INBOX.Sent …)
+        $prefix = '';
+        foreach ($folders as $f) {
+            if ($f['delimiter'] !== '' && stripos($f['name'], 'INBOX' . $f['delimiter']) === 0) {
+                $prefix = 'INBOX' . $f['delimiter'];
+                break;
+            }
+        }
+        $name = $prefix . $createAs;
+        $resp = $this->command('CREATE ' . $this->mailbox($name));
+        if (!$this->isOk($resp)) return null;
+        $this->command('SUBSCRIBE ' . $this->mailbox($name));
+        return $name;
+    }
+
+    /** Anzahl aller und der ungelesenen Nachrichten eines Ordners (ohne ihn auszuwählen) */
+    public function status(string $folder): array {
+        $resp = $this->command('STATUS ' . $this->mailbox($folder) . ' (MESSAGES UNSEEN)');
+        return [
+            'messages' => preg_match('/MESSAGES (\d+)/', $resp, $m) ? (int)$m[1] : 0,
+            'unseen'   => preg_match('/UNSEEN (\d+)/', $resp, $m) ? (int)$m[1] : 0,
+        ];
+    }
+
+    /**
+     * Schlagwörter (IMAP-Keywords) aus einer FLAGS-Liste: alles ohne Backslash,
+     * klein geschrieben. Dieselben Schlagwörter zeigen auch andere Mailprogramme
+     * (Thunderbird: $label1 … $label5 und eigene).
+     *
+     * @return string[]
+     */
+    public static function keywordsOf(string $flags): array {
+        $keywords = [];
+        foreach (preg_split('/\s+/', trim($flags), -1, PREG_SPLIT_NO_EMPTY) as $flag) {
+            if ($flag[0] !== '\\') $keywords[] = strtolower($flag);
+        }
+        return array_values(array_unique($keywords));
+    }
+
+    /** Darf als Schlagwort an den Server gehen? (IMAP-Atom, keine Sonderzeichen) */
+    public static function isKeyword(string $keyword): bool {
+        return (bool)preg_match('/^[A-Za-z0-9$_.-]{1,60}$/', $keyword);
+    }
+
+    /**
+     * Schlagwort an Nachrichten setzen oder entfernen. Anders als setFlags() meldet
+     * diese Methode, wenn der Server ablehnt (Postfach ohne eigene Schlagwörter).
+     */
+    public function setKeyword(array $uids, string $keyword, bool $add = true): void {
+        if (!self::isKeyword($keyword)) {
+            throw new \RuntimeException('Ungültiges Schlagwort: ' . $keyword);
+        }
+        $uids = array_values(array_filter(array_map('intval', $uids)));
+        if (!$uids) return;
+        $resp = $this->command('UID STORE ' . implode(',', $uids) . ' ' . ($add ? '+' : '-') . 'FLAGS.SILENT (' . $keyword . ')');
+        if (!$this->isOk($resp)) {
+            throw new \RuntimeException('Der Mailserver nimmt das Schlagwort nicht an: ' . $this->lastLine($resp));
+        }
+    }
+
+    /**
+     * Kennzeichen setzen oder entfernen (\Seen, \Flagged, \Answered …)
+     */
+    public function setFlags(array $uids, string $flags, bool $add = true): void {
+        $uids = array_values(array_filter(array_map('intval', $uids)));
+        if (!$uids) return;
+        $this->command('UID STORE ' . implode(',', $uids) . ' ' . ($add ? '+' : '-') . 'FLAGS.SILENT (' . $flags . ')');
+    }
+
+    /**
+     * Nachrichten des ausgewählten Ordners in einen anderen verschieben
+     *
+     * MOVE (RFC 6851), sonst COPY + \Deleted + EXPUNGE. Meldet der Server die
+     * neuen UIDs (UIDPLUS, COPYUID), kommen sie als Zuordnung alt → neu zurück —
+     * damit lässt sich das Verschieben rückgängig machen.
+     *
+     * @return array<int, int> alte UID → neue UID im Zielordner (leer ohne UIDPLUS)
+     */
+    public function moveMessages(array $uids, string $target): array {
+        $uids = array_values(array_filter(array_map('intval', $uids)));
+        if (!$uids) return [];
+        $set = implode(',', $uids);
+
+        if ($this->hasCapabilityCached('MOVE')) {
+            $resp = $this->command('UID MOVE ' . $set . ' ' . $this->mailbox($target));
+            if (!$this->isOk($resp)) throw new \RuntimeException('Verschieben fehlgeschlagen: ' . $this->lastLine($resp));
+            return $this->parseCopyUid($resp);
+        }
+
+        $resp = $this->command('UID COPY ' . $set . ' ' . $this->mailbox($target));
+        if (!$this->isOk($resp)) throw new \RuntimeException('Verschieben fehlgeschlagen: ' . $this->lastLine($resp));
+        $this->command('UID STORE ' . $set . ' +FLAGS.SILENT (\\Deleted)');
+        $this->command($this->hasCapabilityCached('UIDPLUS') ? 'UID EXPUNGE ' . $set : 'EXPUNGE');
+        return $this->parseCopyUid($resp);
+    }
+
+    /** Nachrichten des ausgewählten Ordners endgültig löschen */
+    public function deleteMessages(array $uids): void {
+        $uids = array_values(array_filter(array_map('intval', $uids)));
+        if (!$uids) return;
+        $set = implode(',', $uids);
+        $this->command('UID STORE ' . $set . ' +FLAGS.SILENT (\\Deleted)');
+        $this->command($this->hasCapabilityCached('UIDPLUS') ? 'UID EXPUNGE ' . $set : 'EXPUNGE');
+    }
+
+    /** UIDs zu Message-IDs im ausgewählten Ordner (Message-ID → UID) */
+    public function findByMessageIds(array $messageIds): array {
+        $found = [];
+        foreach ($messageIds as $mid) {
+            $mid = trim((string)$mid);
+            if ($mid === '') continue;
+            $uids = $this->search('HEADER Message-ID "' . $this->escapeString($mid) . '"');
+            if ($uids) $found[$mid] = max($uids);
+        }
+        return $found;
+    }
+
+    /**
+     * Suchbegriff als IMAP-Zeichenkette — mit CHARSET-Angabe für Umlaute
+     * @return array{0: string, 1: string} [Präfix für SEARCH, Zeichenkette in Anführungszeichen]
+     */
+    public function searchString(string $text): array {
+        $text = str_replace(["\r", "\n"], ' ', $text);
+        $charset = preg_match('/[^\x20-\x7e]/', $text) ? 'CHARSET UTF-8 ' : '';
+        return [$charset, '"' . $this->escapeString($text) . '"'];
+    }
+
+    /**
+     * Listenzeilen für mehrere UIDs: Kennzeichen, Größe, Anhang und die Kopfzeilen
+     * Von, An, Cc, Betreff, Datum, Message-ID (und was $extraFields nennt)
+     *
+     * Liest die Kopfzeilen selbst statt ENVELOPE: Anzeigenamen mit Klammern oder
+     * Anführungszeichen bringen den ENVELOPE-Regex in parseSingleFetch() aus dem Tritt.
+     *
+     * @return array<int, array> UID → Zeile
+     */
+    public function fetchList(array $uids, array $extraFields = []): array {
+        $uids = array_values(array_filter(array_map('intval', $uids)));
+        if (!$uids) return [];
+        $fields = array_merge(['FROM', 'TO', 'CC', 'SUBJECT', 'DATE', 'MESSAGE-ID', 'REPLY-TO', 'REFERENCES'], $extraFields);
+        $resp = $this->command('UID FETCH ' . implode(',', $uids)
+            . ' (UID FLAGS RFC822.SIZE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (' . implode(' ', $fields) . ')])');
+
+        $result = [];
+        foreach (preg_split('/\n(?=\* \d+ FETCH)/', $resp) as $part) {
+            // Kopfzeilen (Literal) herauslösen — der Rest sind die Angaben des Servers
+            $headerStr = '';
+            if (preg_match('/BODY\[HEADER\.FIELDS \([^)]*\)\] \{(\d+)\}\r?\n/', $part, $m, PREG_OFFSET_CAPTURE)) {
+                $start = $m[0][1] + strlen($m[0][0]);
+                $headerStr = substr($part, $start, (int)$m[1][0]);
+                $part = substr($part, 0, $m[0][1]) . substr($part, $start + (int)$m[1][0]);
+            }
+            if (!preg_match('/\bUID (\d+)/', $part, $u)) continue;
+            $uid = (int)$u[1];
+            $flags = preg_match('/FLAGS \(([^)]*)\)/', $part, $f) ? $f[1] : '';
+            $h = $this->parseHeaders($headerStr);
+            [$fromName, $from] = $this->parseAddress($h['from'] ?? '');
+            $time = strtotime($h['date'] ?? '');
+            $structure = strtolower($part);
+
+            $entry = [
+                'uid' => $uid,
+                'seen' => stripos($flags, '\\Seen') !== false,
+                'flagged' => stripos($flags, '\\Flagged') !== false,
+                'answered' => stripos($flags, '\\Answered') !== false,
+                'forwarded' => stripos($flags, '$Forwarded') !== false,
+                'keywords' => self::keywordsOf($flags),
+                'subject' => $this->decodeHeaderText($h['subject'] ?? ''),
+                'from' => $from,
+                'from_name' => $fromName,
+                'to' => $this->decodeHeaderText($h['to'] ?? ''),
+                'cc' => $this->decodeHeaderText($h['cc'] ?? ''),
+                'reply_to' => $this->parseAddress($h['reply-to'] ?? '')[1],
+                'date' => $time ? date('c', $time) : ($h['date'] ?? ''),
+                'message_id' => trim($h['message-id'] ?? ''),
+                'references' => trim($h['references'] ?? ''),
+                'size' => preg_match('/RFC822\.SIZE (\d+)/', $part, $sz) ? (int)$sz[1] : 0,
+                'has_attachments' => str_contains($structure, '"attachment"') || str_contains($structure, '"application"'),
+            ];
+            foreach ($extraFields as $field) {
+                $entry['headers'][strtolower($field)] = $this->decodeHeaderText($h[strtolower($field)] ?? '');
+            }
+            $result[$uid] = $entry;
+        }
+        return $result;
+    }
+
+    /**
+     * Anfang einer Nachricht lesen (Text, HTML, Namen der Anhänge), ohne sie als
+     * gelesen zu markieren — für den Spamfilter, der nur den Anfang braucht
+     */
+    public function fetchPreview(int $uid, int $bytes = 120000): array {
+        $resp = $this->command('UID FETCH ' . $uid . ' (BODY.PEEK[]<0.' . $bytes . '>)');
+        $raw = '';
+        if (preg_match('/BODY\[\]<0> \{(\d+)\}\r?\n/', $resp, $m, PREG_OFFSET_CAPTURE)) {
+            $raw = substr($resp, $m[0][1] + strlen($m[0][0]), (int)$m[1][0]);
+        }
+        $parsed = $this->parseRawMessage($raw);
+        // Received-Zeilen (oberste zuerst = zuletzt durchlaufener Server) für die Sperrlisten
+        $headerPart = preg_split('/\r?\n\r?\n/', $raw, 2)[0] ?? '';
+        preg_match_all('/^Received:[ \t]*((?:.*)(?:\r?\n[ \t].*)*)/mi', $headerPart, $rm);
+        $parsed['received'] = array_map(fn($l) => preg_replace('/\s+/', ' ', $l), $rm[1] ?? []);
+        $parsed['attachment_names'] = array_column($parsed['attachments'], 'filename');
+        unset($parsed['attachments']);
+        return $parsed;
+    }
+
+    /** "Name <adresse>" zerlegen → [Name, adresse (klein geschrieben)] */
+    private function parseAddress(string $value): array {
+        $value = $this->decodeHeaderText($value);
+        if (preg_match('/^(.*?)<\s*([^<>\s]+@[^<>\s]+)\s*>/s', $value, $m)) {
+            return [trim($m[1], " \t\"'"), strtolower($m[2])];
+        }
+        if (preg_match('/([^\s<>"(),;:]+@[^\s<>"(),;:]+)/', $value, $m)) {
+            return ['', strtolower($m[1])];
+        }
+        return [trim($value), ''];
+    }
+
+    /** Kopfzeile dekodieren; aufeinanderfolgende kodierte Wörter gehören ohne Leerraum zusammen */
+    private function decodeHeaderText(string $value): string {
+        $value = preg_replace('/(\?=)\s+(=\?)/', '$1$2', trim($value));
+        $value = $this->decodeMimeHeader($value);
+        return mb_check_encoding($value, 'UTF-8') ? $value : mb_convert_encoding($value, 'UTF-8', 'Windows-1252');
+    }
+
+    private ?string $capabilities = null;
+
+    private function hasCapabilityCached(string $capability): bool {
+        if ($this->capabilities === null) $this->capabilities = $this->command('CAPABILITY');
+        return (bool)preg_match('/^\* CAPABILITY .*\b' . preg_quote($capability, '/') . '\b/mi', $this->capabilities);
+    }
+
+    /** [COPYUID <validity> <quelle> <ziel>] → alte UID → neue UID */
+    private function parseCopyUid(string $resp): array {
+        if (!preg_match('/\[COPYUID \d+ (\S+) (\S+)\]/', $resp, $m)) return [];
+        $expand = function (string $set): array {
+            $out = [];
+            foreach (explode(',', $set) as $piece) {
+                if (str_contains($piece, ':')) {
+                    [$a, $b] = array_map('intval', explode(':', $piece, 2));
+                    foreach (range(min($a, $b), max($a, $b)) as $n) $out[] = $n;
+                } else {
+                    $out[] = (int)$piece;
+                }
+            }
+            return $out;
+        };
+        $from = $expand($m[1]);
+        $to = $expand($m[2]);
+        return count($from) === count($to) ? array_combine($from, $to) : [];
+    }
+
+    private function lastLine(string $resp): string {
+        $lines = array_values(array_filter(explode("\n", $resp), fn($l) => trim($l) !== ''));
+        return trim(preg_replace('/^A\d+\s*(NO|BAD)?\s*/i', '', trim(end($lines) ?: '')));
+    }
+
+    /** Ordnername als IMAP-Zeichenkette (Modified UTF-7, in Anführungszeichen) */
+    private function mailbox(string $name): string {
+        return '"' . $this->escapeString($this->encodeUtf7($name)) . '"';
+    }
+
+    private function encodeUtf7(string $s): string {
+        if (!preg_match('/[^\x20-\x7e]|&/', $s)) return $s;
+        return preg_replace_callback('/&|[^\x20-\x7e]+/u', function ($m) {
+            if ($m[0] === '&') return '&-';
+            $b64 = rtrim(base64_encode(mb_convert_encoding($m[0], 'UTF-16BE', 'UTF-8')), '=');
+            return '&' . str_replace('/', ',', $b64) . '-';
+        }, $s);
+    }
+
     // ==================== Überwachung (IDLE) ====================
     // Für den Dienst oserp-email-eingang (backend/cli/email-eingang.php): Der Server
     // meldet neue Nachrichten im ausgewählten Ordner von sich aus (RFC 2177), der
@@ -241,7 +559,7 @@ class ImapClient {
 
     /** Nächste zu vergebende UID eines Ordners (alles darunter ist bekannt) */
     public function uidNext(string $folder): int {
-        $resp = $this->command('STATUS "' . $this->escapeString($folder) . '" (UIDNEXT)');
+        $resp = $this->command('STATUS ' . $this->mailbox($folder) . ' (UIDNEXT)');
         return preg_match('/UIDNEXT (\d+)/', $resp, $m) ? (int)$m[1] : 0;
     }
 
@@ -651,6 +969,8 @@ class ImapClient {
                     // inline = im HTML eingebettet (Signaturbilder, Logos) — die
                     // Belegsuche ueberspringt solche Teile
                     'inline' => str_contains(strtolower($disposition), 'inline'),
+                    // Content-ID: so verweist das HTML auf das Bild (src="cid:…")
+                    'content_id' => trim($partHeaders['content-id'] ?? '', " <>"),
                 ];
                 continue;
             }

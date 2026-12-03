@@ -8,6 +8,8 @@ const lxcarsDefaultsConfig = [
     // Bilder bleiben auf dem Server. Dienst: oserp-fahrzeugschein-scanner, Port 3003.
     { name: "lxcars_local_scanner", type: "checkbox", label: "crm_fields.lxcarsLocalScanner", tooltip: "crm_fields.lxcarsLocalScanner_help" },
     { name: "lxcars_local_scanner_url", type: "input", size: 40, fieldstyle: "max-width: 40ch", label: "crm_fields.lxcarsLocalScannerUrl", tooltip: "crm_fields.lxcarsLocalScannerUrl_help" },
+    // WhatsApp: eingehende Dateien mit diesen Wörtern im Namen bekommen keinen Scanner-Button (Rechnung, Angebot …)
+    { name: "lxcars_scan_exclude_keywords", type: "input", size: 60, fieldstyle: "max-width: 80ch", label: "crm_fields.lxcarsScanExcludeKeywords", tooltip: "crm_fields.lxcarsScanExcludeKeywords_help" },
     // Eingangsverzeichnis für Fahrzeugscheine: ein Dokumentenscanner legt Dateien ab,
     // der Dienst oserp-fahrzeugschein-eingang erkennt sie sofort und stellt sie in die
     // Scanliste. Die Komponente trägt das Pfadfeld (lxcars_scan_inbox_dir, vorbelegt

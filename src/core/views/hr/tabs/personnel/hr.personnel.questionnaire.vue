@@ -1,8 +1,10 @@
 <!-- src/core/views/hr/tabs/personnel/hr.personnel.questionnaire.vue -->
 <!--
-    Personalfragebogen eines Mitarbeiters: Stammdaten für die Lohnabrechnung.
-    Die Feldliste (Abschnitte, Feldtyp, Auswahlwerte) steht einmal im Skript;
-    das Formular wird daraus aufgebaut. Gespeichert wird der ganze Bogen.
+    Stammdaten eines Mitarbeiters (Personalfragebogen): alles, was
+    Lohnabrechnung, Verträge und Schreiben brauchen. Die Feldliste (Abschnitte,
+    Feldtyp, Auswahlwerte) steht einmal im Skript; das Formular wird daraus
+    aufgebaut. Gespeichert wird der ganze Bogen. Angaben, die noch fehlen
+    (missing), sind markiert.
 -->
 <template>
     <v-form ref="form" @submit.prevent="save">
@@ -13,6 +15,9 @@
             <v-btn variant="tonal" :loading="printing" prepend-icon="mdi-printer-outline" @click="print">
                 {{ t('HrView.personnel.questionnaire.print') }}
             </v-btn>
+            <span v-if="missing.length" class="hr-questionnaire__missing">
+                <v-icon size="small" color="warning" class="me-1">mdi-clipboard-alert-outline</v-icon>{{ t('HrView.personnel.questionnaire.missingHint') }}
+            </span>
             <v-chip v-if="dirty" size="small" color="warning" variant="tonal" prepend-icon="mdi-pencil-outline">
                 {{ t('HrView.personnel.questionnaire.unsaved') }}
             </v-chip>
@@ -32,6 +37,7 @@
                             v-model="record[field.key]"
                             :label="label(field)"
                             :items="options(field)"
+                            :class="{ 'hr-questionnaire__open': isMissing(field) }"
                             clearable
                         />
                         <v-switch
@@ -55,6 +61,8 @@
                             :min="field.type === 'number' ? 0 : undefined"
                             :rules="field.rules || []"
                             :autocomplete="'off'"
+                            :class="{ 'hr-questionnaire__open': isMissing(field) }"
+                            @blur="field.key === 'zipcode' && fillCity()"
                         />
                     </v-col>
                 </v-row>
@@ -70,10 +78,13 @@ import { hrStore } from '@/core/stores/hr.store.js'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import * as toasts from '@/core/utils/toasts.js'
 import { openBase64Pdf } from '@/core/utils/download.js'
+import { SALUTATIONS, EMPLOYMENT_TYPES, WAGE_TYPES } from './personnel.options.js'
 
 const props = defineProps({
     employee_id: { type: Number, required: true },
     data: { type: Object, default: () => ({}) },
+    // Schlüssel der Angaben, die für Lohnabrechnung und Schreiben noch fehlen
+    missing: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['saved'])
 
@@ -88,7 +99,7 @@ const emailRule = v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || t('HrView.p
 
 const sections = [
     { key: 'personal', icon: 'mdi-account-outline', fields: [
-        { key: 'salutation', options: ['mr', 'mrs'] },
+        { key: 'salutation', options: SALUTATIONS },
         { key: 'first_name' }, { key: 'last_name' },
         { key: 'birth_name' }, { key: 'birth_date', type: 'date' }, { key: 'birth_place' },
         { key: 'birth_country' }, { key: 'nationality' },
@@ -103,10 +114,13 @@ const sections = [
         { key: 'emergency_name' }, { key: 'emergency_phone', type: 'tel' },
     ] },
     { key: 'employment', icon: 'mdi-briefcase-outline', fields: [
-        { key: 'personnel_number' }, { key: 'job_title' },
-        { key: 'employment_type', options: ['full_time', 'part_time', 'minijob', 'trainee', 'working_student', 'temporary'] },
+        { key: 'personnel_number' }, { key: 'job_title' }, { key: 'department' },
+        { key: 'employment_type', options: EMPLOYMENT_TYPES },
         { key: 'entry_date', type: 'date' }, { key: 'probation_end', type: 'date' }, { key: 'limited_until', type: 'date' },
-        { key: 'exit_date', type: 'date' }, { key: 'weekly_hours', type: 'number', step: '0.25' }, { key: 'notice_period' },
+        { key: 'exit_date', type: 'date' }, { key: 'weekly_hours', type: 'number', step: '0.25' },
+        { key: 'work_days', type: 'number', step: '0.5' }, { key: 'vacation_days', type: 'number', step: '0.5' },
+        { key: 'wage_type', options: WAGE_TYPES }, { key: 'hourly_wage', type: 'number', step: '0.01' },
+        { key: 'notice_period' },
         { key: 'main_employment', type: 'boolean' },
         { key: 'other_employments', type: 'textarea', wide: true },
         { key: 'school_degree' }, { key: 'vocational_training' }, { key: 'driving_license' },
@@ -139,6 +153,20 @@ const dirty = computed(() => JSON.stringify(record.value) !== original.value)
 
 function label(field) {
     return t('HrView.personnel.questionnaire.fields.' + field.key)
+}
+
+// Anschrift zählt als eine fehlende Angabe (Schlüssel street)
+function isMissing(field) {
+    if (record.value[field.key]) return false
+    return props.missing.includes(field.key) || (props.missing.includes('street') && field.key === 'city')
+}
+
+// Ort zur Postleitzahl vorschlagen, wenn er eindeutig und noch leer ist
+async function fillCity() {
+    const zipcode = String(record.value.zipcode || '').trim()
+    if (zipcode.length < 4 || record.value.city) return
+    const cities = await hr.lookupZipcode(zipcode).catch(() => [])
+    if (cities.length === 1 && !record.value.city) record.value.city = cities[0]
 }
 
 function options(field) {
@@ -200,7 +228,7 @@ async function print() {
     }
 }
 
-defineExpose({ dirty })
+defineExpose({ dirty, save })
 </script>
 
 <style scoped>
@@ -210,6 +238,19 @@ defineExpose({ dirty })
     flex-wrap: wrap;
     gap: var(--oserp-gap-sm);
     margin-bottom: var(--oserp-gap);
+}
+
+.hr-questionnaire__missing {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
+}
+
+/* Fehlende Angabe: Rahmen in Warnfarbe */
+.hr-questionnaire__open :deep(.v-field__outline) {
+    color: rgb(var(--v-theme-warning));
+    --v-field-border-opacity: 1;
 }
 
 .hr-questionnaire__sections {

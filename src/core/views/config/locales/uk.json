@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Свідоцтва про реєстрацію розпізнаються локально на цьому сервері (служба oserp-fahrzeugschein-scanner, порт 3003) замість fahrzeugschein-scanner.de. Жодне зображення не залишає комп'ютер.",
         "lxcarsLocalScannerUrl": "Адреса власного сканера",
         "lxcarsLocalScannerUrl_help": "Типово: http://127.0.0.1:3003 (змінювати лише якщо служба працює на іншому комп'ютері)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: не сканувати файли, в імені яких є",
+        "lxcarsScanExcludeKeywords_help": "Слова через кому. Якщо ім'я файлу або підпис вхідного файлу WhatsApp містить одне з них, кнопка «Передати до сканера свідоцтв про реєстрацію» не показується. Регістр не враховується.",
         "openaiApiKey": "OpenAI API-Key",
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",

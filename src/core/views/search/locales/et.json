@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Otsing",
         "all": "Alle",
+        "results_count": "Tulemused",
+        "groups": {
+            "master_data": "Põhiandmed",
+            "ar": "Müük",
+            "ap": "Ost"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

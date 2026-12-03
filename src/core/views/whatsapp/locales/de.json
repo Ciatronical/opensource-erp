@@ -66,7 +66,17 @@
         "forwardNoResults": "Kein Empfänger gefunden",
         "forwardCustomer": "Kunde",
         "forwardVendor": "Lieferant",
-        "reaction": "Reaktion des Kunden"
+        "reaction": "Reaktion des Kunden",
+        "markUnread": "Als ungelesen markieren",
+        "markUnreadError": "Konnte nicht als ungelesen markiert werden",
+        "scanFahrzeugschein": "An Fahrzeugscheinscanner übergeben",
+        "scanSuccess": "Fahrzeugschein erkannt",
+        "scanSuccessPlate": "Fahrzeugschein erkannt: {plate}",
+        "scanError": "Fahrzeugschein konnte nicht gescannt werden",
+        "scanOpenList": "Zur Scanliste",
+        "markRead": "Als gelesen markieren",
+        "selected": "{count} ausgewählt",
+        "clearSelection": "Auswahl aufheben"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

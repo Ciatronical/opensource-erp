@@ -1,0 +1,17 @@
+---
+{ "key": "warning_instruction", "category": "warning", "name": "Abmahnung: Arbeitsanweisung missachtet",
+  "description": "Weisung nicht befolgt oder Arbeit verweigert",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 140,
+  "fields": [
+    { "key": "incident_date", "label": "Datum", "type": "date", "required": true, "default": "=today" },
+    { "key": "instructor", "label": "Anweisung erteilt von", "type": "text", "required": true, "default": "=signer_name" },
+    { "key": "instruction", "label": "Anweisung", "type": "textarea", "required": true, "hint": "Was sollte getan werden? z. B. „den Kundenwagen B-XY 123 bis 14 Uhr fertigzustellen“" },
+    { "key": "reaction", "label": "Was ist stattdessen geschehen?", "type": "textarea", "required": true, "hint": "z. B. „Sie haben die Arbeit ohne Begründung abgelehnt und die Werkstatt um 12 Uhr verlassen.“" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}} hat {{instructor}} Sie angewiesen, {{instruction}}.</p>
+<p>{{reaction}}</p>
+<p>Die Anweisung war rechtmäßig und von Ihrem Arbeitsvertrag gedeckt. Indem Sie sie nicht befolgt haben, haben Sie gegen Ihre arbeitsvertragliche Pflicht verstoßen, den Weisungen Ihres Arbeitgebers nachzukommen (§ 106 der Gewerbeordnung). Wir erwarten, dass Sie Arbeitsanweisungen künftig vollständig und fristgerecht ausführen.</p>
+{{> abmahnung_schluss}}

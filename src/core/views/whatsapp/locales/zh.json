@@ -66,7 +66,17 @@
         "forwardNoResults": "未找到收件人",
         "forwardCustomer": "客户",
         "forwardVendor": "供应商",
-        "reaction": "客户的回应"
+        "reaction": "客户的回应",
+        "markUnread": "标记为未读",
+        "markUnreadError": "无法标记为未读",
+        "scanFahrzeugschein": "发送到行驶证扫描器",
+        "scanSuccess": "已识别行驶证",
+        "scanSuccessPlate": "已识别行驶证：{plate}",
+        "scanError": "无法扫描行驶证",
+        "scanOpenList": "打开扫描列表",
+        "markRead": "标记为已读",
+        "selected": "已选择 {count} 项",
+        "clearSelection": "取消选择"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

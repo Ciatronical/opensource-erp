@@ -66,7 +66,17 @@
         "forwardNoResults": "Niciun destinatar găsit",
         "forwardCustomer": "Client",
         "forwardVendor": "Furnizor",
-        "reaction": "Reacția clientului"
+        "reaction": "Reacția clientului",
+        "markUnread": "Marchează ca necitit",
+        "markUnreadError": "Nu s-a putut marca drept necitit",
+        "scanFahrzeugschein": "Trimite la scanerul de talon auto",
+        "scanSuccess": "Talon auto recunoscut",
+        "scanSuccessPlate": "Talon auto recunoscut: {plate}",
+        "scanError": "Talonul auto nu a putut fi scanat",
+        "scanOpenList": "Deschide lista de scanări",
+        "markRead": "Marcheaza ca citit",
+        "selected": "{count} selectate",
+        "clearSelection": "Anulează selecția"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

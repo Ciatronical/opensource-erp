@@ -66,7 +66,17 @@
         "forwardNoResults": "Nie znaleziono odbiorcy",
         "forwardCustomer": "Klient",
         "forwardVendor": "Dostawca",
-        "reaction": "Reakcja klienta"
+        "reaction": "Reakcja klienta",
+        "markUnread": "Oznacz jako nieprzeczytane",
+        "markUnreadError": "Nie udało się oznaczyć jako nieprzeczytane",
+        "scanFahrzeugschein": "Przekaż do skanera dowodów rejestracyjnych",
+        "scanSuccess": "Rozpoznano dowód rejestracyjny",
+        "scanSuccessPlate": "Rozpoznano dowód rejestracyjny: {plate}",
+        "scanError": "Nie udało się zeskanować dowodu rejestracyjnego",
+        "scanOpenList": "Otwórz listę skanów",
+        "markRead": "Oznacz jako przeczytane",
+        "selected": "Zaznaczono: {count}",
+        "clearSelection": "Wyczyść zaznaczenie"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

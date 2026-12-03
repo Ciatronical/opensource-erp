@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Soeg",
         "all": "Alle",
+        "results_count": "Resultater",
+        "groups": {
+            "master_data": "Stamdata",
+            "ar": "Salg",
+            "ap": "Indkøb"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Leverandoer/Person",
             "invoice": "Fakturaen",

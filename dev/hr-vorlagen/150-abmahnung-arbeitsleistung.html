@@ -1,0 +1,18 @@
+---
+{ "key": "warning_performance", "category": "warning", "name": "Abmahnung: mangelhafte Arbeit",
+  "description": "Fehlerhafte oder nachlässige Arbeit, Schaden am Kundenfahrzeug",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 150,
+  "fields": [
+    { "key": "incident_date", "label": "Datum", "type": "date", "required": true, "default": "=today" },
+    { "key": "task", "label": "Auftrag / Arbeit", "type": "text", "required": true, "hint": "z. B. „den Bremsenwechsel am Fahrzeug B-XY 123 (Auftrag 253596)“" },
+    { "key": "defect", "label": "Was war mangelhaft?", "type": "textarea", "required": true, "hint": "konkret: was wurde falsch gemacht oder unterlassen" },
+    { "key": "consequence", "label": "Folge", "type": "textarea", "hint": "optional, z. B. Reklamation, Nacharbeit, Schaden" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Am {{incident_date}} haben Sie {{task}} ausgeführt. Dabei haben wir Folgendes festgestellt:</p>
+<p>{{defect}}</p>
+<p>{{consequence}}</p>
+<p>Sie haben die Arbeit damit nicht mit der Sorgfalt ausgeführt, die Sie nach Ihrem Arbeitsvertrag schulden und zu der Sie nach Ihrer Ausbildung und Erfahrung in der Lage sind. Wir erwarten, dass Sie Ihre Arbeiten künftig sorgfältig und nach den fachlichen Vorgaben ausführen und das Ergebnis vor der Übergabe prüfen.</p>
+{{> abmahnung_schluss}}

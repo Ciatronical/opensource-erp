@@ -106,16 +106,19 @@
                         ></v-text-field>
                     </v-col>
                 </v-row>
-                <v-row dense>
-                    <v-switch
-                        color="green-darken-4"
-                        base-color="red-darken-4"
-                        :label="t('CustomerVendorSearchView.fields.switch_show_additional_search_fields')"
-                        :model-value="showAdditionalCriteria"
-                        @update:model-value="$emit('update:showAdditionalCriteria', $event)"
-                        density="compact"
-                    ></v-switch>
-                </v-row>
+                <div class="more-criteria">
+                    <v-btn
+                        variant="text"
+                        size="small"
+                        color="primary"
+                        :append-icon="showAdditionalCriteria ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                        :aria-expanded="showAdditionalCriteria"
+                        @click="$emit('update:showAdditionalCriteria', !showAdditionalCriteria)"
+                    >
+                        <v-icon start>mdi-tune-variant</v-icon>
+                        {{ t('CustomerVendorSearchView.fields.switch_show_additional_search_fields') }}
+                    </v-btn>
+                </div>
             </v-col>
         </v-row>
 
@@ -897,3 +900,9 @@ const updateField = (field, value) => {
     });
 };
 </script>
+
+<style scoped>
+.more-criteria {
+    margin: var(--oserp-gap-xs) 0;
+}
+</style>

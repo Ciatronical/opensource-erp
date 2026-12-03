@@ -69,6 +69,10 @@ function aiAssistants() {
         // KI-Trading: bewertet die Nachrichtenlage (Risikowert, kann Positionen nur verkleinern) und
         // schlägt Parameterkombinationen vor, die danach alle Prüfungen durchlaufen
         'trading_research' => ['key' => 'trading_research_ai_model', 'default' => 'claude-sonnet-5'],
+        // Spamfilter des E-Mail-Clients: kurze Einordnung je neuer Nachricht, viele Aufrufe — Haiku
+        'email_spam'       => ['key' => 'email_spam_ai_model',       'default' => 'claude-haiku-4-5'],
+        // E-Mail-Client: Text einer E-Mail aus Stichworten — Ton und Zwischentöne zählen, daher Sonnet
+        'email_draft'      => ['key' => 'email_draft_ai_model',      'default' => 'claude-sonnet-5'],
         // Die Prognose erzwingt den Aufruf ihres Werkzeugs (tool_choice 'any').
         // Claude Fable 5.1 und 5.2 lehnen einen erzwungenen Werkzeugaufruf mit HTTP 400 ab.
         'banking'          => ['key' => 'banking_ai_model',          'default' => 'claude-opus-5',

@@ -592,6 +592,8 @@ function letterRenderPdf($db, array $print): array {
 
     $engine = new LaTeXTemplateEngine($templateDir);
     $engine->setVariables($variables);
+    // Brieftext als Fließtext: Abstand zwischen Absätzen, leerer Absatz = Leerzeile
+    $engine->setSpacedHtmlVariables(['body']);
     // Unterschriften als Bild in den Arbeitsordner (Vorlage: signature-employee.png …)
     if ($variables['employee_signature']) $engine->addExtraFile('signature-employee.png', base64_decode($emp['signature']));
     if ($variables['salesman_signature']) $engine->addExtraFile('signature-salesman.png', base64_decode($sm['signature']));
@@ -608,12 +610,40 @@ function letterRenderPdf($db, array $print): array {
 }
 
 /**
+ * PDF für die Live-Vorschau in Seitenbilder wandeln. Bilder statt PDF, weil
+ * ein eingebettetes PDF bei jeder Aktualisierung flackert und an den Anfang
+ * springt; Bilder lassen sich im Editor nahtlos austauschen.
+ *
+ * @param string $pdf PDF-Inhalt
+ * @return array ['pages' => [base64-PNG, …], 'page_count' => Seitenzahl des Briefs]
+ */
+function letterPdfToImages(string $pdf): array {
+    $max = 6;
+    $prefix = sys_get_temp_dir() . '/oserp_letter_' . uniqid('', true);
+    file_put_contents($prefix . '.pdf', $pdf);
+    // Seitenzahl des ganzen Briefs: bei mehr als $max Seiten zeigt die Vorschau nur den Anfang
+    $info = (string)shell_exec('/usr/bin/pdfinfo ' . escapeshellarg($prefix . '.pdf') . ' 2>/dev/null');
+    $count = preg_match('/^Pages:\s+(\d+)/m', $info, $m) ? (int)$m[1] : 0;
+    exec('/usr/bin/pdftoppm -png -r 110 -l ' . $max . ' ' . escapeshellarg($prefix . '.pdf') . ' ' . escapeshellarg($prefix) . ' 2>&1');
+    $files = glob($prefix . '-*.png') ?: [];
+    sort($files, SORT_NATURAL);
+    $pages = [];
+    foreach ($files as $file) {
+        $pages[] = base64_encode((string)file_get_contents($file));
+        @unlink($file);
+    }
+    @unlink($prefix . '.pdf');
+    return ['pages' => $pages, 'page_count' => max(count($pages), $count)];
+}
+
+/**
  * Brief als PDF — gespeicherter Brief (id) oder Vorschau aus den
  * Editorfeldern (letter-Objekt ohne id, erscheint mit Aufdruck VORSCHAU).
  *
  * @param int    $data['id']           Gespeicherter Brief
  * @param array  $data['letter']       Alternativ: Felder aus dem Editor
  * @param string $data['content-type'] 'application/pdf' für Binärausgabe statt base64
+ * @param bool   $data['as_images']    Seiten als PNG statt PDF (Live-Vorschau im Editor, höchstens 6 Seiten)
  * @testdata {"id": 1}
  */
 function getLetterPdf($data) {
@@ -628,6 +658,10 @@ function getLetterPdf($data) {
     $render = letterRenderPdf($db, $print);
     if (isset($render['error'])) {
         throw new ApiError('PDF_ERROR', 'PDF konnte nicht erzeugt werden: ' . $render['error']);
+    }
+    if (!empty($data['as_images'])) {
+        resultInfo(true, '', ['results' => letterPdfToImages($render['pdf'])]);
+        return;
     }
     if (($data['content-type'] ?? '') === 'application/pdf') {
         header('Content-Type: application/pdf');

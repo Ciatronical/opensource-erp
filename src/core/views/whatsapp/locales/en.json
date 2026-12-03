@@ -66,7 +66,17 @@
         "forwardNoResults": "No recipient found",
         "forwardCustomer": "Customer",
         "forwardVendor": "Vendor",
-        "reaction": "Customer reaction"
+        "reaction": "Customer reaction",
+        "markUnread": "Mark as unread",
+        "markUnreadError": "Could not mark as unread",
+        "scanFahrzeugschein": "Send to vehicle registration scanner",
+        "scanSuccess": "Vehicle registration recognised",
+        "scanSuccessPlate": "Vehicle registration recognised: {plate}",
+        "scanError": "Vehicle registration could not be scanned",
+        "scanOpenList": "Open scan list",
+        "markRead": "Mark as read",
+        "selected": "{count} selected",
+        "clearSelection": "Clear selection"
     },
     "WhatsAppMenu": {
         "title": "WhatsApp"

@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Suche",
         "all": "Alle",
+        "results_count": "Rezultate",
+        "groups": {
+            "master_data": "Date de bază",
+            "ar": "Vânzări",
+            "ap": "Achiziții"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",

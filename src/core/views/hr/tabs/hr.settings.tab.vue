@@ -1,9 +1,15 @@
 <!-- src/core/views/hr/tabs/hr.settings.tab.vue -->
 <!--
-    Mitarbeiterdaten: links die Mitarbeiterliste, rechts die Personalakte des
-    gewählten Mitarbeiters mit Personalfragebogen, Gehalt und Dokumenten.
-    Aus der Akte heraus entstehen Personalschreiben (Abmahnung, Kündigung,
-    Aufhebungsvertrag) aus Vorlagen.
+    Personalakten: links die Mitarbeiterliste, rechts die Akte des gewählten
+    Mitarbeiters mit Stammdaten, Gehalt und Dokumenten.
+
+    Die häufigen Handgriffe liegen obenauf:
+    - „Mitarbeiter einstellen" führt in einer Maske zu Akte, Vertrag und
+      Unterlagen.
+    - In der Akte öffnet je Ablagefach ein Knopf (Abmahnung, Kündigung,
+      Vertrag, Zeugnis …) sofort die passenden Vorlagen.
+    - Die Leiste „Anstehend" zeigt, was demnächst Aufmerksamkeit braucht:
+      Probezeit, Befristung, Ein- und Austritt, Geburtstag, Jubiläum.
 
     Der ganze Reiter verlangt das Recht Personalverwaltung („hr_management",
     Backend prüft dasselbe); der Hub blendet ihn ohne das Recht aus.
@@ -11,27 +17,57 @@
 <template>
     <div>
         <div class="hr-personnel__bar">
-            <span class="hr-personnel__intro">{{ t('HrView.settings.title') }}</span>
-            <v-spacer />
             <template v-if="canManage">
-                <v-switch
-                    v-model="showInactive"
-                    :label="t('HrView.personnel.showInactive')"
-                    color="primary"
-                    density="compact"
-                    hide-details
-                    @update:model-value="loadOverview"
-                />
-                <v-btn size="small" variant="tonal" prepend-icon="mdi-clipboard-outline" :loading="printingBlank" @click="printBlank">
-                    {{ t('HrView.personnel.blankQuestionnaire') }}
+                <v-btn color="primary" prepend-icon="mdi-account-plus-outline" @click="hireDialog = true">
+                    {{ t('HrView.personnel.hire.title') }}
                 </v-btn>
-                <v-btn size="small" variant="tonal" prepend-icon="mdi-file-cog-outline" @click="templatesDialog = true">
+                <v-btn variant="tonal" prepend-icon="mdi-file-cog-outline" @click="templatesDialog = true">
                     {{ t('HrView.personnel.templates.title') }}
                 </v-btn>
+                <v-spacer />
+                <v-menu>
+                    <template #activator="{ props: menu }">
+                        <v-btn v-bind="menu" variant="text" prepend-icon="mdi-dots-vertical">{{ t('HrView.personnel.more') }}</v-btn>
+                    </template>
+                    <v-list density="compact">
+                        <v-list-item
+                            prepend-icon="mdi-account-check-outline"
+                            :title="t('HrView.personnel.staff.title')"
+                            :subtitle="t('HrView.personnel.staff.menuHint', nonStaffCount)"
+                            @click="staffDialog = true"
+                        />
+                        <v-list-item prepend-icon="mdi-clipboard-outline" :title="t('HrView.personnel.blankQuestionnaire')" @click="printBlank" />
+                        <v-list-item prepend-icon="mdi-table-arrow-down" :title="t('HrView.personnel.export')" :subtitle="t('HrView.personnel.exportHint')" @click="exportCsv" />
+                        <v-list-item
+                            :prepend-icon="showInactive ? 'mdi-checkbox-marked-outline' : 'mdi-checkbox-blank-outline'"
+                            :title="t('HrView.personnel.showInactive')"
+                            @click="toggleInactive"
+                        />
+                    </v-list>
+                </v-menu>
             </template>
+            <span v-else class="hr-personnel__intro">{{ t('HrView.settings.title') }}</span>
         </div>
 
         <v-progress-linear v-if="loading" indeterminate color="primary" class="hr-personnel__progress" />
+
+        <!-- Anstehende Termine -->
+        <div v-if="upcoming.length" class="hr-personnel__upcoming">
+            <span class="hr-personnel__upcoming-label">
+                <v-icon size="small" class="me-1">mdi-calendar-clock-outline</v-icon>{{ t('HrView.personnel.upcoming.title') }}
+            </span>
+            <v-chip
+                v-for="(event, index) in upcoming"
+                :key="index"
+                size="small"
+                variant="tonal"
+                :color="upcomingColor(event.kind)"
+                :prepend-icon="upcomingIcon(event.kind)"
+                @click="select(event.employee_id)"
+            >
+                {{ t('HrView.personnel.upcoming.' + event.kind, { name: event.name, date: formatDate(event.date), years: event.years }) }}
+            </v-chip>
+        </div>
 
         <v-row density="comfortable">
             <!-- Mitarbeiterliste -->
@@ -68,12 +104,15 @@
                                     :title="deadline(emp)"
                                 >mdi-calendar-alert</v-icon>
                                 <v-icon
-                                    v-if="!emp.has_data && !emp.deleted"
+                                    v-if="emp.missing?.length && !emp.deleted"
                                     size="small"
                                     color="warning"
                                     class="ms-1"
-                                    :title="t('HrView.personnel.questionnaireMissing')"
+                                    :title="missingText(emp)"
                                 >mdi-clipboard-alert-outline</v-icon>
+                                <v-chip v-if="emp.warning_count > 0" size="x-small" color="error" variant="tonal" class="ms-1" prepend-icon="mdi-alert-octagon-outline" :title="t('HrView.personnel.warnings', emp.warning_count)">
+                                    {{ emp.warning_count }}
+                                </v-chip>
                                 <v-chip v-if="emp.document_count > 0" size="x-small" variant="tonal" class="ms-1" prepend-icon="mdi-paperclip">
                                     {{ emp.document_count }}
                                 </v-chip>
@@ -88,6 +127,9 @@
                 <div v-if="!current" class="hr-personnel__placeholder">
                     <v-icon size="48">mdi-account-box-outline</v-icon>
                     <p>{{ t('HrView.personnel.selectEmployee') }}</p>
+                    <v-btn v-if="canManage" color="primary" variant="tonal" prepend-icon="mdi-account-plus-outline" @click="hireDialog = true">
+                        {{ t('HrView.personnel.hire.title') }}
+                    </v-btn>
                 </div>
 
                 <template v-else>
@@ -99,14 +141,48 @@
                         <v-chip v-if="current.entry_date" size="small" variant="tonal" prepend-icon="mdi-calendar-start">
                             {{ t('HrView.personnel.since', { date: formatDate(current.entry_date) }) }}
                         </v-chip>
+                        <v-chip v-if="current.exit_date" size="small" color="grey" variant="tonal" prepend-icon="mdi-calendar-end">
+                            {{ t('HrView.personnel.until', { date: formatDate(current.exit_date) }) }}
+                        </v-chip>
                         <v-chip v-if="current.deleted" size="small" color="grey" variant="tonal">{{ t('HrView.personnel.inactive') }}</v-chip>
                         <v-chip v-if="deadline(current)" size="small" color="warning" variant="tonal" prepend-icon="mdi-calendar-alert">
                             {{ deadline(current) }}
                         </v-chip>
+                        <v-chip v-if="current.warning_count > 0" size="small" color="error" variant="tonal" prepend-icon="mdi-alert-octagon-outline" @click="section = 'documents'">
+                            {{ t('HrView.personnel.warnings', current.warning_count) }}
+                        </v-chip>
+                        <v-chip
+                            v-if="canManage && current.missing?.length"
+                            size="small"
+                            color="warning"
+                            variant="tonal"
+                            prepend-icon="mdi-clipboard-alert-outline"
+                            :title="missingText(current)"
+                            @click="section = 'questionnaire'"
+                        >
+                            {{ t('HrView.personnel.missingCount', current.missing.length) }}
+                        </v-chip>
+                    </div>
+
+                    <!-- Schnellknöpfe: je Ablagefach mit Vorlagen einer -->
+                    <div v-if="canManage" class="hr-personnel__quick">
+                        <v-btn
+                            v-for="group in templateGroups"
+                            :key="group.key"
+                            size="small"
+                            variant="tonal"
+                            :prepend-icon="group.icon"
+                            @click="openLetter(group.key)"
+                        >
+                            {{ group.name }}
+                        </v-btn>
+                        <v-btn size="small" variant="tonal" prepend-icon="mdi-card-account-details-outline" :loading="printingSheet" @click="printMasterSheet">
+                            {{ t('HrView.personnel.masterSheet') }}
+                        </v-btn>
                     </div>
 
                     <v-tabs v-model="section" color="primary" density="compact" class="hr-personnel__tabs">
-                        <v-tab v-if="canManage" value="questionnaire" prepend-icon="mdi-clipboard-account-outline">
+                        <v-tab v-if="canManage" value="questionnaire" prepend-icon="mdi-card-account-details-outline">
                             {{ t('HrView.personnel.tabs.questionnaire') }}
                         </v-tab>
                         <v-tab value="salary" prepend-icon="mdi-cash-multiple">
@@ -125,6 +201,7 @@
                             ref="questionnaire"
                             :employee_id="current.employee_id"
                             :data="file.data"
+                            :missing="current.missing || []"
                             @saved="onQuestionnaireSaved"
                         />
                     </template>
@@ -140,7 +217,7 @@
                             :documents="file.documents"
                             :categories="categories"
                             @changed="reloadFile"
-                            @letter="letterDialog = true"
+                            @letter="openLetter(null)"
                         />
                     </template>
                 </template>
@@ -152,7 +229,22 @@
             :employee="current"
             :templates="templates"
             :categories="categories"
-            @saved="reloadFile"
+            :category_key="letterCategory"
+            @saved="onLetterSaved"
+            @data-changed="reloadFile"
+        />
+        <HrPersonnelHireDialog
+            v-model="hireDialog"
+            :employees="employees"
+            :templates="templates"
+            :categories="categories"
+            :suggest="overview.suggest || {}"
+            @hired="onHired"
+        />
+        <HrPersonnelStaffDialog
+            v-model="staffDialog"
+            :accounts="overview.accounts || []"
+            @changed="onStaffChanged"
         />
         <HrPersonnelTemplatesDialog
             v-model="templatesDialog"
@@ -173,15 +265,27 @@ import HrPersonnelQuestionnaire from './personnel/hr.personnel.questionnaire.vue
 import HrPersonnelSalary from './personnel/hr.personnel.salary.vue'
 import HrPersonnelDocuments from './personnel/hr.personnel.documents.vue'
 import HrPersonnelLetterDialog from './personnel/hr.personnel.letter.dialog.vue'
+import HrPersonnelHireDialog from './personnel/hr.personnel.hire.dialog.vue'
 import HrPersonnelTemplatesDialog from './personnel/hr.personnel.templates.dialog.vue'
+import HrPersonnelStaffDialog from './personnel/hr.personnel.staff.dialog.vue'
 import * as toasts from '@/core/utils/toasts.js'
 import * as alerts from '@/core/utils/alerts.js'
-import { openBase64Pdf } from '@/core/utils/download.js'
+import { openBase64Pdf, downloadBase64File } from '@/core/utils/download.js'
 
 // Vorwarnzeit für Fristen in der Mitarbeiterliste (Tage)
 const DEADLINE_WARNING_DAYS = 45
 
-const { t, locale } = useI18n()
+// Darstellung der anstehenden Termine (Art → Symbol, Farbe)
+const UPCOMING_STYLE = {
+    probation_end: { icon: 'mdi-timer-sand', color: 'warning' },
+    limited_until: { icon: 'mdi-calendar-alert', color: 'warning' },
+    exit_date: { icon: 'mdi-calendar-end', color: 'grey' },
+    entry_date: { icon: 'mdi-calendar-start', color: 'success' },
+    birthday: { icon: 'mdi-cake-variant-outline', color: 'info' },
+    anniversary: { icon: 'mdi-medal-outline', color: 'info' },
+}
+
+const { t, te, locale } = useI18n()
 const hr = hrStore()
 const oserp = oserpStore()
 
@@ -189,21 +293,26 @@ const canManage = computed(() => oserp.canManageHr())
 
 const loading = ref(false)
 const fileLoading = ref(false)
-const printingBlank = ref(false)
+const printingSheet = ref(false)
 const showInactive = ref(false)
 const search = ref('')
 
 const hr_salary_settings = ref([])   // Zeilen aus getSalarySettings
-const overview = ref({ employees: [], categories: [], templates: [] })
+const overview = ref({ employees: [], upcoming: [], categories: [], templates: [], suggest: {} })
 const selected_id = ref(null)
 const file = ref(null)               // Personalakte des gewählten Mitarbeiters
 const section = ref('salary')
 const questionnaire = ref(null)
 const letterDialog = ref(false)
+const letterCategory = ref(null)
+const hireDialog = ref(false)
 const templatesDialog = ref(false)
+const staffDialog = ref(false)
 
 const categories = computed(() => overview.value.categories || [])
 const templates = computed(() => overview.value.templates || [])
+const nonStaffCount = computed(() => (overview.value.accounts || []).filter(a => !a.is_staff).length)
+const upcoming = computed(() => canManage.value ? overview.value.upcoming || [] : [])
 
 // Mit Recht: Personalübersicht (auch Ausgeschiedene). Ohne: die Gehaltsliste wie bisher.
 const employees = computed(() => canManage.value
@@ -220,11 +329,31 @@ const visibleEmployees = computed(() => {
 const current = computed(() => employees.value.find(e => e.employee_id === selected_id.value) || null)
 const currentSalary = computed(() => hr_salary_settings.value.find(s => s.employee_id === selected_id.value) || null)
 
+function categoryName(key) {
+    const i18nKey = 'HrView.personnel.categories.' + key
+    if (te(i18nKey)) return t(i18nKey)
+    return categories.value.find(c => c.key === key)?.name || key
+}
+
+// Ablagefächer, für die es Vorlagen gibt — je eines ein Schnellknopf
+const templateGroups = computed(() => {
+    const list = []
+    for (const tpl of templates.value) {
+        if (list.some(g => g.key === tpl.category)) continue
+        const category = categories.value.find(c => c.key === tpl.category)
+        list.push({ key: tpl.category, name: categoryName(tpl.category), icon: category?.icon || 'mdi-file-document-outline' })
+    }
+    return list
+})
+
 function formatDate(value) {
     if (!value) return ''
     const date = new Date(value + 'T00:00:00')
     return isNaN(date) ? '' : date.toLocaleDateString(locale.value, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
+
+function upcomingIcon(kind) { return UPCOMING_STYLE[kind]?.icon || 'mdi-calendar' }
+function upcomingColor(kind) { return UPCOMING_STYLE[kind]?.color || 'default' }
 
 // Nächste Frist eines Mitarbeiters innerhalb der Vorwarnzeit: Probezeit oder Befristung
 function deadline(emp) {
@@ -237,6 +366,12 @@ function deadline(emp) {
         if (date >= today && date <= limit) return t('HrView.personnel.' + key, { date: formatDate(emp[field]) })
     }
     return ''
+}
+
+// Welche Angaben für Lohnabrechnung und Schreiben noch fehlen
+function missingText(emp) {
+    if (!emp?.missing?.length) return ''
+    return t('HrView.personnel.missing', { fields: emp.missing.map(key => t('HrView.personnel.questionnaire.fields.' + key)).join(', ') })
 }
 
 async function loadOverview() {
@@ -275,7 +410,7 @@ async function reloadFile() {
 
 async function select(employee_id) {
     if (employee_id === selected_id.value) return
-    // Ungespeicherte Angaben im Fragebogen nicht stillschweigend verwerfen
+    // Ungespeicherte Angaben in den Stammdaten nicht stillschweigend verwerfen
     if (questionnaire.value?.dirty) {
         const answer = await alerts.question(
             t('HrView.personnel.discardConfirm'),
@@ -307,15 +442,99 @@ function onQuestionnaireSaved(data) {
     loadOverview()
 }
 
+function openLetter(category_key) {
+    letterCategory.value = category_key
+    letterDialog.value = true
+}
+
+// Ein Schreiben wurde abgelegt: Akte zeigen — dort liegt es jetzt obenauf
+async function onLetterSaved() {
+    section.value = 'documents'
+    await reloadFile()
+}
+
+// Neuer Mitarbeiter: Listen neu laden und seine Akte öffnen
+async function onHired(employee_id) {
+    await load()
+    if (selected_id.value !== employee_id) {
+        section.value = 'documents'
+        await select(employee_id)
+    } else {
+        await reloadFile()
+    }
+}
+
+// Auswahl „Wer ist Mitarbeiter?" geändert: Liste neu laden; ist die offene
+// Akte jetzt ausgenommen, den ersten verbliebenen Mitarbeiter zeigen
+async function onStaffChanged() {
+    await loadOverview()
+    hr_salary_settings.value = await hr.fetchSalarySettings().catch(() => hr_salary_settings.value)
+    if (selected_id.value && !employees.value.some(e => e.employee_id === selected_id.value)) {
+        selected_id.value = null
+        file.value = null
+        if (employees.value.length) await select(employees.value[0].employee_id)
+    }
+}
+
+async function toggleInactive() {
+    showInactive.value = !showInactive.value
+    await loadOverview()
+}
+
 async function printBlank() {
-    printingBlank.value = true
     try {
         const result = await hr.fetchPersonnelQuestionnairePdf(0, true)
         openBase64Pdf(result.pdf, result.filename)
     } catch (e) {
         toasts.error(e.message || t('HrView.personnel.error'))
+    }
+}
+
+// Gedruckt wird der gespeicherte Stand — offene Änderungen vorher sichern
+async function printMasterSheet() {
+    if (questionnaire.value?.dirty && !(await questionnaire.value.save())) return
+    printingSheet.value = true
+    try {
+        const result = await hr.fetchPersonnelMasterSheetPdf(current.value.employee_id)
+        openBase64Pdf(result.pdf, result.filename)
+    } catch (e) {
+        toasts.error(e.message || t('HrView.personnel.error'))
     } finally {
-        printingBlank.value = false
+        printingSheet.value = false
+    }
+}
+
+// Stammdaten aller Mitarbeiter als CSV (Semikolon, mit BOM — so öffnet Excel
+// die Datei ohne Import-Assistent und zeigt Umlaute richtig)
+async function exportCsv() {
+    try {
+        const rows = await hr.fetchPersonnelExport(showInactive.value)
+        if (!rows.length) {
+            toasts.info(t('HrView.personnel.exportEmpty'))
+            return
+        }
+        const columns = Object.keys(rows[0])
+        const head = columns.map(key => {
+            const i18nKey = 'HrView.personnel.questionnaire.fields.' + key
+            return te(i18nKey) ? t(i18nKey) : (te('HrView.settings.' + key) ? t('HrView.settings.' + key) : key)
+        })
+        const cell = (key, value) => {
+            if (value === null || value === undefined) return ''
+            if (typeof value === 'boolean') return value ? t('HrView.personnel.yes') : t('HrView.personnel.no')
+            const optionKey = 'HrView.personnel.questionnaire.options.' + key + '.' + value
+            let text = te(optionKey) ? t(optionKey) : String(value)
+            if (/^\d{4}-\d{2}-\d{2}$/.test(text)) text = formatDate(text)
+            else if (typeof value === 'number') text = String(value).replace('.', ',')
+            return '"' + text.replace(/"/g, '""') + '"'
+        }
+        const lines = [head.map(h => '"' + h.replace(/"/g, '""') + '"').join(';')]
+            .concat(rows.map(row => columns.map(key => cell(key, row[key])).join(';')))
+        const bytes = new TextEncoder().encode('﻿' + lines.join('\r\n'))
+        let binary = ''
+        bytes.forEach(b => { binary += String.fromCharCode(b) })
+        downloadBase64File(btoa(binary), t('HrView.personnel.exportFile') + '.csv', 'text/csv;charset=utf-8')
+    } catch (e) {
+        toasts.error(e.message || t('HrView.personnel.error'))
     }
 }
 
@@ -346,6 +565,23 @@ onMounted(() => {
 
 .hr-personnel__progress {
     margin-bottom: var(--oserp-gap);
+}
+
+.hr-personnel__upcoming {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-xs);
+    margin-bottom: var(--oserp-gap);
+}
+
+.hr-personnel__upcoming-label {
+    display: inline-flex;
+    align-items: center;
+    margin-right: var(--oserp-gap-xs);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--oserp-text-muted);
 }
 
 .hr-personnel__search {
@@ -382,6 +618,13 @@ onMounted(() => {
     margin: 0;
     font-size: 1.25rem;
     font-weight: var(--oserp-section-title-weight);
+}
+
+.hr-personnel__quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-xs);
+    margin-bottom: var(--oserp-gap-sm);
 }
 
 .hr-personnel__tabs {

@@ -628,6 +628,8 @@
         "lxcarsLocalScanner_help": "Dowody rejestracyjne są rozpoznawane lokalnie na tym serwerze (usługa oserp-fahrzeugschein-scanner, port 3003) zamiast przez fahrzeugschein-scanner.de. Żadne obrazy nie opuszczają komputera.",
         "lxcarsLocalScannerUrl": "Adres własnego skanera",
         "lxcarsLocalScannerUrl_help": "Domyślnie: http://127.0.0.1:3003 (zmieniać tylko, gdy usługa działa na innym komputerze)",
+        "lxcarsScanExcludeKeywords": "WhatsApp: nie skanuj plików o nazwach zawierających",
+        "lxcarsScanExcludeKeywords_help": "Słowa oddzielone przecinkami. Jeśli nazwa pliku lub podpis odebranego pliku WhatsApp zawiera jedno z nich, przycisk „Przekaż do skanera dowodów rejestracyjnych” nie jest wyświetlany. Wielkość liter nie ma znaczenia.",
         "openaiApiKey": "Klucz API OpenAI",
         "openaiApiKey_help": "Klucz API dla OpenAI Whisper (rozpoznawanie mowy). Dostępny na platform.openai.com",
         "anthropicApiKey": "Klucz API Anthropic",

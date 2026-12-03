@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Pesquisa",
         "all": "Todos",
+        "results_count": "Resultados",
+        "groups": {
+            "master_data": "Dados mestre",
+            "ar": "Vendas",
+            "ap": "Compras"
+        },
         "tabs": {
             "customer_vendor": "Cliente/Fornecedor/Pessoa",
             "invoice": "Faturas",

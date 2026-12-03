@@ -33,10 +33,13 @@ class LaTeXTemplateEngine {
     private $extraFiles = [];
     // Laufende Nummer für Bilder aus HTML-Feldern (htmlimg1.png, htmlimg2.jpg …)
     private $htmlImageCount = 0;
+    // HTML-Variablen, die als Fließtext mit Absatzabstand gesetzt werden (Brieftext)
+    private $spacedHtmlVariables = [];
 
     // HTML-Tags zu LaTeX Mappings (aus SL::Template::LaTeX)
     private static $htmlReplace = [
         '</p>'      => "\\par\n",
+        '<emptypar>' => "\\mbox{}\\par\n",
         '<ul>'      => "\\begin{itemize} ",
         '</ul>'     => "\\end{itemize} ",
         '<ol>'      => "\\begin{enumerate} ",
@@ -59,8 +62,10 @@ class LaTeXTemplateEngine {
         '</sub>'    => "}",
         '<sup>'     => "\\textsuperscript{",
         '</sup>'    => "}",
-        '<br/>'     => "\\newline ",
-        '<br>'      => "\\newline ",
+        // \leavevmode: am Absatzanfang bricht \newline sonst mit „There's no
+        // line here to end“ ab
+        '<br/>'     => "\\leavevmode\\newline ",
+        '<br>'      => "\\leavevmode\\newline ",
     ];
 
     /**
@@ -99,6 +104,18 @@ class LaTeXTemplateEngine {
      */
     public function setArrays(array $arrays) {
         $this->arrays = $arrays;
+    }
+
+    /**
+     * HTML-Variablen als Fließtext setzen: Zwischen Absätzen steht ein
+     * halber Zeilenabstand, ein leerer Absatz aus dem Editor wird eine
+     * Leerzeile. Für den Brieftext; in Belegen (Positionstexte, Bemerkungen)
+     * bleibt es beim engen Satz, damit sich bestehende Drucke nicht ändern.
+     *
+     * @param array $names Variablennamen, z. B. ['body']
+     */
+    public function setSpacedHtmlVariables(array $names) {
+        $this->spacedHtmlVariables = $names;
     }
 
     /**
@@ -180,7 +197,7 @@ class LaTeXTemplateEngine {
      * Konvertiert HTML-Markup (aus Notes/tiptap) nach LaTeX
      * Port von _format_html aus SL::Template::LaTeX
      */
-    private function formatHtmlToLatex(string $content): string {
+    private function formatHtmlToLatex(string $content, bool $spaced = false): string {
         // Whitespace normalisieren
         $content = preg_replace('/\r+/', '', $content);
         $content = preg_replace('/\n+/', ' ', $content);
@@ -190,6 +207,9 @@ class LaTeXTemplateEngine {
         $content = preg_replace('/(?:<br\/?>)+$/', '', $content);
         $content = preg_replace('/<ul>\s*<\/ul>|<ol>\s*<\/ol>/i', '', $content);
         $content = preg_replace('/(?:<p>\s*<\/p>\s*)+\z/im', '', $content);
+        // Fließtext: leerer Absatz (zweimal Enter im Editor) = Leerzeile
+        // (auch ein Absatz, in dem nur ein Zeilenumbruch steht)
+        if ($spaced) $content = preg_replace('/<p[^>]*>(?:\s|<br\s*\/?>)*<\/p>/i', '<emptypar>', $content);
 
         // In Tags und Text aufteilen, Tags ersetzen, Text escapen
         $parts = preg_split('/(<.*?>)/', $content, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
@@ -199,15 +219,21 @@ class LaTeXTemplateEngine {
                 $result .= $this->htmlImageToLatex($part);
             } elseif (substr($part, 0, 1) === '<') {
                 $tag = preg_replace('/ +/', '', $part);
-                $result .= self::$htmlReplace[$tag] ?? '';
+                $result .= self::$htmlReplace[strtolower($tag)] ?? '';
             } else {
                 $result .= $this->escapeLatex(html_entity_decode($part, ENT_QUOTES, 'UTF-8'));
             }
         }
 
         // Trailing newlines entfernen
-        $result = preg_replace('/(?:[\n\s]|\\\\newline\s)+$/', '', $result);
+        $result = preg_replace('/(?:[\n\s]|(?:\\\\leavevmode)?\\\\newline\s)+$/', '', $result);
         $result = preg_replace('/^\s+/', '', $result);
+
+        // Fließtext: Absatzabstand nur für diesen Text, in einer Gruppe —
+        // der Rest der Vorlage (Anschrift, Grußformel) behält seinen Satz
+        if ($spaced && $result !== '') {
+            $result = "{\\setlength{\\parskip}{0.5\\baselineskip}%\n" . $result . "\\par}";
+        }
 
         return $result;
     }
@@ -315,7 +341,7 @@ class LaTeXTemplateEngine {
             if (!isset($options['NOESCAPE'])) {
                 // Pruefen ob HTML enthalten
                 if ($value !== strip_tags($value)) {
-                    $value = $this->formatHtmlToLatex($value);
+                    $value = $this->formatHtmlToLatex($value, in_array($varName, $this->spacedHtmlVariables, true));
                 } else {
                     $value = $this->escapeLatex($value);
                 }
@@ -646,6 +672,12 @@ class LaTeXTemplateEngine {
 
         // Template-Ressourcen verlinken (Bilder, firma/, .sty Dateien)
         $this->symlinkTemplateResources($workDir);
+
+        // Durchgestrichener Text (<s> → \sout) braucht das Paket ulem; fehlt es
+        // in der Vorlage, bricht der Satz mit „Undefined control sequence“ ab
+        if (strpos($latexContent, '\\sout{') !== false && strpos($latexContent, '{ulem}') === false) {
+            $latexContent = preg_replace('/\\\\begin\{document\}/', '\\\\usepackage[normalem]{ulem}' . "\n" . '\\\\begin{document}', $latexContent, 1);
+        }
 
         // .tex Datei schreiben
         $texFile = $workDir . '/document.tex';

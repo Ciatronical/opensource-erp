@@ -40,7 +40,8 @@ class SmtpClient {
         string $bodyText = '',
         array $cc = [],
         array $bcc = [],
-        array $attachments = []
+        array $attachments = [],
+        array $extraHeaders = []
     ): string {
         $this->connect();
 
@@ -58,7 +59,7 @@ class SmtpClient {
             // Daten
             $this->sendCommand('DATA', 354);
 
-            $message = $this->buildMessage($fromEmail, $fromName, $to, $subject, $bodyHtml, $bodyText, $cc, $attachments);
+            $message = $this->buildMessage($fromEmail, $fromName, $to, $subject, $bodyHtml, $bodyText, $cc, $attachments, $extraHeaders);
             fwrite($this->socket, $message);
             fwrite($this->socket, "\r\n.\r\n");
             $this->readResponse(250);
@@ -178,7 +179,8 @@ class SmtpClient {
         string $bodyHtml,
         string $bodyText,
         array $cc,
-        array $attachments
+        array $attachments,
+        array $extraHeaders = []
     ): string {
         $boundary = '----=_Part_' . bin2hex(random_bytes(16));
         $boundaryMixed = '----=_Mixed_' . bin2hex(random_bytes(16));
@@ -193,6 +195,12 @@ class SmtpClient {
         $headers[] = 'Subject: ' . $this->encodeHeader($subject);
         $headers[] = 'Date: ' . date('r');
         $headers[] = 'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . gethostname() . '>';
+        // Zusätzliche Kopfzeilen (In-Reply-To, References) — ohne Zeilenumbrüche
+        foreach ($extraHeaders as $name => $value) {
+            if (preg_match('/^[A-Za-z-]+$/', (string)$name)) {
+                $headers[] = $name . ': ' . preg_replace('/[\r\n]+/', ' ', (string)$value);
+            }
+        }
         $headers[] = 'MIME-Version: 1.0';
 
         $hasAttachments = !empty($attachments);

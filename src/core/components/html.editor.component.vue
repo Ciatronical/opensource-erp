@@ -271,6 +271,8 @@
                 <v-card-title class="d-flex align-center py-3 px-4 bg-primary text-white">
                     <v-icon class="mr-2">mdi-link</v-icon>
                     {{ t('HtmlEditor.linkDialogTitle') }}
+                    <v-spacer />
+                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="linkDialog.show = false" />
                 </v-card-title>
                 <v-card-text class="pt-4">
                     <v-text-field
@@ -315,6 +317,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import { Extension, Node, mergeAttributes } from '@tiptap/core'
 import { Plugin, PluginKey, NodeSelection } from '@tiptap/pm/state'
+import { marked } from 'marked'
 import { imageFileToDataUrl, imageWidth } from '@/core/utils/imageTools.js'
 import * as toast from '@/core/utils/toasts.js'
 import CvImagePickerDialog from '@/core/components/cv-image-picker.dialog.vue'
@@ -418,6 +421,46 @@ const ImageNode = Node.create({
     }
 })
 
+/**
+ * Sieht ein eingefügter Klartext nach Markdown aus? Nur eindeutige Zeichen
+ * zählen (Überschrift, **fett**, Listen mit mindestens zwei Punkten), damit
+ * ein gewöhnlicher Satz wie „1. Januar“ nicht zur Aufzählung wird.
+ */
+function looksLikeMarkdown(text) {
+    if (/^#{1,6} \S/m.test(text)) return true
+    if (/\*\*[^*\n]+\*\*/.test(text)) return true
+    if ((text.match(/^\s{0,3}[-*+] \S/gm) || []).length >= 2) return true
+    if ((text.match(/^\s{0,3}\d+[.)] \S/gm) || []).length >= 2) return true
+    return false
+}
+
+function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * Eingefügten Klartext in HTML für den Editor wandeln (Prop textPaste):
+ * Markdown wird umgesetzt, sonst trennt eine Leerzeile Absätze und ein
+ * einfacher Zeilenumbruch bleibt ein Umbruch im selben Absatz — so wie der
+ * Text in der Quelle aussah. Ohne die Wandlung macht der Editor aus jeder
+ * Zeile einen eigenen Absatz und verwirft Leerzeilen.
+ *
+ * @param {string} text      Klartext aus der Zwischenablage
+ * @param {boolean} headings Überschriften erlaubt? Sonst werden sie fette Absätze
+ * @returns {string} HTML
+ */
+export function plainTextToHtml(text, headings = false) {
+    const clean = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, '')
+    if (!clean) return ''
+    if (looksLikeMarkdown(clean)) {
+        // Rohes HTML im Text bleibt Text
+        let html = marked.parse(escapeHtml(clean).replace(/^&gt; /gm, '> '), { breaks: true, gfm: true })
+        if (!headings) html = html.replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g, '<p><strong>$1</strong></p>')
+        return html
+    }
+    return clean.split(/\n{2,}/).map(block => '<p>' + escapeHtml(block).replace(/\n/g, '<br>') + '</p>').join('')
+}
+
 export default defineComponent({
     name: 'HtmlEditorComponent',
     components: {
@@ -490,6 +533,15 @@ export default defineComponent({
          * verkleinert und als Data-URL eingebettet.
          */
         images: {
+            type: Boolean,
+            default: false
+        },
+        /**
+         * Eingefügten Klartext aufbereiten: Markdown (etwa ein Entwurf aus
+         * einem KI-Werkzeug) wird formatiert übernommen, Leerzeilen werden
+         * Absätze. Umschalt+Strg+V fügt weiterhin unverändert ein.
+         */
+        textPaste: {
             type: Boolean,
             default: false
         },
@@ -614,6 +666,31 @@ export default defineComponent({
                                 event.preventDefault()
                                 const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
                                 insertImages(files, at?.pos ?? null)
+                                return true
+                            }
+                        }
+                    })]
+                }
+            }))
+        }
+
+        if (props.textPaste && !isMarkdown) {
+            extensions.push(Extension.create({
+                name: 'textPaste',
+                addProseMirrorPlugins() {
+                    return [new Plugin({
+                        key: new PluginKey('textPaste'),
+                        props: {
+                            handlePaste(view, event) {
+                                const cb = event.clipboardData
+                                // Formatierter Inhalt (aus Word, von Webseiten) geht den normalen Weg
+                                if (!cb || view.input?.shiftKey || cb.getData('text/html') || cb.files?.length) return false
+                                const text = cb.getData('text/plain')
+                                if (!text || !/\n/.test(text.trim())) return false
+                                const html = plainTextToHtml(text, isFull.value)
+                                if (!html) return false
+                                event.preventDefault()
+                                editor.value?.chain().focus().insertContent(html).run()
                                 return true
                             }
                         }

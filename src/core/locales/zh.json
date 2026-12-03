@@ -85,6 +85,8 @@
             "callTranscript": "通话分析",
             "banking": "流动性预测",
             "orderConfirm": "订单确认",
+            "emailSpam": "垃圾邮件过滤器（电子邮件）",
+            "emailDraft": "邮件草稿",
             "tradingResearch": "AI 交易（新闻形势评估、策略建议）",
             "ebay": "eBay（商品页面、标题、商品属性）"
         },

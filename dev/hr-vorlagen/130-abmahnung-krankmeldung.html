@@ -1,0 +1,20 @@
+---
+{ "key": "warning_sick_note", "category": "warning", "name": "Abmahnung: Krankmeldung versäumt",
+  "description": "Arbeitsunfähigkeit nicht oder zu spät angezeigt oder nicht ärztlich festgestellt",
+  "subject": "Abmahnung", "signature_mode": "letter", "receipt": true, "sortkey": 130,
+  "fields": [
+    { "key": "from_date", "label": "Arbeitsunfähig seit", "type": "date", "required": true },
+    { "key": "violation", "label": "Verstoß", "type": "select", "required": true, "default": "Krankmeldung zu spät",
+      "options": [
+        { "label": "Krankmeldung zu spät", "text": "Sie haben uns Ihre Arbeitsunfähigkeit erst am {{notified_date}} mitgeteilt und damit nicht unverzüglich, wie es § 5 Abs. 1 Satz 1 des Entgeltfortzahlungsgesetzes verlangt." },
+        { "label": "Gar nicht gemeldet", "text": "Sie haben uns Ihre Arbeitsunfähigkeit nicht mitgeteilt. Wir haben davon erst am {{notified_date}} auf eigene Nachfrage erfahren. Nach § 5 Abs. 1 Satz 1 des Entgeltfortzahlungsgesetzes sind Sie verpflichtet, uns die Arbeitsunfähigkeit und ihre voraussichtliche Dauer unverzüglich mitzuteilen." },
+        { "label": "Nicht ärztlich festgestellt", "text": "Ihre Arbeitsunfähigkeit dauerte länger als drei Kalendertage. Sie haben sie dennoch nicht rechtzeitig ärztlich feststellen lassen; bis zum {{notified_date}} lag für diesen Zeitraum keine ärztliche Feststellung vor (§ 5 Abs. 1a des Entgeltfortzahlungsgesetzes)." }
+      ] },
+    { "key": "notified_date", "label": "Erfahren / gemeldet am", "type": "date", "required": true, "default": "=today" }
+  ] }
+---
+<p>{{greeting}}</p>
+<p>leider müssen wir Sie wegen des folgenden Sachverhalts abmahnen:</p>
+<p>Seit dem {{from_date}} waren Sie arbeitsunfähig erkrankt. {{violation}}</p>
+<p>Damit haben Sie gegen Ihre Anzeige- und Nachweispflichten im Krankheitsfall verstoßen. Wir erwarten, dass Sie uns künftig jede Arbeitsunfähigkeit und ihre voraussichtliche Dauer am ersten Tag vor Arbeitsbeginn mitteilen und sie rechtzeitig ärztlich feststellen lassen.</p>
+{{> abmahnung_schluss}}

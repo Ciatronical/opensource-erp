@@ -2,6 +2,8 @@
     "SearchView": {
         "title": "Поиск",
         "all": "Все",
+        "results_count": "Результаты",
+        "groups": { "master_data": "Основные данные", "ar": "Продажи", "ap": "Закупки" },
         "tabs": {
             "customer_vendor": "Клиент/Поставщик/Лицо",
             "invoice": "Счета",

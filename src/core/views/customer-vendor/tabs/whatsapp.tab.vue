@@ -118,6 +118,9 @@
                     <div v-if="imageCache[msg.id]" style="position: relative; display: inline-block;">
                       <img :src="imageCache[msg.id]" style="max-width: 260px; max-height: 260px; border-radius: 6px; cursor: pointer; display: block;" @click="openImageViewer(imageCache[msg.id], msg.media_caption)" />
                       <div class="d-flex ga-1" style="position: absolute; top: 4px; right: 4px;">
+                        <v-btn v-if="canScanMedia(msg)" size="x-small" variant="tonal" icon :title="t('WhatsAppView.scanFahrzeugschein')" :loading="scanningMedia[msg.id]" style="background: rgba(255,255,255,0.85);" @click.stop="scanMedia(msg)">
+                          <v-icon size="16" color="primary">mdi-card-search-outline</v-icon>
+                        </v-btn>
                         <v-btn v-if="cvId" size="x-small" variant="tonal" icon :title="t('CustomerVendorEditView.whatsapp.saveToFolder')" :loading="savingMedia[msg.id]" style="background: rgba(255,255,255,0.85);" @click.stop="saveMediaToFolder(msg)">
                           <v-icon size="16" color="primary">mdi-folder-download</v-icon>
                         </v-btn>
@@ -173,6 +176,9 @@
                       <v-btn v-if="cvId" icon size="x-small" variant="text" :title="t('CustomerVendorEditView.whatsapp.saveToFolder')" :loading="savingMedia[msg.id]" @click.stop="saveMediaToFolder(msg)">
                         <v-icon size="16" color="primary">mdi-folder-download</v-icon>
                       </v-btn>
+                      <v-btn v-if="canScanMedia(msg)" icon size="x-small" variant="text" :title="t('WhatsAppView.scanFahrzeugschein')" :loading="scanningMedia[msg.id]" @click.stop="scanMedia(msg)">
+                        <v-icon size="16" color="primary">mdi-card-search-outline</v-icon>
+                      </v-btn>
                       <v-icon size="18" color="grey">mdi-download</v-icon>
                     </div>
                     <div v-if="msg.media_caption" class="text-body-2 mt-1" style="white-space: pre-wrap;">{{ msg.media_caption }}</div>
@@ -196,6 +202,9 @@
                     <span class="text-caption flex-grow-1">PDF</span>
                     <v-btn v-if="cvId" icon size="x-small" variant="text" :title="t('CustomerVendorEditView.whatsapp.saveToFolder')" :loading="savingMedia[msg.id]" @click.stop="saveMediaToFolder(msg)">
                       <v-icon size="16" color="primary">mdi-folder-download</v-icon>
+                    </v-btn>
+                    <v-btn v-if="canScanMedia(msg)" icon size="x-small" variant="text" :title="t('WhatsAppView.scanFahrzeugschein')" :loading="scanningMedia[msg.id]" @click.stop="scanMedia(msg)">
+                      <v-icon size="16" color="primary">mdi-card-search-outline</v-icon>
                     </v-btn>
                     <v-icon size="18" color="grey">mdi-download</v-icon>
                   </div>
@@ -447,6 +456,7 @@ import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toast from '@/core/utils/toasts.js'
 import { waMediaCache } from '@/core/utils/whatsappMediaCache.js'
 import { pickMobilePhone } from '@/core/utils/phoneFormat.js'
+import { useWhatsAppScan } from '@/core/composables/useWhatsAppScan.js'
 import EmojiPicker from 'vue3-emoji-picker'
 import WhatsappForwardDialog, { canForwardWhatsApp } from '@/core/components/whatsapp-forward.dialog.vue'
 import 'vue3-emoji-picker/css'
@@ -489,6 +499,9 @@ export default {
 
     // Emoji-Picker
     const showEmojiPicker = ref(false)
+
+    // Fahrzeugscheinscanner (nur mit LxCars)
+    const { scanningMedia, canScanMedia, scanMedia } = useWhatsAppScan()
 
     // Weiterleiten (Dialog: whatsapp-forward.dialog.vue)
     const showForwardDialog = ref(false)
@@ -1029,6 +1042,7 @@ export default {
       showImageViewer, viewerImageSrc, viewerCaption,
       showSaveDialog, saveCurrentPath, saveFolders, saveFilename, saveFolderLoading, savingToFolder,
       showEmojiPicker, onEmojiSelect,
+      scanningMedia, canScanMedia, scanMedia,
       showDeleteConfirm, deleting, confirmDeleteMessage, doDeleteMessage,
       showForwardDialog, forwardMessage, openForwardDialog, canForwardWhatsApp,
       doSend, fetchMessages, formatDate, statusIcon, linkifyText, parseLocationCoords, buildMapEmbedUrl, parseContacts, createFromContact,

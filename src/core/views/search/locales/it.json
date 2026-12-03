@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Ricerca",
         "all": "Tutti",
+        "results_count": "Risultati",
+        "groups": {
+            "master_data": "Anagrafiche",
+            "ar": "Vendite",
+            "ap": "Acquisti"
+        },
         "tabs": {
             "customer_vendor": "Cliente/Fornitore/Persona",
             "invoice": "Fatture",

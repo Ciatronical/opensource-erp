@@ -1,0 +1,13 @@
+---
+{ "key": "reference_simple", "category": "reference", "name": "Einfaches Arbeitszeugnis",
+  "description": "Nur Art und Dauer der Tätigkeit, ohne Bewertung",
+  "subject": "Arbeitszeugnis", "signature_mode": "certificate", "receipt": false, "sortkey": 310,
+  "fields": [
+    { "key": "end_date", "label": "Beschäftigt bis", "type": "date", "required": true, "default": "=exit_date" },
+    { "key": "tasks", "label": "Aufgaben", "type": "textarea", "required": true, "hint": "je Zeile eine Aufgabe, z. B. „Wartung und Inspektion von Pkw aller Marken“" }
+  ] }
+---
+<p>{{salutation}} {{full_name}}, geboren am {{birth_date}}, war vom {{entry_date}} bis zum {{end_date}} in unserem Unternehmen als {{job_title}} beschäftigt.</p>
+<p>Zu {{pron_sein}}en Aufgaben gehörten:</p>
+<p>{{tasks}}</p>
+<p>Wir danken {{title_name}} für die Mitarbeit und wünschen {{pron_ihm}} für die Zukunft alles Gute.</p>

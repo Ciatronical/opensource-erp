@@ -2,6 +2,12 @@
     "SearchView": {
         "title": "Suche",
         "all": "Alle",
+        "results_count": "Vysledky",
+        "groups": {
+            "master_data": "Kmenová data",
+            "ar": "Prodej",
+            "ap": "Nákup"
+        },
         "tabs": {
             "customer_vendor": "Kunde/Lieferant/Person",
             "invoice": "Rechnungen",
