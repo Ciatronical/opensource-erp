@@ -57,26 +57,48 @@
                         <v-list-item-subtitle v-if="req.notes" class="text-caption">
                             {{ req.notes }}
                         </v-list-item-subtitle>
-                        <template v-if="canManage" #append>
-                            <v-btn
-                                size="x-small"
-                                color="success"
-                                variant="tonal"
-                                prepend-icon="mdi-check"
-                                class="mr-1"
-                                @click="approve(req)"
-                            >
-                                {{ t('HrView.vacation.approve') }}
-                            </v-btn>
-                            <v-btn
-                                size="x-small"
-                                color="error"
-                                variant="tonal"
-                                prepend-icon="mdi-close"
-                                @click="openRejectDialog(req)"
-                            >
-                                {{ t('HrView.vacation.reject') }}
-                            </v-btn>
+                        <template #append>
+                            <template v-if="canManage">
+                                <v-btn
+                                    size="x-small"
+                                    color="success"
+                                    variant="tonal"
+                                    prepend-icon="mdi-check"
+                                    class="mr-1"
+                                    @click="approve(req)"
+                                >
+                                    {{ t('HrView.vacation.approve') }}
+                                </v-btn>
+                                <v-btn
+                                    size="x-small"
+                                    color="error"
+                                    variant="tonal"
+                                    prepend-icon="mdi-close"
+                                    class="mr-1"
+                                    @click="openRejectDialog(req)"
+                                >
+                                    {{ t('HrView.vacation.reject') }}
+                                </v-btn>
+                            </template>
+                            <!-- Eigene Anträge hier ändern/zurückziehen: ein Antrag für ein
+                                 anderes Jahr steht nur in diesem Kasten, nicht in der Jahresliste -->
+                            <template v-if="ownRequest(req)">
+                                <v-btn
+                                    size="x-small"
+                                    variant="text"
+                                    icon="mdi-pencil"
+                                    :title="t('HrView.vacation.edit')"
+                                    @click="openEditRequest(req)"
+                                />
+                                <v-btn
+                                    size="x-small"
+                                    variant="text"
+                                    color="error"
+                                    icon="mdi-delete"
+                                    :title="t('HrView.vacation.delete')"
+                                    @click="deleteRequest(req)"
+                                />
+                            </template>
                         </template>
                     </v-list-item>
                 </v-list>
@@ -444,6 +466,10 @@ export default {
         function own(emp) {
             return canManage.value || emp.employee_id === (oserp.session?.logged_in_employee?.id || 0)
         }
+        // Dasselbe für einen Antrag aus „Ausstehend" (trägt seine employee_id selbst)
+        function ownRequest(req) {
+            return own({ employee_id: req.employee_id })
+        }
 
         const selectedYear = ref(new Date().getFullYear())
         const viewMode = ref('list')
@@ -597,10 +623,10 @@ export default {
             showRequestDialog.value = true
         }
 
-        function openEditRequest(req, emp) {
+        function openEditRequest(req, emp = null) {
             requestForm.value = {
                 id: req.id,
-                employee_id: emp.employee_id,
+                employee_id: emp?.employee_id ?? req.employee_id,
                 periods: periodsOf(req).map(p => ({ ...p, days: Number(p.days), days_manual: true })),
                 notes: req.notes || ''
             }
@@ -765,7 +791,7 @@ export default {
         onMounted(load)
 
         return {
-            t, canManage, own, selectedYear, yearItems, viewMode, loading, overview,
+            t, canManage, own, ownRequest, selectedYear, yearItems, viewMode, loading, overview,
             calMonth, calYear, calMonthName, calDays,
             pendingRequests, employeeItems,
             formatDate, periodsOf, periodText, usedPercent, remaining, statusColor, statusIcon, statusLabel, statusBg,
