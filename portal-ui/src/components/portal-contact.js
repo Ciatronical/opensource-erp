@@ -181,7 +181,8 @@ export class PortalContact extends PortalElement {
     }
     return html`
       ${this.heading ? html`<h2 class=${this.cls('heading')}>${this.heading}</h2>` : nothing}
-      <form class=${this.cls('form')} @submit=${this.#submit} novalidate>
+      <form class=${this.cls('form')} toolname="portal_contact" tooldescription=${t('webmcp.contact')}
+        @submit=${this.#submit} novalidate>
         <div class="fields">${this.#fields.map((field) => this.#renderField(field))}</div>
         ${this._error
           ? html`<div class="shop-message ${this.cls('alertError')}" role="alert">${this._error}</div>`

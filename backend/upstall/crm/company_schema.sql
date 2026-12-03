@@ -2897,79 +2897,149 @@ CREATE TABLE IF NOT EXISTS hr_vacation_requests (
     mtime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
 );
 
-COMMENT ON TABLE hr_vacation_requests IS 'Urlaubsantraege mit Genehmigungsworkflow';
-COMMENT ON COLUMN hr_vacation_requests.calendar_event_id IS 'Kalendertermin des genehmigten Urlaubs (calendar_events.id), gepflegt vom Trigger hr_vacation_calendar';
-COMMENT ON COLUMN hr_vacation_requests.days IS 'Anzahl Urlaubstage (halbe Tage moeglich)';
+COMMENT ON TABLE hr_vacation_requests IS 'Urlaubsantraege mit Genehmigungsworkflow (Antragskopf); die einzelnen Zeiträume stehen in hr_vacation_request_periods';
+COMMENT ON COLUMN hr_vacation_requests.date_from IS 'Erster Tag des frühesten Zeitraums (aus hr_vacation_request_periods)';
+COMMENT ON COLUMN hr_vacation_requests.date_to IS 'Letzter Tag des spätesten Zeitraums (aus hr_vacation_request_periods)';
+COMMENT ON COLUMN hr_vacation_requests.calendar_event_id IS 'Veraltet: der Kalendertermin hängt am Zeitraum (hr_vacation_request_periods.calendar_event_id)';
+COMMENT ON COLUMN hr_vacation_requests.days IS 'Summe der Urlaubstage aller Zeiträume (halbe Tage moeglich)';
 COMMENT ON COLUMN hr_vacation_requests.status IS 'Status: pending=Ausstehend, approved=Genehmigt, rejected=Abgelehnt';
 
 CREATE INDEX IF NOT EXISTS idx_hr_vacation_requests_employee ON hr_vacation_requests(employee_id);
 CREATE INDEX IF NOT EXISTS idx_hr_vacation_requests_dates ON hr_vacation_requests(date_from, date_to);
 
--- Genehmigter Urlaub steht automatisch im Kalender: ganztägiger, für alle
--- sichtbarer Termin „Urlaub <Name>" des Mitarbeiters. Der Trigger hält Termin
--- und Antrag zusammen — genehmigen legt an, Zeitraum ändern zieht nach,
--- ablehnen/zurücksetzen/löschen entfernt. Bewusst als Trigger und nicht in PHP:
+-- Ein Urlaubsantrag umfasst einen oder mehrere Zeiträume, z. B. bei Teilzeit
+-- an drei Wochentagen jeweils Montag bis Mittwoch. Der Antragskopf trägt die
+-- Gesamtspanne und die Summe der Tage, gerechnet wird mit den Zeiträumen.
+CREATE TABLE IF NOT EXISTS hr_vacation_request_periods (
+    id                  INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    request_id          INTEGER NOT NULL REFERENCES hr_vacation_requests(id) ON DELETE CASCADE,
+    date_from           DATE NOT NULL,
+    date_to             DATE NOT NULL,
+    days                NUMERIC(4,1) NOT NULL DEFAULT 1,
+    calendar_event_id   INTEGER,
+    itime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    mtime               TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+);
+
+COMMENT ON TABLE hr_vacation_request_periods IS 'Zeiträume eines Urlaubsantrags (ein Antrag, mehrere Zeiträume)';
+COMMENT ON COLUMN hr_vacation_request_periods.days IS 'Urlaubstage dieses Zeitraums (halbe Tage moeglich)';
+COMMENT ON COLUMN hr_vacation_request_periods.calendar_event_id IS 'Kalendertermin des genehmigten Zeitraums (calendar_events.id), gepflegt von hr_vacation_sync_request';
+
+CREATE INDEX IF NOT EXISTS idx_hr_vacation_request_periods_request ON hr_vacation_request_periods(request_id);
+CREATE INDEX IF NOT EXISTS idx_hr_vacation_request_periods_dates ON hr_vacation_request_periods(date_from, date_to);
+
+-- Genehmigter Urlaub steht automatisch im Kalender: je Zeitraum ein
+-- ganztägiger, für alle sichtbarer Termin „Urlaub <Name>" des Mitarbeiters.
+-- hr_vacation_sync_request gleicht die Termine eines Antrags mit seinen
+-- Zeiträumen ab — genehmigen legt an, Zeitraum ändern zieht nach,
+-- ablehnen/zurücksetzen entfernt. Bewusst in der Datenbank und nicht in PHP:
 -- so gilt es für jeden Weg, auf dem sich ein Antrag ändert.
 -- Bemerkungen des Antrags wandern nicht in den Termin (den sieht jeder).
 -- Kategorie: die erste, deren Name mit „Urlaub" beginnt (z. B. „Urlaub /
 -- Krankheit"); gibt es keine, wird „Urlaub" angelegt. dtend ist wie bei allen
 -- Ganztagsterminen der Folgetag 00:00 (exklusiv).
-CREATE OR REPLACE FUNCTION hr_vacation_sync_calendar() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION hr_vacation_sync_request(p_request_id INTEGER) RETURNS void AS $$
 DECLARE
+    v_request  hr_vacation_requests%ROWTYPE;
+    v_period   RECORD;
     v_category INTEGER;
     v_title    TEXT;
+    v_event    INTEGER;
 BEGIN
-    IF TG_OP = 'DELETE' THEN
-        DELETE FROM calendar_events WHERE id = OLD.calendar_event_id;
-        RETURN OLD;
+    SELECT * INTO v_request FROM hr_vacation_requests WHERE id = p_request_id;
+    IF NOT FOUND THEN
+        RETURN;
     END IF;
 
-    IF NEW.status = 'approved' THEN
-        SELECT 'Urlaub ' || COALESCE(NULLIF(name, ''), login) INTO v_title
-        FROM employee WHERE id = NEW.employee_id;
+    IF v_request.status <> 'approved' THEN
+        DELETE FROM calendar_events
+         WHERE id IN (SELECT calendar_event_id FROM hr_vacation_request_periods
+                       WHERE request_id = p_request_id AND calendar_event_id IS NOT NULL);
+        UPDATE hr_vacation_request_periods SET calendar_event_id = NULL
+         WHERE request_id = p_request_id AND calendar_event_id IS NOT NULL;
+        RETURN;
+    END IF;
 
+    SELECT 'Urlaub ' || COALESCE(NULLIF(name, ''), login) INTO v_title
+    FROM employee WHERE id = v_request.employee_id;
+
+    FOR v_period IN
+        SELECT id, date_from, date_to, calendar_event_id
+        FROM hr_vacation_request_periods WHERE request_id = p_request_id
+    LOOP
         UPDATE calendar_events
-           SET title = v_title, dtstart = NEW.date_from, dtend = NEW.date_to + 1,
-               "allDay" = TRUE, uid = NEW.employee_id, mtime = NOW()
-         WHERE id = NEW.calendar_event_id;
+           SET title = v_title, dtstart = v_period.date_from, dtend = v_period.date_to + 1,
+               "allDay" = TRUE, uid = v_request.employee_id, mtime = NOW()
+         WHERE id = v_period.calendar_event_id;
 
         IF NOT FOUND THEN
-            SELECT id INTO v_category FROM event_category WHERE label ILIKE 'Urlaub%' ORDER BY id LIMIT 1;
+            IF v_category IS NULL THEN
+                SELECT id INTO v_category FROM event_category WHERE label ILIKE 'Urlaub%' ORDER BY id LIMIT 1;
+            END IF;
             IF v_category IS NULL THEN
                 INSERT INTO event_category (label, color, cat_order)
                 SELECT 'Urlaub', '#43A047', COALESCE(MAX(cat_order), 0) + 1 FROM event_category
                 RETURNING id INTO v_category;
             END IF;
             INSERT INTO calendar_events (title, dtstart, dtend, "allDay", visibility, uid, category_id)
-            VALUES (v_title, NEW.date_from, NEW.date_to + 1, TRUE, -1, NEW.employee_id, v_category)
-            RETURNING id INTO NEW.calendar_event_id;
+            VALUES (v_title, v_period.date_from, v_period.date_to + 1, TRUE, -1, v_request.employee_id, v_category)
+            RETURNING id INTO v_event;
+            UPDATE hr_vacation_request_periods SET calendar_event_id = v_event WHERE id = v_period.id;
         END IF;
-    ELSIF NEW.calendar_event_id IS NOT NULL THEN
-        DELETE FROM calendar_events WHERE id = NEW.calendar_event_id;
-        NEW.calendar_event_id := NULL;
-    END IF;
-
-    RETURN NEW;
+    END LOOP;
 END;
 $$ LANGUAGE plpgsql;
 
-DO $$ BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'hr_vacation_calendar') THEN
-        CREATE TRIGGER hr_vacation_calendar
-            BEFORE INSERT OR UPDATE ON hr_vacation_requests
-            FOR EACH ROW
-            EXECUTE FUNCTION hr_vacation_sync_calendar();
+-- Trigger-Funktion für Antrag und Zeitraum. Läuft immer NACH der Änderung;
+-- gelöschte Zeiträume (auch über das Löschen des Antrags) nehmen ihren Termin mit.
+CREATE OR REPLACE FUNCTION hr_vacation_calendar_trigger() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        DELETE FROM calendar_events WHERE id = OLD.calendar_event_id;
+    ELSIF TG_TABLE_NAME = 'hr_vacation_requests' THEN
+        PERFORM hr_vacation_sync_request(NEW.id);
+    ELSE
+        PERFORM hr_vacation_sync_request(NEW.request_id);
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'hr_vacation_calendar_delete') THEN
-        CREATE TRIGGER hr_vacation_calendar_delete
-            AFTER DELETE ON hr_vacation_requests
-            FOR EACH ROW
-            EXECUTE FUNCTION hr_vacation_sync_calendar();
-    END IF;
-END $$;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
 
--- Bereits genehmigte Anträge nachtragen (läuft nur, solange noch kein Termin dranhängt)
-UPDATE hr_vacation_requests SET mtime = mtime WHERE status = 'approved' AND calendar_event_id IS NULL;
+-- Die früheren Trigger hingen den Termin an den Antrag (ein Termin über die
+-- Gesamtspanne) und werden durch die Trigger je Zeitraum ersetzt.
+DROP TRIGGER IF EXISTS hr_vacation_calendar ON hr_vacation_requests;
+DROP TRIGGER IF EXISTS hr_vacation_calendar_delete ON hr_vacation_requests;
+DROP FUNCTION IF EXISTS hr_vacation_sync_calendar();
+
+-- Die Trigger auf dem Zeitraum reagieren nur auf die Datumsspalten: der
+-- Abgleich selbst schreibt calendar_event_id und darf sich nicht erneut auslösen.
+DROP TRIGGER IF EXISTS hr_vacation_request_calendar ON hr_vacation_requests;
+CREATE TRIGGER hr_vacation_request_calendar
+    AFTER UPDATE OF status, employee_id ON hr_vacation_requests
+    FOR EACH ROW
+    EXECUTE FUNCTION hr_vacation_calendar_trigger();
+
+DROP TRIGGER IF EXISTS hr_vacation_period_calendar ON hr_vacation_request_periods;
+CREATE TRIGGER hr_vacation_period_calendar
+    AFTER INSERT OR UPDATE OF date_from, date_to ON hr_vacation_request_periods
+    FOR EACH ROW
+    EXECUTE FUNCTION hr_vacation_calendar_trigger();
+
+DROP TRIGGER IF EXISTS hr_vacation_period_calendar_delete ON hr_vacation_request_periods;
+CREATE TRIGGER hr_vacation_period_calendar_delete
+    AFTER DELETE ON hr_vacation_request_periods
+    FOR EACH ROW
+    EXECUTE FUNCTION hr_vacation_calendar_trigger();
+
+-- Bestehende Anträge übernehmen: je Antrag ein Zeitraum über die bisherige
+-- Spanne, ein vorhandener Kalendertermin wandert mit. Läuft nur für Anträge,
+-- die noch keinen Zeitraum haben; genehmigte ohne Termin bekommen dabei einen.
+INSERT INTO hr_vacation_request_periods (request_id, date_from, date_to, days, calendar_event_id)
+SELECT r.id, r.date_from, r.date_to, r.days, r.calendar_event_id
+FROM hr_vacation_requests r
+WHERE NOT EXISTS (SELECT 1 FROM hr_vacation_request_periods p WHERE p.request_id = r.id);
+
+UPDATE hr_vacation_requests SET calendar_event_id = NULL WHERE calendar_event_id IS NOT NULL;
 
 -- Regelarbeitszeit (Sollstunden) je Mitarbeiter und Wochentag.
 -- NULL = Firmenstandard (Mo–Fr Netto-Arbeitszeit aus der Konfiguration, Sa/So frei),

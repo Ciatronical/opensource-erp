@@ -341,7 +341,8 @@ export class PortalRegister extends PortalElement {
           </p>`
         : nothing}
 
-      <form id="form" class=${this.cls('form')} part="form" @submit=${this.#onSubmit} novalidate>
+      <form id="form" class=${this.cls('form')} part="form" toolname="portal_register"
+        tooldescription=${t('webmcp.register')} @submit=${this.#onSubmit} novalidate>
         <div class="fields">
           <div class="field" part="field">
             <label class=${this.cls('label')} part="label" for="account-type">
@@ -389,6 +390,7 @@ export class PortalRegister extends PortalElement {
                   class=${this.cls('check')}
                   type="radio"
                   name="same-address"
+                  value="yes"
                   .checked=${!this._otherDelivery}
                   @change=${() => (this._otherDelivery = false)}
                 />
@@ -399,6 +401,7 @@ export class PortalRegister extends PortalElement {
                   class=${this.cls('check')}
                   type="radio"
                   name="same-address"
+                  value="no"
                   .checked=${this._otherDelivery}
                   @change=${() => (this._otherDelivery = true)}
                 />
@@ -431,6 +434,7 @@ export class PortalRegister extends PortalElement {
                   class=${this.cls('check')}
                   type="radio"
                   name="data-protection"
+                  value="yes"
                   .checked=${this._dataProtection}
                   @change=${() => (this._dataProtection = true)}
                 />
@@ -441,6 +445,7 @@ export class PortalRegister extends PortalElement {
                   class=${this.cls('check')}
                   type="radio"
                   name="data-protection"
+                  value="no"
                   .checked=${!this._dataProtection}
                   @change=${() => (this._dataProtection = false)}
                 />

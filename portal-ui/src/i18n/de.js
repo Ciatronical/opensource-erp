@@ -7,6 +7,11 @@
  * Rückfall für Schlüssel, die in einer anderen Sprache fehlen.
  */
 export default {
+  'webmcp.login': 'Anmeldung am Kundenkonto vorbereiten: E-Mail-Adresse und Passwort eintragen. Die Felder werden nur vorbelegt; anmelden muss sich der Besucher selbst.',
+  'webmcp.register': 'Neues Kundenkonto anlegen: Anrede, Name, Anschrift, E-Mail-Adresse und Passwort eintragen. Die Felder werden nur vorbelegt; der Besucher prüft die Angaben, bestätigt den Datenschutz und sendet selbst ab.',
+  'webmcp.contact': 'Kontaktanfrage an das Unternehmen vorbereiten: Name, E-Mail-Adresse und Anliegen eintragen. Die Felder werden nur vorbelegt; der Besucher prüft die Angaben und sendet selbst ab.',
+  'webmcp.activateRequest': 'Zugang zum Kundenkonto für bestehende Kunden anfordern: hinterlegte Telefonnummer und Postleitzahl oder Kundennummer eintragen. Die Felder werden nur vorbelegt; der Besucher sendet selbst ab und erhält einen Freischaltlink.',
+  'webmcp.activateComplete': 'Freischaltung des Kundenkontos abschließen: E-Mail-Adresse und neues Passwort eintragen. Die Felder werden nur vorbelegt; der Besucher sendet selbst ab.',
   'invoice.deliveryTerms': "Lieferzeiten",
   'cart.shippingMethod': "Versand:",
   'cart.shippingFree': "versandkostenfrei",
