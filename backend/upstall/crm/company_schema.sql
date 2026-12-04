@@ -3854,6 +3854,12 @@ $function$;
 --                               sie sind, der Artikel steht als Fehler in
 --                               der Liste; Verfügbarkeit und Shop-Angaben
 --                               werden trotzdem übernommen
+--   sellprice_add, listprice_add   fester Betrag je Einheit des Artikels, der
+--                nach dem Umrechnen zum gelieferten sellprice bzw. listprice
+--                kommt (Aufschlag „je Artikel": das Gebinde mit 25 m trägt
+--                ihn einmal, nicht 25-mal). Ohne gelieferten Preis wirkungslos;
+--                bildet der Lauf den Verkaufspreis aus dem Einkaufspreis
+--                (Aufschlag, Preiskurve), zählt sellprice_add nicht
 --   vendor_number   Artikelnummer, unter der der Lieferant den Artikel führt,
 --                wenn sie von der gesuchten abweicht. Füllt makemodel.model
 --                der Zuordnung zu diesem Lieferanten, aber nur ein leeres
@@ -4047,8 +4053,12 @@ BEGIN
             -- Verkaufspreis bilden: Aufschlag, Streuung, psychologischer Preis
             IF v_problem IS NULL THEN
                 v_lastcost  := round((v_item->>'lastcost')::numeric * v_factor, 5);
-                v_listprice := round((v_item->>'listprice')::numeric * v_factor, 5);
-                v_sellprice := round((v_item->>'sellprice')::numeric * v_factor, 5);
+                -- sellprice_add / listprice_add: fester Betrag je Einheit des Artikels,
+                -- erst nach dem Umrechnen addiert (ohne gelieferten Preis wirkungslos)
+                v_listprice := round((v_item->>'listprice')::numeric * v_factor
+                                     + COALESCE((v_item->>'listprice_add')::numeric, 0), 5);
+                v_sellprice := round((v_item->>'sellprice')::numeric * v_factor
+                                     + COALESCE((v_item->>'sellprice_add')::numeric, 0), 5);
             ELSE
                 v_lastcost  := NULL;
                 v_listprice := NULL;

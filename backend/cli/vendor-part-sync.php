@@ -47,6 +47,9 @@
  *       um, Meterpreise über die Länge aus den technischen Daten; was sich
  *       nicht umrechnen lässt (je kg, Meter ohne Länge), steht als Fehler in
  *       der Liste und lässt die Preise unverändert.
+ *       "sellprice_add": 9, "listprice_add": 9 nennt einen festen Betrag je
+ *       Einheit des Artikels, der nach dem Umrechnen zum gelieferten
+ *       sellprice bzw. listprice kommt (Aufschlag je Artikel, nicht je Meter).
  *       "vendor_number": "SCHBIS503" nennt die Artikelnummer, unter der der
  *       Lieferant den Artikel führt, wenn sie von der gesuchten abweicht; sie
  *       wird als Lieferanten-Artikelnummer nachgetragen, sofern dort noch

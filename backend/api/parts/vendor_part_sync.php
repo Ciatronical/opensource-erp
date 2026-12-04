@@ -15,8 +15,8 @@ require_once __DIR__.'/../lib/background.php';
 
 // Ohne Lebenszeichen des Läufers gilt ein Lauf nach so vielen Minuten als hängengeblieben
 const VENDOR_PART_SYNC_STALL_MINUTES = 3;
-// Preisdateien, die sich hochladen lassen
-const VENDOR_PART_SYNC_UPLOAD_TYPES = ['xlsx', 'xls', 'ods', 'csv', 'txt'];
+// Preisdateien, die sich hochladen lassen (dat: Artikeldatei eines Preislistenprogramms)
+const VENDOR_PART_SYNC_UPLOAD_TYPES = ['xlsx', 'xls', 'ods', 'csv', 'txt', 'dat'];
 
 /**
  * Wahrheitswert aus dem Request lesen — per JSON kommt true/false, per

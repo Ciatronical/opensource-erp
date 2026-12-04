@@ -141,7 +141,7 @@
             :label="t('VendorPartSync.file')"
             :hint="t('VendorPartSync.fileHint')"
             persistent-hint
-            accept=".xlsx,.xls,.ods,.csv,.txt"
+            accept=".xlsx,.xls,.ods,.csv,.txt,.dat"
             prepend-icon="mdi-file-table-outline"
             variant="outlined"
             density="compact"
