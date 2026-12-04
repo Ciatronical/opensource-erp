@@ -41,6 +41,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Нова подія",
         "titleEdit": "Редагувати подію",
+        "done": "Готово",
         "title": "Заголовок",
         "allDay": "Весь день",
         "start": "Початок",

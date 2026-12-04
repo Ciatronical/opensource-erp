@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Uusi tapahtuma",
         "titleEdit": "Muokkaa tapahtumaa",
+        "done": "Valmis",
         "title": "Otsikko",
         "allDay": "Koko paiva",
         "start": "Alkaa",

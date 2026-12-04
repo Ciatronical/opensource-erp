@@ -41,6 +41,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nouveau rendez-vous",
         "titleEdit": "Modifier le rendez-vous",
+        "done": "Terminé",
         "title": "Titre",
         "allDay": "Toute la journee",
         "start": "Debut",

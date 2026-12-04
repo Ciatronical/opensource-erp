@@ -41,6 +41,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Neuer Termin",
         "titleEdit": "Termin bearbeiten",
+        "done": "Fertig",
         "title": "Titel",
         "allDay": "Ganztägig",
         "start": "Beginn",

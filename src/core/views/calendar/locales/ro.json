@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Eveniment nou",
         "titleEdit": "Editare eveniment",
+        "done": "Gata",
         "title": "Titlu",
         "allDay": "Toata ziua",
         "start": "Inceput",

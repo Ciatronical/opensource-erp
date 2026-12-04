@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nieuwe afspraak",
         "titleEdit": "Afspraak bewerken",
+        "done": "Klaar",
         "title": "Titel",
         "allDay": "Hele dag",
         "start": "Begin",

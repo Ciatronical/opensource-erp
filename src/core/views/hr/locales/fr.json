@@ -154,6 +154,7 @@
             "addPeriod": "Ajouter une période",
             "removePeriod": "Supprimer la période",
             "periodsHint": "Une demande peut contenir plusieurs périodes. Les jours sont proposés à partir des jours de travail de l'employé ({weekdays}) ; une valeur saisie à la main est conservée.",
+            "staysApproved": "La demande reste approuvée ; les entrées du calendrier sont adaptées aux nouvelles périodes.",
             "periodInvalid": "Veuillez indiquer un début et une fin pour chaque période ; la fin ne doit pas précéder le début.",
             "periodNoDays": "Chaque période nécessite au moins une demi-journée de congé.",
             "periodOverlap": "Les périodes se chevauchent."

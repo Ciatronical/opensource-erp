@@ -109,6 +109,19 @@ const slotMaxTime = normalizeTime(oserp.getClientDefaultValue('calendar_day_end'
 const businessStart = slotMinTime.substring(0, 5)
 const businessEnd   = slotMaxTime.substring(0, 5)
 
+// Helligkeit einer Hex-Farbe (#rgb / #rrggbb) als 0..1 (relative Luminanz),
+// null bei anderen Schreibweisen
+function colorLuminance(color) {
+    let hex = String(color || '').trim().replace('#', '')
+    if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.split('').map(c => c + c).join('')
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return null
+    const [r, g, b] = [0, 2, 4].map(i => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
 const calendarEvents = computed(() => {
     const result = []
     for (const event of props.events) {
@@ -135,12 +148,17 @@ const calendarEvents = computed(() => {
             continue
         }
         const isRecurring = !!event.rrule
+        const color = event.color || '#1976D2'
+        // Helle Farben (z. B. eine weiße Kategorie) bekommen dunkle Schrift und
+        // einen Rahmen — weiße Schrift auf weißem Termin wäre unsichtbar
+        const luminance = colorLuminance(color)
         const base = {
             id: String(event.id),
             title: event.title,
             allDay: event.allDay,
-            color: event.color || '#1976D2',
-            contrastColor: '#fff',
+            color,
+            contrastColor: luminance !== null && luminance > 0.5 ? 'rgba(0, 0, 0, 0.87)' : '#fff',
+            className: luminance !== null && luminance > 0.85 ? 'ofc-ev-light' : undefined,
             extendedProps: {
                 description: event.description,
                 location: event.location,
@@ -454,6 +472,11 @@ defineExpose({
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Sehr helle Terminfarbe: Rahmen, damit der Termin sich vom Hintergrund abhebt */
+.oserp-cal .ofc-ev-light {
+    box-shadow: inset 0 0 0 1px var(--oserp-border);
 }
 
 .oserp-cal .ofc-col-event .ofc-ev-title,

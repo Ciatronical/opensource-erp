@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Uus sündmus",
         "titleEdit": "Sündmuse muutmine",
+        "done": "Valmis",
         "title": "Pealkiri",
         "allDay": "Kogu päev",
         "start": "Algus",

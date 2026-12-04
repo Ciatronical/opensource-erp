@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Novo compromisso",
         "titleEdit": "Editar compromisso",
+        "done": "Concluído",
         "title": "Título",
         "allDay": "Dia inteiro",
         "start": "Início",

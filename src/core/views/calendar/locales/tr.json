@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Yeni etkinlik",
         "titleEdit": "Etkinligi duzenle",
+        "done": "Tamam",
         "title": "Baslik",
         "allDay": "Tum gun",
         "start": "Baslangic",

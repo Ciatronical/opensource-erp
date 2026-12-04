@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Ny avtale",
         "titleEdit": "Rediger avtale",
+        "done": "Ferdig",
         "title": "Tittel",
         "allDay": "Hele dagen",
         "start": "Start",

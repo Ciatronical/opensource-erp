@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nytt mote",
         "titleEdit": "Redigera mote",
+        "done": "Klar",
         "title": "Titel",
         "allDay": "Heldag",
         "start": "Start",

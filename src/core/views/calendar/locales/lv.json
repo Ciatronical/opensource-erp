@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Jauns notikums",
         "titleEdit": "Rediģēt notikumu",
+        "done": "Gatavs",
         "title": "Virsraksts",
         "allDay": "Visa diena",
         "start": "Sākums",

@@ -23,16 +23,23 @@ class ImapClient {
     }
 
     public function connect(): void {
-        $address = $this->host . ':' . $this->port;
-        if ($this->encryption === 'ssl') {
-            $address = 'ssl://' . $address;
-        }
-
+        $scheme = $this->encryption === 'ssl' ? 'ssl://' : '';
         $context = stream_context_create([
-            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false, 'peer_name' => $this->host, 'SNI_enabled' => true]
         ]);
 
-        $this->socket = @stream_socket_client($address, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $context);
+        // Zuerst über IPv4: PHP nimmt sonst die erste Adresse des Namens — meist IPv6 —
+        // und wartet bei gestörtem IPv6 (Router verteilt Adressen, leitet aber nicht
+        // weiter) die volle Zeit ab, ohne es über IPv4 zu versuchen. Erst wenn IPv4
+        // nicht geht oder der Name keine IPv4-Adresse hat, der Name selbst.
+        $this->socket = false;
+        $ipv4 = filter_var($this->host, FILTER_VALIDATE_IP) ? '' : (string)@gethostbyname($this->host);
+        if ($ipv4 !== '' && $ipv4 !== $this->host && filter_var($ipv4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $this->socket = @stream_socket_client($scheme . $ipv4 . ':' . $this->port, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $context);
+        }
+        if (!$this->socket) {
+            $this->socket = @stream_socket_client($scheme . $this->host . ':' . $this->port, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $context);
+        }
         if (!$this->socket) {
             throw new \RuntimeException("IMAP-Verbindung fehlgeschlagen: $errstr ($errno)");
         }

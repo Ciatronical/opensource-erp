@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nueva cita",
         "titleEdit": "Editar cita",
+        "done": "Listo",
         "title": "Título",
         "allDay": "Todo el día",
         "start": "Inicio",

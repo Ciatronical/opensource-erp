@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "新建日程",
         "titleEdit": "编辑日程",
+        "done": "完成",
         "title": "标题",
         "allDay": "全天",
         "start": "开始",

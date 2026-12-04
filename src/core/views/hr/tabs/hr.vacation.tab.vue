@@ -203,10 +203,11 @@
                                         {{ statusLabel(req.status) }}
                                     </v-chip>
                                     <v-btn
-                                        v-if="req.status === 'pending' && own(emp)"
+                                        v-if="(req.status === 'pending' && own(emp)) || (req.status === 'approved' && isSystemAdmin)"
                                         size="x-small"
                                         variant="text"
                                         icon="mdi-pencil"
+                                        :title="t('HrView.vacation.edit')"
                                         @click="openEditRequest(req, emp)"
                                     />
                                     <v-btn
@@ -310,6 +311,10 @@
 
                 <p class="vacation-form__hint">
                     {{ t('HrView.vacation.periodsHint', { weekdays: formWorkdayNames }) }}
+                </p>
+                <p v-if="requestForm.status === 'approved'" class="vacation-form__hint vacation-form__hint--approved">
+                    <v-icon size="16">mdi-check-circle</v-icon>
+                    {{ t('HrView.vacation.staysApproved') }}
                 </p>
 
                 <div v-for="(period, i) in requestForm.periods" :key="i" class="vacation-form__period">
@@ -461,6 +466,8 @@ export default {
         const oserp = oserpStore()
         // Genehmigen, Ablehnen, Anspruch und Anträge anderer: nur mit Personalverwaltung
         const canManage = computed(() => oserp.canManageHr())
+        // Genehmigte Anträge ändern (sie bleiben genehmigt): nur der Systemadministrator
+        const isSystemAdmin = computed(() => oserp.isAdmin())
         // Eigene Zeile oder Personalverwaltung: Urlaubskonto und Bearbeiten.
         // Ohne Personalverwaltung liefert das Backend nur die eigene Zeile.
         function own(emp) {
@@ -626,6 +633,7 @@ export default {
         function openEditRequest(req, emp = null) {
             requestForm.value = {
                 id: req.id,
+                status: req.status,
                 employee_id: emp?.employee_id ?? req.employee_id,
                 periods: periodsOf(req).map(p => ({ ...p, days: Number(p.days), days_manual: true })),
                 notes: req.notes || ''
@@ -791,7 +799,7 @@ export default {
         onMounted(load)
 
         return {
-            t, canManage, own, ownRequest, selectedYear, yearItems, viewMode, loading, overview,
+            t, canManage, isSystemAdmin, own, ownRequest, selectedYear, yearItems, viewMode, loading, overview,
             calMonth, calYear, calMonthName, calDays,
             pendingRequests, employeeItems,
             formatDate, periodsOf, periodText, usedPercent, remaining, statusColor, statusIcon, statusLabel, statusBg,
@@ -822,6 +830,12 @@ export default {
     margin-bottom: var(--oserp-gap);
     font-size: 0.875rem;
     color: var(--oserp-text-muted);
+}
+.vacation-form__hint--approved {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-sm);
+    color: rgb(var(--v-theme-success));
 }
 .vacation-form__period {
     display: grid;

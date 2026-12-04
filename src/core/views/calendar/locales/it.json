@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nuovo appuntamento",
         "titleEdit": "Modifica appuntamento",
+        "done": "Fatto",
         "title": "Titolo",
         "allDay": "Tutto il giorno",
         "start": "Inizio",

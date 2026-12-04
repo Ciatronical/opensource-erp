@@ -154,6 +154,7 @@
             "addPeriod": "Add period",
             "removePeriod": "Remove period",
             "periodsHint": "A request can contain several periods. The days are suggested from the employee's working days ({weekdays}); a value entered by hand is kept.",
+            "staysApproved": "The request stays approved; the calendar entries are adjusted to the new periods.",
             "periodInvalid": "Please enter a start and end date for every period; the end must not be before the start.",
             "periodNoDays": "Every period needs at least half a day of leave.",
             "periodOverlap": "The periods overlap."

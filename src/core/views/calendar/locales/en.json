@@ -41,6 +41,7 @@
     "CalendarEventDialog": {
         "titleCreate": "New Event",
         "titleEdit": "Edit Event",
+        "done": "Done",
         "title": "Title",
         "allDay": "All Day",
         "start": "Start",

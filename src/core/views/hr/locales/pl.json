@@ -154,6 +154,7 @@
             "addPeriod": "Dodaj okres",
             "removePeriod": "Usuń okres",
             "periodsHint": "Wniosek może zawierać kilka okresów. Liczba dni jest proponowana na podstawie dni pracy pracownika ({weekdays}); wartość wpisana ręcznie zostaje zachowana.",
+            "staysApproved": "Wniosek pozostaje zatwierdzony; wpisy w kalendarzu zostaną dopasowane do nowych okresów.",
             "periodInvalid": "Podaj datę początkową i końcową każdego okresu; koniec nie może być wcześniejszy niż początek.",
             "periodNoDays": "Każdy okres wymaga co najmniej pół dnia urlopu.",
             "periodOverlap": "Okresy nakładają się na siebie."

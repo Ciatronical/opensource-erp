@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Nova udalost",
         "titleEdit": "Upravit udalost",
+        "done": "Hotovo",
         "title": "Nazev",
         "allDay": "Celodenni",
         "start": "Zacatek",

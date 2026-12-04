@@ -29,27 +29,15 @@
 
                         <v-list-item-title>
                             <template v-if="editingId === cat.id">
-                                <v-row dense>
-                                    <v-col cols="7">
-                                        <v-text-field
-                                            v-model="editLabel"
-                                            variant="outlined"
-                                            density="compact"
-                                            hide-details
-                                            autofocus
-                                            @keyup.enter="saveEdit(cat)"
-                                        />
-                                    </v-col>
-                                    <v-col cols="5">
-                                        <v-text-field
-                                            v-model="editColor"
-                                            variant="outlined"
-                                            density="compact"
-                                            hide-details
-                                            type="color"
-                                        />
-                                    </v-col>
-                                </v-row>
+                                <v-text-field
+                                    v-model="editLabel"
+                                    variant="outlined"
+                                    density="compact"
+                                    hide-details
+                                    autofocus
+                                    @keyup.enter="saveEdit(cat)"
+                                />
+                                <calendar-color-swatches v-model="editColor" class="ccm-swatches" />
                             </template>
                             <template v-else>
                                 {{ cat.label }}
@@ -86,7 +74,7 @@
                 <!-- New Category Form -->
                 <div class="text-subtitle-2 mb-2">{{ t('CalendarCategoryManager.addCategory') }}</div>
                 <v-row dense>
-                    <v-col cols="7">
+                    <v-col cols="10">
                         <v-text-field
                             v-model="newLabel"
                             :label="t('CalendarCategoryManager.label')"
@@ -94,16 +82,6 @@
                             density="compact"
                             hide-details
                             @keyup.enter="addCategory"
-                        />
-                    </v-col>
-                    <v-col cols="3">
-                        <v-text-field
-                            v-model="newColor"
-                            :label="t('CalendarCategoryManager.color')"
-                            variant="outlined"
-                            density="compact"
-                            hide-details
-                            type="color"
                         />
                     </v-col>
                     <v-col cols="2" class="d-flex align-center">
@@ -119,6 +97,7 @@
                         </v-btn>
                     </v-col>
                 </v-row>
+                <calendar-color-swatches v-model="newColor" class="ccm-swatches" />
             </v-card-text>
 
             <!-- Delete Confirmation -->
@@ -145,6 +124,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CalendarColorSwatches from './calendar-color-swatches.vue'
+import { CALENDAR_DEFAULT_COLOR, isWhite } from '../calendarColors.js'
 
 defineProps({
     modelValue: { type: Boolean, default: false },
@@ -157,7 +138,7 @@ const { t } = useI18n()
 
 // New category
 const newLabel = ref('')
-const newColor = ref('#1976D2')
+const newColor = ref(CALENDAR_DEFAULT_COLOR)
 
 // Edit state
 const editingId = ref(null)
@@ -172,13 +153,14 @@ function addCategory() {
     if (!newLabel.value.trim()) return
     emit('save', { label: newLabel.value.trim(), color: newColor.value })
     newLabel.value = ''
-    newColor.value = '#1976D2'
+    newColor.value = CALENDAR_DEFAULT_COLOR
 }
 
 function startEdit(cat) {
     editingId.value = cat.id
     editLabel.value = cat.label
-    editColor.value = cat.color
+    // Weiß ist nicht mehr wählbar: eine weiße Kategorie bekommt beim Bearbeiten die Standardfarbe
+    editColor.value = !cat.color || isWhite(cat.color) ? CALENDAR_DEFAULT_COLOR : cat.color
 }
 
 function cancelEdit() {
@@ -204,3 +186,9 @@ function doDelete() {
     deletingCategory.value = null
 }
 </script>
+
+<style scoped>
+.ccm-swatches {
+    margin-top: var(--oserp-gap-sm);
+}
+</style>

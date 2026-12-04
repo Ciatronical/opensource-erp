@@ -154,6 +154,7 @@
             "addPeriod": "Zeitraum hinzufügen",
             "removePeriod": "Zeitraum entfernen",
             "periodsHint": "Ein Antrag kann mehrere Zeiträume enthalten. Die Tage werden aus den Arbeitstagen des Mitarbeiters ({weekdays}) vorgeschlagen; ein von Hand eingetragener Wert bleibt erhalten.",
+            "staysApproved": "Der Antrag bleibt genehmigt; die Kalendertermine werden an die neuen Zeiträume angepasst.",
             "periodInvalid": "Bitte für jeden Zeitraum Von und Bis angeben; Bis darf nicht vor Von liegen.",
             "periodNoDays": "Jeder Zeitraum braucht mindestens einen halben Urlaubstag.",
             "periodOverlap": "Die Zeiträume überschneiden sich."

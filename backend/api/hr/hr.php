@@ -34,6 +34,20 @@ function hrIsManager(): bool {
 }
 
 /**
+ * Ist der Aufrufer Systemadministrator? (Nur er ändert genehmigte Urlaubsanträge,
+ * ohne dass sie wieder auf „ausstehend" fallen.)
+ */
+function hrIsSystemAdmin(): bool {
+    static $admin = null;
+    if ($admin === null) {
+        $auth = DbhAuth::begin();
+        $auth->fetchSessionData();
+        $admin = isSystemAdmin($auth->getUserId(), $auth->getLogin());
+    }
+    return $admin;
+}
+
+/**
  * Mitarbeiter-ID des angemeldeten Benutzers (0, wenn es zum Login keinen
  * Mitarbeiter gibt).
  */
@@ -673,7 +687,9 @@ function getVacationOverview($data) {
  *
  * Antragskopf und Zeiträume entstehen in einer Abfrage; der Kopf trägt die
  * Gesamtspanne und die Summe der Tage. Beim Aktualisieren werden die Zeiträume
- * ersetzt und der Antrag steht wieder auf „ausstehend".
+ * ersetzt und der Antrag steht wieder auf „ausstehend" — außer ein
+ * Systemadministrator ändert einen genehmigten Antrag: der bleibt genehmigt
+ * (Genehmiger und Zeitpunkt bleiben erhalten, der Kalender zieht nach).
  *
  * @param int    $data['employee_id'] Mitarbeiter-ID
  * @param array  $data['periods']     Zeiträume: [{date_from, date_to, days}] (Datum YYYY-MM-DD)
@@ -714,10 +730,14 @@ function saveVacationRequest($data) {
                  req AS (
                     UPDATE hr_vacation_requests r
                        SET date_from = a.date_from, date_to = a.date_to, days = a.days, notes = :n,
-                           status = 'pending', approved_by = NULL, approved_at = NULL,
+                           status      = CASE WHEN k.admin AND r.status = 'approved' THEN 'approved' ELSE 'pending' END,
+                           approved_by = CASE WHEN k.admin AND r.status = 'approved' THEN r.approved_by END,
+                           approved_at = CASE WHEN k.admin AND r.status = 'approved' THEN r.approved_at END,
                            rejection_reason = NULL, mtime = NOW()
                       FROM (SELECT MIN(date_from) AS date_from, MAX(date_to) AS date_to, SUM(days) AS days
-                              FROM p HAVING bool_and(valid)) a
+                              FROM p HAVING bool_and(valid)) a,
+                           -- Genehmigt bleibt genehmigt, wenn der Systemadministrator ändert
+                           (SELECT :admin::boolean AS admin) k
                      WHERE r.id = :id AND r.employee_id = :eid
                        AND (:manager::boolean OR r.status = 'pending')
                     RETURNING r.id
@@ -731,7 +751,7 @@ function saveVacationRequest($data) {
                  )
                  SELECT id FROM req",
                 [':periods' => $periodsJson, ':n' => $notes, ':id' => $id, ':eid' => $employeeId,
-                 ':manager' => $manager ? 'true' : 'false']
+                 ':manager' => $manager ? 'true' : 'false', ':admin' => hrIsSystemAdmin() ? 'true' : 'false']
             );
             if (!$row) {
                 resultInfo(false, 'NO_PERMISSION', 'Dieser Urlaubsantrag kann nicht mehr geändert werden');

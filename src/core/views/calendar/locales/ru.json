@@ -39,6 +39,7 @@
     "CalendarEventDialog": {
         "titleCreate": "Новое событие",
         "titleEdit": "Редактировать событие",
+        "done": "Готово",
         "title": "Заголовок",
         "allDay": "Весь день",
         "start": "Начало",

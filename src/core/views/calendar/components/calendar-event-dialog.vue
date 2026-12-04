@@ -56,7 +56,8 @@
                         <v-row dense>
                             <v-col cols="6">
                                 <v-text-field
-                                    v-model="form.dtstart"
+                                    :model-value="form.dtstart"
+                                    @update:model-value="onStartChange"
                                     :label="t('CalendarEventDialog.start')"
                                     :type="form.allDay ? 'date' : 'datetime-local'"
                                     :rules="[v => !!v || t('CalendarEventDialog.validation.startRequired')]"
@@ -68,7 +69,8 @@
                             </v-col>
                             <v-col cols="6">
                                 <v-text-field
-                                    v-model="form.dtend"
+                                    :model-value="form.dtend"
+                                    @update:model-value="onEndChange"
                                     :label="t('CalendarEventDialog.end')"
                                     :type="form.allDay ? 'date' : 'datetime-local'"
                                     :min="form.dtstart"
@@ -93,6 +95,7 @@
                                 prepend-inner-icon="mdi-tag-outline"
                                 clearable
                                 hide-details
+                                @update:model-value="onCategoryChange"
                             >
                                 <template #selection="{ item }">
                                     <v-chip
@@ -165,27 +168,7 @@
                             <v-icon size="15" class="mr-1">mdi-palette-outline</v-icon>
                             {{ t('CalendarEventDialog.color') }}
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <div
-                                v-for="c in colorOptions"
-                                :key="c"
-                                class="ced-color-dot"
-                                :class="{ 'ced-color-dot--active': form.color === c }"
-                                :style="{ backgroundColor: c }"
-                                @click="form.color = form.color === c ? null : c"
-                            >
-                                <v-icon v-if="form.color === c" size="13" color="white">mdi-check</v-icon>
-                            </div>
-                            <!-- Kein Farbfilter -->
-                            <div
-                                class="ced-color-dot ced-color-dot--none"
-                                :class="{ 'ced-color-dot--active': !form.color }"
-                                @click="form.color = null"
-                            >
-                                <v-icon v-if="!form.color" size="13" color="grey-darken-1">mdi-check</v-icon>
-                                <v-icon v-else size="13" color="grey">mdi-cancel</v-icon>
-                            </div>
-                        </div>
+                        <calendar-color-swatches v-model="form.color" />
                     </div>
 
                     <!-- Wiederholen -->
@@ -302,6 +285,15 @@
                 </v-form>
             </v-card-text>
 
+            <!-- Fertig: speichert und schließt (wie das X im Kopf) -->
+            <v-divider />
+            <v-card-actions class="ced-actions">
+                <v-spacer />
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-check" @click="closeAndSave">
+                    {{ t('CalendarEventDialog.done') }}
+                </v-btn>
+            </v-card-actions>
+
         </v-card>
     </v-dialog>
 </template>
@@ -311,6 +303,8 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { oserpStore } from '@/core/stores/oserp.store.js'
+import CalendarColorSwatches from './calendar-color-swatches.vue'
+import { CALENDAR_DEFAULT_COLOR, isWhite } from '../calendarColors.js'
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
@@ -334,7 +328,7 @@ function defaultStartTime() {
 const isEdit = computed(() => !!props.event?.id)
 
 const headerGradient = computed(() => {
-    const c = form.value.color || '#1976D2'
+    const c = form.value.color || CALENDAR_DEFAULT_COLOR
     return `linear-gradient(135deg, ${c} 0%, ${c}bb 100%)`
 })
 
@@ -346,7 +340,7 @@ const defaultForm = () => ({
     dtend: '',
     allDay: false,
     location: '',
-    color: null,
+    color: CALENDAR_DEFAULT_COLOR,
     prio: 1,
     category_id: null,
     visibility: -1,
@@ -363,18 +357,33 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 
+// Weiß und „keine Farbe" gibt es nicht mehr: dann gilt Blau
+function usableColor(color) {
+    return color && !isWhite(color) ? color : CALENDAR_DEFAULT_COLOR
+}
+
+function categoryColor(id) {
+    return props.categories.find(c => c.id === id)?.color || null
+}
+
+// Farbe der zuletzt gewählten Kategorie — solange der Termin diese Farbe (oder
+// Blau) trägt, folgt er beim Kategoriewechsel der neuen Kategorie. Eine selbst
+// gewählte andere Farbe bleibt.
+const categoryColorBase = ref(null)
+
+function onCategoryChange(id) {
+    const current = form.value.color
+    const follows = !current || current === CALENDAR_DEFAULT_COLOR || current === categoryColorBase.value
+    categoryColorBase.value = categoryColor(id)
+    if (follows) form.value.color = usableColor(categoryColorBase.value)
+}
+
 const selectedCvp = ref(null)
 const cvpSearch = ref('')
 const cvpResults = ref([])
 const cvpLoading = ref(false)
 let cvpDebounce = null
 let cvpAbort = null
-
-const colorOptions = [
-    '#1976D2', '#4CAF50', '#FF9800', '#E53935', '#9C27B0',
-    '#00BCD4', '#FF7043', '#8BC34A', '#F44336', '#3F51B5',
-    '#009688', '#FFC107', '#795548'
-]
 
 const categoryItems = computed(() =>
     props.categories.map(c => ({ title: c.label, value: c.id }))
@@ -414,12 +423,58 @@ watch(selectedCvp, (val) => {
     }
 })
 
-watch(() => form.value.dtstart, (newStart) => {
-    if (!newStart) return
-    if (!form.value.dtend || form.value.dtend < newStart) {
-        form.value.dtend = newStart
+// Datumswert des Formulars (Datum oder Datum+Uhrzeit, lokale Zeit) ↔ Date
+function parseInput(val) {
+    if (!val) return null
+    const d = new Date(val.includes('T') ? val : val + 'T00:00')
+    return isNaN(d.getTime()) ? null : d
+}
+
+function toInput(d, allDay) {
+    const pad = n => String(n).padStart(2, '0')
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    return allDay ? date : `${date}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const HALF_HOUR = 30 * 60 * 1000
+
+// Das Ende liegt nie vor dem Beginn. Bei Uhrzeitterminen auch nicht gleich:
+// dann endet der Termin eine halbe Stunde nach dem Beginn.
+function ensureEnd() {
+    const start = parseInput(form.value.dtstart)
+    if (!start) return
+    const end = parseInput(form.value.dtend)
+    const allDay = form.value.allDay
+    if (!end || end < start) {
+        form.value.dtend = toInput(allDay ? start : new Date(start.getTime() + HALF_HOUR), allDay)
+    } else if (!allDay && end.getTime() === start.getTime()) {
+        form.value.dtend = toInput(new Date(start.getTime() + HALF_HOUR), false)
     }
-})
+}
+
+// Beginn geändert: das Ende wandert mit, die Dauer des Termins bleibt erhalten
+function onStartChange(value) {
+    const oldStart = parseInput(form.value.dtstart)
+    const oldEnd = parseInput(form.value.dtend)
+    form.value.dtstart = value
+    const newStart = parseInput(value)
+    if (newStart && oldStart && oldEnd && oldEnd >= oldStart) {
+        const end = new Date(newStart)
+        if (form.value.allDay) {
+            // In ganzen Tagen rechnen — eine Zeitumstellung dazwischen verschiebt sonst das Datum
+            end.setDate(end.getDate() + Math.round((oldEnd - oldStart) / 86400000))
+        } else {
+            end.setTime(newStart.getTime() + (oldEnd - oldStart))
+        }
+        form.value.dtend = toInput(end, form.value.allDay)
+    }
+    ensureEnd()
+}
+
+function onEndChange(value) {
+    form.value.dtend = value
+    ensureEnd()
+}
 
 watch(() => form.value.allDay, (isAllDay) => {
     for (const field of ['dtstart', 'dtend']) {
@@ -452,7 +507,7 @@ watch(() => props.modelValue, (open) => {
                 dtend:       formatForInput(e.edit_dtend   ?? e.dtend,   e.allDay),
                 allDay:      e.allDay || false,
                 location:    e.location || '',
-                color:       e.color || null,
+                color:       usableColor(e.color),
                 prio:        e.prio ?? 1,
                 category_id: e.category_id || null,
                 visibility:  e.visibility ?? -1,
@@ -482,6 +537,8 @@ watch(() => props.modelValue, (open) => {
             cvpResults.value  = []
         }
         cvpSearch.value = ''
+        categoryColorBase.value = categoryColor(form.value.category_id)
+        ensureEnd()
     }
 })
 
@@ -627,30 +684,7 @@ function save() {
     color: #757575;
 }
 
-.ced-color-dot {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    flex-shrink: 0;
-}
-
-.ced-color-dot:hover {
-    transform: scale(1.18);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.ced-color-dot--active {
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 0, 0, 0.3);
-    transform: scale(1.1);
-}
-
-.ced-color-dot--none {
-    background: #f0f0f0 !important;
-    border: 1px solid #ddd;
+.ced-actions {
+    padding: var(--oserp-gap-sm) var(--oserp-gap);
 }
 </style>
