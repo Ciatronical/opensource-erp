@@ -162,6 +162,9 @@ export function useShop() {
     /** Fragt die schwebenden Zahlungen bei PayPal nach */
     const reconcilePayments = () => call('reconcileShopPayments')
 
+    /** Verkaufte Artikel: wie oft, welche Menge, aktueller Preis ({ channel_id, days }) */
+    const fetchSoldParts = (params = {}) => call('getShopSoldParts', params)
+
     /** Eingegangene Widerrufe */
     const fetchWithdrawals = (params = {}) => call('getShopWithdrawals', params)
 
@@ -349,6 +352,7 @@ export function useShop() {
         fetchOrderStatus,
         fetchPendingPayments,
         reconcilePayments,
+        fetchSoldParts,
         fetchWithdrawals,
         setWithdrawalProcessed,
     }

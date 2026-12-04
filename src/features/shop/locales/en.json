@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/shop",
             "shopOrders": "/shop/orders",
+            "shopSales": "/shop/sold-items",
             "shopWithdrawals": "/shop/withdrawals",
             "shopChannels": "/shop/sales-channels",
             "shopShipping": "/shop/shipping-methods",
@@ -74,6 +75,27 @@
             "statusSaved": "Status saved.",
             "mailSent": "Status saved, the customer was notified by email.",
             "mailFailed": "Status saved, but the email to the customer could not be sent. The next run will try again."
+        },
+        "sales": {
+            "title": "Sold items",
+            "subtitle": "Which items were sold how often and what they cost today",
+            "channel": "Sales channel",
+            "allChannels": "All sales channels",
+            "period": "Period",
+            "allTime": "Entire period",
+            "lastDays": "Last {n} days",
+            "search": "Search items",
+            "partnumber": "Item number",
+            "description": "Description",
+            "channels": "Sales channels",
+            "orders": "Orders",
+            "qty": "Quantity",
+            "lastSold": "Last sold",
+            "price": "Current price (gross)",
+            "onhand": "Stock",
+            "notOffered": "Currently not offered in any sales channel — price from the master data",
+            "openPart": "Open item",
+            "empty": "No sold items"
         },
         "payments": {
             "title": "Pending payments",

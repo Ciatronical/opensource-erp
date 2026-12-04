@@ -222,6 +222,12 @@ const ShopOrdersView = () => {
         ? import('@/features/shop/views/shop.orders.vue')
         : Promise.resolve(NotFoundView)
 }
+const ShopSalesView = () => {
+    const oserp = oserpStore()
+    return oserp.isExtensionEnabled('shop')
+        ? import('@/features/shop/views/shop.sales.vue')
+        : Promise.resolve(NotFoundView)
+}
 const ShopWithdrawalsView = () => {
     const oserp = oserpStore()
     return oserp.isExtensionEnabled('shop')
@@ -931,6 +937,12 @@ function buildRoutes() {
             ...routePath('ShopView.routes.shopOrders'),
             name: 'shop-orders',
             component: ShopOrdersView,
+            meta: { hideCustomerBar: true },
+        },
+        {
+            ...routePath('ShopView.routes.shopSales'),
+            name: 'shop-sales',
+            component: ShopSalesView,
             meta: { hideCustomerBar: true },
         },
         {

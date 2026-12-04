@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/butik",
             "shopOrders": "/butik/bestallningar",
+            "shopSales": "/butik/salda-artiklar",
             "shopWithdrawals": "/butik/angerratt",
             "shopChannels": "/butik/forsaljningskanaler",
             "shopShipping": "/butik/fraktsatt",
@@ -74,6 +75,27 @@
             "statusSaved": "Status sparad.",
             "mailSent": "Status sparad, kunden har meddelats via e-post.",
             "mailFailed": "Status sparad, men e-postmeddelandet till kunden kunde inte skickas. Nästa körning försöker igen."
+        },
+        "sales": {
+            "title": "Sålda artiklar",
+            "subtitle": "Vilka artiklar som har sålts hur ofta och vad de kostar i dag",
+            "channel": "Försäljningskanal",
+            "allChannels": "Alla försäljningskanaler",
+            "period": "Period",
+            "allTime": "Hela perioden",
+            "lastDays": "Senaste {n} dagarna",
+            "search": "Sök artiklar",
+            "partnumber": "Artikelnummer",
+            "description": "Benämning",
+            "channels": "Försäljningskanaler",
+            "orders": "Beställningar",
+            "qty": "Antal",
+            "lastSold": "Senast såld",
+            "price": "Aktuellt pris (brutto)",
+            "onhand": "Lager",
+            "notOffered": "Erbjuds för närvarande inte i någon försäljningskanal — pris från stamdata",
+            "openPart": "Öppna artikel",
+            "empty": "Inga sålda artiklar"
         },
         "payments": {
             "title": "Väntande betalningar",

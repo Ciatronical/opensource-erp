@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/negozio",
             "shopOrders": "/negozio/ordini",
+            "shopSales": "/negozio/articoli-venduti",
             "shopWithdrawals": "/negozio/recessi",
             "shopChannels": "/negozio/canali-di-vendita",
             "shopShipping": "/negozio/metodi-di-spedizione",
@@ -74,6 +75,27 @@
             "statusSaved": "Stato salvato.",
             "mailSent": "Stato salvato, il cliente è stato avvisato via e-mail.",
             "mailFailed": "Stato salvato, ma non è stato possibile inviare l’e-mail al cliente. La prossima esecuzione riproverà."
+        },
+        "sales": {
+            "title": "Articoli venduti",
+            "subtitle": "Quali articoli sono stati venduti, quante volte e quanto costano oggi",
+            "channel": "Canale di vendita",
+            "allChannels": "Tutti i canali di vendita",
+            "period": "Periodo",
+            "allTime": "Intero periodo",
+            "lastDays": "Ultimi {n} giorni",
+            "search": "Cerca articoli",
+            "partnumber": "Codice articolo",
+            "description": "Descrizione",
+            "channels": "Canali di vendita",
+            "orders": "Ordini",
+            "qty": "Quantità",
+            "lastSold": "Ultima vendita",
+            "price": "Prezzo attuale (lordo)",
+            "onhand": "Giacenza",
+            "notOffered": "Attualmente non offerto in nessun canale di vendita — prezzo dai dati anagrafici",
+            "openPart": "Apri articolo",
+            "empty": "Nessun articolo venduto"
         },
         "payments": {
             "title": "Pagamenti in sospeso",

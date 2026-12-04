@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/kramnycia",
             "shopOrders": "/kramnycia/zamovlennia",
+            "shopSales": "/kramnycia/prodani-tovary",
             "shopWithdrawals": "/kramnycia/vidmovy",
             "shopChannels": "/kramnycia/kanaly-prodazhu",
             "shopShipping": "/kramnycia/sposoby-dostavky",
@@ -74,6 +75,27 @@
             "statusSaved": "Статус збережено.",
             "mailSent": "Статус збережено, покупця повідомлено електронною поштою.",
             "mailFailed": "Статус збережено, але лист покупцеві надіслати не вдалося. Наступний запуск спробує ще раз."
+        },
+        "sales": {
+            "title": "Продані товари",
+            "subtitle": "Які товари і як часто продавалися та скільки вони коштують сьогодні",
+            "channel": "Канал продажу",
+            "allChannels": "Усі канали продажу",
+            "period": "Період",
+            "allTime": "Увесь період",
+            "lastDays": "Останні {n} дн.",
+            "search": "Пошук товарів",
+            "partnumber": "Артикул",
+            "description": "Найменування",
+            "channels": "Канали продажу",
+            "orders": "Замовлення",
+            "qty": "Кількість",
+            "lastSold": "Останній продаж",
+            "price": "Поточна ціна (брутто)",
+            "onhand": "Залишок",
+            "notOffered": "Зараз не пропонується в жодному каналі продажу — ціна з основних даних",
+            "openPart": "Відкрити товар",
+            "empty": "Немає проданих товарів"
         },
         "payments": {
             "title": "Платежі в очікуванні",

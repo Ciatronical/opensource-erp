@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/magazin",
             "shopOrders": "/magazin/comenzi",
+            "shopSales": "/magazin/articole-vandute",
             "shopWithdrawals": "/magazin/retrageri",
             "shopChannels": "/magazin/canale-de-vanzare",
             "shopShipping": "/magazin/metode-de-livrare",
@@ -74,6 +75,27 @@
             "statusSaved": "Stare salvată.",
             "mailSent": "Stare salvată, clientul a fost anunțat prin e-mail.",
             "mailFailed": "Stare salvată, dar e-mailul către client nu a putut fi trimis. Următoarea rulare va încerca din nou."
+        },
+        "sales": {
+            "title": "Articole vândute",
+            "subtitle": "Ce articole s-au vândut, cât de des și cât costă astăzi",
+            "channel": "Canal de vânzare",
+            "allChannels": "Toate canalele de vânzare",
+            "period": "Perioadă",
+            "allTime": "Întreaga perioadă",
+            "lastDays": "Ultimele {n} zile",
+            "search": "Caută articole",
+            "partnumber": "Număr articol",
+            "description": "Denumire",
+            "channels": "Canale de vânzare",
+            "orders": "Comenzi",
+            "qty": "Cantitate",
+            "lastSold": "Ultima vânzare",
+            "price": "Preț actual (brut)",
+            "onhand": "Stoc",
+            "notOffered": "Momentan nu este oferit în niciun canal de vânzare — preț din datele de bază",
+            "openPart": "Deschide articolul",
+            "empty": "Niciun articol vândut"
         },
         "payments": {
             "title": "Plăți în așteptare",

@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/sklep",
             "shopOrders": "/sklep/zamowienia",
+            "shopSales": "/sklep/sprzedane-artykuly",
             "shopWithdrawals": "/sklep/odstapienia",
             "shopChannels": "/sklep/kanaly-sprzedazy",
             "shopShipping": "/sklep/metody-wysylki",
@@ -74,6 +75,27 @@
             "statusSaved": "Status zapisany.",
             "mailSent": "Status zapisany, klient został powiadomiony e-mailem.",
             "mailFailed": "Status zapisany, ale nie udało się wysłać e-maila do klienta. Następne uruchomienie spróbuje ponownie."
+        },
+        "sales": {
+            "title": "Sprzedane artykuły",
+            "subtitle": "Które artykuły sprzedano, jak często i ile kosztują dzisiaj",
+            "channel": "Kanał sprzedaży",
+            "allChannels": "Wszystkie kanały sprzedaży",
+            "period": "Okres",
+            "allTime": "Cały okres",
+            "lastDays": "Ostatnie {n} dni",
+            "search": "Szukaj artykułów",
+            "partnumber": "Numer artykułu",
+            "description": "Nazwa",
+            "channels": "Kanały sprzedaży",
+            "orders": "Zamówienia",
+            "qty": "Ilość",
+            "lastSold": "Ostatnia sprzedaż",
+            "price": "Aktualna cena (brutto)",
+            "onhand": "Stan magazynowy",
+            "notOffered": "Obecnie nieoferowany w żadnym kanale sprzedaży — cena z danych podstawowych",
+            "openPart": "Otwórz artykuł",
+            "empty": "Brak sprzedanych artykułów"
         },
         "payments": {
             "title": "Płatności w toku",

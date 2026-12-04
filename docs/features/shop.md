@@ -57,6 +57,7 @@ Assistierter Kanal für Kleinanzeigen.de (keine Schnittstelle): Vorschläge aus 
 - Rechnung als PDF, Versand per E-Mail aus Vorlagen
 - **Widerruf** nach § 356a BGB: Formular auf der Webseite, Nachweis in der Datenbank, Mails an Kunde und Betreiber, Bearbeitung in der Shop-Übersicht
 - Shop-Übersicht im ERP: Kennzahlen, Bestellungen, offene Zahlungen, Widerrufe, Aufträge des Läufers, Einrichtungsprüfung mit Hinweisen auf fehlende Einstellungen
+- Verkaufte Artikel (Shop → Verkaufte Artikel): je Artikel Zahl der Bestellungen, verkaufte Menge, letzter Verkauf, Verkaufskanäle, aktueller Bruttopreis und Bestand; Filter nach Verkaufskanal und Zeitraum. Stornierte Bestellungen und Versandartikel zählen nicht
 
 ## Einrichtung
 

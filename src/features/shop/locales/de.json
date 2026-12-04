@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/shop",
             "shopOrders": "/shop/bestellungen",
+            "shopSales": "/shop/verkaufte-artikel",
             "shopWithdrawals": "/shop/widerrufe",
             "shopChannels": "/shop/verkaufskanaele",
             "shopShipping": "/shop/versandarten",
@@ -74,6 +75,27 @@
             "statusSaved": "Status gespeichert.",
             "mailSent": "Status gespeichert, der Kunde wurde per E-Mail benachrichtigt.",
             "mailFailed": "Status gespeichert, aber die E-Mail an den Kunden ließ sich nicht verschicken. Der nächste Lauf versucht es erneut."
+        },
+        "sales": {
+            "title": "Verkaufte Artikel",
+            "subtitle": "Welche Artikel wie oft verkauft wurden und was sie heute kosten",
+            "channel": "Verkaufskanal",
+            "allChannels": "Alle Verkaufskanäle",
+            "period": "Zeitraum",
+            "allTime": "Gesamter Zeitraum",
+            "lastDays": "Letzte {n} Tage",
+            "search": "Artikel suchen",
+            "partnumber": "Artikelnummer",
+            "description": "Bezeichnung",
+            "channels": "Verkaufskanäle",
+            "orders": "Bestellungen",
+            "qty": "Menge",
+            "lastSold": "Zuletzt verkauft",
+            "price": "Aktueller Preis (brutto)",
+            "onhand": "Bestand",
+            "notOffered": "Wird derzeit in keinem Verkaufskanal angeboten — Preis aus den Stammdaten",
+            "openPart": "Artikel öffnen",
+            "empty": "Keine verkauften Artikel"
         },
         "payments": {
             "title": "Schwebende Zahlungen",

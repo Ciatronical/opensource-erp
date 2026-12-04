@@ -913,6 +913,13 @@ const ziele = computed(() => [
         titel: t('ShopView.orders.title'),
         text: t('ShopView.orders.subtitle'),
     },
+    // Verkaufte Artikel: wie oft, welche Menge, aktueller Preis
+    {
+        name: 'shop-sales',
+        icon: 'mdi-chart-box-outline',
+        titel: t('ShopView.sales.title'),
+        text: t('ShopView.sales.subtitle'),
+    },
     {
         name: 'shop-withdrawals',
         icon: 'mdi-undo-variant',

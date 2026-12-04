@@ -41,6 +41,7 @@ export function useNavigationCards() {
             const shopItems = [
                 { title: t('ShopView.menu.overview'), to: { name: 'shop-overview' } },
                 { title: t('ShopView.orders.title'), to: { name: 'shop-orders' } },
+                { title: t('ShopView.sales.title'), to: { name: 'shop-sales' } },
                 { title: t('ShopView.withdrawals.title'), to: { name: 'shop-withdrawals' } }
             ]
             // Artikel im Shop: die Artikelliste des Kerns, vorgefiltert auf „Nur

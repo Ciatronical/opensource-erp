@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/kauppa",
             "shopOrders": "/kauppa/tilaukset",
+            "shopSales": "/kauppa/myydyt-tuotteet",
             "shopWithdrawals": "/kauppa/peruutukset",
             "shopChannels": "/kauppa/myyntikanavat",
             "shopShipping": "/kauppa/toimitustavat",
@@ -74,6 +75,27 @@
             "statusSaved": "Tila tallennettu.",
             "mailSent": "Tila tallennettu, asiakkaalle ilmoitettiin sähköpostilla.",
             "mailFailed": "Tila tallennettu, mutta sähköpostia asiakkaalle ei voitu lähettää. Seuraava ajo yrittää uudelleen."
+        },
+        "sales": {
+            "title": "Myydyt tuotteet",
+            "subtitle": "Mitä tuotteita on myyty kuinka usein ja mitä ne maksavat tänään",
+            "channel": "Myyntikanava",
+            "allChannels": "Kaikki myyntikanavat",
+            "period": "Ajanjakso",
+            "allTime": "Koko ajanjakso",
+            "lastDays": "Viimeiset {n} päivää",
+            "search": "Hae tuotteita",
+            "partnumber": "Tuotenumero",
+            "description": "Nimike",
+            "channels": "Myyntikanavat",
+            "orders": "Tilaukset",
+            "qty": "Määrä",
+            "lastSold": "Viimeksi myyty",
+            "price": "Nykyinen hinta (brutto)",
+            "onhand": "Varasto",
+            "notOffered": "Ei tällä hetkellä tarjolla missään myyntikanavassa — hinta perustiedoista",
+            "openPart": "Avaa tuote",
+            "empty": "Ei myytyjä tuotteita"
         },
         "payments": {
             "title": "Odottavat maksut",

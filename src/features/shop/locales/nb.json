@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/butikk",
             "shopOrders": "/butikk/bestillinger",
+            "shopSales": "/butikk/solgte-varer",
             "shopWithdrawals": "/butikk/angrerett",
             "shopChannels": "/butikk/salgskanaler",
             "shopShipping": "/butikk/fraktmater",
@@ -74,6 +75,27 @@
             "statusSaved": "Status lagret.",
             "mailSent": "Status lagret, kunden er varslet på e-post.",
             "mailFailed": "Status lagret, men e-posten til kunden kunne ikke sendes. Neste kjøring prøver igjen."
+        },
+        "sales": {
+            "title": "Solgte varer",
+            "subtitle": "Hvilke varer som er solgt hvor ofte, og hva de koster i dag",
+            "channel": "Salgskanal",
+            "allChannels": "Alle salgskanaler",
+            "period": "Periode",
+            "allTime": "Hele perioden",
+            "lastDays": "Siste {n} dager",
+            "search": "Søk etter varer",
+            "partnumber": "Varenummer",
+            "description": "Betegnelse",
+            "channels": "Salgskanaler",
+            "orders": "Bestillinger",
+            "qty": "Antall",
+            "lastSold": "Sist solgt",
+            "price": "Gjeldende pris (brutto)",
+            "onhand": "Lager",
+            "notOffered": "Tilbys for øyeblikket ikke i noen salgskanal — pris fra stamdata",
+            "openPart": "Åpne vare",
+            "empty": "Ingen solgte varer"
         },
         "payments": {
             "title": "Ventende betalinger",

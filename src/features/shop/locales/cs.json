@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/obchod",
             "shopOrders": "/obchod/objednavky",
+            "shopSales": "/obchod/prodane-zbozi",
             "shopWithdrawals": "/obchod/odstoupeni",
             "shopChannels": "/obchod/prodejni-kanaly",
             "shopShipping": "/obchod/zpusoby-dopravy",
@@ -74,6 +75,27 @@
             "statusSaved": "Stav uložen.",
             "mailSent": "Stav uložen, zákazník byl upozorněn e-mailem.",
             "mailFailed": "Stav uložen, ale e-mail zákazníkovi se nepodařilo odeslat. Příští běh to zkusí znovu."
+        },
+        "sales": {
+            "title": "Prodané zboží",
+            "subtitle": "Které zboží se prodalo jak často a kolik dnes stojí",
+            "channel": "Prodejní kanál",
+            "allChannels": "Všechny prodejní kanály",
+            "period": "Období",
+            "allTime": "Celé období",
+            "lastDays": "Posledních {n} dní",
+            "search": "Hledat zboží",
+            "partnumber": "Číslo zboží",
+            "description": "Název",
+            "channels": "Prodejní kanály",
+            "orders": "Objednávky",
+            "qty": "Množství",
+            "lastSold": "Naposledy prodáno",
+            "price": "Aktuální cena (s DPH)",
+            "onhand": "Skladem",
+            "notOffered": "Momentálně se nenabízí v žádném prodejním kanálu — cena z kmenových dat",
+            "openPart": "Otevřít zboží",
+            "empty": "Žádné prodané zboží"
         },
         "payments": {
             "title": "Čekající platby",

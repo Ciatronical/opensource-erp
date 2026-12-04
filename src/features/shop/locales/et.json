@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/pood",
             "shopOrders": "/pood/tellimused",
+            "shopSales": "/pood/muudud-tooted",
             "shopWithdrawals": "/pood/taganemised",
             "shopChannels": "/pood/muugikanalid",
             "shopShipping": "/pood/tarneviisid",
@@ -74,6 +75,27 @@
             "statusSaved": "Olek salvestatud.",
             "mailSent": "Olek salvestatud, klienti teavitati e-postiga.",
             "mailFailed": "Olek salvestatud, kuid kliendile ei õnnestunud e-kirja saata. Järgmine käivitus proovib uuesti."
+        },
+        "sales": {
+            "title": "Müüdud tooted",
+            "subtitle": "Milliseid tooteid kui sageli müüdi ja mis need täna maksavad",
+            "channel": "Müügikanal",
+            "allChannels": "Kõik müügikanalid",
+            "period": "Ajavahemik",
+            "allTime": "Kogu ajavahemik",
+            "lastDays": "Viimased {n} päeva",
+            "search": "Otsi tooteid",
+            "partnumber": "Tootenumber",
+            "description": "Nimetus",
+            "channels": "Müügikanalid",
+            "orders": "Tellimused",
+            "qty": "Kogus",
+            "lastSold": "Viimati müüdud",
+            "price": "Praegune hind (bruto)",
+            "onhand": "Laoseis",
+            "notOffered": "Praegu ei pakuta üheski müügikanalis — hind põhiandmetest",
+            "openPart": "Ava toode",
+            "empty": "Müüdud tooteid pole"
         },
         "payments": {
             "title": "Ootel maksed",

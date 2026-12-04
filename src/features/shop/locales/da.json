@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/butik",
             "shopOrders": "/butik/ordrer",
+            "shopSales": "/butik/solgte-varer",
             "shopWithdrawals": "/butik/fortrydelser",
             "shopChannels": "/butik/salgskanaler",
             "shopShipping": "/butik/forsendelsesmaader",
@@ -74,6 +75,27 @@
             "statusSaved": "Status gemt.",
             "mailSent": "Status gemt, kunden har fået besked pr. e-mail.",
             "mailFailed": "Status gemt, men e-mailen til kunden kunne ikke sendes. Næste kørsel prøver igen."
+        },
+        "sales": {
+            "title": "Solgte varer",
+            "subtitle": "Hvilke varer der er solgt hvor ofte, og hvad de koster i dag",
+            "channel": "Salgskanal",
+            "allChannels": "Alle salgskanaler",
+            "period": "Periode",
+            "allTime": "Hele perioden",
+            "lastDays": "Seneste {n} dage",
+            "search": "Søg varer",
+            "partnumber": "Varenummer",
+            "description": "Betegnelse",
+            "channels": "Salgskanaler",
+            "orders": "Ordrer",
+            "qty": "Antal",
+            "lastSold": "Senest solgt",
+            "price": "Aktuel pris (brutto)",
+            "onhand": "Lager",
+            "notOffered": "Udbydes i øjeblikket ikke i nogen salgskanal — pris fra stamdata",
+            "openPart": "Åbn vare",
+            "empty": "Ingen solgte varer"
         },
         "payments": {
             "title": "Afventende betalinger",

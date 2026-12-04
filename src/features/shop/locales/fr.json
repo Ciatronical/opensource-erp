@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/boutique",
             "shopOrders": "/boutique/commandes",
+            "shopSales": "/boutique/articles-vendus",
             "shopWithdrawals": "/boutique/retractations",
             "shopChannels": "/boutique/canaux-de-vente",
             "shopShipping": "/boutique/modes-d-expedition",
@@ -74,6 +75,27 @@
             "statusSaved": "Statut enregistré.",
             "mailSent": "Statut enregistré, le client a été informé par e-mail.",
             "mailFailed": "Statut enregistré, mais l’e-mail au client n’a pas pu être envoyé. La prochaine exécution réessaiera."
+        },
+        "sales": {
+            "title": "Articles vendus",
+            "subtitle": "Quels articles ont été vendus, à quelle fréquence et combien ils coûtent aujourd’hui",
+            "channel": "Canal de vente",
+            "allChannels": "Tous les canaux de vente",
+            "period": "Période",
+            "allTime": "Toute la période",
+            "lastDays": "{n} derniers jours",
+            "search": "Rechercher des articles",
+            "partnumber": "Numéro d’article",
+            "description": "Désignation",
+            "channels": "Canaux de vente",
+            "orders": "Commandes",
+            "qty": "Quantité",
+            "lastSold": "Dernière vente",
+            "price": "Prix actuel (TTC)",
+            "onhand": "Stock",
+            "notOffered": "Actuellement proposé dans aucun canal de vente — prix issu des données de base",
+            "openPart": "Ouvrir l’article",
+            "empty": "Aucun article vendu"
         },
         "payments": {
             "title": "Paiements en attente",

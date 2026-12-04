@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/winkel",
             "shopOrders": "/winkel/bestellingen",
+            "shopSales": "/winkel/verkochte-artikelen",
             "shopWithdrawals": "/winkel/herroepingen",
             "shopChannels": "/winkel/verkoopkanalen",
             "shopShipping": "/winkel/verzendmethoden",
@@ -74,6 +75,27 @@
             "statusSaved": "Status opgeslagen.",
             "mailSent": "Status opgeslagen, de klant is per e-mail geïnformeerd.",
             "mailFailed": "Status opgeslagen, maar de e-mail aan de klant kon niet worden verzonden. De volgende run probeert het opnieuw."
+        },
+        "sales": {
+            "title": "Verkochte artikelen",
+            "subtitle": "Welke artikelen hoe vaak zijn verkocht en wat ze vandaag kosten",
+            "channel": "Verkoopkanaal",
+            "allChannels": "Alle verkoopkanalen",
+            "period": "Periode",
+            "allTime": "Gehele periode",
+            "lastDays": "Laatste {n} dagen",
+            "search": "Artikelen zoeken",
+            "partnumber": "Artikelnummer",
+            "description": "Omschrijving",
+            "channels": "Verkoopkanalen",
+            "orders": "Bestellingen",
+            "qty": "Aantal",
+            "lastSold": "Laatst verkocht",
+            "price": "Huidige prijs (bruto)",
+            "onhand": "Voorraad",
+            "notOffered": "Wordt momenteel in geen enkel verkoopkanaal aangeboden — prijs uit de stamgegevens",
+            "openPart": "Artikel openen",
+            "empty": "Geen verkochte artikelen"
         },
         "payments": {
             "title": "Openstaande betalingen",

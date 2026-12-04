@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/veikals",
             "shopOrders": "/veikals/pasutijumi",
+            "shopSales": "/veikals/pardotas-preces",
             "shopWithdrawals": "/veikals/atteikumi",
             "shopChannels": "/veikals/pardosanas-kanali",
             "shopShipping": "/veikals/piegades-veidi",
@@ -74,6 +75,27 @@
             "statusSaved": "Statuss saglabāts.",
             "mailSent": "Statuss saglabāts, klientam paziņots pa e-pastu.",
             "mailFailed": "Statuss saglabāts, bet e-pastu klientam neizdevās nosūtīt. Nākamā palaišana mēģinās vēlreiz."
+        },
+        "sales": {
+            "title": "Pārdotās preces",
+            "subtitle": "Kuras preces cik bieži pārdotas un cik tās maksā šodien",
+            "channel": "Pārdošanas kanāls",
+            "allChannels": "Visi pārdošanas kanāli",
+            "period": "Periods",
+            "allTime": "Viss periods",
+            "lastDays": "Pēdējās {n} dienas",
+            "search": "Meklēt preces",
+            "partnumber": "Preces numurs",
+            "description": "Nosaukums",
+            "channels": "Pārdošanas kanāli",
+            "orders": "Pasūtījumi",
+            "qty": "Daudzums",
+            "lastSold": "Pēdējoreiz pārdots",
+            "price": "Pašreizējā cena (ar PVN)",
+            "onhand": "Atlikums",
+            "notOffered": "Pašlaik netiek piedāvāta nevienā pārdošanas kanālā — cena no pamatdatiem",
+            "openPart": "Atvērt preci",
+            "empty": "Nav pārdotu preču"
         },
         "payments": {
             "title": "Gaidošie maksājumi",

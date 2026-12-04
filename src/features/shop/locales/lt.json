@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/parduotuve",
             "shopOrders": "/parduotuve/uzsakymai",
+            "shopSales": "/parduotuve/parduotos-prekes",
             "shopWithdrawals": "/parduotuve/atsisakymai",
             "shopChannels": "/parduotuve/pardavimo-kanalai",
             "shopShipping": "/parduotuve/siuntimo-budai",
@@ -74,6 +75,27 @@
             "statusSaved": "Būsena išsaugota.",
             "mailSent": "Būsena išsaugota, klientui pranešta el. paštu.",
             "mailFailed": "Būsena išsaugota, bet el. laiško klientui išsiųsti nepavyko. Kitas vykdymas bandys dar kartą."
+        },
+        "sales": {
+            "title": "Parduotos prekės",
+            "subtitle": "Kurios prekės kiek kartų parduotos ir kiek jos kainuoja šiandien",
+            "channel": "Pardavimo kanalas",
+            "allChannels": "Visi pardavimo kanalai",
+            "period": "Laikotarpis",
+            "allTime": "Visas laikotarpis",
+            "lastDays": "Paskutinės {n} d.",
+            "search": "Ieškoti prekių",
+            "partnumber": "Prekės numeris",
+            "description": "Pavadinimas",
+            "channels": "Pardavimo kanalai",
+            "orders": "Užsakymai",
+            "qty": "Kiekis",
+            "lastSold": "Paskutinį kartą parduota",
+            "price": "Dabartinė kaina (su PVM)",
+            "onhand": "Likutis",
+            "notOffered": "Šiuo metu nesiūloma jokiame pardavimo kanale — kaina iš pagrindinių duomenų",
+            "openPart": "Atidaryti prekę",
+            "empty": "Parduotų prekių nėra"
         },
         "payments": {
             "title": "Laukiantys mokėjimai",

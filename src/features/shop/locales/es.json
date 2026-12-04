@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/tienda",
             "shopOrders": "/tienda/pedidos",
+            "shopSales": "/tienda/articulos-vendidos",
             "shopWithdrawals": "/tienda/desistimientos",
             "shopChannels": "/tienda/canales-de-venta",
             "shopShipping": "/tienda/metodos-de-envio",
@@ -74,6 +75,27 @@
             "statusSaved": "Estado guardado.",
             "mailSent": "Estado guardado, se ha avisado al cliente por correo.",
             "mailFailed": "Estado guardado, pero no se pudo enviar el correo al cliente. La próxima ejecución lo intentará de nuevo."
+        },
+        "sales": {
+            "title": "Artículos vendidos",
+            "subtitle": "Qué artículos se vendieron, con qué frecuencia y cuánto cuestan hoy",
+            "channel": "Canal de venta",
+            "allChannels": "Todos los canales de venta",
+            "period": "Periodo",
+            "allTime": "Todo el periodo",
+            "lastDays": "Últimos {n} días",
+            "search": "Buscar artículos",
+            "partnumber": "Número de artículo",
+            "description": "Descripción",
+            "channels": "Canales de venta",
+            "orders": "Pedidos",
+            "qty": "Cantidad",
+            "lastSold": "Última venta",
+            "price": "Precio actual (bruto)",
+            "onhand": "Existencias",
+            "notOffered": "Actualmente no se ofrece en ningún canal de venta — precio de los datos maestros",
+            "openPart": "Abrir artículo",
+            "empty": "No hay artículos vendidos"
         },
         "payments": {
             "title": "Pagos pendientes",

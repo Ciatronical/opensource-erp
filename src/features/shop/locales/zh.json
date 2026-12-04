@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/shop",
             "shopOrders": "/shop/orders",
+            "shopSales": "/shop/sold-products",
             "shopWithdrawals": "/shop/withdrawals",
             "shopChannels": "/shop/sales-channels",
             "shopShipping": "/shop/shipping-methods",
@@ -74,6 +75,27 @@
             "statusSaved": "状态已保存。",
             "mailSent": "状态已保存，已通过电子邮件通知客户。",
             "mailFailed": "状态已保存，但无法向客户发送电子邮件。下一次运行将重试。"
+        },
+        "sales": {
+            "title": "已售商品",
+            "subtitle": "哪些商品售出多少次以及当前价格",
+            "channel": "销售渠道",
+            "allChannels": "所有销售渠道",
+            "period": "时间范围",
+            "allTime": "全部时间",
+            "lastDays": "最近 {n} 天",
+            "search": "搜索商品",
+            "partnumber": "商品编号",
+            "description": "名称",
+            "channels": "销售渠道",
+            "orders": "订单",
+            "qty": "数量",
+            "lastSold": "最近售出",
+            "price": "当前价格（含税）",
+            "onhand": "库存",
+            "notOffered": "目前未在任何销售渠道提供 — 价格取自主数据",
+            "openPart": "打开商品",
+            "empty": "没有已售商品"
         },
         "payments": {
             "title": "待定付款",

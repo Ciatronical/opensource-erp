@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/magaza",
             "shopOrders": "/magaza/siparisler",
+            "shopSales": "/magaza/satilan-urunler",
             "shopWithdrawals": "/magaza/cayma",
             "shopChannels": "/magaza/satis-kanallari",
             "shopShipping": "/magaza/gonderim-yontemleri",
@@ -74,6 +75,27 @@
             "statusSaved": "Durum kaydedildi.",
             "mailSent": "Durum kaydedildi, müşteri e-postayla bilgilendirildi.",
             "mailFailed": "Durum kaydedildi, ancak müşteriye e-posta gönderilemedi. Bir sonraki çalışma yeniden deneyecek."
+        },
+        "sales": {
+            "title": "Satılan ürünler",
+            "subtitle": "Hangi ürünlerin ne sıklıkla satıldığı ve bugün ne kadar olduğu",
+            "channel": "Satış kanalı",
+            "allChannels": "Tüm satış kanalları",
+            "period": "Dönem",
+            "allTime": "Tüm dönem",
+            "lastDays": "Son {n} gün",
+            "search": "Ürün ara",
+            "partnumber": "Ürün numarası",
+            "description": "Tanım",
+            "channels": "Satış kanalları",
+            "orders": "Siparişler",
+            "qty": "Miktar",
+            "lastSold": "Son satış",
+            "price": "Güncel fiyat (brüt)",
+            "onhand": "Stok",
+            "notOffered": "Şu anda hiçbir satış kanalında sunulmuyor — fiyat ana verilerden",
+            "openPart": "Ürünü aç",
+            "empty": "Satılan ürün yok"
         },
         "payments": {
             "title": "Bekleyen ödemeler",

@@ -458,6 +458,102 @@ function reconcileShopPayments($data) {
 }
 
 /**
+ * Verkaufte Artikel der Verkaufskanäle
+ *
+ * Je Artikel: in wie vielen Bestellungen und in welcher Menge er verkauft
+ * wurde, wann zuletzt, über welche Kanäle — und was er heute kostet. Gezählt
+ * werden die Positionen der Rechnungen aus den Verkaufskanälen (wie
+ * getShopOrders) und die Verkäufe über Kleinanzeigen ohne Rechnung.
+ * Stornierte Bestellungen (shop_order_state) und Versandartikel zählen nicht.
+ *
+ * Der aktuelle Preis ist der Bruttopreis in den Kanälen, in denen der Artikel
+ * heute angeboten wird (price_min bis price_max; mit channel_id nur dieser
+ * Kanal). Wird er nirgends mehr angeboten, steht dort der Bruttopreis der
+ * Stammdaten und offered ist false.
+ *
+ * @param int $data['channel_id'] Optional: nur dieser Verkaufskanal (0 = alle)
+ * @param int $data['days'] Optional: nur Verkäufe der letzten n Tage (0 = alle)
+ * @return void results: parts_id, partnumber, description, unit, onhand, obsolete,
+ *              orders, qty, last_sold, channels (JSON), price_min, price_max, offered, currency
+ * @testdata {"channel_id": 0, "days": 90}
+ */
+function getShopSoldParts($data) {
+    permit(['shop_order', 'edit_shop_config'], false);
+    $db = DbhCompany::begin();
+
+    resultInfo(true, '', ['results' => $db->getAll(
+        "WITH filter AS (
+             SELECT :channel_id::integer AS channel_id, :days::integer AS days
+         ), bestellung AS (
+             -- Rechnungen aus den Verkaufskanälen, jede einmal
+             SELECT DISTINCT ON (q.ar_id) q.ar_id, q.channel_id
+               FROM (SELECT al.ar_id, al.channel_id FROM ar_link_hugoshop al WHERE al.ar_id IS NOT NULL
+                     UNION ALL
+                     SELECT e.ar_id, e.channel_id FROM ebay_orders e WHERE e.ar_id IS NOT NULL
+                     UNION ALL
+                     SELECT v.ar_id, v.channel_id FROM kleinanzeigen_sale_shop v WHERE v.ar_id IS NOT NULL) q
+              ORDER BY q.ar_id, q.channel_id
+         ), verkauf AS (
+             SELECT i.parts_id, b.channel_id, 'ar:' || ar.id AS vorgang,
+                    i.qty, ar.transdate::timestamp AS sold_at
+               FROM bestellung b
+               JOIN ar ON ar.id = b.ar_id
+               JOIN invoice i ON i.trans_id = ar.id
+              CROSS JOIN LATERAL shop_order_state(ar.id) st
+              WHERE st.order_status <> 'cancelled'
+             UNION ALL
+             -- Kleinanzeigen: Verkauf ohne Rechnung (Barverkauf)
+             SELECT v.parts_id, v.channel_id, 'ka:' || v.id, v.qty, v.sold_at
+               FROM kleinanzeigen_sale_shop v
+              WHERE v.ar_id IS NULL AND v.parts_id IS NOT NULL
+         ), summe AS (
+             SELECT v.parts_id,
+                    COUNT(DISTINCT v.vorgang) AS orders,
+                    SUM(v.qty) AS qty,
+                    MAX(v.sold_at) AS last_sold,
+                    array_agg(DISTINCT v.channel_id) AS channel_ids
+               FROM verkauf v
+              CROSS JOIN filter f
+              WHERE (f.channel_id = 0 OR v.channel_id = f.channel_id)
+                AND (f.days = 0 OR v.sold_at >= CURRENT_DATE - f.days)
+                AND v.parts_id NOT IN (SELECT m.parts_id FROM shipping_method_shop m)
+              GROUP BY v.parts_id
+         )
+         SELECT p.id AS parts_id, p.partnumber, p.description, p.unit, p.onhand,
+                COALESCE(p.obsolete, false) AS obsolete,
+                s.orders, s.qty, s.last_sold,
+                (SELECT COALESCE(json_agg(json_build_object('channel_id', k.id, 'name', k.name, 'type', k.type)
+                                          ORDER BY k.sortkey NULLS LAST, k.id), '[]')
+                   FROM sales_channel_shop k
+                  WHERE k.id = ANY (s.channel_ids)) AS channels,
+                -- ohne Angebot: Bruttopreis der Stammdaten (Kanal 0 gibt es nicht,
+                -- shop_channel_price rechnet dann ohne Aufschlag)
+                COALESCE(preis.price_min, ebay_gross_price(p.id, 0)) AS price_min,
+                COALESCE(preis.price_max, ebay_gross_price(p.id, 0)) AS price_max,
+                (preis.price_min IS NOT NULL) AS offered,
+                (SELECT c.name FROM currencies c
+                  WHERE c.id = (SELECT d.currency_id FROM defaults d LIMIT 1)) AS currency
+           FROM summe s
+           JOIN parts p ON p.id = s.parts_id
+          CROSS JOIN filter f
+          CROSS JOIN LATERAL (
+                -- Bruttopreis je Kanal, in dem der Artikel heute angeboten wird;
+                -- Kleinanzeigen führt einen eigenen Preis (kleinanzeigen_ad)
+                SELECT MIN(a.preis) AS price_min, MAX(a.preis) AS price_max
+                  FROM (SELECT CASE WHEN k.type = 'kleinanzeigen'
+                                    THEN (kleinanzeigen_ad(p.id, k.id) ->> 'price')::numeric
+                                    ELSE ebay_gross_price(p.id, k.id) END AS preis
+                          FROM parts_channel_shop pc
+                          JOIN sales_channel_shop k ON k.id = pc.channel_id
+                         WHERE pc.parts_id = p.id AND pc.active AND k.active
+                           AND (f.channel_id = 0 OR k.id = f.channel_id)) a
+          ) preis
+          ORDER BY s.qty DESC, s.orders DESC, p.partnumber",
+        [':channel_id' => (int)($data['channel_id'] ?? 0), ':days' => max(0, (int)($data['days'] ?? 0))]
+    )]);
+}
+
+/**
  * Eingegangene Widerrufe
  *
  * @param array $data['open'] Optional true: nur unbearbeitete

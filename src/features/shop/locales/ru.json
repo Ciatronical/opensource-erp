@@ -3,6 +3,7 @@
         "routes": {
             "shopOverview": "/magazin",
             "shopOrders": "/magazin/zakazy",
+            "shopSales": "/magazin/prodannye-tovary",
             "shopWithdrawals": "/magazin/otkazy",
             "shopChannels": "/magazin/kanaly-prodazh",
             "shopShipping": "/magazin/sposoby-dostavki",
@@ -74,6 +75,27 @@
             "statusSaved": "Статус сохранён.",
             "mailSent": "Статус сохранён, покупатель уведомлён по e-mail.",
             "mailFailed": "Статус сохранён, но письмо покупателю отправить не удалось. Следующий запуск попробует снова."
+        },
+        "sales": {
+            "title": "Проданные товары",
+            "subtitle": "Какие товары и как часто продавались и сколько они стоят сегодня",
+            "channel": "Канал продаж",
+            "allChannels": "Все каналы продаж",
+            "period": "Период",
+            "allTime": "Весь период",
+            "lastDays": "Последние {n} дн.",
+            "search": "Поиск товаров",
+            "partnumber": "Артикул",
+            "description": "Наименование",
+            "channels": "Каналы продаж",
+            "orders": "Заказы",
+            "qty": "Количество",
+            "lastSold": "Последняя продажа",
+            "price": "Текущая цена (брутто)",
+            "onhand": "Остаток",
+            "notOffered": "Сейчас не предлагается ни в одном канале продаж — цена из основных данных",
+            "openPart": "Открыть товар",
+            "empty": "Нет проданных товаров"
         },
         "payments": {
             "title": "Ожидающие платежи",
