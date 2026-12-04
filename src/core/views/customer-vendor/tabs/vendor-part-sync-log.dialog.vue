@@ -2,7 +2,8 @@
 <!--
     Protokoll eines Artikelabgleichs: die Artikel des Laufs mit ihrem Ergebnis
     (geändert, unverändert, unbekannt, Fehler — seitenweise, nach Ergebnis
-    gefiltert, Fehler zuerst) und das Protokoll des Läufers.
+    gefiltert, Fehler zuerst) und das Protokoll des Läufers. Neben jeder
+    Artikelnummer steht ein Knopf, der sie in die Zwischenablage kopiert.
 
     Geöffnet wird der Dialog in der Shop-Übersicht mit einem Klick auf den
     Lauf und am Lieferanten (Reiter „Belegabruf") über „Protokoll anzeigen" —
@@ -45,6 +46,18 @@
                             <td class="text-no-wrap">
                                 <router-link v-if="item.parts_id" :to="{ name: 'article-edit', params: { id: item.parts_id } }">{{ item.partnumber }}</router-link>
                                 <template v-else>{{ item.partnumber }}</template>
+                                <!-- Artikelnummer in die Zwischenablage, etwa für die Suche im Portal des Lieferanten -->
+                                <v-btn
+                                    v-if="item.partnumber"
+                                    :icon="copiedId === item.id ? 'mdi-check' : 'mdi-content-copy'"
+                                    size="x-small"
+                                    variant="text"
+                                    density="comfortable"
+                                    class="vpl-copy"
+                                    :title="t('HelpPanel.copy')"
+                                    :aria-label="t('HelpPanel.copy')"
+                                    @click="copyPartnumber(item)"
+                                />
                             </td>
                             <td>{{ item.description }}</td>
                             <td>
@@ -81,6 +94,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useVendorPartSync } from '@/core/composables/useVendorPartSync.js'
 import * as alerts from '@/core/utils/alerts.js'
+import * as toasts from '@/core/utils/toasts.js'
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
@@ -149,6 +163,23 @@ function changeLines(changes) {
         }
     }
     return zeilen
+}
+
+// Zeile, deren Artikelnummer zuletzt kopiert wurde — ihr Knopf zeigt kurz den Haken
+const copiedId = ref(null)
+let copiedTimer = null
+
+/** Artikelnummer der Zeile in die Zwischenablage */
+async function copyPartnumber(item) {
+    try {
+        await navigator.clipboard.writeText(item.partnumber)
+        copiedId.value = item.id
+        toasts.success(t('HelpPanel.copied'))
+        clearTimeout(copiedTimer)
+        copiedTimer = setTimeout(() => { copiedId.value = null }, 2000)
+    } catch (e) {
+        alerts.error(e.message)
+    }
 }
 
 function stopPolling() {
@@ -220,7 +251,10 @@ watch(() => sync.value?.log, async () => {
     if (logBox.value) logBox.value.scrollTop = logBox.value.scrollHeight
 })
 
-onBeforeUnmount(stopPolling)
+onBeforeUnmount(() => {
+    stopPolling()
+    clearTimeout(copiedTimer)
+})
 </script>
 
 <style scoped>
@@ -229,6 +263,9 @@ onBeforeUnmount(stopPolling)
 }
 .vpl-block {
     margin-top: var(--oserp-gap);
+}
+.vpl-copy {
+    margin-left: var(--oserp-gap-xs);
 }
 .vpl-muted {
     color: var(--oserp-text-muted);
