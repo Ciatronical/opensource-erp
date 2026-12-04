@@ -401,6 +401,16 @@ function shopPageData($db, int $kanal, int $partsId): array {
                 COALESCE(lz.dropshipping, false) AS dropshipping,
                 COALESCE(lz.missing, false) AS delivery_term_missing,
                 ps.min_qty,
+                -- Gebindeware: Inhalt eines Stücks und Grundpreis je Einheit
+                -- des Inhalts (Preisangabenverordnung), NULL = kein Gebinde
+                CASE WHEN pe.content_qty > 0 AND COALESCE(btrim(pe.content_unit), '') <> '' THEN pe.content_qty END AS content_qty,
+                CASE WHEN pe.content_qty > 0 THEN NULLIF(btrim(pe.content_unit), '') END AS content_unit,
+                shop_part_base_price(p.id, CASE WHEN :inklusive_grund_netto = 1
+                                                THEN k.preis / (1 + COALESCE(st.rate, 0))
+                                                ELSE k.preis END) AS base_price_net,
+                shop_part_base_price(p.id, CASE WHEN :inklusive_grund_brutto = 1
+                                                THEN k.preis
+                                                ELSE k.preis * (1 + COALESCE(st.rate, 0)) END) AS base_price_gross,
                 -- Passt eine Versandart? Ohne passende wird nicht veröffentlicht
                 (SELECT row_to_json(v) FROM shop_part_shipping_check(p.id, CAST(:kanal_versand AS integer)) v) AS versand
            FROM parts p
@@ -428,6 +438,8 @@ function shopPageData($db, int $kanal, int $partsId): array {
             ':taxzone'          => shopConfigValue($db, 'shop_standard_taxzone', 'Inland'),
             ':inklusive_netto'  => $inklusive,
             ':inklusive_brutto' => $inklusive,
+            ':inklusive_grund_netto'  => $inklusive,
+            ':inklusive_grund_brutto' => $inklusive,
             ':kanal_verfuegbar' => $kanal,
             ':kanal_aktiv'      => $kanal,
             ':kanal_frei'       => $kanal,
@@ -492,6 +504,12 @@ function shopPageData($db, int $kanal, int $partsId): array {
             'delivery_term_missing' => $wahr($zeile['delivery_term_missing']),
             // Mindestabnahme, null = keine
             'min_qty'     => null === $zeile['min_qty'] ? null : (float)$zeile['min_qty'],
+            // Gebindeware: Inhalt eines Stücks (9), seine Einheit (m) und der
+            // Grundpreis je Einheit; alle null, wenn der Artikel kein Gebinde ist
+            'content_qty'      => null === ($zeile['content_qty'] ?? null) ? null : (float)$zeile['content_qty'],
+            'content_unit'     => null === ($zeile['content_qty'] ?? null) ? null : (string)$zeile['content_unit'],
+            'base_price_net'   => null === ($zeile['base_price_net'] ?? null) ? null : (float)$zeile['base_price_net'],
+            'base_price_gross' => null === ($zeile['base_price_gross'] ?? null) ? null : (float)$zeile['base_price_gross'],
             // Für lastmod im Front Matter — Hugo übernimmt es in die Sitemap
             'mtime'       => empty($zeile['mtime']) ? '' : (new DateTimeImmutable($zeile['mtime']))->format(DATE_ATOM),
         ],
@@ -721,6 +739,23 @@ function shopHtmlImageSizes($db, string $html, string $muster): string {
 /** Geldbetrag fuer die Anzeige: deutsches Zahlenformat */
 function shopMoney($wert): string {
     return number_format((float)$wert, 2, ',', '.');
+}
+
+/**
+ * Grundpreis eines Gebindeartikels für die Anzeige („9,98 EUR / m“), leer,
+ * wenn der Artikel kein Gebinde ist. Die Einheit ist noch nicht HTML-geschützt.
+ *
+ * @param array $artikel artikel aus shopPageData()
+ * @param string $waehrung Währung der Seite
+ * @param bool $brutto true: Grundpreis inkl. Steuer, false: ohne
+ * @return string
+ */
+function shopBasePriceText(array $artikel, string $waehrung, bool $brutto = true): string {
+    $preis = $artikel[$brutto ? 'base_price_gross' : 'base_price_net'] ?? null;
+    if (null === $preis || '' === (string)($artikel['content_unit'] ?? '')) {
+        return '';
+    }
+    return shopMoney($preis).' '.$waehrung.' / '.$artikel['content_unit'];
 }
 
 /** Menge für die Anzeige: deutsches Zahlenformat, ohne überflüssige Nullen (10, 2,5) */

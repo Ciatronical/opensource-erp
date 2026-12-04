@@ -3793,6 +3793,25 @@ AS $function$
       ) p
 $function$;
 
+-- Einheit in einheitlicher Schreibweise, um die Preiseinheit des Lieferanten
+-- mit der Einheit des Gebindeinhalts zu vergleichen: klein, ohne Punkt und
+-- Leerzeichen, gängige Schreibweisen von Meter, Quadratmeter, Kubikmeter,
+-- Liter und Stück zusammengeführt. Unbekanntes bleibt, wie es ist.
+CREATE OR REPLACE FUNCTION vendor_part_sync_unit(p_unit text)
+    RETURNS text
+    LANGUAGE sql IMMUTABLE
+AS $function$
+    SELECT CASE
+             WHEN e IN ('m', 'lfm', 'lfdm', 'mtr', 'meter') THEN 'm'
+             WHEN e IN ('m²', 'm2', 'qm') THEN 'm²'
+             WHEN e IN ('m³', 'm3', 'cbm') THEN 'm³'
+             WHEN e IN ('l', 'ltr', 'liter') THEN 'l'
+             WHEN e IN ('stck', 'stk', 'st', 'stück') THEN 'stck'
+             ELSE e
+           END
+      FROM (SELECT replace(lower(btrim(COALESCE(p_unit, ''), ' .')), ' ', '')) AS x(e)
+$function$;
+
 -- Zahl aus einer Angabe der technischen Daten ("100", "2,5"); NULL, wenn
 -- dort etwas anderes steht ("25 / 50", "ca. 3").
 CREATE OR REPLACE FUNCTION vendor_part_sync_number(p_text text)
@@ -3822,7 +3841,15 @@ $function$;
 --                               „Länge (m)", „VPE (m)", „Länge (mm)",
 --                               „Länge (cm)" — der Ring mit 100 m kostet das
 --                               Hundertfache des Meterpreises
+--                  Einheit des Gebindeinhalts (parts_ext.content_unit,
+--                               Shop-Karte des Artikels; Schreibweisen wie
+--                               qm und m², lfm und m gelten als gleich,
+--                               vendor_part_sync_unit)
+--                               × Inhalt: der Sack mit 5 kg kostet das
+--                               Fünffache des Kilopreises. Geht der Suche in
+--                               den technischen Daten vor
 --                  Gewicht, Fläche, Volumen, oder Meter ohne Längenangabe
+--                               und ohne passenden Gebindeinhalt
 --                               nicht umrechenbar: die Preise bleiben, wie
 --                               sie sind, der Artikel steht als Fehler in
 --                               der Liste; Verfügbarkeit und Shop-Angaben
@@ -3893,6 +3920,11 @@ DECLARE
     v_qty         numeric;    -- Menge, für die sein Preis gilt
     v_factor      numeric;    -- Preis des Lieferanten × v_factor = Preis je Einheit des Artikels
     v_length      numeric;
+    v_content_qty  numeric;   -- Gebindeware: Inhalt eines Stücks (parts_ext.content_qty)
+    v_content_unit text;      -- und seine Einheit, vereinheitlicht
+    v_has_content boolean := v_has_ext AND EXISTS (SELECT 1 FROM information_schema.columns
+                                                    WHERE table_schema = current_schema()
+                                                      AND table_name = 'parts_ext' AND column_name = 'content_qty');
     v_problem     text;       -- Preise nicht umrechenbar: Grund
     v_curve       jsonb;      -- Stützpunkte der Preiskurve des Laufs, NULL = fester Aufschlag
     v_markup      numeric;    -- Aufschlag dieses Artikels in Prozent
@@ -3964,9 +3996,22 @@ BEGIN
             v_problem := NULL;
             v_unit    := lower(btrim(COALESCE(v_item->>'price_unit', ''), ' .'));
             v_qty     := COALESCE(NULLIF((v_item->>'price_quantity')::numeric, 0), 1);
+            -- Gebindeware: Inhalt des Artikels. Dynamisch gelesen, weil die Spalten
+            -- zur Shop-Erweiterung gehören und einer älteren parts_ext fehlen
+            v_content_qty  := NULL;
+            v_content_unit := NULL;
+            IF v_has_content THEN
+                EXECUTE 'SELECT content_qty, vendor_part_sync_unit(content_unit) FROM parts_ext
+                          WHERE parts_id = $1 AND content_qty > 0'
+                   INTO v_content_qty, v_content_unit USING v_parts_id;
+            END IF;
             IF v_unit <> '' THEN
                 IF v_unit = lower(btrim(COALESCE(v_part_unit, ''), ' .')) THEN
                     v_factor := 1 / v_qty;
+                ELSIF v_content_qty IS NOT NULL AND vendor_part_sync_unit(v_unit) = v_content_unit THEN
+                    -- Der Lieferant nennt den Preis je Einheit des Inhalts: die
+                    -- Rolle mit 9 m kostet das Neunfache des Meterpreises
+                    v_factor := v_content_qty / v_qty;
                 ELSIF v_unit IN ('m', 'lfm', 'lfdm', 'mtr', 'meter') THEN
                     v_length := NULL;
                     IF v_has_ext THEN
@@ -3981,11 +4026,11 @@ BEGIN
                     IF COALESCE(v_length, 0) > 0 THEN
                         v_factor := v_length / v_qty;
                     ELSE
-                        v_problem := format('Der Preis des Lieferanten gilt je %s %s, am Artikel steht keine Länge (technische Daten „Länge (m)") — Preise nicht übernommen',
+                        v_problem := format('Der Preis des Lieferanten gilt je %s %s, am Artikel steht weder ein Gebindeinhalt in dieser Einheit (Shop-Karte) noch eine Länge (technische Daten „Länge (m)") — Preise nicht übernommen',
                                             trim_scale(v_qty), v_item->>'price_unit');
                     END IF;
                 ELSIF v_unit IN ('kg', 'g', 't', 'l', 'ml', 'm²', 'm2', 'qm', 'm³', 'm3', 'cbm') THEN
-                    v_problem := format('Der Preis des Lieferanten gilt je %s %s und lässt sich nicht auf %s umrechnen — Preise nicht übernommen',
+                    v_problem := format('Der Preis des Lieferanten gilt je %s %s und lässt sich nicht auf %s umrechnen: am Artikel fehlt ein Gebindeinhalt in dieser Einheit (Shop-Karte) — Preise nicht übernommen',
                                         trim_scale(v_qty), v_item->>'price_unit', COALESCE(NULLIF(v_part_unit, ''), 'die Einheit des Artikels'));
                 ELSE
                     -- Zähleinheit (Stk., Paar, Satz, Rolle …): eine davon ist ein Stück des Artikels

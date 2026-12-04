@@ -314,6 +314,38 @@
                         hide-details="auto"
                     />
                 </v-col>
+                <!-- Gebindeware (Rolle, Stange, Sack): Inhalt eines Stücks. Daraus zeigt
+                     der Shop den Grundpreis je Einheit, und der Lieferantenabgleich
+                     rechnet Preise je Meter, m² oder kg auf das Gebinde um -->
+                <v-col cols="6" sm="3" class="py-1">
+                    <v-text-field
+                        v-model="daten.content_qty"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        :label="t('ShopView.partCard.contentQty')"
+                        :hint="t('ShopView.partCard.contentHint')"
+                        persistent-hint
+                        :rules="[groesserNull, inhaltVollstaendig]"
+                        :readonly="!darfBearbeiten"
+                        variant="outlined"
+                        density="compact"
+                        hide-details="auto"
+                    />
+                </v-col>
+                <v-col cols="6" sm="3" class="py-1">
+                    <v-select
+                        v-model="daten.content_unit"
+                        :items="einheiten"
+                        :label="t('ShopView.partCard.contentUnit')"
+                        :rules="[inhaltVollstaendig]"
+                        :readonly="!darfBearbeiten"
+                        clearable
+                        variant="outlined"
+                        density="compact"
+                        hide-details="auto"
+                    />
+                </v-col>
             </v-row>
 
             <!-- Verkaufskanäle zuletzt, unter dem Versand -->
@@ -443,6 +475,14 @@
                                     {{ geld(kanalPreis(kanal).netto) }} {{ t('ShopView.partCard.net') }} /
                                     {{ geld(kanalPreis(kanal).brutto) }} {{ t('ShopView.partCard.gross') }}
                                     <span v-if="vorgabe(kanal).round_99">· {{ t('ShopView.partCard.rounded99') }}</span>
+                                    <!-- Gebindeware: Preis je Einheit des Inhalts, wie ihn der Shop ausweist -->
+                                    <div v-if="gebinde">
+                                        {{ t('ShopView.partCard.unitPrice', {
+                                            preis: geld(kanalPreis(kanal).brutto / gebinde.menge),
+                                            einheit: gebinde.einheit,
+                                            art: t('ShopView.partCard.gross'),
+                                        }) }}
+                                    </div>
                                     <div class="text-caption text-medium-emphasis">{{ t('ShopView.partCard.pricePreview') }}</div>
                                 </v-col>
 
@@ -861,6 +901,8 @@ function leer() {
         downloads: [],
         channels: [],
         shipping: leererVersand(),
+        content_qty: '',
+        content_unit: null,
     }
 }
 
@@ -875,6 +917,21 @@ const zahlOderNull = wert => (wert === null || wert === undefined || String(wert
 const groesserNull = wert => zahlOderNull(wert) === null || zahlOderNull(wert) > 0 || t('ShopView.partCard.greaterZero')
 const versandGueltig = () => ['length', 'width', 'height', 'min_qty']
     .every(feld => groesserNull(daten.value.shipping?.[feld]) === true)
+
+// ── Gebindeware ──
+
+/** Einheiten des Mandanten (units), kommen mit getPartShopData */
+const einheiten = ref([])
+/** Inhalt und Einheit gehören zusammen: beide leer oder beide gesetzt */
+const inhaltVollstaendig = () =>
+    (zahlOderNull(daten.value.content_qty) === null) === !daten.value.content_unit
+    || t('ShopView.partCard.contentIncomplete')
+const inhaltGueltig = () => groesserNull(daten.value.content_qty) === true && inhaltVollstaendig() === true
+/** Gebinde des Artikels für die Preisvorschau: menge und einheit, null = keines */
+const gebinde = computed(() => {
+    const menge = zahlOderNull(daten.value.content_qty)
+    return menge > 0 && daten.value.content_unit ? { menge, einheit: daten.value.content_unit } : null
+})
 
 /** Versandart, der dieser Artikel als Versandartikel gehört — leer = keiner */
 const versandartikelVon = ref('')
@@ -1312,6 +1369,8 @@ function nutzdaten(partsId) {
         technical_data: zuObjekt(d.technical_data),
         properties: zuObjekt(d.properties),
         downloads: zuObjekt(d.downloads),
+        content_qty: zahlOderNull(d.content_qty),
+        content_unit: zahlOderNull(d.content_qty) === null ? null : d.content_unit || null,
         shipping: {
             shipping_method_ids: (d.shipping.shipping_method_ids || []).map(Number),
             together_only_ids: (d.shipping.together_only_ids || []).map(Number)
@@ -1526,6 +1585,7 @@ async function laden() {
     gewichtseinheit.value = versand.weightunit || ''
     nurDropshipping.value = WAHR_WERTE.includes(versand.dropshipping_default)
     kategorien.value = antwort?.categories || []
+    einheiten.value = antwort?.units || []
     gewicht.value = antwort?.part?.weight === null || antwort?.part?.weight === undefined ? null : Number(antwort.part.weight)
     versandartikelVon.value = antwort?.part?.shipping_method_of || ''
 
@@ -1548,6 +1608,8 @@ async function laden() {
         technical_data: zuPaaren(lies(zeile?.hugoshop_technical_data)),
         properties: zuPaaren(lies(zeile?.hugoshop_properties)),
         downloads: zuPaaren(lies(zeile?.hugoshop_downloads)),
+        content_qty: zahlText(zeile?.content_qty),
+        content_unit: zeile?.content_unit || null,
         channels: kanaele.map(alsKanal),
         shipping: versand.part ? {
             shipping_method_ids: (versand.method_ids || []).map(Number),
@@ -1591,7 +1653,7 @@ async function laden() {
 async function speichern(partsId) {
     if (!partsId || !darfBearbeiten.value) return
     // Ungültige Versandangaben: nicht senden, das Feld zeigt den Fehler
-    if (!versandGueltig()) return
+    if (!versandGueltig() || !inhaltGueltig()) return
     // Produktseite leer oder gleich der Artikelnummer: ebenso. Einen vergebenen
     // Namen lehnt das Backend ab (PAGE_NAME_TAKEN)
     if (seiteUnzulaessig.value) return

@@ -110,6 +110,8 @@ CREATE TABLE IF NOT EXISTS parts_ext
     hugoshop_extra          jsonb,
     hugoshop_search_terms   text,
     hugoshop_search         tsvector,
+    content_qty             numeric(15,5),
+    content_unit            varchar(20),
     CONSTRAINT parts_ext_parts_id_key UNIQUE (parts_id),
     CONSTRAINT parts_ext_parts_id_fk FOREIGN KEY (parts_id)
         REFERENCES parts (id) ON UPDATE NO ACTION ON DELETE CASCADE
@@ -127,6 +129,35 @@ COMMENT ON COLUMN parts_ext.hugoshop_category_id    IS 'Kategorie des Artikels i
 COMMENT ON COLUMN parts_ext.hugoshop_extra          IS 'JSON-Objekt: Zusatzdaten für den Vorlagensatz des Shops (z. B. kompatible Fahrzeuge, OE-Nummern); der Kern reicht sie nur durch';
 COMMENT ON COLUMN parts_ext.hugoshop_search_terms   IS 'Zusätzliche Suchwörter für die Shop-Suche, durch Leerzeichen getrennt (z. B. OE-Nummern)';
 COMMENT ON COLUMN parts_ext.hugoshop_search         IS 'Suchindex der Shop-Suche, von Triggern gepflegt (shop_part_search_vector) — nicht von Hand setzen';
+
+-- Nachgetragen: in bestehenden Datenbanken gibt es die Tabelle schon.
+ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_qty  numeric(15,5);
+ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_unit varchar(20);
+COMMENT ON COLUMN parts_ext.content_qty             IS 'Gebindeware: Inhalt eines Stücks in content_unit (Rolle mit 9 m = 9); NULL = kein Gebinde. Daraus entstehen der Grundpreis im Shop und die Umrechnung im Lieferantenabgleich';
+COMMENT ON COLUMN parts_ext.content_unit            IS 'Gebindeware: Einheit des Inhalts (units.name, etwa m, m², kg); nur zusammen mit content_qty';
+
+-- Gebindeware (2026-12-04): Inhalt und Einheit standen übergangsweise in den
+-- Zusatzdaten des Vorlagensatzes (hugoshop_extra, Schlüssel grundpreis mit
+-- menge und einheit). Einmalig in die Spalten übernehmen, den Schlüssel
+-- entfernen.
+UPDATE parts_ext
+   SET content_qty    = COALESCE(content_qty, (hugoshop_extra #>> '{grundpreis,menge}')::numeric),
+       content_unit   = COALESCE(content_unit, hugoshop_extra #>> '{grundpreis,einheit}'),
+       hugoshop_extra = NULLIF(hugoshop_extra - 'grundpreis', '{}'::jsonb)
+ WHERE jsonb_typeof(hugoshop_extra -> 'grundpreis') = 'object';
+
+-- Grundpreis nach Preisangabenverordnung: Preis je Einheit des Inhalts. Ein
+-- Gebinde mit 9 m zu 89,82 hat den Grundpreis 9,98 je m. NULL, wenn der
+-- Artikel kein Gebinde ist. Gerechnet wird mit dem übergebenen Preis (netto
+-- oder brutto, je Kanal), damit Seite, Warenkorb und Maske dasselbe zeigen.
+CREATE OR REPLACE FUNCTION shop_part_base_price(p_parts_id integer, p_price numeric)
+RETURNS numeric AS $$
+    SELECT ROUND(p_price / pe.content_qty, 2)
+      FROM parts_ext pe
+     WHERE pe.parts_id = p_parts_id
+       AND pe.content_qty > 0
+       AND COALESCE(btrim(pe.content_unit), '') <> ''
+$$ LANGUAGE sql STABLE;
 
 -- Auf einer bestehenden Datenbank legt der Upstall nur fehlende SPALTEN an,
 -- keine Constraints — der eindeutige Index muss deshalb hier nachgezogen
@@ -1051,7 +1082,9 @@ DO $$ BEGIN
               OR OLD.hugoshop_technical_data IS DISTINCT FROM NEW.hugoshop_technical_data
               OR OLD.hugoshop_properties IS DISTINCT FROM NEW.hugoshop_properties
               OR OLD.hugoshop_downloads IS DISTINCT FROM NEW.hugoshop_downloads
-              OR OLD.hugoshop_extra IS DISTINCT FROM NEW.hugoshop_extra)
+              OR OLD.hugoshop_extra IS DISTINCT FROM NEW.hugoshop_extra
+              OR OLD.content_qty IS DISTINCT FROM NEW.content_qty
+              OR OLD.content_unit IS DISTINCT FROM NEW.content_unit)
         EXECUTE FUNCTION parts_ext_shop_auto_publish();
 END $$;
 

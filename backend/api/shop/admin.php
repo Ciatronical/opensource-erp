@@ -603,6 +603,8 @@ function setShopWithdrawalProcessed($data) {
  *              Gewichtseinheit (dev/shop-versand.md, Schritt 5)
  *   categories Auswahlliste der Kategorie aus dem Sortiment: id, name,
  *              group (dev/shop-sortiment.md)
+ *   units      Einheiten des Mandanten (units.name) — Auswahlliste für die
+ *              Einheit des Gebindeinhalts (part.content_qty, part.content_unit)
  *
  * Je HugoShop steht in shipping_message, warum keine Versandart passt (leer =
  * passt) — ohne passende wird die Seite nicht veröffentlicht —, und in
@@ -629,6 +631,8 @@ function getPartShopData($data) {
                        pe.hugoshop_breadcrumbs, pe.hugoshop_technical_data, pe.hugoshop_properties,
                        pe.hugoshop_downloads, pe.hugoshop_images, pe.hugoshop_hyperlink,
                        pe.hugoshop_category_id, p.weight,
+                       -- Gebindeware: Inhalt eines Stücks und seine Einheit
+                       pe.content_qty, pe.content_unit,
                        -- Versandartikel: gehört dieser Versandart, wird nie angeboten
                        (SELECT m.description FROM shipping_method_shop m WHERE m.parts_id = p.id) AS shipping_method_of
                   FROM parts p
@@ -661,6 +665,8 @@ function getPartShopData($data) {
                                       FROM delivery_terms d),
                  'weightunit', (SELECT weightunit FROM defaults LIMIT 1)
              )) AS shipping,
+            -- Auswahlliste für die Einheit des Gebindeinhalts
+            (SELECT COALESCE(json_agg(u.name ORDER BY u.sortkey, u.name), '[]') FROM units u) AS units,
             -- Auswahlliste der Kategorie: das Sortiment, nach Gruppe gegliedert
             -- (dev/shop-sortiment.md); Kategorien ohne Gruppe zuletzt
             (SELECT COALESCE(json_agg(json_build_object(
@@ -736,6 +742,7 @@ function getPartShopData($data) {
         'tax_rates' => json_decode((string)($zeile['tax_rates'] ?? '{}'), true) ?: (object)[],
         'shipping'  => json_decode((string)($zeile['shipping'] ?? '{}'), true) ?: (object)[],
         'categories' => json_decode((string)($zeile['categories'] ?? '[]'), true) ?: [],
+        'units'      => json_decode((string)($zeile['units'] ?? '[]'), true) ?: [],
     ]);
 }
 
@@ -792,9 +799,12 @@ function checkShopPageName($data) {
  *              Losgröße), delivery_term_id (Lieferbedingung), dropshipping
  *              (Dropshipping-Artikel: der Lieferant versendet). Fehlt das Feld,
  *              bleiben die Angaben unverändert
+ * @param float $data['content_qty'] Gebindeware: Inhalt eines Stücks (Rolle mit 9 m = 9), null = kein
+ *              Gebinde. Fehlt das Feld, bleiben Inhalt und Einheit unverändert
+ * @param string $data['content_unit'] Einheit des Inhalts (units.name); nur zusammen mit content_qty
  * @param int $data['template_parts_id'] „Als neu verwenden“: Vorlage, deren Kanalbilder übernommen werden (optional)
  * @return void
- * @testdata {"parts_id": 1, "category_id": 1, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
+ * @testdata {"parts_id": 1, "category_id": 1, "content_qty": null, "content_unit": null, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
  */
 function savePartShopData($data) {
     permit(['shop_part_edit', 'edit_shop_config'], false);
@@ -876,6 +886,21 @@ function savePartShopData($data) {
         }
     }
 
+    // Gebindeware: Inhalt größer 0 mit Einheit, oder beides leer. Fehlt das
+    // Feld, bleibt der Stand. Ob es die Einheit gibt, prüft die Anweisung.
+    $inhaltSetzen = array_key_exists('content_qty', $data);
+    $inhalt  = $data['content_qty'] ?? null;
+    $einheit = trim((string)($data['content_unit'] ?? ''));
+    if (null === $inhalt || '' === trim((string)$inhalt)) {
+        $inhalt  = null;
+        $einheit = '';
+    } elseif (is_numeric($inhalt) && (float)$inhalt > 0 && '' !== $einheit) {
+        $inhalt = (string)(float)$inhalt;
+    } else {
+        resultInfo(false, 'VALIDATION_ERROR', null, 'Der Inhalt des Gebindes braucht eine Zahl größer als 0 und eine Einheit');
+        return;
+    }
+
     // vorher liest den Stand vor der Anweisung — alle Teile einer Anweisung
     // sehen denselben Ausgangsstand. Daraus ergibt sich, in welchen HugoShops
     // der Artikel gerade abgewählt wird.
@@ -889,12 +914,18 @@ function savePartShopData($data) {
              ), ext AS (
                  -- Kategorie aus dem Sortiment; den abgelösten Freitext leeren,
                  -- sonst übernähme ihn das nächste Upstall wieder
+                 -- Gebinde: die Einheit kommt aus units — eine unbekannte ergibt
+                 -- keine Zeile und damit keinen Inhalt
                  INSERT INTO parts_ext (parts_id, hugoshop_category, hugoshop_category_id, hugoshop_hyperlink,
                                         hugoshop_breadcrumbs, hugoshop_images,
-                                        hugoshop_technical_data, hugoshop_properties, hugoshop_downloads)
+                                        hugoshop_technical_data, hugoshop_properties, hugoshop_downloads,
+                                        content_qty, content_unit)
                  SELECT p.id, NULL, CAST(NULLIF(:category_id, 0) AS integer), :hyperlink, :breadcrumbs::jsonb, :images::jsonb,
-                        :technical::jsonb, :properties::jsonb, :downloads::jsonb
-                   FROM parts p WHERE p.id = :parts_id
+                        :technical::jsonb, :properties::jsonb, :downloads::jsonb,
+                        CASE WHEN u.name IS NOT NULL THEN CAST(:inhalt AS numeric) END, u.name
+                   FROM parts p
+                   LEFT JOIN units u ON u.name = :inhalt_einheit
+                  WHERE p.id = :parts_id
                  ON CONFLICT (parts_id) DO UPDATE SET
                         hugoshop_category       = NULL,
                         hugoshop_category_id    = EXCLUDED.hugoshop_category_id,
@@ -903,7 +934,9 @@ function savePartShopData($data) {
                         hugoshop_images         = EXCLUDED.hugoshop_images,
                         hugoshop_technical_data = EXCLUDED.hugoshop_technical_data,
                         hugoshop_properties     = EXCLUDED.hugoshop_properties,
-                        hugoshop_downloads      = EXCLUDED.hugoshop_downloads
+                        hugoshop_downloads      = EXCLUDED.hugoshop_downloads,
+                        content_qty             = CASE WHEN :inhalt_setzen_menge = 1 THEN EXCLUDED.content_qty ELSE parts_ext.content_qty END,
+                        content_unit            = CASE WHEN :inhalt_setzen_einheit = 1 THEN EXCLUDED.content_unit ELSE parts_ext.content_unit END
                  RETURNING parts_id
              ), eingabe AS (
                  -- je Kanal eine Zeile: ein doppelter Eintrag ließe ON CONFLICT
@@ -995,6 +1028,10 @@ function savePartShopData($data) {
                 ':technical'    => $objekt($data['technical_data'] ?? null),
                 ':properties'   => $objekt($data['properties']     ?? null),
                 ':downloads'    => $objekt($data['downloads']      ?? null),
+                ':inhalt'                => $inhalt,
+                ':inhalt_einheit'        => $einheit,
+                ':inhalt_setzen_menge'   => $inhaltSetzen ? 1 : 0,
+                ':inhalt_setzen_einheit' => $inhaltSetzen ? 1 : 0,
                 ':kanaele'      => json_encode($kanaele),
                 ':vollstaendig' => $vollstaendig ? 1 : 0,
                 ':versand_setzen'  => $versandSetzen ? 1 : 0,
