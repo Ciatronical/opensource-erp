@@ -443,6 +443,42 @@ function shopEbayAspects(array $liste): array {
 }
 
 /**
+ * Ergänzt die Artikelmerkmale um die Angaben für den Grundpreis
+ *
+ * eBay rechnet den Grundpreis selbst: Preis des Angebots geteilt durch die
+ * „Anzahl der Einheiten“, dahinter die „Maßeinheit“ (Knowledge Base 2202 —
+ * gelesen werden die Artikelmerkmale, nicht der Container UnitInfo). Bei
+ * einem Los zählt der Inhalt des ganzen Loses, denn der Preis gilt je Los.
+ *
+ * Die Namen der Merkmale sind die der deutschsprachigen Marktplätze; auf
+ * anderen bleibt die Angabe weg. Hat der Benutzer eines der beiden Merkmale
+ * in der Produktseite selbst gesetzt, bleibt seine Angabe stehen.
+ *
+ * @param array $merkmale {Name: [Wert]} aus shopEbayAspects()
+ * @param array $inhalt content_qty, content_unit des Artikels
+ * @param int $los Stück je Angebotseinheit
+ * @param string $markt Marktplatz (EBAY_DE …)
+ * @return array
+ */
+function shopEbayUnitAspects(array $merkmale, array $inhalt, int $los, string $markt): array {
+    if (!in_array($markt, ['EBAY_DE', 'EBAY_AT', 'EBAY_CH'], true)) {
+        return $merkmale;
+    }
+    $angabe = shopUnitPricing($inhalt)['ebay'];
+    if (null === $angabe || isset($merkmale['Maßeinheit']) || isset($merkmale['Anzahl der Einheiten'])) {
+        return $merkmale;
+    }
+    $anzahl = round((float)$angabe['quantity'] * max(1, $los), 5);
+    if ($anzahl <= 0) {
+        return $merkmale;
+    }
+    $merkmale['Maßeinheit'] = [$angabe['type']];
+    // Dezimalkomma, wie es eBay auf den deutschsprachigen Seiten führt
+    $merkmale['Anzahl der Einheiten'] = [rtrim(rtrim(number_format($anzahl, 5, ',', ''), '0'), ',')];
+    return $merkmale;
+}
+
+/**
  * Gleicht ein übernommenes Angebot mit dem Artikel ab
  *
  * Was geschrieben wird, sagt legacy_sync des Kanals:
@@ -467,6 +503,8 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
                 COALESCE(pc.sync_data ->> 'legacy_text_hash', '') AS text_hash,
                 NULLIF(btrim(pc.title), '') AS titel, NULLIF(btrim(pc.description), '') AS text,
                 COALESCE(pc.settings -> 'page' -> 'aspects', '[]'::jsonb) AS merkmale,
+                pe.content_qty, pe.content_unit,
+                COALESCE(NULLIF(c.settings ->> 'marketplace_id', ''), 'EBAY_DE') AS markt,
                 COALESCE(NULLIF(c.settings ->> 'legacy_sync', ''), 'off') AS modus,
                 COALESCE(l.lot_size, 1) AS los, l.listing_type, l.quantity AS menge_ebay, l.price AS preis_ebay, l.id AS listing_id,
                 CASE WHEN shop_part_available(p.id, c.id) AND NOT COALESCE(p.obsolete, false)
@@ -475,6 +513,7 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
            FROM parts_channel_shop pc
            JOIN sales_channel_shop c ON c.id = pc.channel_id
            JOIN parts p ON p.id = pc.parts_id
+           LEFT JOIN parts_ext pe ON pe.parts_id = p.id
            LEFT JOIN ebay_listing_shop l ON l.channel_id = c.id AND l.item_id = pc.sync_data ->> 'legacy_item_id'
                                         AND l.variation_sku = COALESCE(pc.sync_data ->> 'legacy_variation_sku', '')
           WHERE pc.parts_id = :parts_id AND pc.channel_id = CAST(:kanal AS integer)",
@@ -512,10 +551,15 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
     }
 
     // Titel und Produktseite, wenn in OSERP gestaltet und geändert
-    $hash = null !== $z['titel'] || null !== $z['text'] ? sha1($z['titel'].'|'.$z['text'].'|'.$z['merkmale']) : '';
+    // Der Gebindeinhalt (Grundpreis) geht in die Prüfsumme nur ein, wenn es
+    // einen gibt — die der übrigen Angebote bleibt, wie sie war
+    $gebinde = null !== $z['content_qty'] ? '|'.$z['content_qty'].'|'.$z['content_unit'].'|'.$z['los'] : '';
+    $hash = null !== $z['titel'] || null !== $z['text'] ? sha1($z['titel'].'|'.$z['text'].'|'.$z['merkmale'].$gebinde) : '';
     if ('' !== $hash && $hash !== $z['text_hash']) {
         $merkmale = '';
-        foreach (shopEbayAspects(json_decode((string)$z['merkmale'], true) ?: []) as $name => $werte) {
+        $liste = shopEbayUnitAspects(shopEbayAspects(json_decode((string)$z['merkmale'], true) ?: []),
+            $z, (int)$z['los'], (string)$z['markt']);
+        foreach ($liste as $name => $werte) {
             $merkmale .= '<NameValueList><Name>'.shopEbayXml($name).'</Name><Value>'.shopEbayXml($werte[0]).'</Value></NameValueList>';
         }
         $xml = '<Item><ItemID>'.shopEbayXml((string)$z['item_id']).'</ItemID>'

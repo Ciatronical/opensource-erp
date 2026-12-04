@@ -659,6 +659,8 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
                 -- Versandart mit Richtlinie (W4, Mehrfachzuordnung 2026-10-30),
                 -- ausgeschlossene Lieferbedingung (W11)
                 p.unit, ps.min_qty,
+                -- Gebindeinhalt für den Grundpreis (shopEbayUnitAspects)
+                pe.content_qty, pe.content_unit,
                 (SELECT NULLIF(btrim(m.ebay_fulfillment_policy_id), '')
                    FROM parts_shipping_method_shop pm
                    JOIN shipping_method_shop m ON m.id = pm.shipping_method_id AND m.active
@@ -678,6 +680,7 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
            JOIN sales_channel_shop c ON c.id = CAST(:kanal AS integer)
            LEFT JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = c.id
            LEFT JOIN parts_shipping_shop ps ON ps.parts_id = p.id
+           LEFT JOIN parts_ext pe ON pe.parts_id = p.id
            CROSS JOIN LATERAL (SELECT shop_channel_price(p.id, c.id) AS preis) k
           WHERE p.id = :parts_id",
         [
@@ -765,7 +768,8 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
 
     // 1. Inventory Item — Artikelmerkmale aus der Produktseite (Marke, Herstellernummer …)
     $produkt = ['title' => $titel, 'description' => $text, 'imageUrls' => $bilder];
-    $merkmale = shopEbayAspects(json_decode((string)$artikel['merkmale'], true) ?: []);
+    $merkmale = shopEbayUnitAspects(shopEbayAspects(json_decode((string)$artikel['merkmale'], true) ?: []),
+        $artikel, $los, $markt);
     if ($merkmale) {
         $produkt['aspects'] = $merkmale;
     }

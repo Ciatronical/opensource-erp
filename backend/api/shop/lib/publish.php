@@ -758,6 +758,91 @@ function shopBasePriceText(array $artikel, string $waehrung, bool $brutto = true
     return shopMoney($preis).' '.$waehrung.' / '.$artikel['content_unit'];
 }
 
+/**
+ * Gebindeinhalt in den Maßeinheiten der Abnehmer außerhalb des ERP
+ *
+ * Suchmaschinen (strukturierte Daten, Offer.priceSpecification.referenceQuantity)
+ * und eBay (UnitInfo) rechnen den Grundpreis selbst aus Preis und Inhalt und
+ * kennen dafür nur feste Einheiten. Übersetzt wird die Einheit des Inhalts
+ * (units.name); die Schreibweise darf abweichen (m2, qm, Liter).
+ *
+ *   schema  Inhalt und Bezugsmenge mit den Einheiten aus Googles
+ *           „Unit pricing measure“: value, unit, base_value, base_unit
+ *   ebay    Maßeinheit (Kg, L, M, M2, M3) und Anzahl der Einheiten; kleinere
+ *           Einheiten lässt eBay seit 28.05.2022 nicht mehr zu — Gramm und
+ *           Milliliter werden in Kilogramm und Liter umgerechnet
+ *
+ * Beide sind null, wenn der Artikel kein Gebinde ist oder die Einheit dort
+ * keine Entsprechung hat (Stck, Std …) — dann bleibt die Angabe weg.
+ *
+ * @param array $artikel artikel aus shopPageData() bzw. content_qty, content_unit
+ * @return array schema, ebay
+ */
+function shopUnitPricing(array $artikel): array {
+    $menge = (float)($artikel['content_qty'] ?? 0);
+    $einheit = mb_strtolower(trim((string)($artikel['content_unit'] ?? '')));
+    $einheit = strtr($einheit, ['²' => '2', '³' => '3', ' ' => '', '.' => '']);
+    $einheit = ['qm' => 'm2', 'cbm' => 'm3', 'liter' => 'l', 'lfm' => 'm', 'mtr' => 'm', 'meter' => 'm'][$einheit] ?? $einheit;
+
+    // Einheit => [Einheit der strukturierten Daten, Maßeinheit bei eBay, Teiler für deren Anzahl]
+    $tafel = [
+        'm'  => ['m', 'M', 1],
+        'm2' => ['sqm', 'M2', 1],
+        'm3' => ['cbm', 'M3', 1],
+        'kg' => ['kg', 'Kg', 1],
+        'g'  => ['g', 'Kg', 1000],
+        'mg' => ['mg', 'Kg', 1000000],
+        't'  => ['kg', 'Kg', 0.001],
+        'l'  => ['l', 'L', 1],
+        'ml' => ['ml', 'L', 1000],
+    ];
+    if ($menge <= 0 || !isset($tafel[$einheit])) {
+        return ['schema' => null, 'ebay' => null];
+    }
+    [$schema, $ebay, $teiler] = $tafel[$einheit];
+    // Tonnen gibt es draußen nicht: in Kilogramm umgerechnet
+    $inhalt = 't' === $einheit ? $menge * 1000 : $menge;
+    // Bezugsmenge wie auf der Seite: 1 m, 1 kg — bei Gramm und Milliliter 100
+    $bezug = in_array($einheit, ['g', 'ml'], true) ? 100 : 1;
+
+    return [
+        'schema' => ['value' => $inhalt, 'unit' => $schema, 'base_value' => $bezug, 'base_unit' => $schema],
+        'ebay'   => ['type' => $ebay, 'quantity' => $menge / $teiler],
+    ];
+}
+
+/**
+ * Gebindeinhalt als Block für das Front Matter der Produktseite
+ *
+ * Das Layout der Webseite baut daraus in den strukturierten Daten
+ * Offer.priceSpecification.referenceQuantity (Grundpreis für Suchmaschinen):
+ *
+ *   unitPricing:
+ *     value: 9
+ *     unitCode: "m"
+ *     baseValue: 1
+ *     baseUnitCode: "m"
+ *
+ * Beginnt mit einem Zeilenumbruch und endet ohne: die Vorlage hängt den Aufruf
+ * unmittelbar an eine Zeile an, deren Umbruch PHP nach dem Tag schluckt. Ohne
+ * Gebinde leer — die Seiten der übrigen Artikel bleiben Byte für Byte gleich.
+ *
+ * @param array $artikel artikel aus shopPageData()
+ * @return string
+ */
+function shopUnitPricingYaml(array $artikel): string {
+    $angabe = shopUnitPricing($artikel)['schema'];
+    if (null === $angabe) {
+        return '';
+    }
+    $zahl = fn($wert) => rtrim(rtrim(number_format((float)$wert, 5, '.', ''), '0'), '.');
+    return "\nunitPricing:"
+         ."\n  value: ".$zahl($angabe['value'])
+         ."\n  unitCode: ".shopYaml($angabe['unit'])
+         ."\n  baseValue: ".$zahl($angabe['base_value'])
+         ."\n  baseUnitCode: ".shopYaml($angabe['base_unit']);
+}
+
 /** Menge für die Anzeige: deutsches Zahlenformat, ohne überflüssige Nullen (10, 2,5) */
 function shopQuantity($wert): string {
     return rtrim(rtrim(number_format((float)$wert, 3, ',', '.'), '0'), ',');
