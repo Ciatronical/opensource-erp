@@ -28,7 +28,7 @@
         "file": "Price file (Excel, CSV, DAT)",
         "fileHint": "Only for vendors that supply a price list. The file applies to the next run.",
         "err_VENDOR_PART_SYNC_UPLOAD_FAILED": "The price file did not arrive. It is probably larger than the server accepts.",
-        "err_VENDOR_PART_SYNC_UPLOAD_TYPE": "Allowed price files: xlsx, xls, ods, csv, txt and dat.",
+        "err_VENDOR_PART_SYNC_UPLOAD_TYPE": "Allowed price files: xlsx, xls, ods, csv, txt, dat and Datanorm (001 …).",
         "optionsHint": "Dry run: only show changes, save nothing. Debug: detailed log. Limit: fetch only the first articles, empty means all.",
         "window": "Time window",
         "windowFrom": "From",

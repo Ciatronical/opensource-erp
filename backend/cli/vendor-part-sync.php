@@ -25,7 +25,7 @@
  *   OSERP_DEBUG        "1": ausführlich protokollieren (Schalter „Debug")
  *   OSERP_LIMIT        Begrenzung der Artikelzahl, "0" = alle; die Artikeldatei
  *                      ist bereits entsprechend gekürzt
- *   OSERP_INPUT_FILE   hochgeladene Preisdatei (Excel, CSV), leer wenn keine;
+ *   OSERP_INPUT_FILE   hochgeladene Preisdatei (Excel, CSV, Datanorm), leer wenn keine;
  *                      OSERP_INPUT_NAME ist ihr Name beim Benutzer
  *   OSERP_SETTINGS     Einstellungen aus der Oberfläche als JSON-Objekt, leer
  *                      wenn keine: active_hours, active_days (1 = Montag),

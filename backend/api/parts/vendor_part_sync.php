@@ -17,6 +17,8 @@ require_once __DIR__.'/../lib/background.php';
 const VENDOR_PART_SYNC_STALL_MINUTES = 3;
 // Preisdateien, die sich hochladen lassen (dat: Artikeldatei eines Preislistenprogramms)
 const VENDOR_PART_SYNC_UPLOAD_TYPES = ['xlsx', 'xls', 'ods', 'csv', 'txt', 'dat'];
+// Datanorm-Artikeldateien tragen eine laufende Nummer als Endung (DATANORM.001, .002 …)
+const VENDOR_PART_SYNC_UPLOAD_DATANORM = '/^\\d{3}$/';
 
 /**
  * Wahrheitswert aus dem Request lesen — per JSON kommt true/false, per
@@ -417,8 +419,8 @@ function startVendorPartSync($data) {
             return;
         }
         $endung = strtolower(pathinfo((string)$datei['name'], PATHINFO_EXTENSION));
-        if (!in_array($endung, VENDOR_PART_SYNC_UPLOAD_TYPES, true)) {
-            resultInfo(false, 'VENDOR_PART_SYNC_UPLOAD_TYPE', 'Als Preisdatei sind erlaubt: '.implode(', ', VENDOR_PART_SYNC_UPLOAD_TYPES));
+        if (!in_array($endung, VENDOR_PART_SYNC_UPLOAD_TYPES, true) && 1 !== preg_match(VENDOR_PART_SYNC_UPLOAD_DATANORM, $endung)) {
+            resultInfo(false, 'VENDOR_PART_SYNC_UPLOAD_TYPE', 'Als Preisdatei sind erlaubt: '.implode(', ', VENDOR_PART_SYNC_UPLOAD_TYPES).' und Datanorm (001 …)');
             return;
         }
     } else {

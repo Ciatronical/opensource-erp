@@ -5270,3 +5270,300 @@ CREATE OR REPLACE FUNCTION ebay_board(p_channel_id integer) RETURNS jsonb
                     WHERE pc.channel_id = p_channel_id AND pc.active)
     )
 $$;
+
+-- ============================================================================
+-- LIEFERANTENIMPORT: NEUANLAGE (Stufe F, dev/shop-bridge-abloesung.md)
+-- ============================================================================
+--
+-- Legt Artikel eines Lieferanten neu an, vollständig für den Shop: Stammdaten
+-- (parts), Lieferantenzuordnung (makemodel), Versandangaben
+-- (parts_shipping_shop), Kanalzeile im HugoShop (parts_channel_shop) und
+-- Shop-Angaben (parts_ext). Gegenstück zu vendor_part_sync_apply(), das nur
+-- vorhandene Artikel aktualisiert; nach der Neuanlage hält der Artikelabgleich
+-- Preise und Verfügbarkeit aktuell (er findet die Artikel über makemodel).
+--
+-- Aufgerufen vom Läufer backend/cli/vendor-part-import.php, der die Artikel
+-- aus einer Datei liest (je Zeile ein JSON-Objekt, erzeugt von der
+-- Aufbereitung im Abrufprogramm, dort import/<lieferant>.mjs).
+--
+-- p_items: JSON-Array, je Artikel
+--   partnumber     Artikelnummer im ERP (Pflicht)
+--   vendor_number  Artikelnummer beim Lieferanten (makemodel.model)
+--   description    Bezeichnung (Pflicht)
+--   page_name      Name der Produktseite (Pflicht; nie die Artikelnummer,
+--                  dev/shop-produktseiten-namen.md)
+--   unit           Einheit, in beliebiger gängiger Schreibweise („Stk")
+--   lastcost       Einkaufspreis netto je Einheit (Pflicht)
+--   weight         Gewicht in kg (Pflicht — ohne Gewicht passt keine Versandart)
+--   ean, text      EAN; Beschreibung (HTML, Zusammenfassung <hr> Beschreibung)
+--   category       Kategorie im Sortiment; wird angelegt, wenn es sie nicht gibt
+--   shipping       {length_cm, width_cm, height_cm}
+--   ext            {breadcrumbs, technical_data, properties, images, downloads,
+--                  extra} wie die Spalten hugoshop_* in parts_ext
+--
+-- p_options: JSON-Objekt
+--   channel_id            HugoShop, in dem die Artikel angeboten werden;
+--                         Vorgabe: der erste HugoShop
+--   buchungsgruppen_id    Buchungsgruppe; Vorgabe: die häufigste der Waren
+--   markup_percent        Aufschlag auf den Einkaufspreis in Prozent
+--   markup_curve_id       stattdessen eine Preiskurve (vendor_part_sync_curves)
+--   psychological_prices  true: Verkaufspreis auf ,98 runden wie der Abgleich
+--   dropshipping          Vorgabe true: der Lieferant versendet
+--   delivery_days_min/max Lieferzeit in Tagen; die passende Lieferbedingung
+--                         wird gesucht und, wenn es keine gibt, angelegt
+--                         („Lieferzeit 5–10 Tage")
+--   delivery_term_id      stattdessen eine vorhandene Lieferbedingung
+--
+-- Der Verkaufspreis entsteht wie im Artikelabgleich: Einkaufspreis ×
+-- (1 + Aufschlag), der Aufschlag aus der Kurve oder fest. Wie dort gilt das
+-- Ergebnis als parts.sellprice — netto oder brutto laut shop_tax_included.
+--
+-- Was die Funktion nicht tut:
+--   - Vorhandene Artikel anfassen: eine Artikelnummer, die es schon gibt,
+--     ergibt „exists" (auch beim zweiten Lauf mit derselben Datei).
+--   - Veröffentlichen: in der laufenden Transaktion entstehen keine Aufträge
+--     (shop.ohne_auftraege). Die erste Veröffentlichung stößt der Benutzer an.
+--   - Andere Kanäle bedienen: in Kanälen mit auto_add_parts entsteht die Zeile
+--     abgeschaltet, sonst stellte der Trigger an parts_ext jeden neuen Artikel
+--     sofort auf den Marktplätzen ein.
+--   - Medien einspielen: die genannten Bilder und Downloads müssen in der
+--     Medienbibliothek liegen (tools/shop-media-import.php).
+--
+-- Rückgabe: JSON-Array, je Artikel {partnumber, status, message, parts_id,
+-- sellprice}; status created | exists | error. Ein unbrauchbarer Artikel
+-- kostet nur sich selbst (Sicherungspunkt je Artikel).
+CREATE OR REPLACE FUNCTION vendor_part_import_apply(p_vendor_id integer, p_items jsonb, p_options jsonb)
+    RETURNS jsonb
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_opt        jsonb := COALESCE(p_options, '{}'::jsonb);
+    v_channel    integer;
+    v_bg         integer;
+    v_curve      jsonb;
+    v_percent    numeric;
+    v_psych      boolean;
+    v_dropship   boolean;
+    v_term       integer;
+    v_days_min   integer;
+    v_days_max   integer;
+    v_term_text  text;
+    v_brutto     boolean;
+    v_zone       text;
+    v_rate       numeric;
+    v_weight_f   numeric;
+    v_files      text[];      -- vergebene Dateinamen der Produktseiten
+    v_item       jsonb;
+    v_result     jsonb := '[]'::jsonb;
+    v_number     text;
+    v_page       text;
+    v_file       text;
+    v_unit       text;
+    v_cost       numeric;
+    v_weight     numeric;
+    v_markup     numeric;
+    v_sell       numeric;
+    v_category   integer;
+    v_parts_id   integer;
+    v_ext        jsonb;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM vendor WHERE id = p_vendor_id) THEN
+        RAISE EXCEPTION 'Lieferant % gibt es nicht', p_vendor_id;
+    END IF;
+
+    -- Kanal
+    v_channel := COALESCE((v_opt ->> 'channel_id')::integer, shop_first_channel_id('hugoshop'));
+    IF NOT EXISTS (SELECT 1 FROM sales_channel_shop WHERE id = v_channel AND type = 'hugoshop') THEN
+        RAISE EXCEPTION 'Kein HugoShop als Kanal (channel_id %)', COALESCE(v_channel::text, 'fehlt');
+    END IF;
+
+    -- Buchungsgruppe
+    v_bg := COALESCE((v_opt ->> 'buchungsgruppen_id')::integer,
+                     (SELECT buchungsgruppen_id FROM parts
+                       WHERE part_type = 'part' AND buchungsgruppen_id IS NOT NULL AND NOT obsolete
+                       GROUP BY buchungsgruppen_id ORDER BY count(*) DESC, buchungsgruppen_id LIMIT 1));
+    IF NOT EXISTS (SELECT 1 FROM buchungsgruppen WHERE id = v_bg) THEN
+        RAISE EXCEPTION 'Keine Buchungsgruppe (buchungsgruppen_id %)', COALESCE(v_bg::text, 'fehlt');
+    END IF;
+
+    -- Aufschlag
+    IF v_opt ->> 'markup_curve_id' IS NOT NULL THEN
+        SELECT points INTO v_curve FROM vendor_part_sync_curves WHERE id = (v_opt ->> 'markup_curve_id')::integer;
+        IF v_curve IS NULL THEN
+            RAISE EXCEPTION 'Preiskurve % gibt es nicht', v_opt ->> 'markup_curve_id';
+        END IF;
+    END IF;
+    v_percent := (v_opt ->> 'markup_percent')::numeric;
+    IF v_curve IS NULL AND v_percent IS NULL THEN
+        RAISE EXCEPTION 'Weder Aufschlag (markup_percent) noch Preiskurve (markup_curve_id) angegeben';
+    END IF;
+    v_psych    := COALESCE((v_opt ->> 'psychological_prices')::boolean, false);
+    v_dropship := COALESCE((v_opt ->> 'dropshipping')::boolean, true);
+
+    -- Stehen die Preise der Stammdaten brutto oder netto, und welche Steuerzone gilt
+    SELECT COALESCE((SELECT lower(btrim(value)) FROM defaults_oserp WHERE key = 'shop_tax_included'), '')
+               IN ('t', 'true', '1', 'y', 'yes'),
+           COALESCE((SELECT value FROM defaults_oserp WHERE key = 'shop_standard_taxzone'), 'Inland')
+      INTO v_brutto, v_zone;
+
+    -- Gewicht kommt in kg, parts.weight steht in defaults.weightunit
+    v_weight_f := CASE (SELECT lower(btrim(weightunit)) FROM defaults LIMIT 1)
+                      WHEN 'g' THEN 1000 WHEN 't' THEN 0.001 ELSE 1 END;
+
+    -- Lieferbedingung: genannt, sonst über die Tage gesucht oder angelegt
+    v_term     := (v_opt ->> 'delivery_term_id')::integer;
+    v_days_min := (v_opt ->> 'delivery_days_min')::integer;
+    v_days_max := (v_opt ->> 'delivery_days_max')::integer;
+    IF v_term IS NOT NULL AND NOT EXISTS (SELECT 1 FROM delivery_terms WHERE id = v_term) THEN
+        RAISE EXCEPTION 'Lieferbedingung % gibt es nicht', v_term;
+    END IF;
+    IF v_term IS NULL AND v_days_min IS NOT NULL AND v_days_max IS NOT NULL THEN
+        SELECT t.delivery_term_id INTO v_term
+          FROM delivery_term_shop t JOIN delivery_terms d ON d.id = t.delivery_term_id
+         WHERE t.days_min = v_days_min AND t.days_max = v_days_max AND NOT d.obsolete
+         ORDER BY t.delivery_term_id LIMIT 1;
+        IF v_term IS NULL THEN
+            v_term_text := format('Lieferzeit %s–%s Tage', v_days_min, v_days_max);
+            INSERT INTO delivery_terms (description, description_long, sortkey)
+            VALUES (v_term_text, v_term_text, COALESCE((SELECT max(sortkey) FROM delivery_terms), 0) + 1)
+            RETURNING id INTO v_term;
+            INSERT INTO delivery_term_shop (delivery_term_id, days_min, days_max)
+            VALUES (v_term, v_days_min, v_days_max);
+        END IF;
+    END IF;
+    -- Ein Dropshipping-Artikel ohne Lieferzeit wird nicht veröffentlicht (shop_part_delivery)
+    IF v_dropship AND v_term IS NULL
+       AND NOT EXISTS (SELECT 1 FROM delivery_terms d
+                        WHERE d.id::text = (SELECT btrim(settings ->> 'delivery_term_dropshipping_id')
+                                              FROM sales_channel_shop WHERE id = v_channel)
+                           OR d.id::text = (SELECT btrim(value) FROM defaults_oserp
+                                             WHERE key = 'shop_dropshipping_delivery_term_id')) THEN
+        RAISE EXCEPTION 'Dropshipping ohne Lieferzeit: delivery_days_min/max oder delivery_term_id angeben';
+    END IF;
+
+    -- Keine Aufträge in dieser Transaktion: veröffentlicht wird danach bewusst
+    PERFORM set_config('shop.ohne_auftraege', 'on', true);
+
+    -- Vergebene Seitennamen, auch die, die nach der Artikelnummer heißen
+    SELECT COALESCE(array_agg(shop_page_file_name(e.hugoshop_hyperlink, p.partnumber)), '{}')
+      INTO v_files
+      FROM parts_ext e JOIN parts p ON p.id = e.parts_id;
+
+    FOR v_item IN SELECT value FROM jsonb_array_elements(COALESCE(p_items, '[]'::jsonb)) LOOP
+        v_number := btrim(COALESCE(v_item ->> 'partnumber', ''));
+        BEGIN
+            IF v_number = '' THEN
+                RAISE EXCEPTION 'Artikelnummer fehlt';
+            END IF;
+            IF EXISTS (SELECT 1 FROM parts WHERE partnumber = v_number) THEN
+                v_result := v_result || jsonb_build_object('partnumber', v_number, 'status', 'exists',
+                                'parts_id', (SELECT id FROM parts WHERE partnumber = v_number));
+                CONTINUE;
+            END IF;
+            IF btrim(COALESCE(v_item ->> 'description', '')) = '' THEN
+                RAISE EXCEPTION 'Bezeichnung fehlt';
+            END IF;
+
+            -- Seitenname: Pflicht, nie die Artikelnummer, eindeutig
+            v_page := btrim(COALESCE(v_item ->> 'page_name', ''));
+            v_file := shop_page_file_name(v_page, '');
+            IF v_file IS NULL THEN
+                RAISE EXCEPTION 'Name der Produktseite fehlt';
+            END IF;
+            IF v_file = shop_page_file_name('', v_number) THEN
+                RAISE EXCEPTION 'Die Produktseite darf nicht nach der Artikelnummer heißen';
+            END IF;
+            IF v_file = ANY (v_files) THEN
+                RAISE EXCEPTION 'Den Seitennamen „%" gibt es schon', v_page;
+            END IF;
+
+            -- Einheit in der Schreibweise des Mandanten
+            SELECT u.name INTO v_unit FROM units u
+             WHERE vendor_part_sync_unit(u.name) = vendor_part_sync_unit(COALESCE(v_item ->> 'unit', 'Stck'))
+             ORDER BY u.sortkey, u.name LIMIT 1;
+            IF v_unit IS NULL THEN
+                RAISE EXCEPTION 'Die Einheit „%" gibt es nicht', v_item ->> 'unit';
+            END IF;
+
+            v_cost   := round((v_item ->> 'lastcost')::numeric, 5);
+            v_weight := (v_item ->> 'weight')::numeric;
+            IF v_cost IS NULL OR v_cost <= 0 THEN
+                RAISE EXCEPTION 'Einkaufspreis fehlt';
+            END IF;
+            IF v_weight IS NULL OR v_weight <= 0 THEN
+                RAISE EXCEPTION 'Gewicht fehlt';
+            END IF;
+
+            -- Verkaufspreis wie vendor_part_sync_apply()
+            v_markup := COALESCE(vendor_part_sync_curve_percent(v_curve, v_cost), v_percent);
+            v_sell   := round(v_cost * (1 + v_markup / 100), 5);
+            IF v_psych THEN
+                v_rate := CASE WHEN v_brutto THEN 0 ELSE COALESCE(shop_tax_rate(v_bg, v_zone), 0) END;
+                v_sell := CASE WHEN v_rate > 0
+                               THEN round(vendor_part_sync_psych(round(v_sell * (1 + v_rate), 2)) / (1 + v_rate), 5)
+                               ELSE vendor_part_sync_psych(v_sell) END;
+            END IF;
+
+            -- Kategorie des Sortiments
+            v_category := NULL;
+            IF btrim(COALESCE(v_item ->> 'category', '')) <> '' THEN
+                SELECT id INTO v_category FROM category_shop
+                 WHERE lower(btrim(name)) = lower(btrim(v_item ->> 'category'));
+                IF v_category IS NULL THEN
+                    INSERT INTO category_shop (name) VALUES (btrim(v_item ->> 'category')) RETURNING id INTO v_category;
+                END IF;
+            END IF;
+
+            INSERT INTO parts (partnumber, description, part_type, unit, buchungsgruppen_id,
+                               sellprice, lastcost, weight, ean, notes, obsolete)
+            VALUES (v_number, btrim(v_item ->> 'description'), 'part', v_unit, v_bg,
+                    v_sell, v_cost, round(v_weight * v_weight_f, 5),
+                    NULLIF(btrim(COALESCE(v_item ->> 'ean', '')), ''),
+                    NULLIF(btrim(COALESCE(v_item ->> 'text', '')), ''), false)
+            RETURNING id INTO v_parts_id;
+
+            INSERT INTO makemodel (parts_id, make, model, lastcost, lastupdate, sortorder)
+            VALUES (v_parts_id, p_vendor_id,
+                    COALESCE(NULLIF(btrim(COALESCE(v_item ->> 'vendor_number', '')), ''), v_number),
+                    v_cost, current_date, 1);
+
+            INSERT INTO parts_shipping_shop (parts_id, length, width, height, delivery_term_id, dropshipping)
+            VALUES (v_parts_id,
+                    (v_item #>> '{shipping,length_cm}')::numeric,
+                    (v_item #>> '{shipping,width_cm}')::numeric,
+                    (v_item #>> '{shipping,height_cm}')::numeric,
+                    v_term, v_dropship);
+
+            -- Kanalzeilen ausdrücklich, vor parts_ext: der gewählte HugoShop an,
+            -- jeder andere Kanal mit auto_add_parts aus
+            INSERT INTO parts_channel_shop (parts_id, channel_id, active)
+            SELECT v_parts_id, c.id, c.id = v_channel
+              FROM sales_channel_shop c
+             WHERE c.id = v_channel OR c.auto_add_parts;
+
+            v_ext := COALESCE(v_item -> 'ext', '{}'::jsonb);
+            INSERT INTO parts_ext (parts_id, hugoshop_hyperlink, hugoshop_category_id,
+                                   hugoshop_breadcrumbs, hugoshop_technical_data, hugoshop_properties,
+                                   hugoshop_downloads, hugoshop_images, hugoshop_extra)
+            VALUES (v_parts_id, v_page, v_category,
+                    CASE WHEN jsonb_typeof(v_ext -> 'breadcrumbs') = 'array' THEN v_ext -> 'breadcrumbs' ELSE '[]'::jsonb END,
+                    CASE WHEN jsonb_typeof(v_ext -> 'technical_data') = 'object' THEN v_ext -> 'technical_data' ELSE '{}'::jsonb END,
+                    CASE WHEN jsonb_typeof(v_ext -> 'properties') = 'object' THEN v_ext -> 'properties' ELSE '{}'::jsonb END,
+                    CASE WHEN jsonb_typeof(v_ext -> 'downloads') = 'object' THEN v_ext -> 'downloads' ELSE '{}'::jsonb END,
+                    CASE WHEN jsonb_typeof(v_ext -> 'images') = 'array' THEN v_ext -> 'images' ELSE '[]'::jsonb END,
+                    CASE WHEN jsonb_typeof(v_ext -> 'extra') = 'object' THEN v_ext -> 'extra' END);
+
+            v_files  := v_files || v_file;
+            v_result := v_result || jsonb_build_object('partnumber', v_number, 'status', 'created',
+                            'parts_id', v_parts_id, 'sellprice', v_sell);
+        EXCEPTION WHEN OTHERS THEN
+            v_result := v_result || jsonb_build_object('partnumber', v_number, 'status', 'error', 'message', SQLERRM);
+        END;
+    END LOOP;
+
+    RETURN v_result;
+END;
+$function$;
+
+COMMENT ON FUNCTION vendor_part_import_apply(integer, jsonb, jsonb) IS
+    'Lieferantenimport: Artikel neu anlegen (parts, makemodel, Versand, Kanalzeile, parts_ext); vorhandene bleiben unberührt, veröffentlicht wird nichts';
