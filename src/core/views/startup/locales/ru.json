@@ -223,6 +223,10 @@
         "sendSms": "Отправить SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Журнал сверки товаров – {vendor}",
+        "logShow": "Показать журнал",
+        "logClose": "Закрыть",
+        "logEmpty": "Для этого запуска товары не записаны.",
         "priceConverted": "Цена поставщика за {quantity} {unit}, пересчитано × {factor}",
         "curve": "Ценовая кривая",
         "curveNone": "нет — фиксированная наценка",

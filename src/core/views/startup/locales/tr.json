@@ -223,6 +223,10 @@
         "sendSms": "SMS gönder"
     },
     "VendorPartSync": {
+        "logTitle": "Ürün eşitleme günlüğü – {vendor}",
+        "logShow": "Günlüğü göster",
+        "logClose": "Kapat",
+        "logEmpty": "Bu çalıştırma için kaydedilmiş ürün yok.",
         "priceConverted": "Tedarikçi fiyatı {quantity} {unit} başına, dönüştürüldü × {factor}",
         "curve": "Fiyat eğrisi",
         "curveNone": "yok — sabit kâr payı",

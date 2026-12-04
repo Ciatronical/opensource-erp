@@ -223,6 +223,10 @@
         "sendSms": "SMS verzenden"
     },
     "VendorPartSync": {
+        "logTitle": "Logboek van de artikelafgleich – {vendor}",
+        "logShow": "Logboek tonen",
+        "logClose": "Sluiten",
+        "logEmpty": "Voor deze run zijn geen artikelen vastgelegd.",
         "priceConverted": "Leveranciersprijs per {quantity} {unit}, omgerekend × {factor}",
         "curve": "Prijscurve",
         "curveNone": "geen — vaste opslag",

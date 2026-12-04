@@ -6,8 +6,13 @@
     Der Läufer arbeitet als eigener Prozess; diese Karte fragt den Stand ab,
     solange er läuft.
 
+    Die Artikelliste und das Protokoll eines Laufs zeigt ein Dialog
+    (vendor-part-sync-log.dialog.vue): „Protokoll anzeigen" am Stand des
+    Laufs und an jedem früheren Lauf; die Shop-Übersicht öffnet denselben
+    Dialog mit einem Klick auf den Lauf.
+
     Probelauf: Änderungen nur ermitteln, nichts schreiben.
-    Debug: ausführliches Protokoll, es klappt dann von selbst auf.
+    Debug: ausführliches Protokoll.
     Begrenzung: nur die ersten N Artikel abrufen (leer = alle).
     Aufschlag: Verkaufspreis = gelieferter Einkaufspreis + Prozent; mit
     „Zufällig" je Artikel um ± die angegebene Spanne gestreut (je Artikel fest).
@@ -250,49 +255,13 @@
             <!-- Hängengeblieben: letzte Ausgabe des Läufers -->
             <pre v-if="output.length" class="vps-log">{{ output.join('\n') }}</pre>
 
-            <!-- Geänderte, unbekannte und fehlerhafte Artikel: seitenweise, nach Ergebnis gefiltert -->
-            <v-chip-group v-if="itemsCount" v-model="itemsResult" mandatory selected-class="text-primary" class="vps-block">
-                <v-chip v-for="filter in itemsFilters" :key="filter.value" :value="filter.value" size="small" variant="outlined" filter>
-                    {{ filter.title }} ({{ filter.count }})
-                </v-chip>
-            </v-chip-group>
-            <v-table v-if="items.length" density="compact">
-                <thead>
-                    <tr>
-                        <th>{{ t('VendorPartSync.partnumber') }}</th>
-                        <th>{{ t('VendorPartSync.description') }}</th>
-                        <th>{{ t('VendorPartSync.change') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="item in items" :key="item.id">
-                        <td class="text-no-wrap">
-                            <router-link v-if="item.parts_id" :to="{ name: 'article-edit', params: { id: item.parts_id } }">{{ item.partnumber }}</router-link>
-                            <template v-else>{{ item.partnumber }}</template>
-                        </td>
-                        <td>{{ item.description }}</td>
-                        <td>
-                            <span v-if="item.result === 'unknown'" class="text-warning">{{ t('VendorPartSync.itemUnknown') }}</span>
-                            <span v-else-if="item.result === 'error'" class="text-error">{{ item.message }}</span>
-                            <!-- Mit Hinweis, etwa „Beim Lieferanten nicht gefunden" -->
-                            <span v-else-if="item.result === 'unchanged'" class="vps-muted">{{ item.message || t('VendorPartSync.unchanged') }}</span>
-                            <template v-else>
-                                <div v-for="line in changeLines(item.changes)" :key="line">{{ line }}</div>
-                            </template>
-                        </td>
-                    </tr>
-                </tbody>
-            </v-table>
-            <div v-else-if="itemsCount" class="vps-muted">{{ t('VendorPartSync.itemsNone') }}</div>
-            <v-pagination v-if="itemsPages > 1" v-model="itemsPage" :length="itemsPages" :total-visible="7" density="compact" size="small" />
-
-            <!-- Protokoll -->
-            <div v-if="sync.log" class="vps-block">
-                <v-btn size="small" variant="text" :prepend-icon="logOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="logOpen = !logOpen">
-                    {{ t('VendorPartSync.log') }}
-                </v-btn>
-                <pre v-if="logOpen" ref="logBox" class="vps-log">{{ sync.log }}</pre>
-            </div>
+            <!-- Artikelliste und Protokoll des Laufs stehen nicht mehr in der Karte,
+                 sondern im Dialog (vendor-part-sync-log.dialog.vue) — derselbe, den die
+                 Shop-Übersicht mit einem Klick auf den Lauf öffnet. Der Verweis hier
+                 erreicht ihn auch ohne Shop-Erweiterung -->
+            <v-btn size="small" variant="text" prepend-icon="mdi-text-box-search-outline" class="vps-block" @click="showLog(sync.id)">
+                {{ t('VendorPartSync.logShow') }}
+            </v-btn>
         </div>
         <div v-else-if="loaded" class="vps-muted">{{ t('VendorPartSync.never') }}</div>
 
@@ -309,6 +278,11 @@
                         </td>
                         <td>{{ t('VendorPartSync.historyCounts', { done: run.parts_done, updated: run.parts_updated, unknown: run.parts_unknown, errors: run.parts_error }) }}</td>
                         <td>{{ run.employee_name }}</td>
+                        <td class="text-right">
+                            <v-btn size="x-small" variant="text" prepend-icon="mdi-text-box-search-outline" @click="showLog(run.id)">
+                                {{ t('VendorPartSync.log') }}
+                            </v-btn>
+                        </td>
                     </tr>
                 </tbody>
             </v-table>
@@ -320,16 +294,18 @@
             :curve-id="Number(options.markup_curve_id) || 0"
             @saved="load"
         />
+        <vendor-part-sync-log-dialog v-model="logOpen" :sync-id="logSyncId" />
     </section-card>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import { useVendorPartSync } from '@/core/composables/useVendorPartSync.js'
 import * as alerts from '@/core/utils/alerts.js'
 import VendorPartSyncCurvesDialog from './vendor-part-sync-curves.dialog.vue'
+import VendorPartSyncLogDialog from './vendor-part-sync-log.dialog.vue'
 
 const props = defineProps({
     vendorId:   { type: Number, required: true },
@@ -342,25 +318,17 @@ const api = useVendorPartSync()
 // Abfrageabstand, solange ein Lauf arbeitet
 const POLL_MS = 2000
 // Artikel je Seite in der Liste der geänderten, unbekannten und fehlerhaften Artikel
-const ITEMS_PER_PAGE = 25
 
 const loaded = ref(false)
 const configured = ref(false)
 const partsCount = ref(0)
 const sync = ref(null)
-const items = ref([])
-const itemsTotal = ref(0)
 // Anzahl je Ergebnis, wie sie in der Liste stehen
-const itemsCounts = ref({})
-const itemsPage = ref(1)
 // '' = alle, sonst updated, unchanged, unknown oder error
-const itemsResult = ref('')
 const history = ref([])
 const output = ref([])
 const starting = ref(false)
 const cancelling = ref(false)
-const logOpen = ref(false)
-const logBox = ref(null)
 // Preiskurven zur Auswahl (id, name, description, examples), aus getVendorPartSync
 const curves = ref([])
 // Dialog „Preiskurven bearbeiten"
@@ -383,18 +351,6 @@ let timer = null
 // resting: der Lauf arbeitet nicht, ist aber unterwegs — er ruht außerhalb seines Zeitfensters
 const running = computed(() => ['queued', 'running', 'resting'].includes(sync.value?.status))
 const progress = computed(() => sync.value?.parts_total ? Math.min(100, 100 * sync.value.parts_done / sync.value.parts_total) : 0)
-
-// Artikelliste: Anzahl je Ergebnis aus der Liste selbst (Läufe von früher haben unveränderte
-// Artikel nur gezählt), Seiten aus der Anzahl zum gewählten Filter
-const itemsCount = computed(() => ['updated', 'unchanged', 'unknown', 'error'].reduce((summe, result) => summe + (itemsCounts.value[result] || 0), 0))
-const itemsPages = computed(() => Math.ceil(itemsTotal.value / ITEMS_PER_PAGE))
-const itemsFilters = computed(() => [
-    { value: '', title: t('VendorPartSync.itemsAll'), count: itemsCount.value },
-    { value: 'updated', title: sync.value?.dry_run ? t('VendorPartSync.wouldChange') : t('VendorPartSync.changed'), count: itemsCounts.value.updated || 0 },
-    { value: 'unchanged', title: t('VendorPartSync.unchanged'), count: itemsCounts.value.unchanged || 0 },
-    { value: 'unknown', title: t('VendorPartSync.unknown'), count: itemsCounts.value.unknown || 0 },
-    { value: 'error', title: t('VendorPartSync.errors'), count: itemsCounts.value.error || 0 },
-])
 
 // Bekannte Kennungen des Backends (STALLED) übersetzt, alles andere wörtlich
 const messageText = computed(() => {
@@ -517,30 +473,16 @@ function statusIcon(status) {
     return { queued: 'mdi-timer-sand', running: 'mdi-sync', resting: 'mdi-sleep', done: 'mdi-check', error: 'mdi-alert-circle-outline', stalled: 'mdi-alert-circle-outline', cancelled: 'mdi-stop' }[status] || undefined
 }
 
-function money(value) {
-    return value === null || value === undefined ? '–' : n(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// Protokoll eines Laufs (Artikelliste, Ausgabe des Läufers): Dialog und der gewählte Lauf
+const logOpen = ref(false)
+const logSyncId = ref(null)
+function showLog(syncId) {
+    logSyncId.value = syncId
+    logOpen.value = true
 }
 
-// Aus {"sellprice": {"old": 10, "new": 12}, "available": {...}} lesbare Zeilen
-function changeLines(changes) {
-    const zeilen = []
-    for (const [feld, wert] of Object.entries(changes || {})) {
-        if (['sellprice', 'listprice', 'lastcost'].includes(feld)) {
-            const alt = Number(wert.old), neu = Number(wert.new)
-            const prozent = alt ? ` (${neu >= alt ? '+' : ''}${n(100 * (neu - alt) / alt, { maximumFractionDigits: 1 })} %)` : ''
-            zeilen.push(`${t('VendorPartSync.field_' + feld)}: ${money(wert.old)} → ${money(wert.new)}${prozent}`)
-        } else if (feld === 'price_unit') {
-            // Preis des Lieferanten je Meter o. Ä., auf die Einheit des Artikels umgerechnet
-            zeilen.push(t('VendorPartSync.priceConverted', { quantity: n(Number(wert.quantity)), unit: wert.unit, factor: n(Number(wert.factor), { maximumFractionDigits: 5 }) }))
-        } else if (feld === 'available') {
-            zeilen.push(wert.new ? t('VendorPartSync.nowAvailable') : t('VendorPartSync.nowUnavailable'))
-        } else if (feld.startsWith('ext_')) {
-            zeilen.push(t('VendorPartSync.extChanged', { field: te('VendorPartSync.field_' + feld) ? t('VendorPartSync.field_' + feld) : feld.slice(4) }))
-        } else {
-            zeilen.push(`${te('VendorPartSync.field_' + feld) ? t('VendorPartSync.field_' + feld) : feld}: ${wert.old ?? '–'} → ${wert.new ?? '–'}`)
-        }
-    }
-    return zeilen
+function money(value) {
+    return value === null || value === undefined ? '–' : n(Number(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 // Nur die jüngste Anfrage zählt: Blättern und das regelmäßige Nachfragen überholen sich sonst
@@ -549,21 +491,11 @@ let loadNr = 0
 async function load() {
     const nr = ++loadNr
     try {
-        const stand = await api.fetchStatus(props.vendorId, {
-            items_page: itemsPage.value,
-            items_per_page: ITEMS_PER_PAGE,
-            items_result: itemsResult.value,
-        })
+        const stand = await api.fetchStatus(props.vendorId)
         if (nr !== loadNr) return
         configured.value = !!stand.configured
         partsCount.value = stand.parts_count || 0
         sync.value = stand.sync || null
-        items.value = stand.items || []
-        itemsTotal.value = stand.items_total || 0
-        // Ohne Einträge kommt aus PHP eine leere Liste statt eines Objekts
-        itemsCounts.value = Array.isArray(stand.items_counts) ? {} : (stand.items_counts || {})
-        // Neuer Lauf mit weniger Einträgen: auf die letzte Seite zurück, der Watcher lädt sie
-        if (itemsPage.value > Math.max(1, itemsPages.value)) itemsPage.value = Math.max(1, itemsPages.value)
         history.value = stand.history || []
         output.value = stand.output || []
         curves.value = stand.curves || []
@@ -636,7 +568,6 @@ async function startRun() {
         // Die Datei gehört zu diesem einen Lauf
         priceFile.value = null
         // Im Debug-Lauf soll das Protokoll gleich zu sehen sein
-        logOpen.value = options.value.debug
         await load()
         poll()
     } catch (e) {
@@ -660,27 +591,11 @@ async function cancelRun() {
     }
 }
 
-// Protokoll am Ende halten, solange der Lauf schreibt
-watch(() => sync.value?.log, async () => {
-    if (!logOpen.value || !running.value) return
-    await nextTick()
-    if (logBox.value) logBox.value.scrollTop = logBox.value.scrollHeight
-})
-
-// Blättern und Filtern in der Artikelliste; ein anderer Filter beginnt auf Seite 1
-watch(itemsPage, load)
-watch(itemsResult, () => {
-    if (itemsPage.value === 1) load()
-    else itemsPage.value = 1
-})
-
 // Anderer Lieferant in derselben Ansicht: Stand neu holen
 watch(() => props.vendorId, async () => {
     stopPolling()
     loaded.value = false
     sync.value = null
-    itemsPage.value = 1
-    itemsResult.value = ''
     optionsPrefilled = false
     priceFile.value = null
     await load()

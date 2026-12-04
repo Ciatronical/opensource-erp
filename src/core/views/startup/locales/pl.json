@@ -238,6 +238,10 @@
         "sendSms": "Wyślij SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Dziennik synchronizacji artykułów – {vendor}",
+        "logShow": "Pokaż dziennik",
+        "logClose": "Zamknij",
+        "logEmpty": "Dla tego przebiegu nie zapisano artykułów.",
         "priceConverted": "Cena dostawcy za {quantity} {unit}, przeliczona × {factor}",
         "curve": "Krzywa cen",
         "curveNone": "brak — stała marża",

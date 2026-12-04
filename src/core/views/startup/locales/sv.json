@@ -223,6 +223,10 @@
         "sendSms": "Skicka SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Logg för artikelsynkning – {vendor}",
+        "logShow": "Visa logg",
+        "logClose": "Stäng",
+        "logEmpty": "Inga artiklar har registrerats för den här körningen.",
         "priceConverted": "Leverantörspris per {quantity} {unit}, omräknat × {factor}",
         "curve": "Priskurva",
         "curveNone": "ingen — fast påslag",

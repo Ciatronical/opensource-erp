@@ -223,6 +223,10 @@
         "sendSms": "Odeslat SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Protokol synchronizace položek – {vendor}",
+        "logShow": "Zobrazit protokol",
+        "logClose": "Zavřít",
+        "logEmpty": "K tomuto běhu nejsou zaznamenány žádné položky.",
         "priceConverted": "Cena dodavatele za {quantity} {unit}, přepočteno × {factor}",
         "curve": "Cenová křivka",
         "curveNone": "žádná — pevná přirážka",

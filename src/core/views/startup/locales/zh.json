@@ -223,6 +223,10 @@
         "sendSms": "发送短信"
     },
     "VendorPartSync": {
+        "logTitle": "商品同步日志 – {vendor}",
+        "logShow": "显示日志",
+        "logClose": "关闭",
+        "logEmpty": "此次运行没有记录商品。",
         "priceConverted": "供应商价格按每 {quantity} {unit} 计，已换算 × {factor}",
         "curve": "价格曲线",
         "curveNone": "无 — 固定加价",

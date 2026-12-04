@@ -223,6 +223,10 @@
         "sendSms": "Lähetä tekstiviesti"
     },
     "VendorPartSync": {
+        "logTitle": "Nimiketäsmäytyksen loki – {vendor}",
+        "logShow": "Näytä loki",
+        "logClose": "Sulje",
+        "logEmpty": "Tälle ajolle ei ole tallennettu nimikkeitä.",
         "priceConverted": "Toimittajan hinta / {quantity} {unit}, muunnettu × {factor}",
         "curve": "Hintakäyrä",
         "curveNone": "ei mitään — kiinteä lisä",

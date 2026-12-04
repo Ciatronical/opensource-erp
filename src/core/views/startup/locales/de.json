@@ -1,5 +1,9 @@
 {
     "VendorPartSync": {
+        "logTitle": "Protokoll des Artikelabgleichs – {vendor}",
+        "logShow": "Protokoll anzeigen",
+        "logClose": "Schließen",
+        "logEmpty": "Zu diesem Lauf sind keine Artikel festgehalten.",
         "title": "Artikelabgleich",
         "notConfigured": "Auf diesem Server ist kein Abrufprogramm eingerichtet. Der Administrator trägt es in der settings.ini ein: Abschnitt [vendor_part_sync], Schlüssel command.",
         "noParts": "Diesem Lieferanten ist kein Artikel zugeordnet. Abgeglichen werden die Artikel, bei denen er als Lieferant eingetragen ist.",

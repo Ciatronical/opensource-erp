@@ -223,6 +223,10 @@
         "sendSms": "Saada SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Artiklite sünkroonimise logi – {vendor}",
+        "logShow": "Näita logi",
+        "logClose": "Sulge",
+        "logEmpty": "Selle käivituse kohta pole artikleid salvestatud.",
         "priceConverted": "Tarnija hind {quantity} {unit} kohta, ümber arvestatud × {factor}",
         "curve": "Hinnakõver",
         "curveNone": "puudub — kindel juurdehindlus",

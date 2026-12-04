@@ -223,6 +223,10 @@
         "sendSms": "Siųsti SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Prekių sinchronizavimo žurnalas – {vendor}",
+        "logShow": "Rodyti žurnalą",
+        "logClose": "Uždaryti",
+        "logEmpty": "Šiam vykdymui prekių neužfiksuota.",
         "priceConverted": "Tiekėjo kaina už {quantity} {unit}, perskaičiuota × {factor}",
         "curve": "Kainų kreivė",
         "curveNone": "nėra — fiksuotas antkainis",

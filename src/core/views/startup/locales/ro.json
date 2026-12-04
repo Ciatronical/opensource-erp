@@ -223,6 +223,10 @@
         "sendSms": "Trimite SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Jurnalul sincronizării articolelor – {vendor}",
+        "logShow": "Afișează jurnalul",
+        "logClose": "Închide",
+        "logEmpty": "Pentru această rulare nu sunt înregistrate articole.",
         "priceConverted": "Preț furnizor per {quantity} {unit}, convertit × {factor}",
         "curve": "Curbă de preț",
         "curveNone": "niciuna — adaos fix",

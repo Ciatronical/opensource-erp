@@ -223,6 +223,10 @@
         "sendSms": "Sūtīt SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Preču sinhronizācijas žurnāls – {vendor}",
+        "logShow": "Rādīt žurnālu",
+        "logClose": "Aizvērt",
+        "logEmpty": "Šai izpildei nav reģistrētu preču.",
         "priceConverted": "Piegādātāja cena par {quantity} {unit}, pārrēķināta × {factor}",
         "curve": "Cenu līkne",
         "curveNone": "nav — fiksēts uzcenojums",

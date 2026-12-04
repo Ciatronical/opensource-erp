@@ -223,6 +223,10 @@
         "sendSms": "Invia SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Registro della sincronizzazione articoli – {vendor}",
+        "logShow": "Mostra registro",
+        "logClose": "Chiudi",
+        "logEmpty": "Per questa esecuzione non sono registrati articoli.",
         "priceConverted": "Prezzo del fornitore per {quantity} {unit}, convertito × {factor}",
         "curve": "Curva dei prezzi",
         "curveNone": "nessuna — ricarico fisso",

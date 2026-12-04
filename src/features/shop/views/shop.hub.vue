@@ -230,11 +230,22 @@
 
         <!-- Artikelabgleich: was bei den Lieferanten gerade abgerufen wird; läuft
              nichts, der zuletzt beendete Lauf. Gestartet und abgebrochen wird am
-             Lieferanten (Reiter Belegabruf), hierher führt nur der Verweis -->
+             Lieferanten (Reiter Belegabruf), dorthin führt der Name. Ein Klick
+             auf den Lauf öffnet sein Protokoll: Artikelliste und Ausgabe des Läufers -->
         <section-card v-if="abgleiche.length" :title="t('VendorPartSync.title')" icon="mdi-sync" class="mt-4">
-            <div v-for="lauf in abgleiche" :key="lauf.id" class="abgleich">
+            <div
+                v-for="lauf in abgleiche"
+                :key="lauf.id"
+                class="abgleich"
+                role="button"
+                tabindex="0"
+                :title="t('VendorPartSync.logShow')"
+                @click="abgleichProtokoll(lauf)"
+                @keydown.enter.self="abgleichProtokoll(lauf)"
+                @keydown.space.self.prevent="abgleichProtokoll(lauf)"
+            >
                 <div class="abgleich__kopf">
-                    <router-link v-if="abgleichZiel(lauf)" :to="abgleichZiel(lauf)" class="abgleich__lieferant">{{ lauf.vendor_name }}</router-link>
+                    <router-link v-if="abgleichZiel(lauf)" :to="abgleichZiel(lauf)" class="abgleich__lieferant" @click.stop>{{ lauf.vendor_name }}</router-link>
                     <span v-else class="abgleich__lieferant">{{ lauf.vendor_name }}</span>
                     <v-chip size="small" variant="tonal" :color="abgleichFarbe(lauf.status)">
                         {{ lauf.status === 'resting' && lauf.resting_until
@@ -269,7 +280,9 @@
                     }) }}
                 </div>
                 <div v-if="abgleichMeldung(lauf)" class="abgleich__meldung">{{ abgleichMeldung(lauf) }}</div>
+                <div class="abgleich__protokoll"><v-icon size="small" start>mdi-text-box-search-outline</v-icon>{{ t('VendorPartSync.logShow') }}</div>
             </div>
+            <vendor-part-sync-log-dialog v-model="protokollOffen" :sync-id="protokollLauf" />
         </section-card>
 
         <!-- Veröffentlichung: die Anwendung legt nur Aufträge an, geschrieben
@@ -676,6 +689,7 @@ import PageHeader from '@/core/components/layout/page-header.vue'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import { useShop } from '@/features/shop/composables/useShop.js'
 import { useVendorPartSync } from '@/core/composables/useVendorPartSync.js'
+import VendorPartSyncLogDialog from '@/core/views/customer-vendor/tabs/vendor-part-sync-log.dialog.vue'
 import * as toasts from '@/core/utils/toasts.js'
 import { entityRoute } from '@/core/constants/routes.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
@@ -773,6 +787,14 @@ function abgleicheBeenden() {
         clearTimeout(abgleichTimer)
         abgleichTimer = null
     }
+}
+
+/** Protokoll eines Laufs (Artikelliste, Ausgabe des Läufers): Dialog und der gewählte Lauf */
+const protokollOffen = ref(false)
+const protokollLauf = ref(null)
+function abgleichProtokoll(lauf) {
+    protokollLauf.value = lauf.id
+    protokollOffen.value = true
 }
 
 /** Zum Lieferanten, gleich in den Reiter mit dem Artikelabgleich */
@@ -1435,6 +1457,20 @@ onBeforeUnmount(() => {
     margin-top: var(--oserp-gap);
     padding-top: var(--oserp-gap);
     border-top: 1px solid var(--oserp-border);
+}
+
+.abgleich {
+    cursor: pointer;
+}
+
+.abgleich:focus-visible {
+    outline: 2px solid var(--oserp-border);
+    outline-offset: var(--oserp-gap-xs);
+}
+
+.abgleich__protokoll {
+    margin-top: var(--oserp-gap-sm);
+    font-size: 0.875rem;
 }
 
 .abgleich__kopf {

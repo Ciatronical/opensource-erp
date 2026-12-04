@@ -223,6 +223,10 @@
         "sendSms": "Envoyer un SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Journal de la synchronisation des articles – {vendor}",
+        "logShow": "Afficher le journal",
+        "logClose": "Fermer",
+        "logEmpty": "Aucun article n’a été enregistré pour cette exécution.",
         "priceConverted": "Prix fournisseur par {quantity} {unit}, converti × {factor}",
         "curve": "Courbe de prix",
         "curveNone": "aucune — majoration fixe",

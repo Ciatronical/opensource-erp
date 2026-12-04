@@ -238,6 +238,10 @@
         "sendSms": "Надіслати SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Журнал звірки товарів – {vendor}",
+        "logShow": "Показати журнал",
+        "logClose": "Закрити",
+        "logEmpty": "Для цього запуску товари не записано.",
         "priceConverted": "Ціна постачальника за {quantity} {unit}, перераховано × {factor}",
         "curve": "Цінова крива",
         "curveNone": "немає — фіксована націнка",

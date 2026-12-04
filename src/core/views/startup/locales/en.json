@@ -1,5 +1,9 @@
 {
     "VendorPartSync": {
+        "logTitle": "Part sync log – {vendor}",
+        "logShow": "Show log",
+        "logClose": "Close",
+        "logEmpty": "No parts were recorded for this run.",
         "title": "Article sync",
         "notConfigured": "No fetch program is set up on this server. The administrator enters it in settings.ini: section [vendor_part_sync], key command.",
         "noParts": "No article is assigned to this vendor. The sync covers the articles that list this vendor as their supplier.",

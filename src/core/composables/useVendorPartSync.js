@@ -31,8 +31,9 @@ async function call(action, params = {}, file = null) {
 }
 
 export function useVendorPartSync() {
-    // items: Seite und Filter der Artikelliste (items_page, items_per_page, items_result)
-    const fetchStatus = (vendor_id, items = {}) => call('getVendorPartSync', { vendor_id, ...items })
+    const fetchStatus = (vendor_id) => call('getVendorPartSync', { vendor_id })
+    // Protokoll eines Laufs; items: Seite und Filter der Artikelliste (items_page, items_per_page, items_result)
+    const fetchLog = (sync_id, items = {}) => call('getVendorPartSyncLog', { sync_id, ...items })
     const start = (params, file = null) => call('startVendorPartSync', params, file)
     const cancel = (sync_id) => call('cancelVendorPartSync', { sync_id })
     // Laufende Abgleiche aller Lieferanten, sonst der zuletzt beendete (Shop-Übersicht)
@@ -43,5 +44,5 @@ export function useVendorPartSync() {
     const saveCurve = (curve) => call('saveVendorPartSyncCurve', curve)
     const deleteCurve = (id) => call('deleteVendorPartSyncCurve', { id })
 
-    return { fetchStatus, start, cancel, fetchOverview, previewCurve, saveCurve, deleteCurve }
+    return { fetchStatus, fetchLog, start, cancel, fetchOverview, previewCurve, saveCurve, deleteCurve }
 }

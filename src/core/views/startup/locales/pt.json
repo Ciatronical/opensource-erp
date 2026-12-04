@@ -223,6 +223,10 @@
         "sendSms": "Enviar SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Registo da sincronização de artigos – {vendor}",
+        "logShow": "Mostrar registo",
+        "logClose": "Fechar",
+        "logEmpty": "Não há artigos registados para esta execução.",
         "priceConverted": "Preço do fornecedor por {quantity} {unit}, convertido × {factor}",
         "curve": "Curva de preços",
         "curveNone": "nenhuma — margem fixa",

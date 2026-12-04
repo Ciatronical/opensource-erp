@@ -86,18 +86,15 @@ function vendorPartSyncFiles(string $datenbank, int $syncId): array {
  * (points: cost, percent) und Rechenbeispielen (examples: cost, percent,
  * price) aus vendor_part_sync_curve_percent().
  *
+ * Die Artikelliste und das Protokoll eines Laufs liefert getVendorPartSyncLog
+ * (Protokolldialog in Shop-Übersicht und Lieferantenansicht).
+ *
  * @param int $data['vendor_id'] Lieferant
- * @param int $data['items_page'] Seite der Artikelliste, ab 1 (optional)
- * @param int $data['items_per_page'] Artikel je Seite, 1 bis 200, Vorgabe 25 (optional)
- * @param string $data['items_result'] nur Artikel mit diesem Ergebnis: updated, unchanged, unknown, error; leer = alle (optional)
- * @testdata {"vendor_id": 1, "items_page": 1, "items_per_page": 25, "items_result": ""}
+ * @testdata {"vendor_id": 1}
  */
 function getVendorPartSync($data) {
     $db = DbhCompany::begin();
     $vendorId = intval($data['vendor_id'] ?? 0);
-    $itemsPerPage = min(200, max(1, intval($data['items_per_page'] ?? 25)));
-    $itemsPage = max(1, intval($data['items_page'] ?? 1));
-    $itemsResult = in_array($data['items_result'] ?? '', ['updated', 'unchanged', 'unknown', 'error'], true) ? $data['items_result'] : '';
 
     $query = <<<SQL
         WITH runs AS (
@@ -141,7 +138,6 @@ function getVendorPartSync($data) {
                            'parts_unknown', c.parts_unknown,
                            'parts_error', c.parts_error,
                            'message', c.message,
-                           'log', c.log,
                            'employee_name', c.employee_name,
                            'itime', c.itime,
                            'started_at', c.started_at,
@@ -163,6 +159,107 @@ function getVendorPartSync($data) {
                            )
                        ) ORDER BY k.sortkey NULLS LAST, k.id), '[]'::json)
                   FROM vendor_part_sync_curves k
+            ),
+            'history', (
+                SELECT COALESCE(json_agg(json_build_object(
+                           'id', r.id,
+                           'status', CASE WHEN r.stalled THEN 'stalled'
+                                          WHEN r.status = 'running' AND r.resting_until > now() THEN 'resting'
+                                          ELSE r.status END,
+                           'dry_run', r.dry_run,
+                           'debug', r.debug,
+                           'part_limit', r.part_limit,
+                           'markup_percent', r.markup_percent,
+                           'input_name', r.input_name,
+                           'parts_done', r.parts_done,
+                           'parts_updated', r.parts_updated,
+                           'parts_unknown', r.parts_unknown,
+                           'parts_error', r.parts_error,
+                           'employee_name', r.employee_name,
+                           'started_at', COALESCE(r.started_at, r.itime),
+                           'finished_at', r.finished_at
+                       ) ORDER BY r.id DESC), '[]'::json)
+                  FROM runs r
+            )
+        ) AS result
+        SQL;
+
+    $zeile = $db->getOne($query, [
+        ':stall_minutes'   => VENDOR_PART_SYNC_STALL_MINUTES,
+        ':vendor_id'       => $vendorId,
+        ':vendor_id_parts' => $vendorId,
+    ]);
+    $stand = json_decode($zeile['result'] ?? '{}', true) ?: [];
+
+    // Hängengeblieben: was der Läufer zuletzt ausgegeben hat, erklärt meist warum
+    $stand['output'] = [];
+    if ('stalled' === ($stand['sync']['status'] ?? '')) {
+        $dateien = vendorPartSyncFiles((string)($stand['database'] ?? ''), intval($stand['sync']['id']));
+        if (is_file($dateien['out'])) {
+            $stand['output'] = array_slice(@file($dateien['out'], FILE_IGNORE_NEW_LINES) ?: [], -20);
+        }
+    }
+    unset($stand['database']);
+
+    // Nur ob eingerichtet — der Pfad des Abrufprogramms bleibt auf dem Server
+    $stand['configured'] = vendorPartSyncConfigured();
+
+    resultInfo(true, '', $stand);
+}
+
+/**
+ * Protokoll eines Artikelabgleichs: der Lauf mit Zustand und Zählern, die
+ * Liste seiner Artikel (seitenweise, nach Ergebnis gefiltert; Fehler zuerst)
+ * und das Protokoll des Läufers. Geöffnet aus der Shop-Übersicht mit einem
+ * Klick auf den Lauf und am Lieferanten über „Protokoll anzeigen“, dort auch
+ * für frühere Läufe.
+ *
+ * items_counts zählt je Ergebnis aus der Liste selbst (Läufe von früher haben
+ * unveränderte Artikel nur gezählt, nicht festgehalten), items_total die
+ * Artikel zum gewählten Filter.
+ *
+ * @param int $data['sync_id'] Lauf (vendor_part_syncs.id)
+ * @param int $data['items_page'] Seite der Artikelliste, ab 1 (optional)
+ * @param int $data['items_per_page'] Artikel je Seite, 1 bis 200, Vorgabe 25 (optional)
+ * @param string $data['items_result'] nur Artikel mit diesem Ergebnis: updated, unchanged, unknown, error; leer = alle (optional)
+ * @testdata {"sync_id": 1, "items_page": 1, "items_per_page": 25, "items_result": ""}
+ */
+function getVendorPartSyncLog($data) {
+    $db = DbhCompany::begin();
+    $syncId = intval($data['sync_id'] ?? 0);
+    $itemsPerPage = min(200, max(1, intval($data['items_per_page'] ?? 25)));
+    $itemsPage = max(1, intval($data['items_page'] ?? 1));
+    $itemsResult = in_array($data['items_result'] ?? '', ['updated', 'unchanged', 'unknown', 'error'], true) ? $data['items_result'] : '';
+
+    $query = <<<SQL
+        WITH cur AS (
+            SELECT s.*, v.name AS vendor_name, e.name AS employee_name,
+                   (s.status IN ('queued', 'running')
+                    AND COALESCE(s.heartbeat_at, s.itime) < now() - make_interval(mins => CAST(:stall_minutes AS integer))) AS stalled
+              FROM vendor_part_syncs s
+              JOIN vendor v ON v.id = s.vendor_id
+              LEFT JOIN employee e ON e.id = s.employee_id
+             WHERE s.id = CAST(:sync_id AS integer)
+        )
+        SELECT json_build_object(
+            'sync', (
+                SELECT json_build_object(
+                           'id', c.id,
+                           'vendor_id', c.vendor_id,
+                           'vendor_name', c.vendor_name,
+                           'status', CASE WHEN c.stalled THEN 'stalled'
+                                          WHEN c.status = 'running' AND c.resting_until > now() THEN 'resting'
+                                          ELSE c.status END,
+                           'active', c.status IN ('queued', 'running') AND NOT c.stalled,
+                           'dry_run', c.dry_run,
+                           'parts_total', c.parts_total,
+                           'parts_done', c.parts_done,
+                           'log', c.log,
+                           'employee_name', c.employee_name,
+                           'started_at', COALESCE(c.started_at, c.itime),
+                           'finished_at', c.finished_at
+                       )
+                  FROM cur c
             ),
             'items', (
                 SELECT COALESCE(json_agg(json_build_object(
@@ -198,35 +295,13 @@ function getVendorPartSync($data) {
                   FROM vendor_part_sync_items it
                  WHERE it.sync_id = (SELECT id FROM cur)
                    AND (CAST(:items_result_total AS text) = '' OR it.result = CAST(:items_result_total_is AS text))
-            ),
-            'history', (
-                SELECT COALESCE(json_agg(json_build_object(
-                           'id', r.id,
-                           'status', CASE WHEN r.stalled THEN 'stalled'
-                                          WHEN r.status = 'running' AND r.resting_until > now() THEN 'resting'
-                                          ELSE r.status END,
-                           'dry_run', r.dry_run,
-                           'debug', r.debug,
-                           'part_limit', r.part_limit,
-                           'markup_percent', r.markup_percent,
-                           'input_name', r.input_name,
-                           'parts_done', r.parts_done,
-                           'parts_updated', r.parts_updated,
-                           'parts_unknown', r.parts_unknown,
-                           'parts_error', r.parts_error,
-                           'employee_name', r.employee_name,
-                           'started_at', COALESCE(r.started_at, r.itime),
-                           'finished_at', r.finished_at
-                       ) ORDER BY r.id DESC), '[]'::json)
-                  FROM runs r
             )
         ) AS result
         SQL;
 
     $zeile = $db->getOne($query, [
-        ':stall_minutes'   => VENDOR_PART_SYNC_STALL_MINUTES,
-        ':vendor_id'       => $vendorId,
-        ':vendor_id_parts' => $vendorId,
+        ':stall_minutes'         => VENDOR_PART_SYNC_STALL_MINUTES,
+        ':sync_id'               => $syncId,
         ':items_result'          => $itemsResult,
         ':items_result_is'       => $itemsResult,
         ':items_result_total'    => $itemsResult,
@@ -236,20 +311,10 @@ function getVendorPartSync($data) {
         ':items_page'            => $itemsPage,
     ]);
     $stand = json_decode($zeile['result'] ?? '{}', true) ?: [];
-
-    // Hängengeblieben: was der Läufer zuletzt ausgegeben hat, erklärt meist warum
-    $stand['output'] = [];
-    if ('stalled' === ($stand['sync']['status'] ?? '')) {
-        $dateien = vendorPartSyncFiles((string)($stand['database'] ?? ''), intval($stand['sync']['id']));
-        if (is_file($dateien['out'])) {
-            $stand['output'] = array_slice(@file($dateien['out'], FILE_IGNORE_NEW_LINES) ?: [], -20);
-        }
+    if (empty($stand['sync'])) {
+        resultInfo(false, 'SYNC_NOT_FOUND', 'Diesen Artikelabgleich gibt es nicht');
+        return;
     }
-    unset($stand['database']);
-
-    // Nur ob eingerichtet — der Pfad des Abrufprogramms bleibt auf dem Server
-    $stand['configured'] = vendorPartSyncConfigured();
-
     resultInfo(true, '', $stand);
 }
 

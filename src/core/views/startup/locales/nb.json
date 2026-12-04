@@ -223,6 +223,10 @@
         "sendSms": "Send SMS"
     },
     "VendorPartSync": {
+        "logTitle": "Logg for varesynkronisering – {vendor}",
+        "logShow": "Vis logg",
+        "logClose": "Lukk",
+        "logEmpty": "Ingen varer er registrert for denne kjøringen.",
         "priceConverted": "Leverandørpris per {quantity} {unit}, omregnet × {factor}",
         "curve": "Priskurve",
         "curveNone": "ingen — fast påslag",
