@@ -1025,7 +1025,7 @@ function shopQueueJob($db, string $funktion, string $partnumber, ?string $param,
  * Offene Auftraege, aelteste zuerst
  *
  * @param object $db Company-Datenbankverbindung
- * @param int $limit Hoechstzahl
+ * @param int $limit Höchstzahl; 0 = ohne Grenze
  * @param array|null $nurIds nur diese Auftragsnummern, null = alle offenen
  * @return array
  */
@@ -1048,9 +1048,9 @@ function shopOpenJobs($db, int $limit = 500, ?array $nurIds = null): array {
             AND (c.type || ':' || b.function) = ANY(string_to_array(:paare, ','))
             AND ('' = :ids_alle OR b.id = ANY(string_to_array(NULLIF(:ids, ''), ',')::int[]))
           ORDER BY b.id
-          LIMIT :limit",
+          LIMIT NULLIF(CAST(:limit AS bigint), 0)",
         [
-            ':limit'      => $limit,
+            ':limit'      => max(0, $limit),
             ':paare'      => shopChannelJobPairs(),
             ':ids_alle'   => $ids,
             ':ids'        => $ids,
@@ -1587,6 +1587,11 @@ function shopPublishStartBackground($db, array $ids, bool $auto = false): array 
     $befehl = escapeshellarg($php['pfad']).' '.escapeshellarg($laeufer)
             .' --db='.escapeshellarg($datenbank)
             .($ids ? ' --ids='.escapeshellarg(implode(',', $ids)) : '')
+            // Aus dem Panel: alles, was offen ist oder gewählt wurde. Die
+            // Grenze von 500 je Lauf gilt dem Cron, der ohnehin wiederkommt;
+            // hier blieben die übrigen ohne ein Wort als „nicht ausgeführt“
+            // stehen. Der Start von selbst wählt seine Aufträge vorher aus.
+            .($auto ? '' : ' --limit=0')
             // Aus dem Panel: nur die Webseiten der ausgeführten Aufträge
             .' --only-jobs'
             .($auto ? ' --auto' : '')

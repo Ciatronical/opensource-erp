@@ -24,6 +24,9 @@
 // der HugoShops ab — die der Marktplätze (eBay, Kleinanzeigen) nicht. Wartet
 // schon einer, endet er sofort — der nimmt die Aufträge mit.
 //
+// --limit= begrenzt die Zahl der Aufträge je Lauf (Vorgabe 500); --limit=0
+// hebt die Grenze auf — so startet das Admin-Panel den Läufer.
+//
 // --ids= arbeitet nur diese Aufträge ab statt aller offenen.
 //
 // --only-jobs bearbeitet nur die Webseiten, für die in diesem Lauf Aufträge

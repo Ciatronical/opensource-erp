@@ -19,7 +19,8 @@
  *   OSERP_PARTS_FILE   Datei mit den Artikeln dieses Lieferanten, je Zeile ein
  *                      JSON-Objekt: parts_id, partnumber, model (Artikelnummer
  *                      beim Lieferanten), description, sellprice, listprice,
- *                      lastcost, ean, obsolete
+ *                      lastcost, ean, obsolete, unit (Einheit des Artikels),
+ *                      content_qty und content_unit (Gebindeinhalt, sonst null)
  *   OSERP_DRY_RUN      "1" im Probelauf (nichts wird geschrieben)
  *   OSERP_DEBUG        "1": ausführlich protokollieren (Schalter „Debug")
  *   OSERP_LIMIT        Begrenzung der Artikelzahl, "0" = alle; die Artikeldatei
@@ -211,11 +212,23 @@ try {
     // Zuordnung über makemodel (Lieferant am Artikel); je Artikel die erste
     // Zeile dieses Lieferanten. Reihenfolge: am längsten nicht geprüft zuerst
     // (vendor_part_sync_checks), damit eine Begrenzung reihum alle erreicht.
+    // Gebindeinhalt (parts_ext.content_qty/_unit) gehört zur Shop-Erweiterung:
+    // nur mitgeben, wenn es die Spalten gibt
+    $mitInhalt = $db->getOne(
+        "SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                         WHERE table_schema = current_schema()
+                           AND table_name = 'parts_ext' AND column_name = 'content_qty') AS vorhanden"
+    );
+    $inhaltFelder = !empty($mitInhalt['vorhanden'])
+        ? "(SELECT pe.content_qty FROM parts_ext pe WHERE pe.parts_id = p.id AND pe.content_qty > 0 LIMIT 1),
+                    'content_unit', (SELECT NULLIF(btrim(pe.content_unit), '') FROM parts_ext pe WHERE pe.parts_id = p.id AND pe.content_qty > 0 LIMIT 1)"
+        : "NULL, 'content_unit', NULL";
     $artikel = $db->getAll(
         "SELECT json_build_object(
                     'parts_id', p.id, 'partnumber', p.partnumber, 'model', m.model,
                     'description', p.description, 'sellprice', p.sellprice, 'listprice', p.listprice,
-                    'lastcost', p.lastcost, 'ean', p.ean, 'obsolete', COALESCE(p.obsolete, FALSE)
+                    'lastcost', p.lastcost, 'ean', p.ean, 'obsolete', COALESCE(p.obsolete, FALSE),
+                    'unit', p.unit, 'content_qty', $inhaltFelder
                 )::text AS zeile
            FROM parts p
            JOIN (SELECT DISTINCT ON (parts_id) parts_id, model
