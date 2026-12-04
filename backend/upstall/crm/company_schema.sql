@@ -5676,13 +5676,31 @@ END $$;
 --   count    Anzahl gültiger Rechnungen
 --   invoices [{id, kind (invoice|purchase_invoice), number, transdate, amount, paid, storno}]
 --            gültige zuerst, jeweils neueste zuerst
+-- Belegart eines Auftrags, unabhängig vom Schemastand: neuere k9o-Datenbanken
+-- führen oe.record_type, ältere (bis 3.8) nur quotation + customer_id/vendor_id.
+-- Der Zugriff über to_jsonb hält die Funktionen unten auf beiden Ständen
+-- anlegbar — eine LANGUAGE-sql-Funktion mit fester Spalte scheitert sonst schon
+-- beim CREATE.
+CREATE OR REPLACE FUNCTION oe_record_type(p_oe oe)
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT COALESCE(j->>'record_type',
+                    CASE WHEN COALESCE((j->>'quotation')::boolean, FALSE)
+                         THEN CASE WHEN j->>'vendor_id' IS NOT NULL THEN 'request_quotation' ELSE 'sales_quotation' END
+                         ELSE CASE WHEN j->>'vendor_id' IS NOT NULL THEN 'purchase_order' ELSE 'sales_order' END
+                    END)
+      FROM to_jsonb(p_oe) j
+$function$;
+
 CREATE OR REPLACE FUNCTION oe_invoice_status(p_oe_id integer)
     RETURNS json
     LANGUAGE sql
     STABLE
 AS $function$
     WITH o AS (
-        SELECT id, ordnumber, (record_type = 'purchase_order') AS purchase FROM oe WHERE id = p_oe_id
+        SELECT id, ordnumber, (oe_record_type(oe) = 'purchase_order') AS purchase FROM oe WHERE id = p_oe_id
     ),
     linked AS (
         SELECT rl.to_table, rl.to_id
@@ -5977,7 +5995,7 @@ AS $function$
            ) ORDER BY o.transdate DESC, o.id DESC), '[]'::json)
       FROM oe o
      WHERE o.customer_id = p_customer_id
-       AND o.record_type = 'sales_order_intake'
+       AND oe_record_type(o) = 'sales_order_intake'
        AND NOT COALESCE(o.closed, FALSE)
        AND o.itime::timestamptz <= COALESCE(p_before, now())
        AND o.transdate >= CURRENT_DATE - LEAST(GREATEST(COALESCE(
@@ -6009,7 +6027,7 @@ CREATE OR REPLACE FUNCTION oe_confirmation_status(p_oe_id integer)
     STABLE
 AS $function$
     SELECT json_build_object(
-        'confirmed', o.record_type = 'sales_order',
+        'confirmed', oe_record_type(o) = 'sales_order',
         'amount', o.amount,
         'confirmation', (
             SELECT json_build_object(
@@ -6020,7 +6038,7 @@ AS $function$
                        'employee_name', e.name, 'decided_at', c.decided_at)
               FROM oe_confirmation_oserp c
               LEFT JOIN employee e ON e.id = c.employee_id
-             WHERE c.oe_id = o.id AND c.status = 'confirmed' AND o.record_type = 'sales_order'
+             WHERE c.oe_id = o.id AND c.status = 'confirmed' AND oe_record_type(o) = 'sales_order'
              ORDER BY c.decided_at DESC NULLS LAST, c.id DESC
              LIMIT 1),
         'suggestions', (
@@ -6034,7 +6052,7 @@ AS $function$
     )
       FROM oe o
      WHERE o.id = p_oe_id
-       AND o.record_type IN ('sales_order', 'sales_order_intake')
+       AND oe_record_type(o) IN ('sales_order', 'sales_order_intake')
 $function$;
 
 -- Bestätigen (p_confirmed) oder zurücknehmen. Bestätigen legt einen Eintrag mit
@@ -6058,7 +6076,7 @@ DECLARE
     v_amount numeric;
     v_net    numeric;
 BEGIN
-    SELECT record_type::text, COALESCE(amount, 0), COALESCE(netamount, 0) INTO v_type, v_amount, v_net
+    SELECT oe_record_type(oe), COALESCE(amount, 0), COALESCE(netamount, 0) INTO v_type, v_amount, v_net
       FROM oe WHERE id = p_oe_id FOR UPDATE;
     IF NOT FOUND THEN
         RETURN json_build_object('error', 'OE_NOT_FOUND');
