@@ -1,0 +1,19 @@
+{{- /*
+  {{< portal-join >}}
+  {{< portal-join redirect-url="/konto/" login-url="/login/" contact-url="/kontakt/" >}}
+
+  Freischalten und Registrieren auf einer Seite: links der Zugang für
+  Bestandskunden (<portal-activate>, nur die Handynummer), rechts das neue
+  Kundenkonto (<portal-register>). Auf schmalen Bildschirmen untereinander,
+  Freischalten zuerst. Mit ?token=… aus dem WhatsApp- oder Mail-Link steht
+  nur die Einrichtung des Zugangs da. Die Seite gehört in den Einstellungen
+  der Webseite unter „Seite Konto freischalten“ eingetragen.
+*/ -}}
+{{- partial "portal-ui-assets.html" . -}}
+{{- partial "portal-ui-preload.html" "portal-join" -}}
+<portal-join
+  {{- with .Get `redirect-url` }} redirect-url="{{ . }}"{{ end }}
+  {{- with .Get `login-url` }} login-url="{{ . }}"{{ end }}
+  {{- with .Get `contact-url` }} contact-url="{{ . }}"{{ end }}
+  {{- with .Get `data-protection-url` }} data-protection-url="{{ . }}"{{ end }}
+  {{- with .Get `class` }} class="{{ . }}"{{ end }}></portal-join>

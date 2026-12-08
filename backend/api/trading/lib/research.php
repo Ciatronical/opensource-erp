@@ -571,6 +571,77 @@ class TradingResearch {
     }
 
     /**
+     * Übernimmt die Strategie eines anderen Mitarbeiters als eigene Kopie
+     *
+     * Nur auf Anweisung des Benutzers (API adoptTradingStrategy). Kopiert werden Regeln, Parameter,
+     * Instrumente und die Backtests der aktuellen Version — keine Konten, Orders oder Ergebnisse.
+     * Die Kopie ist 'rejected' (ungeprüft im eigenen System): von dort führt nur der Probelauf mit
+     * virtuellem Geld weiter, nie ein Weg zu Echtgeld. Die Kopie behält die Kennung der Vorlage
+     * (Kennungen sind je Mitarbeiter eindeutig). Eine eigene Strategie oder eine schon vorhandene
+     * Kopie (gleiche Kennung oder gleiche Familie, Parameter und Instrumente) wird unverändert zurückgegeben.
+     *
+     * @param object $db ApiDatabase
+     * @param int    $id Strategie eines beliebigen Mitarbeiters der Firma
+     * @return array id, code, status, adopted (true = neu angelegt), source (Kennung der Vorlage), owner (Login des Besitzers)
+     * @throws ApiError wenn die Strategie fehlt
+     */
+    public static function adopt($db, int $id): array {
+        $me = TradingScope::requireId($db);
+        $src = $db->getOne(
+            "SELECT s.id, s.employee_id, s.code, s.name, s.family, s.status, s.hypothesis, e.login,
+                    v.id AS version_id, v.params, v.instrument_ids, v.timeframe, v.params_hash
+             FROM strategies_trading s
+             JOIN strategy_versions_trading v ON v.id = s.current_version_id
+             LEFT JOIN employee e ON e.id = s.employee_id
+             WHERE s.id = :id AND s.employee_id IS NOT NULL", [':id' => $id]
+        );
+        if (!$src) throw new ApiError('NOT_FOUND', 'Strategie nicht gefunden');
+        $base = ['source' => $src['code'], 'owner' => (string)$src['login'], 'adopted' => false];
+        if ((int)$src['employee_id'] === $me) {
+            return ['id' => (int)$src['id'], 'code' => $src['code'], 'status' => $src['status']] + $base;
+        }
+        $own = $db->getOne(
+            "SELECT o.id, o.code, o.status FROM my_strategies_trading o
+             JOIN my_strategy_versions_trading ov ON ov.id = o.current_version_id
+             WHERE o.code = :c OR (ov.params_hash = :h AND o.family = :f)
+             ORDER BY (o.code = :c2) DESC, o.id LIMIT 1",
+            [':c' => $src['code'], ':c2' => $src['code'], ':h' => $src['params_hash'], ':f' => $src['family']]
+        );
+        if ($own) {
+            return ['id' => (int)$own['id'], 'code' => $own['code'], 'status' => $own['status']] + $base;
+        }
+
+        $from = 'Übernommen von ' . $src['code'] . ($src['login'] ? ' (' . $src['login'] . ')' : '');
+        $db->beginTransaction();
+        try {
+            $sid = (int)$db->getOne(
+                "INSERT INTO my_strategies_trading (code, name, family, status, origin, hypothesis, status_reason, mtime)
+                 VALUES (:code, :name, :family, 'rejected', 'adopted', :hyp, :reason, now()) RETURNING id",
+                [':code' => $src['code'], ':name' => $src['name'], ':family' => $src['family'], ':hyp' => $src['hypothesis'],
+                 ':reason' => $from . ' — im eigenen System ungeprüft, nur Probelauf mit virtuellem Geld']
+            )['id'];
+            $vid = (int)$db->getOne(
+                "INSERT INTO my_strategy_versions_trading (strategy_id, version, params, instrument_ids, timeframe, params_hash, created_by, change_note)
+                 VALUES (:sid, 1, :params::jsonb, :ids::int[], :tf, :hash, 'adopted', :note) RETURNING id",
+                [':sid' => $sid, ':params' => $src['params'], ':ids' => $src['instrument_ids'], ':tf' => $src['timeframe'],
+                 ':hash' => $src['params_hash'], ':note' => $from]
+            )['id'];
+            $db->execute("UPDATE my_strategies_trading SET current_version_id = :vid WHERE id = :sid", [':vid' => $vid, ':sid' => $sid]);
+            $code = $src['code'];
+            $cols = 'segment, from_ts, to_ts, bars, total_return, cagr, volatility, sharpe, sortino, max_drawdown, trades, win_rate, profit_factor, fees_paid,
+                     turnover, exposure, benchmark_return, p_value, deflated_sharpe, stability, passed, gate_details, equity_curve';
+            $db->execute("INSERT INTO my_backtests_trading (strategy_version_id, $cols)
+                          SELECT :vid, $cols FROM backtests_trading WHERE strategy_version_id = :src ORDER BY id",
+                [':vid' => $vid, ':src' => $src['version_id']]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+        return ['id' => $sid, 'code' => $code, 'status' => 'rejected', 'adopted' => true] + ['source' => $src['code'], 'owner' => (string)$src['login']];
+    }
+
+    /**
      * Startet den Probelauf einer Strategie, die die Prüfungen nicht bestanden hat
      *
      * Nur auf Anweisung des Benutzers (API startTradingTrial), nie durch die Engine.

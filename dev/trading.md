@@ -98,6 +98,44 @@ Die Simulation rechnet in PHP, nicht in SQL: Backtests sind Schleifen über
 Zeitreihen mit Zustand, das ist in SQL weder lesbar noch schnell. Alle
 Lesezugriffe der API bleiben bei „ein Aufruf, eine Abfrage, ein JSON“.
 
+## Live-Aktualisierung (SSE)
+
+Die Oberfläche fragt nicht im Takt nach, das Handelssystem meldet sich:
+
+- `TradingLive::notify()` (`lib/core.php`) ruft `pg_notify('trading_change', …)`
+  auf — bei jedem Eintrag ins Audit-Protokoll (`TradingAudit::log`, also bei
+  jeder Order, Sperre, Einstellung, jedem Forschungsergebnis) und am Ende jedes
+  Laufs der Engine (neue Kurse, Kontostand, Nachrichtenlage).
+- `backend/sse/sse-server.js` lauscht auf den Kanal und schickt ihn als
+  benanntes Ereignis `trading_change` an alle Browser der Firma.
+- `trading.hub.vue` und die Startseiten-Kachel hören über
+  `onServerEvent('trading_change', …)` (`src/core/composables/sseClient.js`,
+  eine gemeinsame Verbindung für alle Tabs) und laden den offenen Reiter still
+  nach — mehrere Meldungen kurz hintereinander werden zu einem Abruf gebündelt.
+  Im Reiter „Sicherheit“ bleiben angefangene Eingaben stehen.
+
+Die Meldung trägt nur `source` (`audit` oder `engine`) und `employee_id`, keine
+Inhalte: alle Mitarbeiter der Firma empfangen sie, die Daten holt jeder Browser
+über die API, die auf das eigene Handelssystem begrenzt ist. Prüfen:
+`LISTEN trading_change;` in psql, dann einen Lauf abwarten (Cron, jede Minute).
+
+## Hochrechnung (ein Jahr voraus)
+
+Die Übersicht zeigt unter der Portfolioentwicklung, wohin das Kapital liefe,
+wenn der bisherige Zuwachs anhielte. `TradingReport::projection()`
+(`lib/report.php`) rechnet aus Startkapital und letztem Kontowert des
+massgeblichen Kontos den durchschnittlichen Zuwachs je Tag (geometrisch, also
+mit Zinseszins, über den ganzen Verlauf seit Kontobeginn) und schreibt ihn 365
+Tage fort: wöchentliche Punkte für das Diagramm, dazu die Werte nach 30, 90,
+180 und 365 Tagen. `getTradingDashboard` liefert das als `projection`;
+gezeichnet wird es in `trading.projection-chart.vue` (massstäbliche Zeitachse,
+Striche an den Monatsanfängen).
+
+Das ist eine Fortschreibung, keine Vorhersage, und die Oberfläche sagt das
+dazu. Unter sieben Tagen Verlauf (`MIN_PROJECTION_DAYS`) gibt es keine
+Hochrechnung. Bei kurzem Verlauf sind die Zahlen sehr gross oder sehr klein —
+zehn Tage mit +6 % ergeben aufs Jahr gerechnet fast das Zehnfache.
+
 ## Konten und Handelsmodus
 
 | Konto | Zweck |

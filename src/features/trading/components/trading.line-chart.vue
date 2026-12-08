@@ -4,6 +4,9 @@
     mit `indexed` wird jede Reihe auf ihren ersten Wert bezogen (Veränderung
     in %), damit Portfolio und Vergleichsmaßstab trotz verschiedener
     Grössenordnung vergleichbar sind — keine zweite Achse.
+    Bis zu sechs farbige Reihen; `slot` legt die Farbe fest (sonst die Stelle),
+    damit eine Reihe ihre Farbe behält, wenn eine andere wegfällt. `reference`
+    zeichnet eine gestrichelte graue Bezugslinie (z. B. Festgeld).
 -->
 <template>
     <div class="trading-chart" :style="{ height: height + 'px' }">
@@ -22,7 +25,7 @@ import { useI18n } from 'vue-i18n'
 ChartJS.register(LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend, Filler)
 
 const props = defineProps({
-    // [{ label, points: [{ x, y }] }] — höchstens zwei Reihen, feste Reihenfolge
+    // [{ label, points: [{ x, y }], slot?, reference? }] — feste Reihenfolge
     series: { type: Array, default: () => [] },
     indexed: { type: Boolean, default: false },
     currency: { type: String, default: 'EUR' },
@@ -32,12 +35,14 @@ const props = defineProps({
 const theme = useTheme()
 const { locale } = useI18n()
 
-// Dieselbe geprüfte Palette wie im Buchhaltungs-Trend (blau/orange, farbfehlsichtig-sicher).
-// Die Farbe hängt an der Stelle der Reihe, nicht an ihrem Wert.
+// Dieselbe geprüfte Palette wie im Buchhaltungs-Trend (blau/orange), für Vergleichsreihen um
+// vier Farbtöne erweitert (Reihenfolge geprüft auf Unterscheidbarkeit bei Farbfehlsichtigkeit).
+// Die Farbe hängt an der Stelle (slot) der Reihe, nicht an ihrem Wert.
 const dark = computed(() => theme.global.current.value.dark)
 const C = computed(() => dark.value
-    ? { lines: ['#3987e5', '#d95926'], grid: 'rgba(255,255,255,0.08)', text: '#c3c2b7' }
-    : { lines: ['#2a78d6', '#eb6834'], grid: 'rgba(0,0,0,0.07)', text: '#52514e' })
+    ? { lines: ['#3987e5', '#d95926', '#00a888', '#d28e05', '#e24d8b', '#0aac23'], reference: '#9c9c9c', grid: 'rgba(255,255,255,0.08)', text: '#c3c2b7' }
+    : { lines: ['#2a78d6', '#eb6834', '#00b894', '#f2a600', '#ee7fac', '#008a17'], reference: '#6f6e69', grid: 'rgba(0,0,0,0.07)', text: '#52514e' })
+const colorOf = (s, i) => s.reference ? C.value.reference : C.value.lines[(s.slot ?? i) % C.value.lines.length]
 
 const labels = computed(() => {
     const all = new Set()
@@ -69,11 +74,12 @@ function fmtDay(x) {
 
 const chartData = computed(() => ({
     labels: labels.value,
-    datasets: props.series.slice(0, 2).map((s, i) => ({
+    datasets: props.series.map((s, i) => ({
         label: s.label,
         data: values(s),
-        borderColor: C.value.lines[i],
-        backgroundColor: C.value.lines[i],
+        borderColor: colorOf(s, i),
+        backgroundColor: colorOf(s, i),
+        borderDash: s.reference ? [6, 4] : [],
         borderWidth: 2,
         pointRadius: 0,
         pointHoverRadius: 5,

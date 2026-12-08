@@ -24,6 +24,30 @@
             "live": "Live",
             "halted": "Halted"
         },
+        "live": {
+            "title": "Live trading",
+            "enabled": "Live trading is permanently enabled",
+            "disabled": "Live trading is disabled",
+            "enableButton": "Enable live trading permanently",
+            "enableTooltip": "Permanently enables fully automated live trading. The AI may then place real buy and sell orders on its own. Individual trades need no further confirmation. There is a risk of losing the entire capital deployed. Trading can be disabled at any time.",
+            "disableButton": "Disable live trading",
+            "disableTooltip": "Stops the submission of new automated live orders. Existing positions are not closed automatically. Open orders are handled according to the defined safety rules.",
+            "confirmTitle": "Safety confirmation",
+            "check1": "I am aware that I can lose the entire capital deployed.",
+            "check2": "The AI buys and sells without asking until I disable trading.",
+            "check3": "I have checked the risk limits and the capital limit of the broker connection.",
+            "typeWord": "To confirm, please type {word}:",
+            "enabledDone": "Live trading is enabled",
+            "disabledDone": "Live trading is disabled",
+            "log": {
+                "enable": "enabled",
+                "disable": "disabled"
+            },
+            "on": "Live",
+            "off": "Not live",
+            "onHint": "This page updates itself as soon as the trading system changes anything.",
+            "offHint": "No live connection to the server. The page reconnects by itself; until then use “Refresh”."
+        },
         "ai": {
             "active": "AI active",
             "inactive": "AI inactive"
@@ -51,6 +75,28 @@
                 "position_mismatch": "Holdings differ from broker"
             }
         },
+        "deposit": {
+            "button": "Deposit",
+            "title": "Deposit virtual money",
+            "text": "The amount is added to your virtual portfolio as play money right away. The AI invests it at the next rebalancing. No real money is moved.",
+            "amount": "Amount",
+            "hint": "New virtual starting capital: {total}",
+            "done": "{amount} deposited"
+        },
+        "withdraw": {
+            "button": "Withdraw",
+            "title": "Withdraw virtual money",
+            "text": "The amount is taken from your virtual portfolio right away. Only free cash can be withdrawn; a withdrawal does not sell positions. No real money is moved.",
+            "available": "Maximum withdrawal:",
+            "tooMuch": "More than the amount available",
+            "done": "{amount} withdrawn"
+        },
+        "used": {
+            "label": "Strategy in use: | Strategies in use:",
+            "none": "None – the money sits as cash, nothing is traded.",
+            "choose": "Choose a strategy",
+            "share": "{pct}% of the portfolio"
+        },
         "kpi": {
             "startCapital": "Virtual starting capital",
             "startCapitalLive": "Capital deployed",
@@ -66,17 +112,37 @@
             "lastRun": "Last run {ts}",
             "neverRun": "No run yet"
         },
+        "compare": {
+            "strategies": "Strategies to compare",
+            "none": "No strategy with a test account yet",
+            "fixedRate": "Fixed deposit rate",
+            "fixedLabel": "Fixed deposit {rate} % p.a.",
+            "max": "At most {n} strategies to compare"
+        },
         "overview": {
             "noData": "No data yet. Account values appear here once the engine has run for the first time.",
             "equityTitle": "Portfolio development",
             "days": "{n} d",
             "chartEmpty": "A chart needs at least two days of account values.",
-            "equityNote": "Change in percent since the start of the selected period, portfolio and benchmark on the same axis.",
+            "equityNote": "Change in percent since the start of the selected period, all lines on the same axis. Comparison strategies show their virtual-money test account from their first day in the period; the fixed deposit grows steadily at the rate you set.",
             "strategyTitle": "Result per strategy",
             "noStrategies": "No strategy in forward test",
             "positions": "Holdings",
             "noPositions": "No holdings",
             "portfolio": "Portfolio"
+        },
+        "projection": {
+            "title": "Projection: one year ahead",
+            "history": "History so far",
+            "line": "If growth stays the same",
+            "empty": "A projection needs at least seven days of account values.",
+            "in": {
+                "30": "In 1 month",
+                "90": "In 3 months",
+                "180": "In 6 months",
+                "365": "In 1 year"
+            },
+            "note": "A projection, not a forecast. So far: {total} in {days} days ({from} to {to}), on average {daily} per day. The dashed line compounds exactly this growth for one more year (annualised {annual}). The shorter the measured period, the less this says; losses are possible at any time."
         },
         "report": {
             "title": "Daily summary",
@@ -117,6 +183,8 @@
             "strategy_promoted": "Strategy moved to forward test",
             "strategy_improved": "Strategy improved",
             "strategy_live_eligible": "Strategy approved for live trading",
+            "virtual_deposit": "Virtual money deposited",
+            "virtual_withdrawal": "Virtual money withdrawn",
             "allocation_changed": "Capital allocation changed",
             "cycle_finished": "Research cycle finished",
             "report_created": "Daily report created",
@@ -137,7 +205,8 @@
             "news_source_deleted": "News source deleted",
             "trading_user_created": "Trading system set up",
             "margin_level_low": "Margin level below the limit",
-            "margin_status_error": "Margin status not available"
+            "margin_status_error": "Margin status not available",
+            "strategy_adopted": "Strategy adopted"
         },
         "strategies": {
             "title": "Strategies",
@@ -176,7 +245,29 @@
             "trialText": "This strategy did not pass the tests. In a trial run it trades anyway – with virtual money only, in its own test account and in the virtual overall portfolio. A trial run does not count as a forward test and never leads to real money.",
             "trialStarted": "Trial run started. The next engine run will trade.",
             "trialStopped": "Trial run ended. The virtual positions will be sold on the next run.",
-            "trialNote": "Trial run: this strategy did not pass the tests. It trades with virtual money only and is never approved for real money."
+            "trialNote": "Trial run: this strategy did not pass the tests. It trades with virtual money only and is never approved for real money.",
+            "owner": "Owner",
+            "ownerMe": "me",
+            "adoptedAs": "adopted",
+            "foreignNote": "This strategy belongs to {owner}. You can see its rules and backtests; to use it, it is copied into your own trading system under the same code.",
+            "adoptedNote": "You have already adopted it.",
+            "openCopy": "Open own copy",
+            "adopt": "Adopt only",
+            "adoptTrial": "Adopt and run on trial",
+            "adoptTitle": "Adopt and start {code}?",
+            "adoptText": "The strategy is created as your own copy under the same code and trades right away – with virtual money only, in its own test account and in the virtual portfolio. In your system it counts as untested and never leads to live trading.",
+            "adopted": "{code} adopted",
+            "adoptedTrial": "{code} adopted. The trial is running; the next engine run will trade.",
+            "filter": {
+                "search": "Search (code, name, hypothesis, owner)",
+                "mine": "Mine only",
+                "everyone": "All strategies",
+                "statusAll": "All states",
+                "statusRunning": "Running and waiting",
+                "familyAll": "All families",
+                "none": "No strategy matches this filter.",
+                "limit": "Showing the first {n} matches. Please narrow the filter."
+            }
         },
         "status": {
             "candidate": "Candidate",
@@ -209,7 +300,8 @@
             "mutation": "Mutation",
             "crossover": "Crossover",
             "llm": "AI suggestion",
-            "ensemble": "Combination"
+            "ensemble": "Combination",
+            "adopted": "Adopted"
         },
         "lab": {
             "versionsTested": "Variants tested",
@@ -264,26 +356,6 @@
                 "error": "Error"
             }
         },
-        "live": {
-            "title": "Live trading",
-            "enabled": "Live trading is permanently enabled",
-            "disabled": "Live trading is disabled",
-            "enableButton": "Enable live trading permanently",
-            "enableTooltip": "Permanently enables fully automated live trading. The AI may then place real buy and sell orders on its own. Individual trades need no further confirmation. There is a risk of losing the entire capital deployed. Trading can be disabled at any time.",
-            "disableButton": "Disable live trading",
-            "disableTooltip": "Stops the submission of new automated live orders. Existing positions are not closed automatically. Open orders are handled according to the defined safety rules.",
-            "confirmTitle": "Safety confirmation",
-            "check1": "I am aware that I can lose the entire capital deployed.",
-            "check2": "The AI buys and sells without asking until I disable trading.",
-            "check3": "I have checked the risk limits and the capital limit of the broker connection.",
-            "typeWord": "To confirm, please type {word}:",
-            "enabledDone": "Live trading is enabled",
-            "disabledDone": "Live trading is disabled",
-            "log": {
-                "enable": "enabled",
-                "disable": "disabled"
-            }
-        },
         "control": {
             "adminOnly": "Instruments and the market data source apply to the whole company and are reserved for system administrators.",
             "ownOnly": "Authorization, limits, locks and broker access apply to your own trading system only. Every employee has their own."
@@ -328,7 +400,11 @@
             "capitalLimit": "Capital limit",
             "capitalLimitHint": "The AI never deploys more than this amount through this connection.",
             "margin": "Margin trading: short selling with borrowed coins",
-            "adapters": {"kraken": "Kraken (spot)", "kraken_futures": "Kraken Futures", "alpaca": "Alpaca"},
+            "adapters": {
+                "kraken": "Kraken (spot)",
+                "kraken_futures": "Kraken Futures",
+                "alpaca": "Alpaca"
+            },
             "futuresInfo": "Trades perpetual contracts quoted in US dollars, not coins. The adapter uses no leverage: all positions together may be at most as large as your balance at Kraken Futures. In the test environment orders are fully checked but not sent. Never run against a real account.",
             "futuresShort": "Short selling via perpetual contracts",
             "futuresShortWarning": "With this switch the system may bet on falling prices on the futures market. If the price rises, the loss grows without limit; if collateral runs short, Kraken closes the position by force. Your entire Kraken Futures balance serves as collateral, not just the maximum amount. The funding rate is exchanged hourly between buyers and short sellers. This integration was built from the Kraken documentation and has never run against a real account.",
@@ -346,8 +422,10 @@
                 "costs": "Costs in simulation and paper trading",
                 "research": "Research",
                 "gates": "Acceptance criteria",
-                "news": "News"
+                "news": "News",
+                "compare": "Comparison in the chart"
             },
+            "fixed_deposit_rate": "Fixed deposit rate for comparison (% per year)",
             "engine_enabled": "Engine enabled",
             "lab_capital": "Virtual starting capital per account",
             "account_currency": "Account currency",

@@ -18,6 +18,15 @@
             </div>
         </div>
         <div v-else class="trading-card__label">{{ failed ? t('TradingView.card.unavailable') : t('TradingView.overview.noData') }}</div>
+        <div v-if="summary" class="trading-card__used">
+            <strong>{{ t('TradingView.used.label', (summary.strategies || []).length) }}</strong>
+            <template v-if="(summary.strategies || []).length">
+                <v-chip v-for="st in summary.strategies" :key="st.id" size="small" color="primary" variant="flat">
+                    {{ st.code }} · {{ t('TradingView.family.' + st.family, st.name) }} · {{ t('TradingView.status.' + st.status) }}
+                </v-chip>
+            </template>
+            <span v-else>{{ t('TradingView.used.none') }}</span>
+        </div>
         <v-alert v-for="lock in summary?.locks || []" :key="lock.id" type="error" variant="tonal" density="compact" class="mt-2">
             {{ t('TradingView.lock.active') }}: {{ t('TradingView.lock.reason.' + lock.reason_code, lock.reason_code) }}
         </v-alert>
@@ -25,11 +34,12 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import { tradingStore } from '@/features/trading/stores/trading.store.js'
 import { useTradingFormat } from '@/features/trading/composables/useTradingFormat.js'
+import { onServerEvent } from '@/core/composables/sseClient.js'
 
 const { t } = useI18n()
 const store = tradingStore()
@@ -58,10 +68,22 @@ onMounted(async () => {
         failed.value = true
     }
 })
+
+// Live (SSE): das Handelssystem meldet jede Änderung, die Kennzahlen laden still nach
+let liveTimer = null
+const stopLive = onServerEvent('trading_change', () => {
+    clearTimeout(liveTimer)
+    liveTimer = setTimeout(() => store.loadSummary().then(() => { failed.value = false }).catch(() => {}), 800)
+})
+onUnmounted(() => {
+    stopLive()
+    clearTimeout(liveTimer)
+})
 </script>
 
 <style scoped>
 .trading-card { text-align: left; }
+.trading-card__used { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oserp-gap-xs, 6px) var(--oserp-gap); margin-top: var(--oserp-gap); }
 .trading-card__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

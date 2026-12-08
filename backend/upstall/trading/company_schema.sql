@@ -485,7 +485,10 @@ CREATE TABLE IF NOT EXISTS user_settings_trading
 CREATE UNIQUE INDEX idx_instruments_trading_symbol ON instruments_trading (symbol);
 CREATE UNIQUE INDEX idx_instrument_symbols_trading_venue ON instrument_symbols_trading (instrument_id, venue);
 CREATE UNIQUE INDEX idx_bars_trading_pk ON bars_trading (instrument_id, timeframe, ts);
-CREATE UNIQUE INDEX idx_strategies_trading_code ON strategies_trading (code);
+-- Die Kennung ist je Mitarbeiter eindeutig, nicht firmenweit: eine übernommene Strategie
+-- (TradingResearch::adopt) behält als Kopie die Kennung ihrer Vorlage.
+DROP INDEX IF EXISTS idx_strategies_trading_code;
+CREATE UNIQUE INDEX idx_strategies_trading_owner_code ON strategies_trading (employee_id, code);
 CREATE INDEX idx_strategies_trading_status ON strategies_trading (status);
 CREATE UNIQUE INDEX idx_strategy_versions_trading_version ON strategy_versions_trading (strategy_id, version);
 CREATE INDEX idx_strategy_versions_trading_hash ON strategy_versions_trading (params_hash);
@@ -731,7 +734,9 @@ INSERT INTO settings_trading (key, value, value_type, section, sortkey) VALUES
     ('news_interval_hours',       '3',       'number', 'news',     20),
     ('news_max_reduction_pct',    '50',      'number', 'news',     30),
     ('news_sentiment_url',        '',        'text',   'news',     40),
-    ('news_jump_points',          '10',      'number', 'news',     50)
+    ('news_jump_points',          '10',      'number', 'news',     50),
+    ('fixed_deposit_rate',        '2.5',     'number', 'compare',  10),
+    ('compare_strategies',        '',        'text',   'compare',  20)
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO news_sources_trading (name, url, topic, language) VALUES

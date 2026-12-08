@@ -255,6 +255,40 @@ class TradingAudit {
                 ':details' => json_encode($details, JSON_UNESCAPED_UNICODE),
             ]
         );
+        TradingLive::notify($db, 'audit');
+    }
+}
+
+/**
+ * Live-Meldung an die Oberfläche (SSE)
+ *
+ * pg_notify('trading_change') — der SSE-Server (backend/sse/sse-server.js)
+ * reicht die Meldung als Ereignis `trading_change` an alle offenen Browser der
+ * Firma weiter; die Trading-Ansicht lädt daraufhin neu. Die Meldung enthält
+ * bewusst keine Inhalte (alle Mitarbeiter der Firma empfangen sie), nur den
+ * Anlass und den Mitarbeiter — die Daten holt jeder Browser über die API,
+ * die auf das eigene Handelssystem begrenzt ist.
+ */
+class TradingLive {
+
+    /**
+     * Meldet eine Änderung; ein Fehler hier hält nie den Handel auf
+     *
+     * @param object $db     ApiDatabase
+     * @param string $source Anlass: audit (Protokolleintrag), engine (Lauf beendet)
+     */
+    public static function notify($db, string $source): void {
+        try {
+            $db->execute(
+                "SELECT pg_notify('trading_change', json_build_object(
+                    'source', :source::text,
+                    'employee_id', NULLIF(current_setting('oserp.employee_id', true), '')::int
+                 )::text)",
+                [':source' => $source]
+            );
+        } catch (Throwable $e) {
+            error_log('[TRADING] pg_notify fehlgeschlagen: ' . $e->getMessage());
+        }
     }
 }
 

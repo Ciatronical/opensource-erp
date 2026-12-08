@@ -12,6 +12,9 @@
  */
 class TradingReport {
 
+    /** Mindestlänge des Verlaufs in Tagen, ab der die Hochrechnung gezeigt wird */
+    const MIN_PROJECTION_DAYS = 7;
+
     /**
      * SQL-Ausdruck (ein SELECT, eine Spalte "summary" vom Typ json) mit den Kennzahlen
      *
@@ -44,7 +47,9 @@ class TradingReport {
         strat AS (
             SELECT s.id, s.code, s.name, s.family, s.status, a.start_capital,
                    (SELECT e.equity FROM my_equity_trading e WHERE e.account_id = a.id ORDER BY e.day DESC LIMIT 1) AS equity,
-                   (SELECT e.equity FROM my_equity_trading e WHERE e.account_id = a.id AND e.day < CURRENT_DATE ORDER BY e.day DESC LIMIT 1) AS prev_equity
+                   (SELECT e.equity FROM my_equity_trading e WHERE e.account_id = a.id AND e.day < CURRENT_DATE ORDER BY e.day DESC LIMIT 1) AS prev_equity,
+                   (SELECT al.weight FROM my_allocations_trading al WHERE al.strategy_id = s.id
+                      AND al.day = (SELECT max(day) FROM my_allocations_trading)) AS weight
             FROM my_strategies_trading s
             JOIN my_accounts_trading a ON a.strategy_id = s.id AND a.kind = 'strategy_paper' AND a.closed_at IS NULL
             WHERE s.status IN ('trial', 'paper', 'live_eligible', 'live')
@@ -74,6 +79,8 @@ class TradingReport {
             'total_return_pct', (SELECT round(((cur.equity / NULLIF(pf.start_capital, 0) - 1) * 100)::numeric, 2) FROM cur, pf),
             'drawdown_pct', (SELECT round(((1 - cur.equity / NULLIF(pf.peak_equity, 0)) * 100)::numeric, 2) FROM cur, pf),
             'active_strategies', (SELECT count(*) FROM strat),
+            'strategies', (SELECT COALESCE(json_agg(json_build_object('id', id, 'code', code, 'name', name, 'family', family, 'status', status, 'weight', weight)
+                                            ORDER BY weight DESC NULLS LAST, code), '[]'::json) FROM strat),
             'mode', CASE WHEN (SELECT halted FROM locks) THEN 'halted'
                          WHEN (SELECT enabled FROM live_auth) AND NOT (SELECT live_locked FROM locks)
                               AND EXISTS (SELECT 1 FROM my_accounts_trading WHERE kind = 'live' AND active AND closed_at IS NULL) THEN 'live'
@@ -88,6 +95,56 @@ class TradingReport {
                               'return_pct', round(((last_close / NULLIF(start_close, 0) - 1) * 100)::numeric, 2)) FROM bench),
             'last_bar', (SELECT max(ts) FROM bars_trading)
         ) AS summary";
+    }
+
+    /**
+     * Hochrechnung: wie sich das Kapital entwickelt, wenn der bisherige Zuwachs anhält
+     *
+     * Reine Fortschreibung, keine Vorhersage: aus Startkapital und heutigem
+     * Kontowert ergibt sich der durchschnittliche Zuwachs je Tag (geometrisch,
+     * also mit Zinseszins); genau dieser wird $horizon Tage weitergerechnet.
+     * Unter MIN_PROJECTION_DAYS Tagen Verlauf gibt es keine Hochrechnung.
+     *
+     * @param string|null $startDay     Tag, an dem das Konto angelegt wurde (JJJJ-MM-TT)
+     * @param mixed       $startCapital Startkapital
+     * @param string|null $day          Tag des letzten Kontostands (JJJJ-MM-TT)
+     * @param mixed       $equity       letzter Kontowert
+     * @param int         $horizon      Tage in die Zukunft
+     * @return array|null basis_from, basis_to, basis_days, basis_return_pct, daily_pct, annual_pct,
+     *                    horizon_days, points [{day, equity}] (wöchentlich), milestones [{days, day, equity}]
+     */
+    public static function projection(?string $startDay, $startCapital, ?string $day, $equity, int $horizon = 365): ?array {
+        $start = (float)$startCapital;
+        $now   = (float)$equity;
+        if (!$startDay || !$day || $start <= 0 || $now <= 0) return null;
+        $from = new DateTimeImmutable(substr($startDay, 0, 10), new DateTimeZone('UTC'));
+        $to   = new DateTimeImmutable(substr($day, 0, 10), new DateTimeZone('UTC'));
+        $days = (int)$from->diff($to)->format('%r%a');
+        if ($days < self::MIN_PROJECTION_DAYS) return null;
+
+        $daily = pow($now / $start, 1 / $days) - 1;
+        $at = fn(int $d) => [
+            'day'    => $to->modify("+{$d} days")->format('Y-m-d'),
+            'equity' => round($now * pow(1 + $daily, $d), 2),
+        ];
+        $points = [];
+        for ($d = 0; $d < $horizon; $d += 7) $points[] = $at($d);
+        $points[] = $at($horizon);
+        $milestones = [];
+        foreach ([30, 90, 180, 365] as $d) {
+            if ($d <= $horizon) $milestones[] = ['days' => $d] + $at($d);
+        }
+        return [
+            'basis_from'       => $from->format('Y-m-d'),
+            'basis_to'         => $to->format('Y-m-d'),
+            'basis_days'       => $days,
+            'basis_return_pct' => round(($now / $start - 1) * 100, 2),
+            'daily_pct'        => round($daily * 100, 4),
+            'annual_pct'       => round((pow(1 + $daily, 365) - 1) * 100, 1),
+            'horizon_days'     => $horizon,
+            'points'           => $points,
+            'milestones'       => $milestones,
+        ];
     }
 
     /**

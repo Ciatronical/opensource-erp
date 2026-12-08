@@ -44,6 +44,7 @@ class TradingEngine {
 
         $before = TradingScope::id($db);
         $summary = ['bars' => 0, 'orders' => 0, 'errors' => [], 'users' => []];
+        $users = [];
         try {
             $users = TradingScope::users($db);
             if (!empty($opts['only_user'])) {
@@ -121,6 +122,8 @@ class TradingEngine {
             }
         } finally {
             TradingScope::set($db, $before ?: null);
+            // Offene Ansichten laden nach jedem Lauf neu (Kurse, Kontostand, Nachrichtenlage)
+            if (!empty($users)) TradingLive::notify($db, 'engine');
             $db->execute("SELECT pg_advisory_unlock(hashtext('oserp_trading_engine'))", []);
         }
         return $summary;

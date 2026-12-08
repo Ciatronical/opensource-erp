@@ -29,14 +29,15 @@ export const tradingStore = defineStore('tradingStore', () => {
         return summary.value
     }
 
-    async function loadDashboard(days = 180) {
-        loading.value = true
+    // silent: Nachladen im Hintergrund (Live-Meldung) — ohne Ladeanzeige
+    async function loadDashboard(days = 180, silent = false) {
+        if (!silent) loading.value = true
         try {
             dashboard.value = await call('getTradingDashboard', { days })
             summary.value = dashboard.value?.summary ?? summary.value
             return dashboard.value
         } finally {
-            loading.value = false
+            if (!silent) loading.value = false
         }
     }
 

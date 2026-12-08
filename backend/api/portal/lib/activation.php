@@ -6,7 +6,8 @@
 // mit E-Mail-Adresse, nie mit Kennwort. Sie sollen sich auf der Webseite
 // anmelden können, ohne ein zweites Konto anzulegen:
 //
-//   1. Der Kunde nennt Telefonnummer und Postleitzahl (oder Kundennummer),
+//   1. Der Kunde nennt seine Telefonnummer (Postleitzahl oder Kundennummer nur,
+//      wenn mehrere Kunden dieselbe Nummer haben),
 //      oder ein Mitarbeiter stößt es aus der Kundenakte an.
 //   2. Genau ein passender Kunde ohne Konto: Kennung in
 //      portal_activation_oserp, Link per WhatsApp (Vorlage mit Schaltfläche)
@@ -62,14 +63,16 @@ function portalPhoneDigits(string $phone, string $land): string {
  * Sucht den Kunden zur Nummer — genau einen
  *
  * Nur Kunden ohne Konto: kein Kennwort oder Gast. Die Nummer muss ganz
- * passen (customer.phone oder customer_ext.phone_numbers), dazu die
- * Postleitzahl der Rechnungsadresse oder die Kundennummer. Mehr als ein
- * Treffer ist keiner — dann hilft nur der Mitarbeiter.
+ * passen (customer.phone oder customer_ext.phone_numbers) — sie allein
+ * genügt, der Link geht ohnehin nur an diese Nummer. Postleitzahl der
+ * Rechnungsadresse oder Kundennummer sind freiwillig und grenzen nur ein,
+ * wenn mehrere Kunden dieselbe Nummer haben. Mehr als ein Treffer ist
+ * keiner — dann hilft das zweite Merkmal oder der Mitarbeiter.
  *
  * @param object $db Company-Datenbankverbindung
  * @param string $phone Nummer, wie eingegeben
- * @param string $zipcode Postleitzahl
- * @param string $customernumber Kundennummer, alternativ
+ * @param string $zipcode Postleitzahl, freiwillig
+ * @param string $customernumber Kundennummer, freiwillig
  * @return int|null Kunde
  */
 function activationFindCustomer($db, string $phone, string $zipcode, string $customernumber): ?int {
@@ -85,7 +88,8 @@ function activationFindCustomer($db, string $phone, string $zipcode, string $cus
                 AND (portal_phone_digits(c.phone, :land) = portal_phone_digits(:phone, :land)
                      OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(ce.phone_numbers, '[]'::jsonb)) pn
                                  WHERE portal_phone_digits(pn ->> 'number', :land) = portal_phone_digits(:phone, :land)))
-                AND ((:zipcode <> '' AND regexp_replace(COALESCE(c.zipcode, ''), '\s', '', 'g') = :zipcode)
+                AND ((:zipcode = '' AND :customernumber = '')
+                     OR (:zipcode <> '' AND regexp_replace(COALESCE(c.zipcode, ''), '\s', '', 'g') = :zipcode)
                      OR (:customernumber <> '' AND lower(btrim(COALESCE(c.customernumber, ''))) = lower(:customernumber)))
          )
          SELECT (SELECT count(*) FROM kandidaten) AS n, (SELECT min(id) FROM kandidaten) AS id",
@@ -337,9 +341,9 @@ function activationSendMail($db, int $website, array $kunde, string $token): arr
  * @param object $db Company-Datenbankverbindung
  * @param string $uuid Wert des Kontext-Cookies
  * @param int $website Webseite der Anfrage
- * @param array $daten phone, zipcode, customernumber
+ * @param array $daten phone; freiwillig zipcode, customernumber
  * @return array{sent: bool}
- * @throws ApiError PORTAL_CONTEXT_ERROR, ACTIVATION_DISABLED, MISSING_PHONE, MISSING_ZIPCODE
+ * @throws ApiError PORTAL_CONTEXT_ERROR, ACTIVATION_DISABLED, MISSING_PHONE
  */
 function activationRequest($db, string $uuid, int $website, array $daten): array {
     portalContextRequire($db, $uuid);
@@ -351,9 +355,6 @@ function activationRequest($db, string $uuid, int $website, array $daten): array
 
     if ('' === portalPhoneDigits($phone, portalCountryCode($db))) {
         throw new ApiError('MISSING_PHONE', 'Bitte eine Telefonnummer angeben');
-    }
-    if ('' === $zipcode && '' === $customernumber) {
-        throw new ApiError('MISSING_ZIPCODE', 'Bitte die Postleitzahl oder die Kundennummer angeben');
     }
 
     $antwort = ['sent' => true];

@@ -13,9 +13,12 @@ import { shopPath } from '../core/paths.js';
  * Zugang für Bestandskunden (dev/shop-konto-freischaltung.md). Zwei Schritte
  * auf einer Seite:
  *
- *  1. Ohne Kennung: der Kunde nennt seine Telefonnummer und die Postleitzahl
- *     (oder seine Kundennummer). Die Antwort ist immer dieselbe — ob die
- *     Nummer bekannt ist, verrät sie nicht.
+ *  1. Ohne Kennung: der Kunde nennt nur seine Telefonnummer — jedes weitere
+ *     Feld ist eine Hürde, und der Link geht ohnehin nur an diese Nummer.
+ *     Die Antwort ist immer dieselbe; ob die Nummer bekannt ist, verrät sie
+ *     nicht. Erst beim zweiten Versuch („Noch einmal anfordern“) erscheint
+ *     freiwillig die Postleitzahl oder Kundennummer: sie hilft, wenn mehrere
+ *     Kunden dieselbe Nummer haben.
  *  2. Mit Kennung (?token=… aus dem WhatsApp- oder Mail-Link): der Kunde
  *     sieht, dass es sein Konto ist (Name und Ort maskiert), vergibt
  *     E-Mail-Adresse und Kennwort und ist danach angemeldet.
@@ -32,7 +35,10 @@ export class PortalActivate extends PortalElement {
     /** Kontaktseite — Ausweg, wenn keine Nachricht ankommt */
     contactUrl: { type: String, attribute: 'contact-url' },
     heading: { type: String },
+    /** Ohne Einleitungssatz — <portal-join> stellt ihn als Überschrift voran */
+    compact: { type: Boolean },
     _step: { state: true },
+    _retry: { state: true },
     _info: { state: true },
     _busy: { state: true },
     _error: { state: true },
@@ -99,6 +105,9 @@ export class PortalActivate extends PortalElement {
         height: 1px;
         overflow: hidden;
       }
+      .retry {
+        margin: 0 0 0.75rem;
+      }
       .steps {
         margin: 0 0 1rem;
         font-size: 0.9rem;
@@ -114,6 +123,9 @@ export class PortalActivate extends PortalElement {
     this.loginUrl = shopPath('login');
     this.contactUrl = '';
     this.heading = '';
+    this.compact = false;
+    // Zweiter Versuch: zusätzlich Postleitzahl oder Kundennummer anbieten
+    this._retry = false;
     // request | sent | token | done
     this._step = 'request';
     this._info = null;
@@ -172,7 +184,7 @@ export class PortalActivate extends PortalElement {
 
   #renderRequest() {
     return html`
-      <p class="intro">${t('activate.intro')}</p>
+      ${this.compact ? nothing : html`<p class="intro">${t('activate.intro')}</p>`}
       <p class="steps">${t('activate.steps')}</p>
       <form class=${this.cls('form')} part="form" toolname="portal_activate_request"
         tooldescription=${t('webmcp.activateRequest')} @submit=${this.#onRequest} novalidate>
@@ -183,19 +195,22 @@ export class PortalActivate extends PortalElement {
               autocomplete="tel" required placeholder="0171 1234567" />
             <p class="hint">${t('activate.phoneHint')}</p>
           </div>
-          ${this._byNumber
+          ${!this._retry
+            ? nothing
+            : this._byNumber
             ? html`<div class="field" part="field">
+                <p class="hint retry">${t('activate.retryIntro')}</p>
                 <label class=${this.cls('label')} for="customernumber">${t('activate.customernumber')}</label>
                 <input class=${this.cls('input')} id="customernumber" name="customernumber" type="text"
-                  inputmode="numeric" autocomplete="off" required />
+                  inputmode="numeric" autocomplete="off" />
                 <p class="hint">${t('activate.customernumberHint')}</p>
                 <p class="switch"><button type="button" @click=${() => { this._byNumber = false; }}>${t('activate.useZipcode')}</button></p>
               </div>`
             : html`<div class="field" part="field">
+                <p class="hint retry">${t('activate.retryIntro')}</p>
                 <label class=${this.cls('label')} for="zipcode">${t('activate.zipcode')}</label>
                 <input class=${this.cls('input')} id="zipcode" name="zipcode" type="text"
-                  inputmode="numeric" autocomplete="postal-code" required maxlength="10" />
-                <p class="hint">${t('activate.zipcodeHint')}</p>
+                  inputmode="numeric" autocomplete="postal-code" maxlength="10" />
                 <p class="switch"><button type="button" @click=${() => { this._byNumber = true; }}>${t('activate.useNumber')}</button></p>
               </div>`}
           <div class="honey" aria-hidden="true">
@@ -223,7 +238,7 @@ export class PortalActivate extends PortalElement {
         <p class="intro">${t('activate.sentHint')}</p>
         <p class="hint">${t('activate.sentNothing')}</p>
         <div class="actions">
-          <button class=${this.cls('button')} type="button" @click=${() => { this._step = 'request'; this._error = ''; }}>
+          <button class=${this.cls('button')} type="button" @click=${() => { this._step = 'request'; this._retry = true; this._error = ''; }}>
             ${t('activate.again')}
           </button>
           <a class=${this.cls('buttonSecondary')} href=${this.contactUrl || shopPath('contact')}>${t('activate.contact')}</a>
@@ -318,15 +333,11 @@ export class PortalActivate extends PortalElement {
     event.preventDefault();
     if (this._busy) return;
     const phone = this.$('phone').value.trim();
-    const zipcode = this._byNumber ? '' : this.$('zipcode').value.trim();
-    const customernumber = this._byNumber ? this.$('customernumber').value.trim() : '';
+    const zipcode = this.$('zipcode') ? this.$('zipcode').value.trim() : '';
+    const customernumber = this.$('customernumber') ? this.$('customernumber').value.trim() : '';
     if (!phone) {
       this._error = t('activate.error.MISSING_PHONE');
       this.$('phone').focus();
-      return;
-    }
-    if (!zipcode && !customernumber) {
-      this._error = t('activate.error.MISSING_ZIPCODE');
       return;
     }
     this._busy = true;

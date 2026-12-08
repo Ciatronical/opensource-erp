@@ -1921,6 +1921,44 @@ $tests['API: Abfragen, Rechte, Freigabe'] = function () {
     $chefOrders = count($call('getTradingOrders', ['limit' => 100])['payload']['results']);
     T::ok($chefOrders > 0, 'Orders des eigenen Systems');
 
+    // Virtuelles Geld einzahlen: Startkapital, Guthaben, Höchststand und Verlauf steigen gleich — das Ergebnis in Geld bleibt
+    $before = $call('getTradingSummary')['payload']['results'];
+    $pfId = (int)T::val("SELECT id FROM my_accounts_trading WHERE kind = 'portfolio_paper' AND closed_at IS NULL", []);
+    $accBefore = T::$db->getOne("SELECT cash, peak_equity FROM accounts_trading WHERE id = :id", [':id' => $pfId]);
+    $curveBefore = (float)T::val("SELECT sum(equity) FROM equity_trading WHERE account_id = :id", [':id' => $pfId]);
+    $curveDays = (int)T::val("SELECT count(*) FROM equity_trading WHERE account_id = :id", [':id' => $pfId]);
+    $othersBefore = T::val("SELECT COALESCE(sum(start_capital + cash), 0) FROM accounts_trading WHERE id <> :id", [':id' => $pfId]);
+    foreach ([0, -50, 'abc', 200000000] as $bad) {
+        T::eq($call('depositTradingVirtual', ['amount' => $bad])['text'] ?? '', 'VALIDATION_ERROR', 'Einzahlung mit ungültigem Betrag wird abgelehnt (' . $bad . ')');
+    }
+    $dep = $call('depositTradingVirtual', ['amount' => 5000]);
+    T::ok($dep['success'] && abs($dep['payload']['results']['start_capital'] - 15000.0) < 0.005, 'Einzahlung erhöht das virtuelle Startkapital');
+    $after = $call('getTradingSummary')['payload']['results'];
+    T::ok(abs($after['start_capital'] - $before['start_capital'] - 5000) < 0.005 && abs($after['portfolio_value'] - $before['portfolio_value'] - 5000) < 0.005, 'Einzahlung: Startkapital und Portfoliowert steigen um den Betrag');
+    T::ok(abs($after['total_pnl'] - $before['total_pnl']) < 0.005 && abs($after['day_pnl'] - $before['day_pnl']) < 0.005, 'Einzahlung zählt nicht als Gewinn (Gesamt- und Tagesergebnis unverändert)');
+    $accAfter = T::$db->getOne("SELECT cash, peak_equity FROM accounts_trading WHERE id = :id", [':id' => $pfId]);
+    T::ok(abs($accAfter['cash'] - $accBefore['cash'] - 5000) < 0.005 && abs($accAfter['peak_equity'] - $accBefore['peak_equity'] - 5000) < 0.005, 'Einzahlung: Guthaben und Höchststand steigen um den Betrag');
+    T::ok(abs((float)T::val("SELECT sum(equity) FROM equity_trading WHERE account_id = :id", [':id' => $pfId]) - $curveBefore - 5000 * $curveDays) < 0.01, 'Einzahlung hebt den bisherigen Verlauf an (kein Sprung in der Kapitalkurve)');
+    T::eq(T::val("SELECT COALESCE(sum(start_capital + cash), 0) FROM accounts_trading WHERE id <> :id", [':id' => $pfId]), $othersBefore, 'Einzahlung berührt keine anderen Konten');
+    T::eq((int)T::val("SELECT count(*) FROM audit_trading WHERE event = 'virtual_deposit' AND actor = 'user:chef' AND account_id = :id", [':id' => $pfId]), 1, 'Einzahlung steht im Protokoll');
+
+    // Auszahlen: Spiegelbild der Einzahlung, begrenzt auf freies Guthaben; Startkapital und Verlauf bleiben über null
+    $va = $call('getTradingVirtualAccount')['payload']['results'];
+    $minEq = (float)T::val("SELECT min(equity) FROM equity_trading WHERE account_id = :id", [':id' => $pfId]);
+    T::ok(abs($va['withdrawable'] - floor(min($va['cash'], $va['start_capital'] - 1, $minEq - 1) * 100) / 100) < 0.011 && $va['withdrawable'] > 1000, 'Auszahlbar: freies Guthaben, Startkapital und Verlauf bleiben über null');
+    T::eq($call('withdrawTradingVirtual', ['amount' => $va['withdrawable'] + 0.01])['text'] ?? '', 'VALIDATION_ERROR', 'Auszahlung über dem auszahlbaren Betrag wird abgelehnt');
+    T::eq($call('withdrawTradingVirtual', ['amount' => -5])['text'] ?? '', 'VALIDATION_ERROR', 'Auszahlung mit negativem Betrag wird abgelehnt');
+    T::ok(abs((float)T::val("SELECT start_capital FROM accounts_trading WHERE id = :id", [':id' => $pfId]) - 15000) < 0.005, 'Abgelehnte Auszahlung ändert nichts');
+    $wd = $call('withdrawTradingVirtual', ['amount' => 1000]);
+    T::ok($wd['success'] && abs($wd['payload']['results']['start_capital'] - 14000.0) < 0.005 && abs($wd['payload']['results']['withdrawable'] - $va['withdrawable'] + 1000) < 0.011, 'Auszahlung senkt das virtuelle Startkapital und den auszahlbaren Betrag');
+    $after2 = $call('getTradingSummary')['payload']['results'];
+    T::ok(abs($after2['total_pnl'] - $before['total_pnl']) < 0.005 && abs($after2['day_pnl'] - $before['day_pnl']) < 0.005 && abs($after2['portfolio_value'] - $before['portfolio_value'] - 4000) < 0.005, 'Auszahlung zählt nicht als Verlust (Ergebnis unverändert, Portfoliowert sinkt um den Betrag)');
+    $accAfter2 = T::$db->getOne("SELECT cash, peak_equity FROM accounts_trading WHERE id = :id", [':id' => $pfId]);
+    T::ok(abs($accAfter2['cash'] - $accBefore['cash'] - 4000) < 0.005 && abs($accAfter2['peak_equity'] - $accBefore['peak_equity'] - 4000) < 0.005, 'Auszahlung: Guthaben und Höchststand sinken um den Betrag');
+    T::ok(abs((float)T::val("SELECT sum(equity) FROM equity_trading WHERE account_id = :id", [':id' => $pfId]) - $curveBefore - 4000 * $curveDays) < 0.01, 'Auszahlung senkt den bisherigen Verlauf (kein Sprung in der Kapitalkurve)');
+    T::eq(T::val("SELECT COALESCE(sum(start_capital + cash), 0) FROM accounts_trading WHERE id <> :id", [':id' => $pfId]), $othersBefore, 'Auszahlung berührt keine anderen Konten');
+    T::eq((int)T::val("SELECT count(*) FROM audit_trading WHERE event = 'virtual_withdrawal' AND actor = 'user:chef' AND account_id = :id", [':id' => $pfId]), 1, 'Auszahlung steht im Protokoll');
+
     // Zweiter Mitarbeiter: eigenes, leeres System — nichts vom ersten
     $mitarbeiter();
     T::eq((int)T::val("SELECT count(*) FROM users_trading WHERE employee_id = 2"), 0, 'Vor dem ersten Öffnen kein Handelssystem');
@@ -1933,9 +1971,21 @@ $tests['API: Abfragen, Rechte, Freigabe'] = function () {
     T::eq(count($own['payload']['results']['strategies']), 0, 'Dashboard: keine fremden Strategien');
     T::eq($own['payload']['results']['report'], null, 'Dashboard: kein fremder Tagesbericht');
     T::eq($own['payload']['results']['research']['tested'], 0, 'Dashboard: keine fremde Forschung');
-    T::eq($call('getTradingStrategy', ['id' => $sid])['payload']['results']['strategy'], null, 'Fremde Strategie ist nicht abrufbar');
-    T::eq(count($call('getTradingStrategy', ['id' => $sid])['payload']['results']['versions']), 0, 'Fremde Versionen sind nicht abrufbar');
-    T::eq(count($call('getTradingStrategies', ['scope' => 'all'])['payload']['results']), 0, 'Liste: keine fremden Strategien');
+    // Strategien sind für alle sichtbar (Regeln, Versionen, Backtests) — Vorwärtstest und Orders bleiben beim Besitzer
+    $foreign = $call('getTradingStrategy', ['id' => $sid])['payload']['results'];
+    T::ok($foreign['strategy']['is_own'] === false && $foreign['strategy']['owner_login'] === 'chef' && count($foreign['versions']) >= 1, 'Fremde Strategie ist lesbar und als fremd gekennzeichnet');
+    T::ok(count($foreign['paper_curve']) === 0 && count($foreign['orders']) === 0 && count($foreign['children']) === 0, 'Fremde Strategie: kein Vorwärtstest, keine Orders des Besitzers');
+    T::eq(count($call('getTradingStrategies', ['scope' => 'all'])['payload']['results']), 0, 'Liste „Meine“: keine fremden Strategien');
+    $everyone = $call('getTradingStrategies', ['owner' => 'all', 'status' => 'all'])['payload']['results'];
+    T::ok(count($everyone) > 0 && count(array_filter($everyone, fn($x) => $x['is_own'] || $x['paper'] !== null)) === 0, 'Liste „Alle Mitarbeiter“: fremde Strategien ohne deren Vorwärtstest');
+    $code = T::val("SELECT code FROM strategies_trading WHERE id = :id", [':id' => $sid]);
+    $family = T::val("SELECT family FROM strategies_trading WHERE id = :id", [':id' => $sid]);
+    $hit = $call('getTradingStrategies', ['owner' => 'all', 'status' => 'all', 'q' => $code])['payload']['results'];
+    T::ok(count($hit) === 1 && (int)$hit[0]['id'] === $sid, 'Filter: Suche nach Kennung');
+    T::eq(count(array_filter($call('getTradingStrategies', ['owner' => 'all', 'status' => 'all', 'family' => $family])['payload']['results'], fn($x) => $x['family'] !== $family)), 0, 'Filter: Familie');
+    T::eq(count($call('getTradingStrategies', ['owner' => 'all', 'status' => 'all', 'family' => 'gibt_es_nicht'])['payload']['results']), 0, 'Filter: unbekannte Familie liefert nichts');
+    T::eq(count(array_filter($call('getTradingStrategies', ['owner' => 'all', 'status' => 'rejected'])['payload']['results'], fn($x) => $x['status'] !== 'rejected')), 0, 'Filter: Zustand');
+    T::eq(count($call('getTradingStrategies', ['owner' => 'all', 'status' => 'all', 'q' => '100%_gibt es nicht'])['payload']['results']), 0, 'Filter: Suchtext ohne Treffer');
     T::eq(count($call('getTradingOrders', ['limit' => 100])['payload']['results']), 0, 'Keine fremden Orders');
     T::eq(count($call('getTradingExperiments')['payload']['results']['experiments']), 0, 'Keine fremden Experimente');
     T::eq(count($call('getTradingReports')['payload']['results']), 0, 'Keine fremden Berichte');
@@ -2070,6 +2120,64 @@ $tests['API: Abfragen, Rechte, Freigabe'] = function () {
     T::$db->execute("UPDATE extensions_oserp SET active = false WHERE extension = 'trading'", []);
     T::eq($call('getTradingSummary')['text'] ?? '', 'EXTENSION_INACTIVE', 'Ohne aktive Erweiterung antwortet die API nicht');
     T::$db->execute("UPDATE extensions_oserp SET active = true WHERE extension = 'trading'", []);
+    // Fremde Strategie übernehmen: eigene Kopie mit Backtests, nur Probelauf mit virtuellem Geld
+    $mitarbeiter();
+    $srcBefore = T::$db->getOne("SELECT status, employee_id, current_version_id FROM strategies_trading WHERE id = :id", [':id' => $sid]);
+    T::eq($call('adoptTradingStrategy', ['id' => 999999])['text'] ?? '', 'NOT_FOUND', 'Übernehmen: unbekannte Strategie');
+    $ad = $call('adoptTradingStrategy', ['id' => $sid])['payload']['results'];
+    T::ok($ad['adopted'] === true && $ad['status'] === 'rejected' && $ad['source'] === $code && $ad['code'] === $code && (int)$ad['id'] !== $sid && $ad['owner'] === 'chef', 'Übernehmen legt eine eigene Kopie an (ungeprüft, Kennung der Vorlage)');
+    $copy = T::$db->getOne("SELECT s.employee_id, s.origin, s.family, v.params_hash, v.employee_id AS v_owner,
+                                   (SELECT count(*) FROM backtests_trading b WHERE b.strategy_version_id = v.id AND b.employee_id = 2) AS backtests
+                            FROM strategies_trading s JOIN strategy_versions_trading v ON v.id = s.current_version_id WHERE s.id = :id", [':id' => $ad['id']]);
+    T::eq([(int)$copy['employee_id'], (int)$copy['v_owner'], $copy['origin'], $copy['family']], [2, 2, 'adopted', $family], 'Kopie gehört dem Übernehmenden');
+    T::eq([$copy['params_hash'], (int)$copy['backtests']],
+          [T::val("SELECT params_hash FROM strategy_versions_trading WHERE id = :v", [':v' => $srcBefore['current_version_id']]),
+           (int)T::val("SELECT count(*) FROM backtests_trading WHERE strategy_version_id = :v", [':v' => $srcBefore['current_version_id']])], 'Kopie: gleiche Regeln, Backtests mitkopiert');
+    $again = $call('adoptTradingStrategy', ['id' => $sid])['payload']['results'];
+    T::ok($again['adopted'] === false && (int)$again['id'] === (int)$ad['id'], 'Zweites Übernehmen liefert die vorhandene Kopie');
+    T::eq((int)T::val("SELECT count(*) FROM strategies_trading WHERE employee_id = 2"), 1, 'Keine doppelte Kopie');
+    $listed = $call('getTradingStrategies', ['owner' => 'all', 'status' => 'all', 'q' => $code])['payload']['results'];
+    T::eq([count($listed), (int)($listed[0]['id'] ?? 0), $listed[0]['is_own'] ?? null], [1, (int)$ad['id'], true], 'Firmenweite Liste: jede Kennung einmal, die eigene Fassung statt der Vorlage');
+    T::eq((int)($call('getTradingStrategy', ['id' => $sid])['payload']['results']['own_copy']['id'] ?? 0), (int)$ad['id'], 'Detail nennt die eigene Kopie');
+    T::$db->execute("UPDATE strategy_versions_trading SET params_hash = params_hash || 'x' WHERE id = :v", [':v' => $srcBefore['current_version_id']]);
+    $changed = $call('adoptTradingStrategy', ['id' => $sid])['payload']['results'];
+    T::ok($changed['adopted'] === false && (int)$changed['id'] === (int)$ad['id'], 'Geänderte Vorlage: die Kopie gleicher Kennung bleibt die eine');
+    T::$db->execute("UPDATE strategy_versions_trading SET params_hash = left(params_hash, -1) WHERE id = :v", [':v' => $srcBefore['current_version_id']]);
+    T::eq(count($call('getTradingSummary')['payload']['results']['strategies']), 0, 'Übernommen, aber nicht gestartet: keine benutzte Strategie');
+    $tr = $call('adoptTradingStrategy', ['id' => $sid, 'trial' => true])['payload']['results'];
+    T::ok($tr['status'] === 'trial' && (int)$tr['id'] === (int)$ad['id'], 'Übernehmen mit Probelauf startet die eigene Kopie');
+    T::eq((int)T::val("SELECT count(*) FROM accounts_trading WHERE employee_id = 2 AND strategy_id = :id AND kind = 'strategy_paper' AND closed_at IS NULL", [':id' => $ad['id']]), 1, 'Probelauf der Kopie: eigenes Testkonto');
+    $used = $call('getTradingSummary')['payload']['results']['strategies'];
+    T::ok(count($used) === 1 && $used[0]['code'] === $ad['code'] && $used[0]['status'] === 'trial', 'Kennzahlen nennen die benutzte Strategie');
+    // Vergleich in der Grafik: Strategien der Firma (nur Index des Testkontos) und Festgeld
+    $accId = (int)T::val("SELECT id FROM accounts_trading WHERE employee_id = 2 AND strategy_id = :id AND kind = 'strategy_paper' AND closed_at IS NULL", [':id' => $ad['id']]);
+    T::$db->execute("SELECT set_config('oserp.employee_id', '2', false)", []);
+    T::$db->execute("INSERT INTO equity_trading (account_id, day, equity, cash) SELECT :a, CURRENT_DATE - g, 10000 + 100 * (3 - g), 10000 FROM generate_series(1, 3) g
+                     ON CONFLICT (account_id, day) DO NOTHING", [':a' => $accId]);
+    $mitarbeiter();
+    $cmp = $call('getTradingComparison', ['days' => 30])['payload']['results'];
+    T::ok(in_array((int)$ad['id'], array_column($cmp['options'], 'id')) && $cmp['selected'] === [] && abs($cmp['fixed_rate'] - 2.5) < 1e-9, 'Vergleich: Auswahl nennt Strategien mit Testkonto, Vorgabe-Zins 2,5 %');
+    T::eq($call('saveTradingComparison', ['ids' => [1, 2, 3, 4, 5]])['text'] ?? '', 'VALIDATION_ERROR', 'Vergleich: höchstens vier Strategien');
+    T::eq($call('saveTradingComparison', ['rate' => '250'])['text'] ?? '', 'VALIDATION_ERROR', 'Vergleich: Zinssatz über 100 abgelehnt');
+    $call('saveTradingComparison', ['ids' => [(int)$ad['id'], 999999], 'rate' => '3,25']);
+    $cmp = $call('getTradingComparison', ['days' => 30])['payload']['results'];
+    T::ok($cmp['selected'] === [(int)$ad['id']] && abs($cmp['fixed_rate'] - 3.25) < 1e-9, 'Vergleich: Auswahl und Zinssatz gespeichert, unbekannte Strategie fällt heraus');
+    $pts = $cmp['curves'][0]['points'] ?? [];
+    T::ok(count($pts) >= 3 && (float)$pts[0]['value'] > 0 && (float)end($pts)['value'] > 0 && !isset($pts[0]['equity']), 'Vergleich: Kurve als Index ohne Beträge');
+    $chef();
+    $cmpChef = $call('getTradingComparison', ['days' => 30])['payload']['results'];
+    T::ok($cmpChef['selected'] === [] && abs($cmpChef['fixed_rate'] - 2.5) < 1e-9, 'Vergleich: Auswahl und Zinssatz gelten je Mitarbeiter');
+    $opt = array_values(array_filter($cmpChef['options'], fn($o) => (int)$o['id'] === (int)$ad['id']));
+    T::ok(count($opt) === 1 && $opt[0]['is_own'] === false, 'Vergleich: Strategien anderer Mitarbeiter stehen zur Auswahl');
+    $call('saveTradingComparison', ['rate' => '']);
+    T::ok($call('getTradingComparison', [])['payload']['results']['fixed_rate'] === null, 'Vergleich: leerer Zinssatz blendet das Festgeld aus');
+    $mitarbeiter();
+    $srcAfter = T::$db->getOne("SELECT status, employee_id, current_version_id FROM strategies_trading WHERE id = :id", [':id' => $sid]);
+    T::eq($srcAfter, $srcBefore, 'Die Vorlage des Besitzers bleibt unverändert');
+    $chef();
+    T::eq((int)$call('adoptTradingStrategy', ['id' => $sid])['payload']['results']['id'], $sid, 'Eigene Strategie übernehmen: bleibt die eigene');
+    T::ok($call('stopTradingTrial', ['id' => (int)$ad['id']])['text'] === 'VALIDATION_ERROR', 'Die Kopie eines anderen lässt sich nicht stoppen');
+
     TradingApi::$testUser = null;
     $prop->setValue(null, null);
 };

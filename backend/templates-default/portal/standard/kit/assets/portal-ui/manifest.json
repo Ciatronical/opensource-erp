@@ -1,151 +1,157 @@
 {
   "_hinweis": "Von portal-ui/scripts/build.mjs geschrieben — Dateien je Widget, Einstieg und Sprache für modulepreload (partials/portal-ui-preload.html).",
   "i18n-cs": [
-    "chunk-3P4MNCIV.js"
+    "chunk-Q2E6LCUD.js"
   ],
   "i18n-da": [
-    "chunk-7LAIXJVM.js"
+    "chunk-VDTXP3B4.js"
   ],
   "i18n-de": [
-    "chunk-4RZUALYV.js"
+    "chunk-LVR4DL62.js"
   ],
   "i18n-en": [
-    "chunk-53AXK4AK.js"
+    "chunk-UMJMTBAA.js"
   ],
   "i18n-es": [
-    "chunk-KEKID3SA.js"
+    "chunk-YBKQ3HE7.js"
   ],
   "i18n-et": [
-    "chunk-F6FFVMQE.js"
+    "chunk-KRIZSGPK.js"
   ],
   "i18n-fi": [
-    "chunk-NG5K5Y2E.js"
+    "chunk-7FJHXRYO.js"
   ],
   "i18n-fr": [
-    "chunk-73IWRE5K.js"
+    "chunk-UNKKAXVG.js"
   ],
   "i18n-it": [
-    "chunk-IQ2B54A4.js"
+    "chunk-EGUDRSTO.js"
   ],
   "i18n-lt": [
-    "chunk-N22HQDGQ.js"
+    "chunk-TAZ3HOFJ.js"
   ],
   "i18n-lv": [
-    "chunk-TQY2GE3I.js"
+    "chunk-2UIQVEKZ.js"
   ],
   "i18n-nb": [
-    "chunk-2POB6YEU.js"
+    "chunk-BXW6ZIOO.js"
   ],
   "i18n-nl": [
-    "chunk-D4TJNXVR.js"
+    "chunk-AMVPWNOQ.js"
   ],
   "i18n-pl": [
-    "chunk-APUQ3VEI.js"
+    "chunk-44XH54V6.js"
   ],
   "i18n-pt": [
-    "chunk-E4F6AH6P.js"
+    "chunk-OFQRJSYY.js"
   ],
   "i18n-ro": [
-    "chunk-G5QLVGIP.js"
+    "chunk-LIFCWA5Z.js"
   ],
   "i18n-ru": [
-    "chunk-UMLHJO2E.js"
+    "chunk-MJWUG43L.js"
   ],
   "i18n-sv": [
-    "chunk-63B2IYBZ.js"
+    "chunk-ACOP3WJW.js"
   ],
   "i18n-tr": [
-    "chunk-LKKBXQZ7.js"
+    "chunk-M5NW6PLQ.js"
   ],
   "i18n-uk": [
-    "chunk-BYW7ASLO.js"
+    "chunk-XPEJLUJB.js"
   ],
   "i18n-zh": [
-    "chunk-EYJRYQLY.js"
+    "chunk-663W3NFZ.js"
   ],
   "portal-account-addresses": [
-    "chunk-4RZUALYV.js",
-    "chunk-IFIS2CUV.js"
+    "chunk-BJ4UCSHB.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-account-buttons": [
-    "chunk-4RZUALYV.js"
+    "chunk-LVR4DL62.js"
   ],
   "portal-account-documents": [
-    "chunk-4RZUALYV.js",
-    "chunk-FVEHVCKH.js"
+    "chunk-LVR4DL62.js",
+    "chunk-ZWLU26UH.js"
   ],
   "portal-account-nav": [
-    "chunk-4RZUALYV.js",
-    "chunk-4ZPEZT4E.js"
+    "chunk-LVR4DL62.js",
+    "chunk-RUNSC5K4.js"
   ],
   "portal-account-overview": [
-    "chunk-4RZUALYV.js",
-    "chunk-USH4WWE2.js"
+    "chunk-AYYDWSIX.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-account-payment": [
-    "chunk-4RZUALYV.js",
-    "chunk-7J3GH3SU.js"
+    "chunk-LVR4DL62.js",
+    "chunk-R5DKXQHZ.js"
   ],
   "portal-account-profile": [
-    "chunk-4RZUALYV.js",
-    "chunk-PP6C7HRL.js"
+    "chunk-LVR4DL62.js",
+    "chunk-VQME6VZ7.js"
   ],
   "portal-activate": [
-    "chunk-4RZUALYV.js",
-    "chunk-5A4ZS2PZ.js"
+    "chunk-BTGEESZE.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-contact": [
-    "chunk-4RZUALYV.js",
-    "chunk-TZRHVXJV.js"
+    "chunk-LVR4DL62.js",
+    "chunk-VKTTAXFR.js"
+  ],
+  "portal-join": [
+    "chunk-7XM6FOOK.js",
+    "chunk-BTGEESZE.js",
+    "chunk-FZ773SPM.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-login": [
-    "chunk-4RZUALYV.js",
-    "chunk-5NIJM3W7.js"
+    "chunk-HIQGC4IN.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-register": [
-    "chunk-4RZUALYV.js",
-    "chunk-MXVQI6RU.js"
+    "chunk-7XM6FOOK.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-vehicles": [
-    "chunk-4RZUALYV.js",
-    "chunk-QV5BZOA4.js"
+    "chunk-5ZR6J4RP.js",
+    "chunk-LVR4DL62.js"
   ],
   "portal-widgets": [
-    "chunk-4RZUALYV.js"
+    "chunk-LVR4DL62.js"
   ],
   "shop-add-to-cart": [
-    "chunk-4RZUALYV.js",
-    "chunk-65KESAAD.js"
+    "chunk-LVR4DL62.js",
+    "chunk-OH7XQY32.js"
   ],
   "shop-cart": [
-    "chunk-4RZUALYV.js",
-    "chunk-57LCIATX.js"
+    "chunk-LVR4DL62.js",
+    "chunk-RTEI7EUX.js"
   ],
   "shop-checkout": [
-    "chunk-4QTKMIJH.js",
-    "chunk-4RZUALYV.js",
-    "chunk-57LCIATX.js",
-    "chunk-MXVQI6RU.js"
+    "chunk-4LR47N4D.js",
+    "chunk-7XM6FOOK.js",
+    "chunk-LVR4DL62.js",
+    "chunk-RTEI7EUX.js"
   ],
   "shop-invoice": [
-    "chunk-4RZUALYV.js",
-    "chunk-HTZYXDLF.js"
+    "chunk-525BCX52.js",
+    "chunk-LVR4DL62.js"
   ],
   "shop-product-images": [
-    "chunk-4RZUALYV.js",
-    "chunk-6VPDSKNS.js"
+    "chunk-LVR4DL62.js",
+    "chunk-YA6BM2PZ.js"
   ],
   "shop-search": [
-    "chunk-4RZUALYV.js",
-    "chunk-HGQAI7SR.js"
+    "chunk-6WKZBPE4.js",
+    "chunk-LVR4DL62.js"
   ],
   "shop-search-results": [
-    "chunk-4RZUALYV.js",
-    "chunk-7AWFT5RW.js"
+    "chunk-LVR4DL62.js",
+    "chunk-MSPPYNJW.js"
   ],
   "shop-tool-finder": [
-    "chunk-4RZUALYV.js",
-    "chunk-65KESAAD.js",
-    "chunk-DZCTR5YJ.js"
+    "chunk-LVR4DL62.js",
+    "chunk-MRAVE3DS.js",
+    "chunk-OH7XQY32.js"
   ]
 }

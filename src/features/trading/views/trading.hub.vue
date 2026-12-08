@@ -2,6 +2,9 @@
 <!--
     KI-Trading: Übersicht, Strategien, Forschungslabor, Orders, Sicherheit, Protokoll.
 
+    Die Ansicht hält sich selbst aktuell: das Handelssystem meldet jede Änderung
+    über SSE (Ereignis `trading_change`), der offene Reiter lädt dann still nach.
+
     Alle Zahlen kommen aus gespeicherten Kontoständen, Orders und Kursen
     (backend/api/trading). Die Ansicht rechnet nichts hinzu — sie formatiert nur.
 -->
@@ -81,6 +84,15 @@
                     </template>
                     {{ t('TradingView.killSwitch.tooltip') }}
                 </v-tooltip>
+                <v-tooltip location="bottom">
+                    <template #activator="{ props: tip }">
+                        <v-chip v-bind="tip" size="small" variant="tonal" :color="sseConnected ? 'success' : 'warning'"
+                                :prepend-icon="sseConnected ? 'mdi-access-point' : 'mdi-access-point-off'" tabindex="0">
+                            {{ sseConnected ? t('TradingView.live.on') : t('TradingView.live.off') }}
+                        </v-chip>
+                    </template>
+                    {{ sseConnected ? t('TradingView.live.onHint') : t('TradingView.live.offHint') }}
+                </v-tooltip>
                 <v-btn variant="text" icon="mdi-refresh" :loading="store.loading" :aria-label="t('TradingView.refresh')" @click="reload" />
             </template>
         </page-header>
@@ -94,6 +106,23 @@
                 <v-btn size="small" variant="outlined" @click="clearLock(lock)">{{ t('TradingView.lock.clear') }}</v-btn>
             </template>
         </v-alert>
+
+        <!-- Benutzte Strategie: in jedem Reiter sichtbar -->
+        <div v-if="summary" class="trading-used mb-3">
+            <span class="trading-used__label">{{ t('TradingView.used.label', usedStrategies.length) }}</span>
+            <template v-if="usedStrategies.length">
+                <v-chip v-for="s in usedStrategies" :key="s.id" color="primary" variant="flat" size="large" class="trading-used__chip" @click="openStrategy(s)">
+                    <strong>{{ s.code }}</strong>
+                    <span class="mx-1">·</span>{{ t('TradingView.family.' + s.family, s.name) }}
+                    <span class="mx-1">·</span>{{ t('TradingView.status.' + s.status) }}
+                    <template v-if="s.weight != null"><span class="mx-1">·</span>{{ t('TradingView.used.share', { pct: fmtNum(s.weight * 100, 0) }) }}</template>
+                </v-chip>
+            </template>
+            <template v-else>
+                <span class="trading-used__none">{{ t('TradingView.used.none') }}</span>
+                <v-btn color="primary" variant="flat" height="40" @click="tab = 'strategies'">{{ t('TradingView.used.choose') }}</v-btn>
+            </template>
+        </div>
 
         <v-tabs v-model="tab" density="compact" class="mb-3" show-arrows>
             <v-tab v-for="name in tabs" :key="name" :value="name">{{ t('TradingView.tabs.' + name) }}</v-tab>
@@ -112,6 +141,10 @@
                             <v-icon v-if="tile.icon" size="small" class="mr-1">{{ tile.icon }}</v-icon>{{ tile.value }}
                         </div>
                         <div v-if="tile.hint" class="trading-tile__hint">{{ tile.hint }}</div>
+                        <div v-if="tile.deposit" class="d-flex flex-wrap ga-2 mt-2">
+                            <v-btn color="primary" variant="flat" height="40" @click="openDeposit('deposit')">{{ t('TradingView.deposit.button') }}</v-btn>
+                            <v-btn color="primary" variant="outlined" height="40" @click="openDeposit('withdraw')">{{ t('TradingView.withdraw.button') }}</v-btn>
+                        </div>
                     </div>
                 </div>
 
@@ -123,8 +156,34 @@
                                     <v-btn v-for="d in [30, 90, 180, 365]" :key="d" :value="d" size="small">{{ t('TradingView.overview.days', { n: d }) }}</v-btn>
                                 </v-btn-toggle>
                             </template>
+                            <div class="trading-compare mb-2">
+                                <v-autocomplete v-model="compareIds" :items="compareOptions" item-title="title" item-value="id" multiple chips closable-chips
+                                                :label="t('TradingView.compare.strategies')" :no-data-text="t('TradingView.compare.none')"
+                                                variant="outlined" density="compact" hide-details class="trading-compare__select"
+                                                @update:model-value="onCompareIds" />
+                                <v-text-field v-model="fixedRate" type="number" min="0" max="100" step="0.1" suffix="% p. a."
+                                              :label="t('TradingView.compare.fixedRate')" variant="outlined" density="compact" hide-details clearable
+                                              class="trading-compare__rate" @update:model-value="onFixedRate" />
+                            </div>
                             <trading-line-chart :series="equitySeries" indexed :empty-text="t('TradingView.overview.chartEmpty')" />
                             <div class="trading-muted mt-1">{{ t('TradingView.overview.equityNote') }}</div>
+                        </section-card>
+                        <section-card :title="t('TradingView.projection.title')" icon="mdi-chart-timeline-variant" class="mt-3">
+                            <div v-if="projection" class="trading-tiles mb-3">
+                                <div v-for="m in projection.milestones" :key="m.days" class="trading-tile">
+                                    <div class="trading-tile__label">{{ t('TradingView.projection.in.' + m.days) }}</div>
+                                    <div class="trading-tile__value">{{ fmtMoney(m.equity) }}</div>
+                                    <div class="trading-tile__hint">{{ fmtDate(m.day) }}</div>
+                                </div>
+                            </div>
+                            <trading-projection-chart :history="projectionHistory" :projection="projectionPoints"
+                                                      :history-label="t('TradingView.projection.history')" :projection-label="t('TradingView.projection.line')"
+                                                      :currency="summary?.currency || 'EUR'" :empty-text="t('TradingView.projection.empty')" />
+                            <div v-if="projection" class="trading-muted mt-1">
+                                {{ t('TradingView.projection.note', { total: fmtPct(projection.basis_return_pct), days: projection.basis_days,
+                                     from: fmtDate(projection.basis_from), to: fmtDate(projection.basis_to),
+                                     daily: fmtPct2(projection.daily_pct), annual: fmtPct(projection.annual_pct) }) }}
+                            </div>
                         </section-card>
                     </v-col>
                     <v-col cols="12" lg="4">
@@ -222,10 +281,25 @@
             <!-- ═════════════ Strategien ═════════════ -->
             <v-window-item value="strategies">
                 <section-card :title="t('TradingView.strategies.title')" icon="mdi-strategy" plain>
-                    <template #actions>
-                        <v-switch v-model="showAll" :label="t('TradingView.strategies.showAll')" density="compact" hide-details color="primary" @update:model-value="loadStrategies" />
-                    </template>
+                    <div class="trading-filter mb-3">
+                        <v-text-field v-model="strategyFilter.q" :label="t('TradingView.strategies.filter.search')" prepend-inner-icon="mdi-magnify"
+                                      variant="outlined" density="compact" hide-details clearable class="trading-filter__search" />
+                        <v-btn-toggle v-model="strategyFilter.owner" mandatory color="primary" variant="outlined" divided class="trading-filter__owner">
+                            <v-btn value="all" height="40">{{ t('TradingView.strategies.filter.everyone') }}</v-btn>
+                            <v-btn value="mine" height="40">{{ t('TradingView.strategies.filter.mine') }}</v-btn>
+                        </v-btn-toggle>
+                        <v-select v-model="strategyFilter.status" :items="statusOptions" :label="t('TradingView.strategies.statusCol')"
+                                  variant="outlined" density="compact" hide-details class="trading-filter__select" />
+                        <v-select v-model="strategyFilter.family" :items="familyOptions" :label="t('TradingView.strategies.family')"
+                                  variant="outlined" density="compact" hide-details class="trading-filter__select" />
+                    </div>
+                    <p v-if="strategies.length >= strategyLimit" class="trading-muted mb-2">{{ t('TradingView.strategies.filter.limit', { n: strategyLimit }) }}</p>
                     <v-data-table :headers="strategyHeaders" :items="strategies" density="compact" :items-per-page="25" hover @click:row="(e, row) => openStrategy(row.item)">
+                        <template #item.code="{ item }">
+                            <strong>{{ item.code }}</strong>
+                            <v-chip v-if="item.own_copy" size="x-small" variant="tonal" color="primary" class="ml-1">{{ t('TradingView.strategies.adoptedAs', { code: item.own_copy.code }) }}</v-chip>
+                        </template>
+                        <template #item.owner_login="{ item }">{{ item.is_own ? t('TradingView.strategies.ownerMe') : item.owner_login }}</template>
                         <template #item.status="{ item }">
                             <v-chip size="x-small" variant="tonal" :color="statusColor(item.status)" :prepend-icon="statusIcon(item.status)">{{ t('TradingView.status.' + item.status) }}</v-chip>
                         </template>
@@ -240,7 +314,7 @@
                         <template #item.drawdown="{ item }">{{ item.backtests?.test ? fmtPct(-item.backtests.test.max_drawdown * 100) : '' }}</template>
                         <template #item.paper="{ item }">{{ item.paper?.equity ? fmtPct((item.paper.equity / item.paper.start_capital - 1) * 100) : '' }}</template>
                         <template #item.status_reason="{ item }"><span class="trading-muted">{{ item.status_reason }}</span></template>
-                        <template #no-data>{{ t('TradingView.strategies.none') }}</template>
+                        <template #no-data>{{ t('TradingView.strategies.filter.none') }}</template>
                     </v-data-table>
                 </section-card>
             </v-window-item>
@@ -399,7 +473,7 @@
                             <template v-for="section in settingSections" :key="section">
                                 <div class="trading-subtitle">{{ t('TradingView.settings.section.' + section) }}</div>
                                 <v-row density="compact">
-                                    <v-col v-for="s in (control?.settings || []).filter(x => x.section === section)" :key="s.key" cols="12" sm="6">
+                                    <v-col v-for="s in (control?.settings || []).filter(x => x.section === section && x.key !== 'compare_strategies')" :key="s.key" cols="12" sm="6">
                                         <v-switch v-if="s.value_type === 'bool'" v-model="settingEdit[s.key]" true-value="1" false-value="0" color="primary" density="compact" hide-details
                                                   :label="t('TradingView.settings.' + s.key, s.key)" :readonly="s.company_wide && !isAdmin"
                                                   :hint="s.company_wide ? t('TradingView.settings.companyWide') : undefined" :persistent-hint="s.company_wide" />
@@ -481,8 +555,16 @@
         <!-- Strategie-Detail -->
         <v-dialog v-model="strategyDialog" max-width="1000" scrollable>
             <v-card v-if="detail">
-                <v-card-title>{{ detail.strategy.code }} · {{ t('TradingView.family.' + detail.strategy.family, detail.strategy.family) }}</v-card-title>
+                <v-card-title class="d-flex align-center">
+                    {{ detail.strategy.code }} · {{ t('TradingView.family.' + detail.strategy.family, detail.strategy.family) }}
+                    <v-spacer />
+                    <v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('TradingView.close')" @click="strategyDialog = false" />
+                </v-card-title>
                 <v-card-text>
+                    <v-alert v-if="!detail.strategy.is_own" type="info" variant="tonal" density="compact" class="mb-3">
+                        {{ t('TradingView.strategies.foreignNote', { owner: detail.strategy.owner_login }) }}
+                        <template v-if="detail.own_copy"> {{ t('TradingView.strategies.adoptedNote', { code: detail.own_copy.code }) }}</template>
+                    </v-alert>
                     <p>{{ detail.strategy.hypothesis }}</p>
                     <p class="trading-muted">{{ detail.strategy.status_reason }}</p>
                     <v-alert v-if="detail.strategy.status === 'trial'" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('TradingView.strategies.trialNote') }}</v-alert>
@@ -519,10 +601,19 @@
                     </div>
                 </v-card-text>
                 <v-card-actions>
-                    <v-btn v-if="['rejected', 'retired'].includes(detail.strategy.status)" variant="tonal" prepend-icon="mdi-test-tube" @click="startTrial(detail.strategy)">
+                    <template v-if="!detail.strategy.is_own">
+                        <v-btn v-if="detail.own_copy" color="primary" variant="flat" height="40" @click="openStrategy(detail.own_copy)">
+                            {{ t('TradingView.strategies.openCopy', { code: detail.own_copy.code }) }}
+                        </v-btn>
+                        <template v-else>
+                            <v-btn color="primary" variant="flat" height="40" :loading="adopting" @click="adoptStrategy(detail.strategy, true)">{{ t('TradingView.strategies.adoptTrial') }}</v-btn>
+                            <v-btn color="primary" variant="outlined" height="40" :loading="adopting" @click="adoptStrategy(detail.strategy, false)">{{ t('TradingView.strategies.adopt') }}</v-btn>
+                        </template>
+                    </template>
+                    <v-btn v-else-if="['rejected', 'retired'].includes(detail.strategy.status)" color="primary" variant="flat" height="40" @click="startTrial(detail.strategy)">
                         {{ t('TradingView.strategies.trialStart') }}
                     </v-btn>
-                    <v-btn v-if="detail.strategy.status === 'trial'" variant="tonal" color="warning" prepend-icon="mdi-stop" @click="stopTrial(detail.strategy)">
+                    <v-btn v-if="detail.strategy.is_own && detail.strategy.status === 'trial'" variant="tonal" color="warning" prepend-icon="mdi-stop" @click="stopTrial(detail.strategy)">
                         {{ t('TradingView.strategies.trialStop') }}
                     </v-btn>
                     <v-spacer />
@@ -545,6 +636,34 @@
                     <v-spacer />
                     <v-btn variant="text" @click="liveDialog = false">{{ t('TradingView.cancel') }}</v-btn>
                     <v-btn color="error" variant="flat" :disabled="liveWord !== 'ECHTGELD' || liveChecks.includes(false)" @click="enableLive">{{ t('TradingView.live.enableButton') }}</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
+
+        <!-- Virtuelles Geld ein- oder auszahlen -->
+        <v-dialog v-model="depositDialog" max-width="480">
+            <v-card>
+                <v-card-title class="d-flex align-center">
+                    {{ t('TradingView.' + depositMode + '.title') }}
+                    <v-spacer />
+                    <v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('TradingView.cancel')" @click="depositDialog = false" />
+                </v-card-title>
+                <v-card-text>
+                    <p class="mb-4">{{ t('TradingView.' + depositMode + '.text') }}</p>
+                    <p v-if="depositMode === 'withdraw' && depositAccount" class="mb-4">
+                        {{ t('TradingView.withdraw.available') }}
+                        <a href="#" class="font-weight-bold" @click.prevent="depositAmount = depositAccount.withdrawable">{{ fmtMoney(depositAccount.withdrawable) }}</a>
+                    </p>
+                    <v-text-field v-model="depositAmount" type="number" min="1" step="100" variant="outlined" autofocus
+                                  :label="t('TradingView.deposit.amount')" :suffix="summary?.currency || 'EUR'"
+                                  :hint="depositHint" persistent-hint :error-messages="depositTooMuch ? [t('TradingView.withdraw.tooMuch')] : []"
+                                  @keyup.enter="saveDeposit" />
+                    <v-alert v-if="depositError" type="error" variant="tonal" density="compact" class="mt-3">{{ depositError }}</v-alert>
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer />
+                    <v-btn variant="text" height="40" @click="depositDialog = false">{{ t('TradingView.cancel') }}</v-btn>
+                    <v-btn color="primary" variant="flat" height="40" :loading="depositSaving" :disabled="!(Number(depositAmount) > 0) || depositTooMuch" @click="saveDeposit">{{ t('TradingView.' + depositMode + '.button') }}</v-btn>
                 </v-card-actions>
             </v-card>
         </v-dialog>
@@ -608,7 +727,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Swal from 'sweetalert2'
@@ -617,10 +736,12 @@ import PageHeader from '@/core/components/layout/page-header.vue'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import TradingLineChart from '@/features/trading/components/trading.line-chart.vue'
 import TradingBarChart from '@/features/trading/components/trading.bar-chart.vue'
+import TradingProjectionChart from '@/features/trading/components/trading.projection-chart.vue'
 import { tradingStore } from '@/features/trading/stores/trading.store.js'
 import { useTradingFormat } from '@/features/trading/composables/useTradingFormat.js'
+import { onServerEvent, sseConnected } from '@/core/composables/sseClient.js'
 
-const { t } = useI18n()
+const { t, tm, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = tradingStore()
@@ -673,7 +794,22 @@ function loadAiInfo() {
 }
 
 const strategies = ref([])
-const showAll = ref(false)
+// Filter der Strategieliste; gefiltert wird auf dem Server (es gibt Hunderte geprüfte Varianten je Mitarbeiter)
+const strategyLimit = 500
+const strategyFilter = ref({ q: '', owner: 'all', status: 'all', family: '' })
+const strategyQuery = () => ({ owner: strategyFilter.value.owner, status: strategyFilter.value.status, family: strategyFilter.value.family || '',
+    q: (strategyFilter.value.q || '').trim(), limit: strategyLimit })
+const statusOptions = computed(() => [
+    { value: 'all', title: t('TradingView.strategies.filter.statusAll') },
+    { value: 'running', title: t('TradingView.strategies.filter.statusRunning') },
+    ...['live', 'live_eligible', 'paper', 'trial', 'queued', 'retired', 'rejected'].map(v => ({ value: v, title: t('TradingView.status.' + v) })),
+])
+const familyOptions = computed(() => [
+    { value: '', title: t('TradingView.strategies.filter.familyAll') },
+    ...Object.keys(tm('TradingView.family') || {}).map(v => ({ value: v, title: t('TradingView.family.' + v) }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
+])
+const usedStrategies = computed(() => summary.value?.strategies || [])
 const lab = ref(null)
 const orders = ref([])
 const control = ref(null)
@@ -691,7 +827,8 @@ const tiles = computed(() => {
     const s = summary.value || {}
     const has = !!s.has_data
     return [
-        { label: s.account_kind === 'live' ? t('TradingView.kpi.startCapitalLive') : t('TradingView.kpi.startCapital'), value: has ? fmtMoney(s.start_capital) : '–' },
+        { label: s.account_kind === 'live' ? t('TradingView.kpi.startCapitalLive') : t('TradingView.kpi.startCapital'),
+          value: s.start_capital != null ? fmtMoney(s.start_capital) : '–', deposit: s.account_kind === 'portfolio_paper' },
         { label: t('TradingView.kpi.portfolioValue'), value: has ? fmtMoney(s.portfolio_value) : '–', hint: has ? t('TradingView.kpi.asOf', { ts: fmtDateTime(s.as_of) }) : '' },
         { label: t('TradingView.kpi.dayPnl'), value: has ? fmtMoney(s.day_pnl, true) : '–' },
         { label: t('TradingView.kpi.totalPnl'), value: has ? fmtMoney(s.total_pnl, true) : '–' },
@@ -708,10 +845,79 @@ const equitySeries = computed(() => {
     const curve = dashboard.value?.equity_curve || []
     const series = [{ label: t('TradingView.overview.portfolio'), points: curve.map(p => ({ x: p.day, y: p.equity })) }]
     if (curve.some(p => p.benchmark != null)) {
-        series.push({ label: summary.value?.benchmark?.symbol || t('TradingView.strategies.benchmark'), points: curve.map(p => ({ x: p.day, y: p.benchmark })) })
+        series.push({ label: summary.value?.benchmark?.symbol || t('TradingView.strategies.benchmark'), slot: 1, points: curve.map(p => ({ x: p.day, y: p.benchmark })) })
+    }
+    // Vergleichsstrategien: Index ihres Testkontos, im Zeitraum auf den ersten Tag bezogen
+    const first = curve[0]?.day
+    for (const id of compareIds.value) {
+        const c = (comparison.value?.curves || []).find(x => x.id === id)
+        const o = compareOptions.value.find(x => x.id === id)
+        const points = (c?.points || []).filter(p => !first || p.day >= first).map(p => ({ x: p.day, y: p.value }))
+        if (o && points.length > 1) series.push({ label: o.title, slot: compareSlots.value[id] ?? 2, points })
+    }
+    // Festgeld: gleichmässige Verzinsung ab dem ersten Tag des Zeitraums
+    const rate = fixedRate.value === '' || fixedRate.value == null ? NaN : Number(fixedRate.value)
+    if (curve.length > 1 && Number.isFinite(rate) && rate >= 0 && rate <= 100) {
+        const t0 = new Date(first).getTime()
+        series.push({ label: t('TradingView.compare.fixedLabel', { rate: new Intl.NumberFormat(locale.value, { maximumFractionDigits: 3 }).format(rate) }), reference: true,
+            points: curve.map(p => ({ x: p.day, y: 100 * Math.pow(1 + rate / 100, (new Date(p.day).getTime() - t0) / 86400000 / 365) })) })
     }
     return series
 })
+
+// ── Vergleich in der Grafik: Strategien der Firma und Festgeld (je Mitarbeiter gespeichert) ──
+const comparison = ref(null)
+const compareIds = ref([])
+const compareSlots = ref({})        // Strategie → Farbstelle 2..5, bleibt beim Entfernen anderer erhalten
+const fixedRate = ref('')
+const COMPARE_MAX = 4
+const compareOptions = computed(() => (comparison.value?.options || []).map(o => ({
+    id: o.id,
+    title: o.code + ' · ' + t('TradingView.family.' + o.family, o.name) + (o.is_own ? '' : ' (' + o.owner_login + ')'),
+})))
+function assignCompareSlots() {
+    const slots = Object.fromEntries(Object.entries(compareSlots.value).filter(([id]) => compareIds.value.includes(Number(id))))
+    for (const id of compareIds.value) {
+        if (slots[id] == null) slots[id] = [2, 3, 4, 5].find(n => !Object.values(slots).includes(n)) ?? 2
+    }
+    compareSlots.value = slots
+}
+async function loadComparison(keepInputs = false) {
+    try {
+        comparison.value = await store.call('getTradingComparison', { days: days.value })
+        if (!keepInputs) {
+            compareIds.value = comparison.value?.selected || []
+            fixedRate.value = comparison.value?.fixed_rate ?? ''
+        }
+        assignCompareSlots()
+    } catch { /* die Grafik zeigt dann nur Portfolio und Vergleichsmaßstab */ }
+}
+async function onCompareIds(ids) {
+    if (ids.length > COMPARE_MAX) {
+        compareIds.value = ids.slice(0, COMPARE_MAX)
+        notify(t('TradingView.compare.max', { n: COMPARE_MAX }))
+    }
+    assignCompareSlots()
+    await guarded(async () => {
+        await store.call('saveTradingComparison', { ids: compareIds.value })
+        await loadComparison(true)
+    })
+}
+let rateTimer = null
+function onFixedRate() {
+    clearTimeout(rateTimer)
+    rateTimer = setTimeout(() => {
+        const rate = fixedRate.value == null ? '' : String(fixedRate.value)
+        if (rate !== '' && !(Number(rate) >= 0 && Number(rate) <= 100)) return
+        store.call('saveTradingComparison', { rate }).catch(e => { error.value = e.message })
+    }, 600)
+}
+// Hochrechnung über ein Jahr (Zahlen vom Server, TradingReport::projection)
+const projection = computed(() => dashboard.value?.projection || null)
+const projectionPoints = computed(() => (projection.value?.points || []).map(p => ({ x: p.day, y: p.equity })))
+const projectionHistory = computed(() => projection.value ? (dashboard.value?.equity_curve || []).map(p => ({ x: p.day, y: p.equity })) : [])
+// Der Zuwachs je Tag ist klein — zwei Nachkommastellen
+const fmtPct2 = v => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(Number(v)) + ' %'
 const strategyBars = computed(() => (dashboard.value?.strategies || [])
     .filter(s => s.equity != null)
     .map(s => ({ label: s.code, value: (s.equity / s.start_capital - 1) * 100 })))
@@ -726,6 +932,7 @@ const reportText = computed(() => {
 
 const strategyHeaders = computed(() => [
     { title: t('TradingView.strategies.code'), key: 'code' },
+    ...(strategyFilter.value.owner === 'all' ? [{ title: t('TradingView.strategies.owner'), key: 'owner_login' }] : []),
     { title: t('TradingView.strategies.family'), key: 'family' },
     { title: t('TradingView.strategies.statusCol'), key: 'status' },
     { title: t('TradingView.strategies.origin'), key: 'origin' },
@@ -788,7 +995,7 @@ async function guarded(fn) {
     }
 }
 
-const loadStrategies = () => guarded(async () => { strategies.value = await store.call('getTradingStrategies', { scope: showAll.value ? 'all' : 'running' }) || [] })
+const loadStrategies = () => guarded(async () => { strategies.value = await store.call('getTradingStrategies', strategyQuery()) || [] })
 const loadLab = () => guarded(async () => { lab.value = await store.call('getTradingExperiments', { limit: 50 }) })
 const loadOrders = () => guarded(async () => { orders.value = await store.call('getTradingOrders', { limit: 300 }) || [] })
 const loadLog = () => guarded(async () => { log.value = await store.call('getTradingAudit', { limit: 500, severity: logSeverity.value || '' }) || [] })
@@ -799,7 +1006,7 @@ const loadControl = () => guarded(async () => {
 })
 
 function loadTab() {
-    return { overview: () => guarded(() => store.loadDashboard(days.value)), strategies: loadStrategies, lab: loadLab, orders: loadOrders, control: loadControl, log: loadLog }[tab.value]()
+    return { overview: () => guarded(async () => { await store.loadDashboard(days.value); await loadComparison() }), strategies: loadStrategies, lab: loadLab, orders: loadOrders, control: loadControl, log: loadLog }[tab.value]()
 }
 async function reload() {
     await loadTab()
@@ -816,7 +1023,44 @@ watch(() => route.query.tab, (value) => {
 })
 onMounted(async () => {
     await guarded(() => store.loadDashboard(days.value))
+    loadComparison()
     if (tab.value !== 'overview') loadTab()
+})
+
+// ── Live-Aktualisierung (SSE) ──
+// Still nachladen: keine Ladeanzeige, kein Löschen einer Fehlermeldung, und im Reiter
+// „Sicherheit“ bleiben angefangene Eingaben stehen (nur die Listen werden erneuert).
+async function liveReload() {
+    try {
+        if (tab.value === 'overview') {
+            await store.loadDashboard(days.value, true)
+            await loadComparison(true)
+            return
+        }
+        await store.loadSummary()
+        if (tab.value === 'strategies') strategies.value = await store.call('getTradingStrategies', strategyQuery()) || []
+        else if (tab.value === 'lab') lab.value = await store.call('getTradingExperiments', { limit: 50 })
+        else if (tab.value === 'orders') orders.value = await store.call('getTradingOrders', { limit: 300 }) || []
+        else if (tab.value === 'log') log.value = await store.call('getTradingAudit', { limit: 500, severity: logSeverity.value || '' }) || []
+        else if (tab.value === 'control') control.value = await store.call('getTradingControl')
+    } catch { /* der nächste Lauf meldet sich wieder */ }
+}
+// Ein Lauf schreibt oft mehrere Meldungen kurz hintereinander — gebündelt wird einmal geladen
+let liveTimer = null
+function scheduleLiveReload() {
+    clearTimeout(liveTimer)
+    liveTimer = setTimeout(liveReload, 800)
+}
+const stopLive = onServerEvent('trading_change', scheduleLiveReload)
+// Nach einer Unterbrechung können Meldungen fehlen: beim Wiederverbinden einmal nachladen
+let liveLost = false
+watch(sseConnected, (connected) => {
+    if (!connected) liveLost = true
+    else if (liveLost) { liveLost = false; scheduleLiveReload() }
+})
+onUnmounted(() => {
+    stopLive()
+    clearTimeout(liveTimer)
 })
 
 // ── Strategie-Detail ──
@@ -837,6 +1081,34 @@ const detailSeries = computed(() => {
     const start = new Date(full.from_ts).getTime()
     return [{ label: t('TradingView.strategies.backtestCurve'), points: full.equity_curve.map((y, i) => ({ x: new Date(start + i * 86400000).toISOString().slice(0, 10), y })) }]
 })
+
+// Filter: Auswahl sofort, Suchtext nach kurzer Pause
+let strategyTimer = null
+watch(() => [strategyFilter.value.owner, strategyFilter.value.status, strategyFilter.value.family], () => loadStrategies())
+watch(() => strategyFilter.value.q, () => {
+    clearTimeout(strategyTimer)
+    strategyTimer = setTimeout(loadStrategies, 300)
+})
+
+// ── Strategie eines anderen Mitarbeiters übernehmen (eigene Kopie), auf Wunsch gleich auf Probe ──
+const adopting = ref(false)
+async function adoptStrategy(strategy, trial) {
+    if (trial) {
+        const answer = await Swal.fire({
+            icon: 'warning', title: t('TradingView.strategies.adoptTitle', { code: strategy.code }), text: t('TradingView.strategies.adoptText'),
+            showCancelButton: true, confirmButtonText: t('TradingView.strategies.adoptTrial'), cancelButtonText: t('TradingView.cancel'),
+        })
+        if (!answer.isConfirmed) return
+    }
+    adopting.value = true
+    await guarded(async () => {
+        const r = await store.call('adoptTradingStrategy', { id: strategy.id, trial })
+        notify(t(r.status === 'trial' ? 'TradingView.strategies.adoptedTrial' : 'TradingView.strategies.adopted', { code: r.code, source: r.source }))
+        strategyDialog.value = false
+    })
+    adopting.value = false
+    reload()
+}
 
 // ── Probelauf: verworfene Strategie mit virtuellem Geld laufen lassen ──
 async function startTrial(strategy) {
@@ -944,6 +1216,50 @@ async function runEngine(research) {
     reload()
 }
 
+// ── Virtuelles Geld ein- oder auszahlen ──
+const depositDialog = ref(false)
+const depositMode = ref('deposit')   // 'deposit' | 'withdraw'
+const depositAmount = ref('')
+const depositSaving = ref(false)
+const depositError = ref('')
+const depositAccount = ref(null)     // Stand des virtuellen Portfolios (für den Höchstbetrag der Auszahlung)
+const depositTooMuch = computed(() => depositMode.value === 'withdraw' && !!depositAccount.value
+    && Number(depositAmount.value) > Number(depositAccount.value.withdrawable))
+const depositHint = computed(() => {
+    const amount = Number(depositAmount.value)
+    const start = depositAccount.value?.start_capital ?? summary.value?.start_capital
+    if (!(amount > 0) || start == null || depositTooMuch.value) return ''
+    return t('TradingView.deposit.hint', { total: fmtMoney(Number(start) + (depositMode.value === 'withdraw' ? -amount : amount)) })
+})
+async function openDeposit(mode) {
+    depositMode.value = mode
+    depositAmount.value = ''
+    depositError.value = ''
+    depositAccount.value = null
+    depositDialog.value = true
+    try {
+        depositAccount.value = await store.call('getTradingVirtualAccount')
+    } catch (e) {
+        depositError.value = e.message
+    }
+}
+async function saveDeposit() {
+    const amount = Number(depositAmount.value)
+    if (!(amount > 0) || depositTooMuch.value || depositSaving.value) return
+    depositSaving.value = true
+    depositError.value = ''
+    try {
+        await store.call(depositMode.value === 'withdraw' ? 'withdrawTradingVirtual' : 'depositTradingVirtual', { amount })
+        depositDialog.value = false
+        notify(t('TradingView.' + depositMode.value + '.done', { amount: fmtMoney(amount) }))
+        reload()
+    } catch (e) {
+        depositError.value = e.message
+    } finally {
+        depositSaving.value = false
+    }
+}
+
 // ── Broker ──
 // Adapter, bei denen der Benutzer den Leerverkauf beim Broker einschalten kann
 const shortAdapters = ['kraken', 'kraken_futures']
@@ -1042,6 +1358,16 @@ async function testConnection(c) {
 .trading-tile__value { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .trading-tile__hint { color: var(--oserp-text-muted); font-size: 0.75rem; }
 .trading-muted { color: var(--oserp-text-muted); font-size: 0.85rem; }
+.trading-used { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oserp-gap); }
+.trading-used__label { font-weight: 600; }
+.trading-used__chip { cursor: pointer; }
+.trading-compare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oserp-gap); }
+.trading-compare__select { flex: 3 1 280px; }
+.trading-compare__rate { flex: 1 1 170px; max-width: 220px; }
+.trading-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oserp-gap); }
+.trading-filter__search { flex: 2 1 240px; }
+.trading-filter__select { flex: 1 1 200px; }
+.trading-filter__owner { height: 40px; }
 .trading-subtitle { font-weight: var(--oserp-section-title-weight); margin: var(--oserp-gap) 0 var(--oserp-gap-xs); }
 .trading-list { padding-left: var(--oserp-gap-xl); }
 .trading-headlines { font-size: 0.85rem; }

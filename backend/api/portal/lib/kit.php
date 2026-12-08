@@ -199,11 +199,16 @@ function portalKitPages($db, int $website): array {
     $pfad = fn(string $key, string $vorgabe) => websitePagePath($db, $website, $key, $vorgabe);
     $konto = $pfad('account_page', 'konto/');
     $kontakt = $pfad('contact_page', 'kontakt/');
+    // Mit Freischaltung stehen Freischalten und Registrieren auf einer Seite
+    // (kit/content/freischalten.md, Widget <portal-join>): „Registrieren“
+    // zeigt dann auf deren rechte Hälfte, die alte Adresse leitet weiter
+    // (portalKitRegisterAlias)
+    $freischalten = websiteActivationEnabled($db, $website) ? $pfad('activate_page', 'freischalten/') : '';
     $seiten = [
         'home'            => '/',
         'login'           => $pfad('login_page', 'anmelden/'),
         'logout'          => $konto.'abgemeldet/',
-        'register'        => $pfad('register_page', 'registrieren/'),
+        'register'        => '' !== $freischalten ? $freischalten.'#register' : $pfad('register_page', 'registrieren/'),
         'registered'      => $konto,
         'account'         => $konto,
         'profile'         => $konto.'profil/',
@@ -215,7 +220,7 @@ function portalKitPages($db, int $website): array {
         'vehicles'        => $konto.'fahrzeuge/',
         // Ohne Freischaltung kein Pfad: die Shortcodes lassen activate-url
         // dann weg, der Link auf Anmelde- und Registrierseite entfällt
-        'activate'        => websiteActivationEnabled($db, $website) ? $pfad('activate_page', 'freischalten/') : '',
+        'activate'        => $freischalten,
         'invoice'         => $pfad('invoice_page', 'rechnung/'),
         'contact'         => $kontakt,
         'contactthanks'   => $kontakt.'danke/',
@@ -224,6 +229,25 @@ function portalKitPages($db, int $website): array {
         'paymentcanceled' => '/bezahlung-abgebrochen/',
     ];
     return portalHookFilter('pages', $seiten, $db, $website);
+}
+
+/**
+ * Alte Adresse der Registrierseite, wenn sie in der Seite „Freischalten“ aufgeht
+ *
+ * Mit eingeschalteter Freischaltung gibt es keine eigene Registrierseite
+ * mehr; ihre Adresse bleibt als Weiterleitung (Hugo: aliases) bestehen,
+ * damit Lesezeichen und alte Links nicht ins Leere laufen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $website Webseite
+ * @return string Pfad oder leer
+ */
+function portalKitRegisterAlias($db, int $website): string {
+    if (!websiteActivationEnabled($db, $website)) {
+        return '';
+    }
+    $alt = websitePagePath($db, $website, 'register_page', 'registrieren/');
+    return $alt === websitePagePath($db, $website, 'activate_page', 'freischalten/') ? '' : $alt;
 }
 
 /**
@@ -242,6 +266,7 @@ function portalKitPagesJson($db, int $website): string {
  *
  * Eine Vorlage kann im Vorspann eine Voraussetzung nennen:
  *   oserp_requires: activation   — Konto-Freischaltung eingeschaltet
+ *   oserp_requires: no_activation — Konto-Freischaltung ausgeschaltet
  *   oserp_requires: <merkmal>    — Merkmal der Webseite (shop, lxcars …)
  * Ohne Angabe gehört sie immer dazu.
  *
@@ -255,8 +280,8 @@ function portalKitPageWanted($db, int $website, string $quelle): bool {
     if (!preg_match('/^oserp_requires:\s*([a-z_]+)\s*$/m', $kopf, $m)) {
         return true;
     }
-    if ('activation' === $m[1]) {
-        return websiteActivationEnabled($db, $website);
+    if ('activation' === $m[1] || 'no_activation' === $m[1]) {
+        return websiteActivationEnabled($db, $website) === ('activation' === $m[1]);
     }
     return !empty(portalKitFeatures($db, $website)[$m[1]]);
 }
@@ -268,7 +293,9 @@ function portalKitPageWanted($db, int $website, string $quelle): bool {
  * portalKitPages; [[feature:shop]], [[feature:lxcars]] als true/false für
  * Shortcode-Schalter wie show-payment; [[hugo:build]] der Schlüssel der
  * Bauoptionen passend zur Hugo-Version der Webseite (portalHugoBuildKey:
- * build ab Hugo 0.145, davor _build). Unbekannte Platzhalter werden leer.
+ * build ab Hugo 0.145, davor _build); [[alias:register]] die Liste der
+ * Weiterleitungen für den Vorspann (aliases) — die alte Registrieradresse
+ * oder []. Unbekannte Platzhalter werden leer.
  *
  * @param object $db Company-Datenbankverbindung
  * @param int $website Webseite
@@ -280,7 +307,11 @@ function portalKitPageRender($db, int $website, string $quelle): string {
     $features = portalKitFeatures($db, $website);
     $inhalt = (string)file_get_contents($quelle);
     $bauschluessel = str_contains($inhalt, '[[hugo:build]]') ? portalHugoBuildKey(portalHugoVersion($db, $website)) : '';
-    return preg_replace_callback('/\[\[(feature:|hugo:)?([a-z]+)\]\]/', function (array $m) use ($seiten, $features, $bauschluessel) {
+    $alias = str_contains($inhalt, '[[alias:register]]') ? portalKitRegisterAlias($db, $website) : '';
+    return preg_replace_callback('/\[\[(feature:|hugo:|alias:)?([a-z]+)\]\]/', function (array $m) use ($seiten, $features, $bauschluessel, $alias) {
+        if ('alias:' === $m[1]) {
+            return 'register' === $m[2] && '' !== $alias ? json_encode([$alias], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '[]';
+        }
         if ('hugo:' === $m[1]) {
             return 'build' === $m[2] ? $bauschluessel : '';
         }

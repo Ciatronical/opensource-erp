@@ -56,6 +56,7 @@ const portal = {
   'portal-account-addresses': () => import('./components/portal-account-addresses.js'),
   'portal-contact': () => import('./components/portal-contact.js'),
   'portal-activate': () => import('./components/portal-activate.js'),
+  'portal-join': () => import('./components/portal-join.js'),
 };
 const shop = {
   'shop-cart': () => import('./components/shop-cart.js'),

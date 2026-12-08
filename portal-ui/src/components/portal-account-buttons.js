@@ -25,6 +25,11 @@ import { hasFeature } from '../core/features.js';
  * z.B. "personal-data-link"), damit die Wortwahl des Shops erhalten bleibt.
  * Fehlt ein Attribut, greifen die Texte des Bundles.
  *
+ * EIN EINSTIEG STATT ZWEI: register-url="" (leer) lässt „Registrieren“ weg.
+ * Gedacht für Webseiten, deren Anmeldeseite ohnehin zur Freischaltung und
+ * Registrierung führt — dann steht abgemeldet nur der Anmelde-Knopf da,
+ * beschriftet über login-label (etwa „Kundenportal“).
+ *
  * FEHLERFALL: Das alte getContext() blendete bei einer fehlgeschlagenen
  * Anfrage *alle* Knoepfe aus — nach einem Netzfehler stand der Kopf ohne
  * Anmeldung, ohne Registrierung und ohne Warenkorb da. Hier bleibt es beim
@@ -208,11 +213,11 @@ export class PortalAccountButtons extends PortalElement {
     return html`
       <ul part="buttons">
         <li>${this._account ? this.#logoutButton() : this.#link(this.loginUrl, this.loginLabel || t('header.login'), this.#unlockIcon(), 'buttonSecondary')}</li>
-        <li>
-          ${this._account
-            ? this.#link(this.accountUrl, this.accountLabel || t('header.account'), this.#personIcon(), 'buttonSecondary')
-            : this.#link(this.registerUrl, this.registerLabel || t('header.register'), this.#personIcon(), 'buttonSecondary')}
-        </li>
+        ${this._account
+          ? html`<li>${this.#link(this.accountUrl, this.accountLabel || t('header.account'), this.#personIcon(), 'buttonSecondary')}</li>`
+          : this.registerUrl
+          ? html`<li>${this.#link(this.registerUrl, this.registerLabel || t('header.register'), this.#personIcon(), 'buttonSecondary')}</li>`
+          : nothing}
         ${this.showCart || hasFeature('shop') ? html`<li>${this.#cartButton()}</li>` : nothing}
       </ul>
     `;
