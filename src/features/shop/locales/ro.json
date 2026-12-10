@@ -68,6 +68,7 @@
             "orderStatus": "Starea comenzii",
             "deliveryStatus": "Starea livrării",
             "onlyOpenDelivery": "Doar livrări deschise",
+            "searchInvnumber": "Caută numărul facturii",
             "paidViaEbay": "Plătit prin eBay",
             "statusAuto": "Automat ({status})",
             "statusManual": "Setat manual — faceți clic pentru a schimba starea",

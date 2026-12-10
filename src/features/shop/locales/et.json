@@ -68,6 +68,7 @@
             "orderStatus": "Tellimuse olek",
             "deliveryStatus": "Tarneolek",
             "onlyOpenDelivery": "Ainult avatud tarned",
+            "searchInvnumber": "Otsi arve numbrit",
             "paidViaEbay": "Makstud eBay kaudu",
             "statusAuto": "Automaatne ({status})",
             "statusManual": "Määratud käsitsi — klõpsake oleku muutmiseks",

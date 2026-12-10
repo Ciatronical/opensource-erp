@@ -68,6 +68,7 @@
             "orderStatus": "Статус замовлення",
             "deliveryStatus": "Статус доставки",
             "onlyOpenDelivery": "Лише відкриті доставки",
+            "searchInvnumber": "Пошук за номером рахунку",
             "paidViaEbay": "Оплачено через eBay",
             "statusAuto": "Автоматично ({status})",
             "statusManual": "Встановлено вручну — натисніть, щоб змінити статус",

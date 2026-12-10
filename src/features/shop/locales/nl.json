@@ -68,6 +68,7 @@
             "orderStatus": "Bestelstatus",
             "deliveryStatus": "Leverstatus",
             "onlyOpenDelivery": "Alleen open leveringen",
+            "searchInvnumber": "Factuurnummer zoeken",
             "paidViaEbay": "Betaald via eBay",
             "statusAuto": "Automatisch ({status})",
             "statusManual": "Handmatig ingesteld — klik om de status te wijzigen",

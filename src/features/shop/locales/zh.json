@@ -68,6 +68,7 @@
             "orderStatus": "订单状态",
             "deliveryStatus": "配送状态",
             "onlyOpenDelivery": "仅未完成的配送",
+            "searchInvnumber": "搜索发票号",
             "paidViaEbay": "已通过 eBay 支付",
             "statusAuto": "自动（{status}）",
             "statusManual": "手动设置 — 点击更改状态",

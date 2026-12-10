@@ -68,6 +68,7 @@
             "orderStatus": "Order status",
             "deliveryStatus": "Delivery status",
             "onlyOpenDelivery": "Open deliveries only",
+            "searchInvnumber": "Search invoice number",
             "paidViaEbay": "Paid via eBay",
             "statusAuto": "Automatic ({status})",
             "statusManual": "Set by hand — click to change the status",

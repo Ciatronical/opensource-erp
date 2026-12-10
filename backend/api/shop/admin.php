@@ -268,9 +268,10 @@ function getShopStatus($data) {
  *
  * @param array $data['open'] Optional true: nur unbezahlte
  * @param array $data['open_delivery'] Optional true: nur noch nicht (ganz) versandte
+ * @param string $data['invnumber'] Optional: nur Rechnungen, deren Nummer diese Zeichenfolge enthält
  * @param array $data['limit'] Optional Höchstzahl (Vorgabe 100)
  * @return void
- * @testdata {"limit": 20}
+ * @testdata {"limit": 20, "invnumber": ""}
  */
 function getShopOrders($data) {
     permit(['shop_order', 'edit_shop_config'], false);
@@ -278,6 +279,7 @@ function getShopOrders($data) {
 
     $nurOffene = !empty($data['open']);
     $nurOffeneLieferung = !empty($data['open_delivery']);
+    $rechnungsnummer = (string)($data['invnumber'] ?? '');
     $limit = (int)($data['limit'] ?? 100);
 
     resultInfo(true, '', ['results' => $db->getAll(
@@ -320,9 +322,13 @@ function getShopOrders($data) {
           WHERE (NOT :nur_offene OR NOT st.paid)
             AND (NOT :nur_offene_lieferung
                  OR (st.delivery_status IN ('open', 'partially_shipped') AND st.order_status <> 'cancelled'))
+            -- Teil der Rechnungsnummer, ohne Groß-/Kleinschreibung; die leere
+            -- Angabe steht in jeder Nummer an Stelle 1 und filtert nichts
+            AND POSITION(LOWER(TRIM(CAST(:rechnungsnummer AS text))) IN LOWER(ar.invnumber)) > 0
           ORDER BY ar.id DESC
           LIMIT :limit",
-        [':nur_offene' => $nurOffene, ':nur_offene_lieferung' => $nurOffeneLieferung, ':limit' => $limit]
+        [':nur_offene' => $nurOffene, ':nur_offene_lieferung' => $nurOffeneLieferung,
+         ':rechnungsnummer' => $rechnungsnummer, ':limit' => $limit]
     )]);
 }
 

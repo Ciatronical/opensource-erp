@@ -68,6 +68,7 @@
             "orderStatus": "Sipariş durumu",
             "deliveryStatus": "Teslimat durumu",
             "onlyOpenDelivery": "Yalnızca açık teslimatlar",
+            "searchInvnumber": "Fatura numarası ara",
             "paidViaEbay": "eBay üzerinden ödendi",
             "statusAuto": "Otomatik ({status})",
             "statusManual": "Elle ayarlandı — durumu değiştirmek için tıklayın",

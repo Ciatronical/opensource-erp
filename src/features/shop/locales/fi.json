@@ -68,6 +68,7 @@
             "orderStatus": "Tilauksen tila",
             "deliveryStatus": "Toimitustila",
             "onlyOpenDelivery": "Vain avoimet toimitukset",
+            "searchInvnumber": "Hae laskun numeroa",
             "paidViaEbay": "Maksettu eBayn kautta",
             "statusAuto": "Automaattinen ({status})",
             "statusManual": "Asetettu käsin — muuta tilaa napsauttamalla",

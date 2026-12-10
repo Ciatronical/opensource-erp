@@ -68,6 +68,7 @@
             "orderStatus": "Bestellstatus",
             "deliveryStatus": "Lieferstatus",
             "onlyOpenDelivery": "Nur offene Lieferungen",
+            "searchInvnumber": "Rechnungsnummer suchen",
             "paidViaEbay": "Über eBay bezahlt",
             "statusAuto": "Automatisch ({status})",
             "statusManual": "Von Hand gesetzt — Klick ändert den Status",

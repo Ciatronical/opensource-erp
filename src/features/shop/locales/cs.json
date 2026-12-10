@@ -68,6 +68,7 @@
             "orderStatus": "Stav objednávky",
             "deliveryStatus": "Stav doručení",
             "onlyOpenDelivery": "Jen otevřená doručení",
+            "searchInvnumber": "Hledat číslo faktury",
             "paidViaEbay": "Zaplaceno přes eBay",
             "statusAuto": "Automaticky ({status})",
             "statusManual": "Nastaveno ručně — kliknutím změníte stav",

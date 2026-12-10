@@ -13,20 +13,11 @@
     <NavbarView />
     <v-container fluid>
 
-        <v-row align="center" class="mb-3">
-            <v-col>
-                <h1 class="text-h5">
-                    <v-icon start>mdi-receipt-text-outline</v-icon>
-                    {{ t('ShopView.orders.title') }}
-                </h1>
-            </v-col>
-            <v-col cols="auto">
-                <v-btn variant="text" size="small" @click="router.push({ name: 'shop-overview' })">
-                    <v-icon start>mdi-arrow-left</v-icon>
-                    {{ t('ShopView.menu.title') }}
-                </v-btn>
-            </v-col>
-        </v-row>
+        <PageHeader
+            :title="t('ShopView.orders.title')"
+            :back-to="{ name: 'shop-overview' }"
+            :back-label="t('ShopView.menu.title')"
+        />
 
         <v-alert v-if="shop.error.value" type="error" variant="tonal" density="compact" class="mb-3">
             {{ shop.error.value }}
@@ -45,6 +36,19 @@
             <!-- Bestellungen -->
             <v-window-item value="orders">
                 <v-row align="center" class="mb-2">
+                    <v-col cols="12" sm="5" md="3">
+                        <v-text-field
+                            v-model="rechnungsnummer"
+                            :label="t('ShopView.orders.searchInvnumber')"
+                            prepend-inner-icon="mdi-magnify"
+                            variant="outlined"
+                            density="compact"
+                            hide-details
+                            clearable
+                            @update:model-value="sucheGeaendert"
+                            @keyup.enter="bestellungenLaden"
+                        />
+                    </v-col>
                     <v-col cols="auto">
                         <v-checkbox
                             v-model="nurOffene"
@@ -190,10 +194,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
+import PageHeader from '@/core/components/layout/page-header.vue'
 import { useShop } from '@/features/shop/composables/useShop.js'
 import * as toasts from '@/core/utils/toasts.js'
 import ShopOrderStatusChip from '@/features/shop/components/shop-order-status.chip.vue'
@@ -205,6 +210,8 @@ const shop = useShop()
 const reiter = ref('orders')
 const nurOffene = ref(false)
 const nurOffeneLieferung = ref(false)
+/** Suchfeld: Teil einer Rechnungsnummer; das Leeren des Felds liefert null */
+const rechnungsnummer = ref('')
 /** Welcher Chip gerade speichert: "<ar_id>:<kind>" */
 const speichert = ref('')
 const bestellungen = ref([])
@@ -287,11 +294,29 @@ function rechnungOeffnen(zeile) {
     router.push({ name: 'faktura-invoice-view', params: { id: zeile.ar_id } })
 }
 
+/** Wartezeit nach der letzten Eingabe im Suchfeld, in Millisekunden */
+const SUCHE_WARTEZEIT = 300
+let sucheWartet = null
+/** Zählt die Abrufe: eine überholte Antwort überschreibt die neuere nicht */
+let abruf = 0
+
 async function bestellungenLaden() {
-    bestellungen.value = (await shop.fetchOrders({
+    clearTimeout(sucheWartet)
+    const dieser = ++abruf
+    const antwort = await shop.fetchOrders({
         open: nurOffene.value,
         open_delivery: nurOffeneLieferung.value,
-    }))?.results ?? []
+        invnumber: (rechnungsnummer.value ?? '').trim(),
+    })
+    if (dieser === abruf) {
+        bestellungen.value = antwort?.results ?? []
+    }
+}
+
+/** Sucht, sobald die Eingabe kurz ruht — nicht bei jedem Tastendruck */
+function sucheGeaendert() {
+    clearTimeout(sucheWartet)
+    sucheWartet = setTimeout(bestellungenLaden, SUCHE_WARTEZEIT)
 }
 
 /**
@@ -341,6 +366,8 @@ onMounted(async () => {
     await bestellungenLaden()
     await schwebendeLaden()
 })
+
+onBeforeUnmount(() => clearTimeout(sucheWartet))
 </script>
 
 <style scoped>

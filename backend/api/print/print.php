@@ -1134,6 +1134,11 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
             COALESCE(c.zipcode, v.zipcode) AS customer_zipcode,
             COALESCE(c.city, v.city) AS customer_city,
             COALESCE(c.country, v.country) AS customer_country,
+            -- Ansprechpartner aus dem Stamm (Freitext), für Belege ohne
+            -- gewählte Kontaktperson (cp_id) — etwa aus dem Shop. Leer, wenn
+            -- er nur den Namen wiederholt.
+            CASE WHEN lower(btrim(COALESCE(c.contact, v.contact, ''))) = lower(btrim(COALESCE(c.name, v.name, '')))
+                 THEN '' ELSE btrim(COALESCE(c.contact, v.contact, '')) END AS customer_contact,
             COALESCE(c.ustid, v.ustid) AS customer_ustid,
             COALESCE(c.phone, v.phone) AS customer_phone,
             COALESCE(c.fax, v.fax) AS customer_fax,
@@ -1163,7 +1168,30 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         FROM {$mainTable} m
         LEFT JOIN customer c ON c.id = m.customer_id
         LEFT JOIN vendor v ON v.id = {$vendorKey}
+        -- Lieferadresse nur, wenn sie von der Rechnungsadresse abweicht. Der
+        -- Shop hält an jeder Rechnung eine Kopie der Anschrift fest
+        -- (shop_invoice_shipto), auch ohne abweichende Lieferadresse — die
+        -- Vorlagen druckten sonst dieselbe Anschrift ein zweites Mal als
+        -- „abweichende Lieferadresse“. Verglichen wird ohne Rücksicht auf
+        -- Groß-/Kleinschreibung und Leerzeichen am Rand.
         LEFT JOIN shipto s ON s.shipto_id = m.shipto_id
+             AND (lower(btrim(COALESCE(s.shiptoname, ''))),
+                  lower(btrim(COALESCE(s.shiptodepartment_1, ''))),
+                  lower(btrim(COALESCE(s.shiptodepartment_2, ''))),
+                  lower(btrim(COALESCE(s.shiptocontact, ''))),
+                  lower(btrim(COALESCE(s.shiptostreet, ''))),
+                  lower(btrim(COALESCE(s.shiptozipcode, ''))),
+                  lower(btrim(COALESCE(s.shiptocity, ''))),
+                  lower(btrim(COALESCE(s.shiptocountry, ''))))
+                 IS DISTINCT FROM
+                 (lower(btrim(COALESCE(c.name, v.name, ''))),
+                  lower(btrim(COALESCE(c.department_1, v.department_1, ''))),
+                  lower(btrim(COALESCE(c.department_2, v.department_2, ''))),
+                  lower(btrim(COALESCE(c.contact, v.contact, ''))),
+                  lower(btrim(COALESCE(c.street, v.street, ''))),
+                  lower(btrim(COALESCE(c.zipcode, v.zipcode, ''))),
+                  lower(btrim(COALESCE(c.city, v.city, ''))),
+                  lower(btrim(COALESCE(c.country, v.country, ''))))
         LEFT JOIN employee e ON e.id = m.employee_id
         LEFT JOIN payment_terms pt ON pt.id = m.payment_id
         WHERE m.id = :id
@@ -1563,6 +1591,9 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         'shiptocountry'      => $head['shiptocountry'] ?? '',
 
         // Kontaktperson
+        // Ansprechpartner aus dem Stamm; die Vorlagen setzen ihn in die
+        // Anschrift, wenn der Beleg keine Kontaktperson (cp_name) hat
+        'contact'         => $head['customer_contact'] ?? '',
         'cp_givenname'    => $cp['cp_givenname'] ?? '',
         'cp_name'         => $cp['cp_name'] ?? '',
         'cp_gender'       => $cp['cp_gender'] ?? '',

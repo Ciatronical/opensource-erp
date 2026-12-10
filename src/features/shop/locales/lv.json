@@ -68,6 +68,7 @@
             "orderStatus": "Pasūtījuma statuss",
             "deliveryStatus": "Piegādes statuss",
             "onlyOpenDelivery": "Tikai atvērtās piegādes",
+            "searchInvnumber": "Meklēt rēķina numuru",
             "paidViaEbay": "Apmaksāts ar eBay",
             "statusAuto": "Automātiski ({status})",
             "statusManual": "Iestatīts manuāli — noklikšķiniet, lai mainītu statusu",

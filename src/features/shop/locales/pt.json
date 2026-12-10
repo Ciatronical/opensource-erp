@@ -68,6 +68,7 @@
             "orderStatus": "Estado da encomenda",
             "deliveryStatus": "Estado de entrega",
             "onlyOpenDelivery": "Apenas entregas em aberto",
+            "searchInvnumber": "Procurar número da fatura",
             "paidViaEbay": "Pago através do eBay",
             "statusAuto": "Automático ({status})",
             "statusManual": "Definido manualmente — clique para alterar o estado",

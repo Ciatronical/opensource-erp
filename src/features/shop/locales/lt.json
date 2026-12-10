@@ -68,6 +68,7 @@
             "orderStatus": "Užsakymo būsena",
             "deliveryStatus": "Pristatymo būsena",
             "onlyOpenDelivery": "Tik atviri pristatymai",
+            "searchInvnumber": "Ieškoti sąskaitos numerio",
             "paidViaEbay": "Apmokėta per eBay",
             "statusAuto": "Automatiškai ({status})",
             "statusManual": "Nustatyta rankiniu būdu — spustelėkite, kad pakeistumėte būseną",

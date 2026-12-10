@@ -68,6 +68,7 @@
             "orderStatus": "Ordrestatus",
             "deliveryStatus": "Leveringsstatus",
             "onlyOpenDelivery": "Bare åpne leveringer",
+            "searchInvnumber": "Søk fakturanummer",
             "paidViaEbay": "Betalt via eBay",
             "statusAuto": "Automatisk ({status})",
             "statusManual": "Satt manuelt — klikk for å endre status",
