@@ -1,0 +1,5 @@
+code,name,sort,active,is_system,legal_ref
+statutory,"Gesetzliche Reihenfolge (§ 366 Abs. 2, § 367 BGB)",10,true,true,"§ 366 Abs. 2 BGB (fällige Schuld, geringere Sicherheit, lästigere, ältere, verhältnismäßig); § 367 BGB (Kosten, Zinsen, Hauptleistung)"
+designated,Tilgungsbestimmung des Zahlenden hat Vorrang (Verwendungszweck),20,true,true,§ 366 Abs. 1 BGB
+oldest_first,Älteste Schuld zuerst,30,true,true,Vereinbarung
+rent_first,Miete vor Nebenkosten und Abrechnungsergebnis,40,true,true,Vereinbarung; bei Wohnraum nicht zum Nachteil des Mieters vorab bestimmbar

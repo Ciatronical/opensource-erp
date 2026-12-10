@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,legal_ref,status_code,verified_on
+expense_immediate,"Erhaltungsaufwand, im Jahr der Zahlung abziehbar",10,true,true,§ 9 EStG,check,
+capitalize,"Herstellungskosten, über die Abschreibung zu verteilen",20,true,true,§ 7 EStG,check,
+spread_82b,Erhaltungsaufwand auf 2 bis 5 Jahre verteilt,30,true,true,§ 82b EStDV,check,
+acquisition_related,Anschaffungsnaher Herstellungsaufwand (15 Prozent in 3 Jahren nach Erwerb),40,true,true,§ 6 Abs. 1 Nr. 1a EStG,check,
+to_clarify,Steuerliche Behandlung noch zu klären,50,true,true,,,

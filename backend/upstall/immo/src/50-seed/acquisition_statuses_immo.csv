@@ -1,0 +1,6 @@
+code,name,sort,is_system,is_final
+planned,Geplant oder Angebot,10,true,false
+signed,"Beurkundet, Vollzug offen",20,true,false
+possession,"Besitz, Nutzen und Lasten übergegangen",30,true,false
+completed,Eigentum umgeschrieben,40,true,true
+cancelled,Rückabgewickelt oder abgesagt,50,true,true

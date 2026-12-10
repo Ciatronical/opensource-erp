@@ -1,0 +1,31 @@
+code,name,sort,is_system,provider_domain,function_name,entity_type_code,deadline_type_code,default_priority_code,enabled,params,note
+deadlines_table,Fristen und Wiedervorlagen,10,true,40,,,,normal,true,,Tabelle deadlines_immo
+recommendations_open,Offene Empfehlungen,20,true,40,,recommendation,,normal,true,,Tabelle recommendations_immo
+clarifications_open,Zu klärende Fragen,30,true,40,,clarification,clarification_due,normal,true,,Tabelle clarifications_immo
+dispatch_proof_missing,Versand ohne Zugangsnachweis vor Fristende,40,true,40,immo_due_dispatch_proof,dispatch,,high,true,"{""warn_days"": 30}",
+retention_end,Aufbewahrungsfrist abgelaufen,50,true,40,immo_due_retention_end,document,retention_end,low,true,,
+rent_increase_possible,Mieterhöhung möglich,60,true,10,immo_due_rent_increase,contract,rent_increase_earliest,normal,true,,Funktionsname mit Domäne 10 abstimmen
+rent_step,Staffelstufe,70,true,10,immo_due_rent_step,contract,rent_step_due,normal,true,,Funktionsname mit Domäne 10 abstimmen
+rent_index,Indexanpassung möglich,80,true,10,immo_due_rent_index,contract,rent_index_due,normal,true,,Funktionsname mit Domäne 10 abstimmen
+lease_notice,Kündigungstermin und Vertragsende,90,true,10,immo_due_lease_notice,contract,termination_notice_date,high,true,,Funktionsname mit Domäne 10 abstimmen
+min_term_end,Ende der Mindestlaufzeit,100,true,10,immo_due_min_term_end,contract,min_term_end,normal,true,,Funktionsname mit Domäne 10 abstimmen
+renewal_option,Optionsfrist,110,true,10,immo_due_renewal_option,contract,renewal_option,high,true,,Funktionsname mit Domäne 10 abstimmen
+deposit_return,Kaution abrechnen,120,true,10,immo_due_deposit_return,contract,deposit_return,normal,true,,Funktionsname mit Domäne 10 abstimmen
+registration_confirmation,Wohnungsgeberbestätigung fällig,130,true,10,immo_due_registration_confirmation,contract,registration_confirmation_due,high,true,,Funktionsname mit Domäne 10 abstimmen
+utility_statement,Abrechnungsfrist Betriebskosten,140,true,20,immo_due_utility_statement,settlement,utility_statement_due,high,true,"{""months"": 12}",Funktionsname mit Domäne 20 abstimmen
+meter_calibration,Eichfrist,150,true,20,immo_due_meter_calibration,meter_device,meter_calibration_end,normal,true,,Funktionsname mit Domäne 20 abstimmen
+meter_reading_due,Ablesung fällig,160,true,20,immo_due_meter_reading,meter_point,,normal,true,,Funktionsname mit Domäne 20 abstimmen
+supply_notice,Kündigungstermin Versorgungsvertrag,170,true,20,immo_due_supply_notice,supply_contract,supply_notice_date,normal,true,,Funktionsname mit Domäne 20 abstimmen
+supply_price_guarantee,Preisgarantie endet,180,true,20,immo_due_supply_price_guarantee,supply_contract,supply_price_guarantee_end,normal,true,,Funktionsname mit Domäne 20 abstimmen
+supply_tariff_warning,"Tarifwarnung (zu teuer, Grundversorgung)",190,true,20,immo_due_supply_tariff,meter_point,,high,true,,Anforderung A16; Funktionsname mit Domäne 20 abstimmen
+plausibility_open,Offene Plausibilitätsbefunde,200,true,20,immo_due_plausibility,meter_point,,normal,true,,Anforderung A16 und A22; Funktionsname mit Domäne 20 abstimmen
+charges_overdue,Überfällige Sollstellungen,210,true,30,immo_due_charges_overdue,charge,,high,true,,Funktionsname mit Domäne 30 abstimmen
+bank_unmatched,Nicht zugeordnete Bankumsätze,220,true,30,immo_due_bank_unmatched,payment,,normal,true,,Funktionsname mit Domäne 30 abstimmen
+loan_fixed_rate_end,Zinsbindung endet,230,true,50,immo_due_loan_fixed_rate_end,loan,loan_fixed_rate_end,high,true,,Funktionsname mit Domäne 50 abstimmen
+loan_special_termination,Sonderkündigung nach 10 Jahren,240,true,50,immo_due_loan_special_termination,loan,loan_special_termination,high,true,,Funktionsname mit Domäne 50 abstimmen
+speculation_period_end,Spekulationsfrist endet,250,true,50,immo_due_speculation_end,acquisition,speculation_period_end,normal,true,,Funktionsname mit Domäne 50 abstimmen
+property_tax_due,Grundsteuer fällig,260,true,50,immo_due_property_tax,property_tax,property_tax_due,normal,true,,Funktionsname mit Domäne 50 abstimmen
+energy_cert_expiry,Energieausweis läuft ab,270,true,60,immo_due_energy_cert,energy_certificate,energy_cert_expiry,normal,true,,Funktionsname mit Domäne 60 abstimmen
+obligation_due,Betreiberpflicht fällig,280,true,60,immo_due_obligation,obligation,obligation_due,high,true,,Funktionsname mit Domäne 60 abstimmen
+warranty_end,Gewährleistungsende,290,true,60,immo_due_warranty,warranty,warranty_end,high,true,,Funktionsname mit Domäne 60 abstimmen
+insurance_notice,Kündigungsfrist Versicherung,300,true,60,immo_due_insurance_notice,insurance_policy,insurance_notice,normal,true,,Funktionsname mit Domäne 60 abstimmen

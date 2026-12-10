@@ -1,0 +1,44 @@
+code,name,sort,is_system,legal_basis,is_legal_deadline,default_lead_days,default_entity_type,default_priority_code,creates_followup,source,verified_on,note
+follow_up,Wiedervorlage,10,true,,false,0,,normal,true,,,
+appointment,Termin,20,true,,false,7,,normal,true,,,
+utility_statement_due,Abrechnungsfrist Betriebskosten,30,true,"§ 556 Abs. 3 BGB: Abrechnung binnen 12 Monaten nach Ende des Abrechnungszeitraums, danach keine Nachforderung bei Wohnraum",true,90,settlement,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+settlement_objection,Einwendungsfrist des Mieters gegen die Abrechnung,40,true,§ 556 Abs. 3 Satz 5 BGB: 12 Monate nach Zugang der Abrechnung,true,30,settlement,normal,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+settlement_payment_due,Zahlungsfrist aus Abrechnung,50,true,"Vertragliche oder gesetzte Frist, in der Praxis 30 Tage",false,7,settlement,normal,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,
+rent_increase_earliest,Mieterhöhung frühestens möglich,60,true,"§ 558 Abs. 1 BGB: Miete 15 Monate unverändert, Verlangen frühestens nach 12 Monaten; Kappungsgrenze 20 Prozent, in angespannten Märkten 15 Prozent in 3 Jahren",true,90,contract,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+rent_increase_consent,Zustimmungsfrist zur Mieterhöhung,70,true,§ 558b Abs. 2 BGB: bis Ablauf des zweiten Kalendermonats nach Zugang des Verlangens,true,14,rent_increase,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+rent_increase_action,Klagefrist zur Zustimmung,80,true,§ 558b Abs. 2 Satz 2 BGB: drei weitere Monate nach Ablauf der Zustimmungsfrist,true,30,rent_increase,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+rent_step_due,Nächste Staffelstufe,90,true,"§ 557a BGB: Staffelmiete, keine Erklärung nötig",false,30,contract,normal,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+rent_index_due,Indexanpassung frühestens möglich,100,true,"§ 557b BGB: Miete mindestens ein Jahr unverändert, Anpassung durch Erklärung in Textform",true,60,contract,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+prepayment_adjustment,Anpassung der Vorauszahlungen nach Abrechnung,110,true,§ 560 Abs. 4 BGB: nach einer Abrechnung durch Erklärung in Textform auf angemessene Höhe,false,30,settlement,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+modernisation_notice,Ankündigung einer Modernisierung,120,true,"§ 555c BGB: Textform, spätestens drei Monate vor Beginn der Maßnahme",true,120,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+termination_notice_date,Letzter Tag für die Kündigung,130,true,"§§ 573c, 580a BGB sowie Vertrag: Kündigungsfrist vor dem gewünschten Ende",true,30,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,"Fristberechnung je Vertragsart und Dauer in der Funktion, hier nur Fristart"
+contract_end,Vertragsende,140,true,,false,90,contract,normal,true,,,
+min_term_end,Ende der Mindestlaufzeit,150,true,,false,90,contract,normal,true,,,
+renewal_option,Optionsfrist Verlängerung,160,true,"Vertragliche Optionsfrist, zum Beispiel sechs Monate vor Ablauf",false,60,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,
+deposit_return,Kaution abrechnen und zurückzahlen,170,true,,false,30,contract,normal,true,,,"Prüffrist nach Auszug; gesetzliche Frist gibt es nicht, Rechtsprechung prüfen"
+registration_confirmation_due,Wohnungsgeberbestätigung ausstellen,180,true,§ 19 BMG: innerhalb von zwei Wochen nach Ein- oder Auszug,true,3,contract,high,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+warranty_end,Gewährleistungsende,190,true,"§ 634a Abs. 1 Nr. 2 BGB: 5 Jahre ab Abnahme bei Bauwerken; VOB/B § 13: 4 Jahre, wenn vereinbart",true,90,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+energy_cert_expiry,Energieausweis läuft ab,200,true,"GEG, seit 29.07.2026 GModG: Gültigkeit 10 Jahre",true,180,building,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Fassung und Paragrafen des GModG
+meter_calibration_end,Eichfrist des Zählers endet,210,true,"Mess- und Eichverordnung, Eichfristen je Messgerät",true,180,meter_device,normal,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Fristen je Zählerart gegen Anlage der MessEV
+insurance_notice,Kündigungsfrist Versicherung,220,true,Versicherungsvertrag und VVG,false,120,contract,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen
+loan_fixed_rate_end,Zinsbindung endet,230,true,Darlehensvertrag,false,730,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,
+loan_special_termination,Sonderkündigung nach 10 Jahren,240,true,"§ 489 Abs. 1 Nr. 2 BGB: nach 10 Jahren seit vollständigem Empfang, Kündigungsfrist 6 Monate",true,270,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+speculation_period_end,Spekulationsfrist endet,250,true,§ 23 Abs. 1 Nr. 1 EStG: 10 Jahre nach Anschaffung,true,365,acquisition,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,prüfen: Fristberechnung nach den Vorschriften des BGB
+property_tax_due,Grundsteuer fällig,260,true,"§ 28 GrStG: 15.02., 15.05., 15.08., 15.11.",false,14,plot,normal,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",2026-12-08,
+obligation_due,Betreiberpflicht fällig,270,true,"Je Pflicht (Legionellen, Rauchwarnmelder, Heizungsprüfung)",true,60,building,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Fristen je Pflicht in Domäne 60
+ground_lease_notice,Kündigungsfrist Pacht,280,true,§ 584 BGB und Vertrag,true,120,contract,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Kündigungstermine bei Pacht
+supply_notice_date,Kündigungstermin Versorgungsvertrag,290,true,"Versorgungsvertrag, Kündigungsfrist und Laufzeit",false,60,contract,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,
+supply_price_guarantee_end,Preisgarantie endet,300,true,Versorgungsvertrag,false,90,contract,normal,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,
+appeal_deadline,Einspruchsfrist gegen Bescheid,310,true,§ 355 AO: ein Monat nach Bekanntgabe bei Steuerbescheiden; bei Abgabenbescheiden Rechtsbehelfsbelehrung beachten,true,7,,high,true,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Frist je Bescheidart
+settlement_send,Abrechnung versenden,320,true,,false,14,settlement,normal,false,,,
+clarification_due,Klärung bis,330,true,,false,3,clarification,normal,false,,,
+retention_end,"Aufbewahrungsfrist endet, Löschung prüfen",340,true,"§ 147 AO, DSGVO Art. 17",false,30,document,low,false,"Gesetzestext, Befund 05, 07, 08, 12 und 13 des Entwurfs",,prüfen: Aufbewahrungsfristen nach BEG IV
+answer_due,Antwort erwartet,350,true,,false,3,,normal,true,,,
+claim_limitation_end,Verjährungsende einer Forderung,700,true,§§ 195 ff. BGB,true,14,,normal,true,Entwurf 85,,
+consumption_info_due,Unterjährige Verbrauchsinformation fällig,710,true,§ 6a HeizkostenV,true,14,,normal,true,Entwurf 85,,
+preemption_exercise_end,Ende der Ausübungsfrist Vorkaufsrecht,720,true,§ 577 BGB,true,14,,normal,true,Entwurf 85,,
+request_decision_due,Antwort auf Mieterantrag fällig,730,true,,false,14,,normal,true,Entwurf 85,,
+warning_cure_end,Ende der Abhilfefrist (Abmahnung),740,true,,false,14,,normal,true,Entwurf 85,,
+condition_due,Vollzugsbedingung fällig,750,true,,false,14,,normal,true,Entwurf 85,,
+breach_notify_end,Meldefrist Datenpanne (72 Stunden),760,true,Art. 33 DSGVO,true,14,,normal,true,Entwurf 85,,
+tax_notice_remedy_end,Rechtsbehelfsfrist Steuerbescheid,770,true,§ 355 AO,true,14,,normal,true,Entwurf 85,,

@@ -1,0 +1,3 @@
+code,name,sort,is_system,is_legal,requires_confirmation
+legal,Gesetzlicher Rechenweg,10,true,true,false
+replica,Nachgestellte abweichende Praxis (bestätigte Abweichung),20,true,false,true

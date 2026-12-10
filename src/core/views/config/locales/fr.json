@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Extensions",
         "intro": "Modules autonomes avec leur propre schéma de base de données. Le changement exécute une mise à jour de la base de données et recharge l'application.",
-        "none": "Aucune extension disponible."
+        "none": "Aucune extension disponible.",
+        "blocked_by": "Impossible à activer tant que {names} est actif."
     },
     "extensionChange": {
         "confirm_title": "Modifier les extensions ?",
@@ -400,7 +401,8 @@
         "data_hint": "Les données d'une extension désactivée sont conservées.",
         "confirm_button": "Oui, modifier les extensions",
         "schema_update_required": "Les extensions n'ont pas pu être enregistrées. Veuillez d'abord exécuter la mise à jour de la base de données (Outils de développement > Mise à jour du schéma).",
-        "save_failed": "Les extensions n'ont pas pu être enregistrées."
+        "save_failed": "Les extensions n'ont pas pu être enregistrées.",
+        "conflict": "Ces extensions ne peuvent pas être actives en même temps. Veuillez d'abord désactiver l'autre extension."
     },
     "configLoadError": "Erreur de configuration",
     "syntaxErrorInConfigFile": "Erreur de syntaxe dans le fichier de configuration",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Heures de pause séparées par des virgules, format : HH:MM-HH:MM (p. ex. 09:00-09:30, 12:00-12:30). Le chronomètre se met automatiquement en pause pendant les pauses.",
         "lxcarsWerkstattleitungGroup": "Direction d'atelier (groupe)",
         "lxcarsWerkstattleitungGroup_help": "Groupe d'utilisateurs pour les chefs d'atelier. Les membres de ce groupe voient le rapport d'équipe avec la comparaison de tous les mécaniciens.",
+        "lxcarsPlannerGroup": "Planificateur d'atelier (groupe)",
+        "lxcarsPlannerGroup_help": "Groupe d'utilisateurs pour le planificateur d'atelier. Les membres de ce groupe peuvent planifier dans le planificateur d'atelier et gérer les horaires de travail et les absences. La direction d'atelier et les administrateurs le peuvent toujours. Si aucun groupe n'est sélectionné, tout le monde peut planifier.",
         "lxcarsZeiterfassung": "Suivi du temps",
         "whatsappProfilePicture": {
             "errFormat": "Seuls JPEG et PNG sont autorisés",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Fermeture automatique après",
         "typeBarrier": "Barrière",
         "typeGate": "Portail",
-        "typeLight": "Feu / Lumière"
+        "typeLight": "Feu / Lumière",
+        "openOrderSkip": "Signaler uniquement les arrivées",
+        "openOrderSkip_help": "Si activé : un véhicule avec un ordre de réparation ouvert est signalé une fois par ordre dans la barre d'info (un clic ouvre l'ordre), un véhicule sans ordre ouvert une fois par jour. Les autres entrées – manœuvres, essais sur route – restent silencieuses. Après la clôture d'un ordre, l'entrée suivante est de nouveau signalée. Le portail ne s'ouvre pas pour les véhicules avec un ordre ouvert. Si désactivé : chaque entrée est signalée.",
+        "complaintDays": "Fenêtre de réclamation (jours)",
+        "complaintDays_help": "Si un véhicule revient dans ce nombre de jours après la clôture de son ordre, il est mis en évidence dans la barre d'info comme réclamation possible. Par défaut : 2.",
+        "absenceDays": "Signaler à nouveau après absence (jours)",
+        "absenceDays_help": "Un véhicule avec un ordre ouvert est de nouveau signalé si la caméra ne l'a pas vu du tout pendant ce nombre de jours (rendez-vous de suivi). 0 = désactivé. Par défaut : 3.",
+        "regularDays": "Masquer les habitués à partir de (jours)",
+        "regularDays_help": "Un véhicule sans ordre vu au moins ce nombre de jours sur les 7 derniers (employé, voisin, fournisseur) n'est plus signalé. 0 = désactivé. Par défaut : 3."
     },
     "einvoice": {
         "tab_title": "Facture électronique",
@@ -1687,5 +1699,7 @@
         "finish": "Terminer",
         "close": "Fermer",
         "stepOf": "Étape {step} sur {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planning atelier",
+    "featureWorkshopPlannerDesc": "Tableau de planification de l'atelier : planifier les ordres par mécanicien et par heure, avec charge, absences et comparaison prévu/réel. Entrée de menu sous Vehicules."
 }

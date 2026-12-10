@@ -1,0 +1,5 @@
+code,name,sort,is_system
+addendum,Nachtrag oder Zusatzvereinbarung,10,true
+replacement,Ablösung oder Neufassung,20,true
+framework,Rahmenvertrag,30,true
+sublease,Untermietverhältnis,40,true

@@ -149,6 +149,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import CalendarMain from '@/core/views/calendar/components/calendar-main.vue'
+import { baseMechanicIds, assignMechanicColors } from '@/features/lxcars/utils/plannerMechanics.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { fakturaStore } from '@/core/stores/faktura.store.js'
 import { buildWorkdayProgressSVG, parseWorkdayConfig } from '@/core/utils/workdayProgress.js'
@@ -419,6 +420,16 @@ export default defineComponent({
             return []
         }
 
+        // Blöcke des Werkstattplaners tragen die Farbe ihres Mechanikers (wie im Planer)
+        function withMechanicColors(list) {
+            const blocks = list.filter(e => e.planner_block)
+            if (!blocks.length) return list
+            const stored = {}
+            for (const e of blocks) if (e.mechanic_color) stored[e.uid] = e.mechanic_color
+            const colors = assignMechanicColors(baseMechanicIds(oserp.session), stored, blocks.map(e => e.uid))
+            return list.map(e => (e.planner_block ? { ...e, color: colors[e.uid]?.color || e.color } : e))
+        }
+
         async function loadEvents() {
             if (!currentDateRange.value.start) return
 
@@ -440,7 +451,7 @@ export default defineComponent({
                     endDate: currentDateRange.value.end
                 })
                 if (response.data.success) {
-                    const calEvents = expandMultiDayAllDay(response.data.payload?.events || [])
+                    const calEvents = expandMultiDayAllDay(withMechanicColors(response.data.payload?.events || []))
                     events.value = [...wallHolidays.value, ...calEvents]
                 }
             } catch (e) {

@@ -1,0 +1,6 @@
+code,name,sort,is_system
+main,Hauptgegenstand,10,true
+included_ancillary,Mitvermietetes Nebenobjekt,20,true
+optional_addon,Zubuchbares Zusatzobjekt,30,true
+shared_use,Mitbenutzung,40,true
+partial_area,Teilfläche,50,true

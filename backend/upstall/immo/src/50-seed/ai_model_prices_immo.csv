@@ -1,0 +1,6 @@
+model,input_per_mtok,output_per_mtok,currency,source,valid_from,note
+claude-fable-5-2,8,40,USD,"dev/ki-modelle.md des Projekts, Stand 11/2026",2026-11-01,prüfen: Preise vor Produktivbetrieb mit der Preisliste des Anbieters abgleichen
+claude-fable-5-1,10,50,USD,"dev/ki-modelle.md des Projekts, Stand 11/2026",2026-11-01,prüfen: Preise vor Produktivbetrieb mit der Preisliste des Anbieters abgleichen
+claude-opus-5,5,25,USD,"dev/ki-modelle.md des Projekts, Stand 11/2026",2026-11-01,prüfen: Preise vor Produktivbetrieb mit der Preisliste des Anbieters abgleichen
+claude-sonnet-5,2,10,USD,"dev/ki-modelle.md des Projekts, Stand 11/2026",2026-11-01,prüfen: Preise vor Produktivbetrieb mit der Preisliste des Anbieters abgleichen
+claude-haiku-4-5,1,5,USD,"dev/ki-modelle.md des Projekts, Stand 11/2026",2026-11-01,prüfen: Preise vor Produktivbetrieb mit der Preisliste des Anbieters abgleichen

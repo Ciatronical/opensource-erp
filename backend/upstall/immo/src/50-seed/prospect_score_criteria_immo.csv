@@ -1,0 +1,10 @@
+code,name,sort,is_system,weight,source_metric
+yield_net,Nettorendite,10,true,2,result_net_yield_pct
+cashflow,Cashflow nach Steuer,20,true,2,result_cashflow_after_tax
+location,Lage,30,true,1,
+condition,Zustand,40,true,1,
+tenant_structure,Mieterstruktur,50,true,1,
+legal_risk,Rechtliche Risiken,60,true,2,
+energy,Energetischer Zustand,70,true,1,
+growth_potential,Entwicklungspotenzial,80,true,1,
+liquidity_fit,Passt zur Liquidität,90,true,1,

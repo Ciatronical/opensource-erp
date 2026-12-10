@@ -1,0 +1,9 @@
+code,name,sort,active,is_system
+from_last_done,Wiederkehrend ab letzter Erledigung,10,true,true
+from_installation,Ab Einbau oder Inbetriebnahme der Anlage,20,true,true
+fixed_date,Festes Datum,30,true,true
+one_off_event,Einmalig nach einem Ereignis (Frist in Tagen),40,true,true
+annual_anchor,Jährlicher Termin (Monat und Tag),50,true,true
+seasonal,Jährlich vor Saisonbeginn,60,true,true
+per_notice,Laut Bescheid oder Vorgabe der Stelle,70,true,true
+from_calibration_year,Ab Ende des Eichjahres,25,true,true

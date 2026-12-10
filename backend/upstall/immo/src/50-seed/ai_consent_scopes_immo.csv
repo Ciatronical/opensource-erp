@@ -1,0 +1,5 @@
+code,name,sort,is_system
+document_upload,Dokumente und Fotos übermitteln,10,true
+context_analysis,Kontextdaten ohne Dokument analysieren lassen,20,true
+letter_draft,Schreiben entwerfen lassen,30,true
+all,Alle KI-Funktionen,40,true

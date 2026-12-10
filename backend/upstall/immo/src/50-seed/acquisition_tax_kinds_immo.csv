@@ -1,0 +1,4 @@
+code,name,sort,is_system
+grest,Grunderwerbsteuer,10,true
+inheritance_gift_tax,Erbschaft- oder Schenkungsteuer,20,true
+other,Sonstige,30,true

@@ -1,6 +1,9 @@
 <!-- src/core/views/config/tabs/features.tab.vue -->
 <template>
     <div>
+        <!-- Servicevertrag: Lizenzschlüssel für Werkstattplaner und Kundenportal -->
+        <service-contract-card class="mb-6" />
+
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- ERWEITERUNGEN -->
         <!-- Eigenständige Module mit eigenem Datenbankschema. Beim Umschalten
@@ -26,10 +29,17 @@
                                     <div>
                                         <div class="text-subtitle-1 font-weight-bold">{{ extension.title }}</div>
                                         <div class="text-caption text-medium-emphasis">{{ extension.description }}</div>
+                                        <!-- Schliesst sich mit einer aktiven Erweiterung aus
+                                             (extension.json, Schlüssel "conflicts"): nicht einschaltbar -->
+                                        <div v-if="isBlocked(extension)" class="extension-blocked">
+                                            <v-icon size="14">mdi-lock-outline</v-icon>
+                                            {{ $t('extensions.blocked_by', { names: blockingTitles(extension) }) }}
+                                        </div>
                                     </div>
                                 </div>
                                 <v-switch
                                     :model-value="extension.active"
+                                    :disabled="isBlocked(extension)"
                                     color="primary"
                                     hide-details
                                     density="compact"
@@ -175,7 +185,8 @@
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <!-- WERKSTATT -->
         <!-- Gutmann-Diagnose: mega macs als Seite in LxCars. Braucht die
-             Apache-Weiterleitung (install/gutmann-proxy.sh), darum Standard aus. -->
+             Apache-Weiterleitung (install/gutmann-proxy.sh), darum Standard aus.
+             Werkstattplaner: Planungstafel je Mechaniker, ebenfalls Standard aus. -->
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <template v-if="crmDefaults && oserp.isLxCars()">
             <h3 class="text-h6 mb-4">{{ $t('workshopFeatures') }}</h3>
@@ -212,6 +223,40 @@
                                 {{ $t('featureGutmannHint') }}
                                 <code class="d-block mt-1">sudo ./install/gutmann-proxy.sh &lt;adresse:port&gt;</code>
                             </v-alert>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
+
+                <!-- Werkstattplaner: Aufträge je Mechaniker und Uhrzeit einplanen.
+                     Nutzt nur vorhandene Tabellen (Kalender, Personal), darum ohne
+                     Einrichtung einschaltbar; Standard aus. -->
+                <v-col cols="12" md="6">
+                    <v-card
+                        data-field-name="feature_werkstattplaner"
+                        :variant="crmDefaults.feature_werkstattplaner ? 'outlined' : 'tonal'"
+                        :color="crmDefaults.feature_werkstattplaner ? 'primary' : undefined"
+                        class="feature-card"
+                    >
+                        <v-card-text class="pa-4">
+                            <div class="d-flex align-center justify-space-between ga-3">
+                                <div class="d-flex align-center ga-3 flex-grow-1" style="min-width: 0">
+                                    <v-icon size="32" :color="crmDefaults.feature_werkstattplaner ? 'primary' : 'grey'">mdi-calendar-clock</v-icon>
+                                    <div>
+                                        <div class="text-subtitle-1 font-weight-bold">{{ $t('featureWorkshopPlanner') }}</div>
+                                        <div class="text-caption text-medium-emphasis">{{ $t('featureWorkshopPlannerDesc') }}</div>
+                                    </div>
+                                </div>
+                                <v-switch
+                                    v-model="crmDefaults.feature_werkstattplaner"
+                                    :true-value="true"
+                                    :false-value="false"
+                                    color="primary"
+                                    hide-details
+                                    density="compact"
+                                    inset
+                                    class="flex-shrink-0"
+                                />
+                            </div>
                         </v-card-text>
                     </v-card>
                 </v-col>
@@ -735,6 +780,7 @@
 import { defineProps } from 'vue';
 import { useI18n } from 'vue-i18n'
 import PasswordField from '@/core/components/password-field.vue';
+import ServiceContractCard from '@/core/components/license/service-contract-card.vue';
 import { oserpStore } from '@/core/stores/oserp.store.js';
 
 const { t } = useI18n();
@@ -762,6 +808,23 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['toggle-extension']);
+
+/**
+ * Eine inaktive Erweiterung ist gesperrt, solange eine Erweiterung aktiv ist,
+ * mit der sie sich gegenseitig ausschliesst (blocked_by aus getExtensions)
+ */
+function isBlocked(extension) {
+    return !extension.active && (extension.blocked_by || []).length > 0;
+}
+
+/**
+ * Titel der aktiven Erweiterungen, die das Einschalten verhindern
+ */
+function blockingTitles(extension) {
+    return (extension.blocked_by || [])
+        .map(name => props.extensions?.find(e => e.name === name)?.title || name)
+        .join(', ');
+}
 
 // Ja/Nein Optionen für Boolean-Felder
 const yesNoOptions = [
@@ -800,5 +863,14 @@ const emailJournalOptions = [
 }
 .feature-card:hover {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.extension-blocked {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-xs);
+    margin-top: var(--oserp-gap-xs);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--oserp-text-muted);
 }
 </style>

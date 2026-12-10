@@ -1,0 +1,17 @@
+code,name,sort,is_system,legal_basis,side_code,requires_reason_text,requires_warning,is_immediate
+none_tenant,Kein Grund erforderlich (Kündigung des Mieters),10,true,§ 573c Abs. 1 BGB,lessee,false,false,false
+landlord_own_use,Eigenbedarf,20,true,§ 573 Abs. 2 Nr. 2 BGB,lessor,true,false,false
+landlord_breach,Erhebliche schuldhafte Pflichtverletzung des Mieters,30,true,§ 573 Abs. 2 Nr. 1 BGB,lessor,true,true,false
+landlord_economic_use,Hinderung an angemessener wirtschaftlicher Verwertung,40,true,§ 573 Abs. 2 Nr. 3 BGB,lessor,true,false,false
+landlord_other_interest,Sonstiges berechtigtes Interesse (z. B. Ende des Hauptpachtvertrags),50,true,"§ 573 Abs. 1 BGB, Einzelfall prüfen",lessor,true,false,false
+landlord_small_house,Einliegerwohnung im Haus des Vermieters,60,true,§ 573a BGB,lessor,false,false,false
+arrears_immediate,Zahlungsverzug (fristlos),70,true,"§ 543 Abs. 2 S. 1 Nr. 3, § 569 Abs. 3 BGB",lessor,true,false,true
+severe_breach,"Wichtiger Grund, Fortsetzung unzumutbar",80,true,"§ 543 Abs. 1 und 3, § 569 Abs. 2 BGB",both,true,true,true
+defect_not_remedied,Nichtgewährung des Gebrauchs oder Gesundheitsgefährdung,90,true,"§ 543 Abs. 2 S. 1 Nr. 1, § 569 Abs. 1 BGB",lessee,true,true,true
+special_modernization,Sonderkündigung nach Modernisierungsankündigung,100,true,§ 555e BGB,lessee,false,false,false
+special_rent_increase,Sonderkündigung nach Mieterhöhung,110,true,§ 561 BGB,lessee,false,false,false
+special_death,Sonderkündigung nach Tod des Mieters,120,true,"§§ 563 bis 564, 573d BGB, Einzelfall prüfen",both,false,false,false
+mutual_agreement,Einvernehmliche Aufhebung,130,true,§ 311 BGB,both,false,false,false
+term_expiry,Ablauf der vereinbarten Laufzeit,140,true,§ 542 Abs. 2 BGB,both,false,false,false
+other,Sonstiger Grund,150,true,,both,false,false,false
+head_lease_ended,Beendigung des eigenen Pachtverhältnisses des Vermieters,215,true,"§ 573 Abs. 1 BGB (berechtigtes Interesse), Einzelfall prüfen",lessor,true,false,false

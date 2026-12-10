@@ -1,0 +1,6 @@
+code,name,sort,is_system
+day_exact,Taggenau (kalendarisch),10,true
+thirty_360,30/360,20,true
+month_exact,Monatsgenau,30,true
+full_month_from_15th,Voller Monat ab dem 15.,40,true
+contract_rule,Regel des Vertrags,50,true

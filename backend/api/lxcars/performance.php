@@ -29,19 +29,7 @@ function _performanceAllowed($db) {
         "SELECT value FROM defaults_oserp WHERE key = 'lxcars_werkstattleitung_group'",
         []
     );
-    $groupId = intval($row['value'] ?? 0);
-    if (!$groupId) {
-        return false;
-    }
-    $auth = DbhAuth::begin();
-    $auth->fetchSessionData();
-    $login = $auth->getLogin();
-    foreach ($auth->fetchClientGroups() as $group) {
-        if (intval($group['id']) === $groupId && in_array($login, $group['logins'], true)) {
-            return true;
-        }
-    }
-    return false;
+    return isLoginInAuthGroups([intval($row['value'] ?? 0)]);
 }
 
 /**

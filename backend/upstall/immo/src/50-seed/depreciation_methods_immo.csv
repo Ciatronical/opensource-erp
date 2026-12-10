@@ -1,0 +1,12 @@
+code,name,sort,is_system,legal_ref,is_declining,is_additional,uses_rate,uses_useful_life,monthly_prorata,formula_key,description,note
+linear_7_4,Lineare Gebäudeabschreibung,10,true,§ 7 Abs. 4 Satz 1 EStG,false,false,true,false,true,linear_rate,"Fester Prozentsatz der Bemessungsgrundlage, Satz je nach Fertigstellung aus depreciation_rates_immo",Buchstaben der Fassung prüfen
+shorter_life_7_4_2,Lineare Abschreibung nach kürzerer tatsächlicher Nutzungsdauer,20,true,§ 7 Abs. 4 Satz 2 EStG,false,false,false,true,true,linear_life,"Bemessungsgrundlage geteilt durch nachgewiesene Restnutzungsdauer, Nachweis über Gutachten",
+degressive_7_5a,Degressive Abschreibung für Wohngebäude,30,true,§ 7 Abs. 5a EStG,true,false,true,false,true,declining,"Satz vom jeweiligen Restbuchwert, Option je Gebäude",Zeitraum und Voraussetzungen prüfen
+special_7b,Sonderabschreibung Mietwohnungsneubau,40,true,§ 7b EStG,false,true,true,false,false,additional_fixed_years,"Zusätzlich bis zu 5 Prozent in den ersten vier Jahren, Baukostenobergrenze und Mietbindung beachten",aktuelle Fassung prüfen
+special_7h,Erhöhte Absetzung in Sanierungsgebieten,50,true,§ 7h EStG,false,true,true,false,false,additional_fixed_years,"Erhöhte Absetzung für Modernisierungskosten, Bescheinigung der Gemeinde nötig","Sätze nicht belegt, prüfen"
+special_7i,Erhöhte Absetzung bei Baudenkmalen,60,true,§ 7i EStG,false,true,true,false,false,additional_fixed_years,"Erhöhte Absetzung für Herstellungskosten am Baudenkmal, Bescheinigung der Denkmalbehörde nötig","Sätze nicht belegt, prüfen"
+movable_linear,Lineare Abschreibung beweglicher Wirtschaftsgüter,70,true,§ 7 Abs. 1 EStG,false,false,false,true,true,linear_life,Nutzungsdauer laut amtlicher AfA-Tabelle,
+movable_declining,Degressive Abschreibung beweglicher Wirtschaftsgüter,80,true,§ 7 Abs. 2 EStG,true,false,true,false,true,declining,Nur für Anschaffungen im jeweils gesetzlich zugelassenen Zeitraum,Zeitraum und Höchstsatz prüfen
+gwg_immediate,Sofortabschreibung geringwertiger Wirtschaftsgüter,90,true,§ 6 Abs. 2 EStG,false,false,false,false,false,immediate,Voller Abzug im Anschaffungsjahr bis zur Wertgrenze,Wertgrenze prüfen
+pool_2a,Sammelposten,100,true,§ 6 Abs. 2a EStG,false,false,false,true,false,pool,Gleichmäßige Auflösung über fünf Jahre,Wertgrenzen prüfen
+none,Keine Abschreibung (Grund und Boden),110,true,,false,false,false,false,false,none,Grund und Boden unterliegt keiner Abnutzung,

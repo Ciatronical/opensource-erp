@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+prepay_correction,Vorauszahlungskorrektur,9110,true,true
+adjustment_save,Korrektur angelegt,9111,true,true
+adjustment_update,Korrektur geändert,9112,true,true
+adjustment_delete,Korrektur gelöscht,9113,true,true
+import_legacy,Altabrechnung importiert,9114,true,true

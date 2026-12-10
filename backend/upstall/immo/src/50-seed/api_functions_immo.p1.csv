@@ -1,0 +1,12 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_save_reading,saveReading,clerk,true,1001,true,true
+immo_api_save_readings_batch,saveReadingsBatch,clerk,true,1002,true,true
+immo_api_create_reading_round,createReadingRound,clerk,true,1003,true,true
+immo_api_get_reading_round,getReadingRound,readonly,false,1004,true,true
+immo_api_create_reading_proposal,createReadingProposal,clerk,true,1005,true,true
+immo_api_confirm_reading_proposal,confirmReadingProposal,clerk,true,1006,true,true
+immo_api_reject_reading_proposal,rejectReadingProposal,clerk,true,1007,true,true
+immo_api_get_point_consumption,getPointConsumption,readonly,false,1008,true,true
+immo_api_get_reading_cumulative,getReadingCumulative,readonly,false,1009,true,true
+immo_api_get_meter_tree,getMeterTree,readonly,false,1010,true,true
+immo_api_run_plausibility,runPlausibility,readonly,false,1011,true,true

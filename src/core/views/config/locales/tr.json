@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Uzantılar",
         "intro": "Kendi veritabanı şemasına sahip bağımsız modüller. Değiştirildiğinde bir veritabanı güncellemesi çalıştırılır ve uygulama yeniden yüklenir.",
-        "none": "Kullanılabilir uzantı yok."
+        "none": "Kullanılabilir uzantı yok.",
+        "blocked_by": "{names} etkin olduğu sürece açılamaz."
     },
     "extensionChange": {
         "confirm_title": "Uzantılar değiştirilsin mi?",
@@ -400,7 +401,8 @@
         "data_hint": "Devre dışı bırakılan bir uzantının verileri korunur.",
         "confirm_button": "Evet, uzantıları değiştir",
         "schema_update_required": "Uzantılar kaydedilemedi. Lütfen önce veritabanı güncellemesini çalıştırın (Geliştirici Araçları > Şema Güncellemesi).",
-        "save_failed": "Uzantılar kaydedilemedi."
+        "save_failed": "Uzantılar kaydedilemedi.",
+        "conflict": "Bu eklentiler aynı anda etkin olamaz. Lütfen önce diğer eklentiyi devre dışı bırakın."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Virgülle ayrılmış mola süreleri, format: SS:DD-SS:DD (ör. 09:00-09:30, 12:00-12:30). Zamanlayıcı molalar sırasında otomatik olarak duraklar.",
         "lxcarsWerkstattleitungGroup": "Atölye Yönetimi (Grup)",
         "lxcarsWerkstattleitungGroup_help": "Atölye yöneticileri için kullanıcı grubu. Bu grubun üyeleri tüm tamircilerin karşılaştırmasıyla takım raporunu görür.",
+        "lxcarsPlannerGroup": "Atölye Planlayıcı (Grup)",
+        "lxcarsPlannerGroup_help": "Atölye planlayıcı için kullanıcı grubu. Bu grubun üyeleri atölye planlayıcıda planlama yapabilir, çalışma saatlerini ve devamsızlıkları yönetebilir. Atölye yönetimi ve yöneticiler her zaman yapabilir. Hiçbir grup seçilmezse herkes planlama yapabilir.",
         "lxcarsZeiterfassung": "Zaman Takibi",
         "whatsappProfilePicture": {
             "errFormat": "Yalnızca JPEG ve PNG dosyalarına izin verilir",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Otomatik kapama sonrası",
         "typeBarrier": "Bariyer",
         "typeGate": "Kapı",
-        "typeLight": "Trafik ışığı / Işık"
+        "typeLight": "Trafik ışığı / Işık",
+        "openOrderSkip": "Yalnızca gelişleri bildir",
+        "openOrderSkip_help": "Etkinse: açık servis emri olan bir araç bilgi çubuğunda emir başına bir kez bildirilir (tıklama emri açar), açık emri olmayan bir araç günde bir kez. Diğer girişler – manevra, deneme sürüşü – bildirilmez. Bir emir kapatıldıktan sonra sonraki giriş yeniden bildirilir. Açık emri olan araçlar için kapı açılmaz. Devre dışıysa: her giriş bildirilir.",
+        "complaintDays": "Şikâyet penceresi (gün)",
+        "complaintDays_help": "Bir araç, emrinin kapatılmasından sonra bu gün sayısı içinde geri gelirse bilgi çubuğunda olası şikâyet olarak vurgulanır. Varsayılan: 2.",
+        "absenceDays": "Yokluktan sonra yeniden bildir (gün)",
+        "absenceDays_help": "Açık emri olan bir araç, kamera onu bu kadar gün hiç görmediyse yeniden bildirilir (takip randevusu). 0 = kapalı. Varsayılan: 3.",
+        "regularDays": "Müdavimleri gizle (gün)",
+        "regularDays_help": "Son 7 günün en az bu kadarında görülen emirsiz bir araç (çalışan, komşu, tedarikçi) artık bildirilmez. 0 = kapalı. Varsayılan: 3."
     },
     "einvoice": {
         "tab_title": "E-Fatura",
@@ -1687,5 +1699,7 @@
         "finish": "Bitir",
         "close": "Kapat",
         "stepOf": "Adım {step} / {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Atölye planlayıcısı",
+    "featureWorkshopPlannerDesc": "Atölye için planlama panosu: iş emirlerini tamirci ve saate göre planlayın; doluluk, devamsızlıklar ve plan ile gerçekleşen süre karşılaştırması dahil. Menü öğesi Araclar altında."
 }

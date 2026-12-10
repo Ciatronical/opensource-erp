@@ -1,0 +1,14 @@
+code,name,sort,is_system,legal_basis,is_rent_change,counts_for_558_waiting,counts_for_558_cap,needs_notification,needs_consent,counts_for_558_lock
+contract,Vertragsabschluss (Erstvereinbarung),10,true,,false,false,false,false,false,false
+takeover,Übernahme aus Altbestand,20,true,,false,false,false,false,false,false
+agreement,Vereinbarung oder Nachtrag,30,true,§ 557 Abs. 1 BGB,true,true,true,false,true,true
+sec_558,Anpassung an die ortsübliche Vergleichsmiete,40,true,§§ 558 bis 558b BGB,true,true,true,true,true,true
+sec_559,Modernisierungsumlage,50,true,§§ 559 bis 559e BGB,true,false,false,true,false,false
+sec_560,Änderung der Betriebskosten (Pauschale oder Vorauszahlung),60,true,§ 560 BGB,true,false,false,true,false,false
+sec_560_prepayment,Anpassung der Vorauszahlung nach Abrechnung,70,true,§ 560 Abs. 4 BGB,false,false,false,true,false,false
+step,Staffelmiete,80,true,§ 557a BGB,true,true,true,false,false,true
+index,Indexmiete,90,true,§ 557b BGB,true,true,true,true,false,true
+commercial_index,Wertsicherungsklausel (Gewerbe oder Pacht),100,true,PreisKlG,true,false,false,true,false,false
+option_exercised,Option oder Verlängerung ausgeübt,110,true,,false,false,false,false,false,false
+rent_reduction,Minderung oder Nachlass,120,true,§ 536 BGB,true,false,false,false,false,false
+correction,Korrektur eines Erfassungsfehlers,130,true,,false,false,false,false,false,false

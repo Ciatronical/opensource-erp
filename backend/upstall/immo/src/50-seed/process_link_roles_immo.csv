@@ -1,0 +1,6 @@
+code,name,sort,is_system
+trigger,Auslöser,10,true
+input,Eingangsunterlage,20,true
+created,Vom Vorgang erzeugt,30,true
+evidence,Nachweis,40,true
+reference,Bezug,50,true

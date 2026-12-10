@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_natural,is_group
+natural_person,Natürliche Person,10,true,true,false
+person_group,Personengruppe (mehrere Personen unter einem Namen),20,true,true,true
+company,"Unternehmen (GmbH, AG, UG, e. K.)",30,true,false,false
+partnership,"Personengesellschaft (GbR, OHG, KG)",40,true,false,false
+community_of_heirs,Erbengemeinschaft,50,true,false,true
+association,Verein oder Genossenschaft,60,true,false,false
+authority,Behörde oder Gemeinde,70,true,false,false
+other,Sonstige,80,true,false,false

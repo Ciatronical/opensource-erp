@@ -1,0 +1,31 @@
+{
+    "immo": {
+        "objtab": {
+            "tab": {
+                "settlements": "Abrechnungen",
+                "tariff": "Lieferverträge",
+                "result": "Ergebnis"
+            },
+            "meters_empty": "Hier sind noch keine Zähler angelegt.",
+            "no_reading": "Noch keine Ablesung",
+            "open_meters": "Zur Zählerverwaltung",
+            "settlements_empty": "Für dieses Haus gibt es noch keine Abrechnung.",
+            "open_billing": "Zu den Abrechnungen",
+            "not_started": "Noch nicht begonnen",
+            "deadline": "Frist {date} (noch {days} Tage)",
+            "tariff_empty": "Es sind noch keine Lieferverträge (Strom, Gas, Wasser) erfasst.",
+            "open_tariff": "Zum Tarifcheck",
+            "result_owner": "Eigentümer",
+            "result_year": "Jahr",
+            "result_missing": "Die Ergebnisanzeige steht noch nicht zur Verfügung.",
+            "result_pick_owner": "Wählen Sie oben den Eigentümer, um das Ergebnis zu sehen.",
+            "income": "Einnahmen",
+            "expense": "Ausgaben",
+            "profit": "Gewinn",
+            "prev_year": "Vorjahr",
+            "forecast": "Hochrechnung bis Jahresende",
+            "result_help": "Gerechnet nach tatsächlichen Zahlungen (Zufluss und Abfluss).",
+            "open_result": "Zum Ergebnis im Geldbereich"
+        }
+    }
+}

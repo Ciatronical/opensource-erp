@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,legal_ref
+access,Auskunft,10,true,true,Art. 15 DSGVO
+rectification,Berichtigung,20,true,true,Art. 16 DSGVO
+erasure,Löschung,30,true,true,Art. 17 DSGVO
+restriction,Einschränkung der Verarbeitung,40,true,true,Art. 18 DSGVO
+portability,Datenübertragbarkeit,50,true,true,Art. 20 DSGVO
+objection,Widerspruch,60,true,true,Art. 21 DSGVO

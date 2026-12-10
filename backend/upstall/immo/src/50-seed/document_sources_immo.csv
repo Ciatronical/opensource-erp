@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_inbound
+upload,Upload am Rechner,10,true,true
+camera,Kamera am Mobilgerät,20,true,true
+scan,Scanner,30,true,true
+email_in,E-Mail-Eingang,40,true,true
+e_invoice_in,E-Rechnung im Eingang,50,true,true
+tenant_reported,Vom Mieter gemeldet,60,true,true
+portal,Mieterportal,70,true,true
+generated,Im Modul erzeugt,80,true,false
+import,Import,90,true,true
+bank_attachment,Anhang zu einem Bankumsatz,100,true,true

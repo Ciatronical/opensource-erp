@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,is_final
+draft,Entwurf,10,true,true,false
+completed,Aufgenommen,20,true,true,false
+signed,Unterschrieben,30,true,true,true
+disputed,Streitig,40,true,true,false
+void,Verworfen,50,true,true,true

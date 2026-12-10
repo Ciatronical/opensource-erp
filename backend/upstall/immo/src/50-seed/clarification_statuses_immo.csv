@@ -1,0 +1,6 @@
+code,name,sort,is_system,is_open
+open,Offen,10,true,true
+snoozed,Zurückgestellt,20,true,true
+answered,Beantwortet,30,true,false
+applied,Erledigt und übernommen,40,true,false
+dismissed,Hinfällig,50,true,false

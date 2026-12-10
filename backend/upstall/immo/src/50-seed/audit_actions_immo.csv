@@ -1,0 +1,16 @@
+code,name,sort,active,is_system
+insert,Angelegt,10,true,true
+update,Geändert,20,true,true
+delete,Gelöscht,30,true,true
+finalize,Finalisiert,40,true,true
+unlock,Entsperrt,50,true,true
+new_version,Neu gefasst (neue Version),60,true,true
+export,Exportiert,70,true,true
+erase,Gelöscht oder anonymisiert (DSGVO),80,true,true
+ai_apply,KI-Vorschlag übernommen,90,true,true
+import_apply,Import übernommen,100,true,true
+import_rollback,Import zurückgenommen,110,true,true
+confirm_deviation,Abweichung bestätigt,120,true,true
+demo_create,Beispieldaten angelegt,130,true,true
+demo_remove,Beispieldaten entfernt,140,true,true
+read_sensitive,Sensible Daten gelesen,150,true,true

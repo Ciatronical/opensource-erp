@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,is_final
+received,Eingegangen,10,true,true,false
+identity_check,Identität wird geprüft,20,true,true,false
+in_review,In Prüfung (Aufbewahrungspflichten),30,true,true,false
+executed,Vollständig ausgeführt,40,true,true,true
+partially_executed,Teilweise ausgeführt (Rest gesperrt),50,true,true,true
+rejected,Abgelehnt (begründet),60,true,true,true
+withdrawn,Zurückgezogen,70,true,true,true

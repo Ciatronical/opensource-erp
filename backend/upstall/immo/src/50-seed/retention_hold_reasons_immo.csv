@@ -1,0 +1,6 @@
+code,name,sort,is_system
+tax_audit,Außenprüfung,10,true
+litigation,Rechtsstreit,20,true
+open_claim,Offene Forderung,30,true
+authority_request,Behördliche Anfrage,40,true
+erasure_exception,Ausnahme von der Löschung (Art. 17 Abs. 3 DSGVO),50,true

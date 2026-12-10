@@ -1,0 +1,16 @@
+code,name,sort,is_system
+loan,Darlehen und Finanzierung,10,true
+rent,Miete und Mieterhöhung,20,true
+operating_costs,Betriebskosten und Abrechnung,30,true
+energy,Energie und Gebäudetechnik,40,true
+metering,Zähler und Verbrauch,50,true
+supply_tariff,Strom- und Gastarife,60,true
+insurance,Versicherung,70,true
+maintenance,Wartung und Betreiberpflichten,80,true
+legal_deadline,Rechtliche Fristen,90,true
+tax,Steuern und Abgaben,100,true
+lease_end,Vertragsende und Verlängerung,110,true
+vacancy,Leerstand,120,true
+documents,Dokumente und Akte,130,true
+data_quality,Datenqualität,140,true
+other,Sonstiges,150,true

@@ -1,0 +1,4 @@
+code,name,sort,is_system,blocks_finalize,needs_confirmation
+blocking,Sperrend,10,true,true,true
+warning,Warnend,20,true,false,true
+info,Hinweis,30,true,false,false

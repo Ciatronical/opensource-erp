@@ -1,0 +1,6 @@
+code,name,sort,is_system,level
+country,Land,10,true,1
+state,Bundesland,20,true,2
+district,Landkreis,30,true,3
+municipality,Gemeinde,40,true,4
+locality,Ortsteil,50,true,5

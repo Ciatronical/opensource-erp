@@ -1,0 +1,3 @@
+code,name,sort,is_system,is_legal_default
+landlord_bears,Leerstand trägt der Vermieter,10,true,true
+spread_to_tenants,Leerstand auf die übrigen Mieter verteilt,20,true,false

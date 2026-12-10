@@ -1,0 +1,3 @@
+code,name,sort,active,is_system
+gross_rent,Bruttomiete einschließlich Nebenkostenvorauszahlungen,10,true,true
+net_cold_rent,Nettokaltmiete,20,true,true

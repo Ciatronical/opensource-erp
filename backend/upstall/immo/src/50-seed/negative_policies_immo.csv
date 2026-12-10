@@ -1,0 +1,4 @@
+code,name,sort,is_system,blocks_finalize
+warn,Wert ausweisen und warnen,10,true,false
+clamp,"Auf null setzen, Abweichung als Befund",20,true,false
+error,Abrechnung blockieren,30,true,true

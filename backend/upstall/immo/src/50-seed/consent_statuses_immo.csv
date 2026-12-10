@@ -1,0 +1,6 @@
+code,name,sort,is_system
+unknown,Unbekannt,10,true
+requested,Angefragt,20,true
+given,Erteilt,30,true
+revoked,Widerrufen,40,true
+not_required,Nicht erforderlich,50,true

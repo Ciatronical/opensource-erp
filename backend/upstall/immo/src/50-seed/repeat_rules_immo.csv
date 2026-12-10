@@ -1,0 +1,11 @@
+code,name,sort,is_system,months
+none,Keine Wiederholung,10,true,
+monthly,Monatlich,20,true,1
+quarterly,Vierteljährlich,30,true,3
+half_yearly,Halbjährlich,40,true,6
+yearly,Jährlich,50,true,12
+every_2_years,Alle 2 Jahre,60,true,24
+every_3_years,Alle 3 Jahre,70,true,36
+every_5_years,Alle 5 Jahre,80,true,60
+every_10_years,Alle 10 Jahre,90,true,120
+custom_months,Freier Abstand in Monaten,100,true,

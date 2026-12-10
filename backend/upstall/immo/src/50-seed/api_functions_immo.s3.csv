@@ -1,0 +1,14 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_setup_building,setupBuilding,clerk,true,2801,true,true
+immo_api_change_meter_swap,changeMeterSwap,manager,true,2802,true,true
+immo_api_change_submeter,changeSubmeter,manager,true,2803,true,true
+immo_api_change_tenant_connection,changeTenantConnection,manager,true,2804,true,true
+immo_api_change_heat_pump,changeHeatPump,manager,true,2805,true,true
+immo_api_change_heating,changeHeating,manager,true,2806,true,true
+immo_api_change_alloc_key,changeAllocKey,manager,true,2807,true,true
+immo_api_change_occupancy,changeOccupancy,manager,true,2808,true,true
+immo_api_change_unit_use,changeUnitUse,manager,true,2809,true,true
+immo_api_change_unit_split,changeUnitSplit,manager,true,2810,true,true
+immo_api_change_unit_merge,changeUnitMerge,manager,true,2811,true,true
+immo_api_change_group,changeGroup,manager,true,2812,true,true
+immo_api_change_owner,changeOwner,manager,true,2813,true,true

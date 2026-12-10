@@ -1,0 +1,19 @@
+/* Gemeinsame Gestaltung der Schritte des Abrechnungs-Arbeitsplatzes (nur Tokens) */
+.immo-bill-touch { min-height: 44px; }
+/* Symbolknöpfe und Zurück-Knopf des Seitenkopfs: Berührungsfläche 44 × 44 px */
+.v-btn.v-btn--icon.immo-bill-touch, .immo-set .oserp-page-header__back { min-width: 44px; min-height: 44px; }
+.v-btn.v-btn--icon.immo-bill-touch { width: 44px; height: 44px; }
+.immo-bill-step__intro { margin: 0 0 var(--oserp-gap); color: var(--oserp-text-muted); max-width: 75ch; }
+.immo-bill-step__sub { font-size: 0.8125rem; color: var(--oserp-text-muted); }
+.immo-bill-step__chips { display: flex; flex-wrap: wrap; gap: var(--oserp-gap-sm); margin-bottom: var(--oserp-gap); }
+.immo-bill-step__zero { opacity: 0.55; }
+.immo-bill-step__links { display: flex; flex-wrap: wrap; gap: var(--oserp-gap-sm); }
+.immo-bill-step__bar { display: flex; flex-wrap: wrap; gap: var(--oserp-gap-sm); margin-bottom: var(--oserp-gap); align-items: center; }
+.immo-bill-step__scroll { overflow-x: auto; }
+.immo-bill-step__num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.immo-bill-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.immo-bill-list__item { display: flex; align-items: center; gap: var(--oserp-gap); padding: var(--oserp-gap-sm) 0; border-bottom: 1px solid var(--oserp-border-soft); flex-wrap: wrap; }
+.immo-bill-list__item:last-child { border-bottom: 0; }
+.immo-bill-list__icon { flex: none; }
+.immo-bill-list__text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.immo-bill-lbl { margin-inline-end: var(--oserp-gap-xs); }

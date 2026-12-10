@@ -1,0 +1,6 @@
+code,name,sort,is_system
+contract_text,Vertragstext,10,true
+appendix,Anlage zum Vertrag (z. B. Betriebskostenliste),20,true
+individual,Individualvereinbarung oder Nachtrag,30,true
+law_default,"Gesetzlicher Auffangschlüssel, Vertrag schweigt",40,true
+practice,Nur tatsächliche Praxis ohne Vertragsgrundlage,50,true

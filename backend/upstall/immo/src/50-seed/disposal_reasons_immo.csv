@@ -1,0 +1,8 @@
+code,name,sort,is_system
+profit,Gewinnmitnahme,10,true
+portfolio_cleanup,Portfoliobereinigung,20,true
+liquidity,Liquiditätsbedarf,30,true
+succession,Nachfolge,40,true
+risk,Risikoabbau,50,true
+refinancing,Finanzierung läuft aus,60,true
+other,Sonstige,70,true

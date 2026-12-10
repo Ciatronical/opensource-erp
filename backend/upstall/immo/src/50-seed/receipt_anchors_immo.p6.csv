@@ -1,0 +1,6 @@
+code,name,sort,is_system
+none,"Kein Anker (Zugang nicht belegbar)",10,true
+sent_at,"Absendung",20,true
+delivered_at,"Zustellung laut Beleg",30,true
+override,"Datum aus dem Nachweis (Zeuge, Protokoll)",40,true
+delivered_or_override,"Datum aus dem Nachweis, sonst Zustellung",50,true

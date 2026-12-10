@@ -1,0 +1,6 @@
+code,name,sort,is_system
+full_feed_in,Volleinspeisung,10,true
+surplus_feed_in,Überschusseinspeisung,20,true
+own_use_only,Nur Eigenverbrauch,30,true
+tenant_electricity,Mieterstrom,40,true
+shared_building_supply,Gemeinschaftliche Gebäudeversorgung,50,true

@@ -1,0 +1,4 @@
+code,name,sort,is_system
+lessee,"Mieter, Pächter oder Nutzer",10,true
+lessor,Vermieter oder Verpächter,20,true
+both,Beide Seiten,30,true

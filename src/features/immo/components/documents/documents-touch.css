@@ -1,0 +1,9 @@
+/* Am Handy: Bedienelemente der Dokumenten- und Schriftverkehrsseiten mindestens 44 px hoch (Touch, Handschuhe, schlechtes Licht) */
+@media (max-width: 600px), (pointer: coarse) {
+    .immo-docs .v-btn, .immo-doc .v-btn, .immo-ln .v-btn, .immo-letters .v-btn, .immo-lt-page .v-btn { min-height: 44px; min-width: 44px; }
+    .immo-docs .v-btn.v-btn--icon, .immo-doc .v-btn.v-btn--icon, .immo-ln .v-btn.v-btn--icon, .immo-letters .v-btn.v-btn--icon, .immo-lt-page .v-btn.v-btn--icon { width: 44px; height: 44px; }
+    .immo-lt-page .v-field__clearable, .immo-ln .v-field__clearable { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .immo-docs .v-pagination__list, .immo-letters .v-pagination__list { flex-wrap: wrap; justify-content: center; }
+    .immo-docs .v-pagination, .immo-letters .v-pagination { max-width: 100%; }
+    .immo-docs .v-pagination .v-btn, .immo-letters .v-pagination .v-btn { min-width: 40px; }
+}

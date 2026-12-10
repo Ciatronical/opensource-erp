@@ -1778,41 +1778,47 @@ class CameraWorker(threading.Thread):
                 c_id = car['c_id'] if car else None
                 customer_id = car['customer_id'] if car else None
 
-                # Offenen Auftrag pruefen (nur wenn skip aktiviert)
-                has_open_order = False
-                if c_id and open_order_skip:
-                    cur.execute(
-                        "SELECT 1 FROM oe "
-                        "JOIN oe_ext ON oe.id = oe_ext.oe_id "
-                        "WHERE oe_ext.c_id = %s AND oe.closed IS NOT TRUE "
-                        "LIMIT 1",
-                        (c_id,)
-                    )
-                    has_open_order = cur.fetchone() is not None
+                direction = plate_info['direction'] or 'in'
 
-                # Aktion bestimmen
+                # Meldeanlass für die Infoleiste und offener Auftrag: die Regeln
+                # stehen in der Datenbank (anpr_infobar_reason, company_schema.sql)
+                cur.execute(
+                    "SELECT anpr_infobar_reason(%s, %s, %s) AS reason, "
+                    "       EXISTS (SELECT 1 FROM anpr_open_order(%s)) AS has_open_order",
+                    (c_id, kennzeichen_nospace, direction, c_id)
+                )
+                decision = cur.fetchone()
+                infobar_reason = decision['reason']
+                has_open_order = bool(decision['has_open_order']) and open_order_skip
+
+                # Aktion bestimmen: Infoleiste nach Meldeanlass, das Tor wie bisher
+                # nur für Fahrzeuge ohne offenen Auftrag
                 action_type = self.config.get('action_type', 'infobar')
                 action_taken = 'none'
-                if not has_open_order:
-                    if action_type in ('infobar', 'both'):
-                        action_taken = 'infobar'
-                    if action_type in ('actuator', 'both') and self.config.get('actuator_id'):
-                        action_taken = 'both' if action_taken == 'infobar' else 'gate_open'
+                if infobar_reason and action_type in ('infobar', 'both'):
+                    action_taken = 'infobar'
+                else:
+                    infobar_reason = None
+                if (not has_open_order and action_type in ('actuator', 'both')
+                        and self.config.get('actuator_id')):
+                    action_taken = 'both' if action_taken == 'infobar' else 'gate_open'
 
                 # Erkennung speichern (SSE-Trigger feuert automatisch!)
                 cur.execute(
                     "INSERT INTO anpr_detections_lxcars "
                     "(camera_id, c_ln, c_id, customer_id, direction, confidence, "
-                    " vehicle_height_px, frame_width, frame_height, action_taken, dismissed) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    " vehicle_height_px, frame_width, frame_height, action_taken, dismissed, "
+                    " infobar_reason) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (
                         self.cam_id, kennzeichen_nospace, c_id, customer_id,
-                        plate_info['direction'] or 'in',
+                        direction,
                         plate_info['confidence'],
                         plate_info.get('vehicle_height_px'),
                         frame_shape[1], frame_shape[0],
                         action_taken,
-                        action_taken == 'none',
+                        action_taken not in ('infobar', 'both'),
+                        infobar_reason,
                     )
                 )
                 detection_id = cur.fetchone()[0]
@@ -1821,7 +1827,8 @@ class CameraWorker(threading.Thread):
                 if frames and save_snap not in (False, 'f', '0', 'false', 0):
                     self._save_snapshots(frames, plate_info, detection_id)
 
-                status = f"known={bool(car)}, open_order={has_open_order}, action={action_taken}"
+                status = (f"known={bool(car)}, open_order={has_open_order}, "
+                          f"action={action_taken}, anlass={infobar_reason or '-'}")
                 if car and car['customer_name']:
                     status += f", kunde={car['customer_name']}"
                 print(f"[{self.name_str}]     DB -> {status}")

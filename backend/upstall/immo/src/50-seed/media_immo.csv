@@ -1,0 +1,13 @@
+code,name,sort,is_system,quantity_kind_code,default_unit_code,energy_unit_code,is_energy,is_heating_fuel,is_fossil_fuel,supports_tariff_check,needs_conversion
+electricity,Strom,10,true,energy,kwh,kwh,true,false,false,true,false
+gas,Erdgas,20,true,volume,m3,kwh,true,true,true,true,true
+lpg,Flüssiggas,30,true,mass,kg,kwh,true,true,true,false,true
+oil,Heizöl,40,true,volume,l,kwh,true,true,true,false,true
+pellets,Holzpellets,50,true,mass,kg,kwh,true,true,false,false,true
+wood_chips,Hackschnitzel,60,true,mass,kg,kwh,true,true,false,false,true
+district_heat,Fernwärme,70,true,energy,kwh,kwh,true,true,false,true,false
+heat,"Wärme (Wärmemenge, Heizkostenverteiler)",80,true,energy,kwh,kwh,true,false,false,false,false
+water_cold,Kaltwasser,90,true,volume,m3,,false,false,false,false,false
+water_hot,Warmwasser,100,true,volume,m3,,false,false,false,false,false
+sewage,Abwasser,110,true,volume,m3,,false,false,false,false,false
+waste,"Müll (Leerungen, Schleusungen)",120,true,count,piece,,false,false,false,false,false

@@ -1,0 +1,7 @@
+code,name,sort,is_system,table_name,pk_column,label_column,parent_entity_type,allow_documents,allow_notes,allow_deadlines,allow_communications,allow_ai
+payment_plan,Zahlungsplan,1140,true,payment_plans_immo,id,kind_code,contract,true,true,true,false,false
+rent_reduction,Mietminderung,1150,true,rent_reductions_immo,id,reason_text,contract,true,true,true,false,false
+owner_statement,Eigentümerabrechnung,1160,true,owner_statements_immo,id,period_to,owner,true,true,true,false,false
+pl_entry,Ergebnisposten,1170,true,pl_entries_immo,id,label,owner,true,true,true,false,false
+charge_run,Sollstellungslauf,1180,true,charge_runs_immo,id,period_from,owner,true,true,true,false,false
+ledger_bank_account,Bankkonto der Buchführung,1190,true,ledger_bank_accounts_immo,id,purpose_code,owner,true,true,true,false,false

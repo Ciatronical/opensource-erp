@@ -1,0 +1,14 @@
+code,name,sort,is_system
+price_too_high,Preis zu hoch,10,true
+yield_too_low,Rendite zu niedrig,20,true
+condition_bad,Zustand,30,true
+location,Lage,40,true
+legal_risk,Rechtliches Risiko,50,true
+contamination,Altlasten,60,true
+financing_failed,Finanzierung gescheitert,70,true
+tenant_structure,Mieterstruktur,80,true
+preemption_exercised,Vorkaufsrecht ausgeübt,90,true
+seller_withdrew,Verkäufer zieht zurück,100,true
+sold_to_other,An anderen verkauft,110,true
+due_diligence_gaps,Unterlagen unvollständig,120,true
+other,Sonstige,130,true

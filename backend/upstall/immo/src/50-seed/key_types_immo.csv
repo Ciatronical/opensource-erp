@@ -1,0 +1,12 @@
+code,name,sort,active,is_system
+house_door,Haustür,10,true,true
+unit_door,Wohnungs- oder Eingangstür der Einheit,20,true,true
+cellar,Keller,30,true,true
+attic,Dachboden,40,true,true
+mailbox,Briefkasten,50,true,true
+garage_door,Garagentor oder Tür,60,true,true
+garage_remote,Handsender,70,true,true
+gate,Hoftor,80,true,true
+transponder,Transponder oder Chip,90,true,true
+master_key,Generalschlüssel,100,true,true
+other,Sonstiges,110,true,true

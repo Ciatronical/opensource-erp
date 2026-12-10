@@ -1,0 +1,31 @@
+{
+    "immo": {
+        "objtab": {
+            "tab": {
+                "settlements": "Settlements",
+                "tariff": "Supply contracts",
+                "result": "Result"
+            },
+            "meters_empty": "No meters have been set up here yet.",
+            "no_reading": "No reading yet",
+            "open_meters": "Open meter management",
+            "settlements_empty": "There is no settlement for this building yet.",
+            "open_billing": "Go to settlements",
+            "not_started": "Not started yet",
+            "deadline": "Deadline {date} ({days} days left)",
+            "tariff_empty": "No supply contracts (electricity, gas, water) have been recorded yet.",
+            "open_tariff": "Open tariff check",
+            "result_owner": "Owner",
+            "result_year": "Year",
+            "result_missing": "The result view is not available yet.",
+            "result_pick_owner": "Choose the owner above to see the result.",
+            "income": "Income",
+            "expense": "Expenses",
+            "profit": "Profit",
+            "prev_year": "Previous year",
+            "forecast": "Projection to year end",
+            "result_help": "Calculated from actual payments (money in and money out).",
+            "open_result": "Open result in the money area"
+        }
+    }
+}

@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_ref,uses_stages,fixed_tenant_pct
+residential_stages,Stufenmodell Wohngebäude,10,true,§ 5 CO2KostAufG und Anlage,true,
+non_residential_half,Nichtwohngebäude hälftig,20,true,§ 8 Abs. 1 CO2KostAufG,false,50
+self_supplied_tenant,Mieter versorgt sich selbst (Erstattungsanspruch),30,true,§ 6 Abs. 2 CO2KostAufG,false,
+none,Keine Aufteilung,40,true,,false,

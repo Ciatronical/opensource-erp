@@ -701,6 +701,7 @@ const featureFields = [
     { name: 'feature_reverse_charge', label: 'featureReverseCharge', tooltip: 'featureReverseChargeDesc', headline: 'salesFeatures' },
     { name: 'reverse_charge_text',    label: 'reverseChargeText',    tooltip: 'reverseChargeTextHint',    headline: 'salesFeatures' },
     { name: 'feature_gutmann',        label: 'featureGutmann',       tooltip: 'featureGutmannDesc',       headline: 'workshopFeatures' },
+    { name: 'feature_werkstattplaner', label: 'featureWorkshopPlanner', tooltip: 'featureWorkshopPlannerDesc', headline: 'workshopFeatures' },
     { name: 'developer_sql_tool_enabled', label: 'featureSqlTool',   tooltip: 'featureSqlToolDesc',       headline: 'toolsFeatures' },
     { name: 'feature_anpr',           label: 'ANPR',                 tooltip: 'featureAnprDesc',          headline: 'cameraAndSurveillance', plain: true },
     { name: 'feature_nvr',            label: 'NVR',                  tooltip: 'featureNvrDesc',           headline: 'cameraAndSurveillance', plain: true },
@@ -989,6 +990,9 @@ async function loadConfig() {
     // Gutmann-Diagnose ebenfalls AUS, bis die Apache-Weiterleitung steht
     const gm = crmDefaults.value.feature_gutmann;
     crmDefaults.value.feature_gutmann = (gm === true || gm === 'true' || gm === '1' || gm === 1);
+    // Werkstattplaner ist eine Zusatzfunktion von LxCars — AUS, bis die Firma ihn einschaltet
+    const wp = crmDefaults.value.feature_werkstattplaner;
+    crmDefaults.value.feature_werkstattplaner = (wp === true || wp === 'true' || wp === '1' || wp === 1);
 }
 
 /**
@@ -1073,6 +1077,15 @@ async function loadExtensions() {
  * gespeichert wird erst nach Zustimmung. Die Anzeige bleibt bis dahin unverändert.
  */
 function onToggleExtension({ name, enabled }) {
+    // Schliesst sich mit einer aktiven Erweiterung aus: gar nicht erst nachfragen.
+    // Verbindlich prüft saveExtensions im Backend.
+    const blocking = availableExtensions.value.find(e => e.name === name)?.blocked_by || [];
+    if (enabled && blocking.length) {
+        toasts.error(t('extensionChange.conflict'));
+        availableExtensions.value = [...availableExtensions.value];
+        return;
+    }
+
     const active = availableExtensions.value.filter(e => e.active).map(e => e.name);
     pendingExtensions.value = enabled
         ? [...new Set([...active, name])]
@@ -1109,7 +1122,9 @@ async function applyExtensionChange() {
             const code = saveResponse.data.text;
             toasts.error(code === 'SCHEMA_UPDATE_REQUIRED'
                 ? t('extensionChange.schema_update_required')
-                : t('extensionChange.save_failed'));
+                : code === 'EXTENSION_CONFLICT'
+                    ? t('extensionChange.conflict')
+                    : t('extensionChange.save_failed'));
             extensionUpdateLoading.value = false;
             showExtensionChangeDialog.value = false;
             pendingExtensions.value = [];

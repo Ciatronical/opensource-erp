@@ -1,0 +1,5 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_co2_claim_calculate,CO2-Erstattungsanspruch berechnen,clerk,false,7300,true,true,"Berechnet den Erstattungsanspruch bei Selbstversorgung (Einstufung, Anteil, Frist) ohne zu speichern"
+immo_api_co2_claim_save,CO2-Erstattungsanspruch speichern,clerk,true,7310,true,true,Legt den Erstattungsanspruch eines selbstversorgenden Mieters an oder ändert ihn und berechnet die Frist
+immo_api_co2_claim_decide,CO2-Erstattungsanspruch entscheiden,clerk,true,7320,true,true,"Setzt den Stand eines Erstattungsanspruchs (angenommen, verrechnet, bezahlt, abgelehnt)"
+immo_api_co2_disclosure,CO2-Pflichtangaben der Mieterabrechnung,readonly,false,7330,true,true,Liefert die Pflichtangaben nach § 7 Abs. 3 CO2KostAufG für das Mieterblatt

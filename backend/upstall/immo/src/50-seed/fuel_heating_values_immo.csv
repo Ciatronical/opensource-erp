@@ -1,0 +1,7 @@
+medium_code,variant,heating_value,unit_code,legal_ref,source,verified_on,valid_from
+oil,Heizöl EL,10,l,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01
+gas,Erdgas H,10,m3,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01
+gas,Erdgas L,9,m3,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01
+lpg,,13,kg,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01
+pellets,,5,kg,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01
+wood_chips,,4,kg,§ 9 Abs. 3 HeizkostenV,https://www.gesetze-im-internet.de/heizkostenv/__9.html,2026-12-08,2009-01-01

@@ -1,0 +1,6 @@
+code,name,sort,is_system
+announced,Angekündigt,10,true
+exported,Exportiert,20,true
+frozen,Eingefroren,30,true
+deletion_planned,Löschung geplant,40,true
+deleted,Gelöscht,50,true

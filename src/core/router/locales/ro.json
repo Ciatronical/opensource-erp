@@ -41,6 +41,7 @@
         "anschlagtafel": "/avizier",
         "editCv": "/client-furnizor/editare",
         "lxcarsReports": "/utilizator/rapoarte",
+        "lxcarsPlanner": "/planificator-atelier",
         "camera": "/camere",
         "hr": "/personal",
         "hrPayroll": "/personal/salarizare",

@@ -1,0 +1,12 @@
+code,name,sort,is_system
+reading,Ablesung,10,true
+consumption,Verbrauch,20,true
+device,Gerät,30,true
+structure,Struktur,40,true
+cost,Kosten,50,true
+allocation,Verteilung,60,true
+heating,Heizung und Warmwasser,70,true
+co2,CO2-Kosten,80,true
+settlement,Abrechnung,90,true
+tariff,Tarif,100,true
+delivery,Zustellung,110,true

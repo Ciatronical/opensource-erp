@@ -1,0 +1,8 @@
+code,name,sort,is_system,sign
+payment_in,Einzahlung durch den Mieter,10,true,1
+interest_credit,Zinsgutschrift (erhöht die Kaution),20,true,1
+transfer,Umbuchung auf oder von dem Kautionskonto,30,true,0
+return_out,Rückzahlung an den Mieter,40,true,-1
+offset_claim,Verrechnung mit einer Forderung des Vermieters,50,true,-1
+guarantee_drawn,Inanspruchnahme der Bürgschaft,60,true,-1
+correction,Korrektur oder Stornierung,70,true,0

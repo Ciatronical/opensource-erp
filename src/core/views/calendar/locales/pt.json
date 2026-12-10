@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Planeamento da oficina",
+        "showPlannerBlocksHint": "Mostrar ou ocultar os blocos do planeador da oficina no calendário",
         "title": "Calendário",
         "actions": {
             "create": "Novo compromisso",
@@ -20,6 +22,7 @@
             "saveError": "Erro ao guardar",
             "deleted": "Compromisso eliminado",
             "error": "Ocorreu um erro",
+            "plannerBlock": "Este compromisso pertence ao planeador da oficina. Altere-o lá.",
             "categoryDeleted": "Categoria eliminada",
             "categorySaved": "Categoria guardada"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Novo compromisso",
         "titleEdit": "Editar compromisso",
         "done": "Concluído",
+        "discard": "Fechar sem guardar",
         "title": "Título",
         "allDay": "Dia inteiro",
         "start": "Início",

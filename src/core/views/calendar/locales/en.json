@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Workshop planning",
+        "showPlannerBlocksHint": "Show or hide the blocks of the workshop planner in the calendar",
         "title": "Calendar",
         "actions": {
             "create": "New Event",
@@ -21,6 +23,7 @@
             "saveError": "Error saving",
             "deleted": "Event deleted",
             "error": "An error occurred",
+            "plannerBlock": "This appointment belongs to the workshop planner. Please change it there.",
             "categoryDeleted": "Category deleted",
             "categorySaved": "Category saved",
             "imported": "{n} events imported"
@@ -42,6 +45,7 @@
         "titleCreate": "New Event",
         "titleEdit": "Edit Event",
         "done": "Done",
+        "discard": "Close without saving",
         "title": "Title",
         "allDay": "All Day",
         "start": "Start",

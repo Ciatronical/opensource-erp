@@ -1,0 +1,2 @@
+code,name,sort,is_system,default_priority_code,blocks_finalize,default_answer_type_code
+delivery_date,Wann zugestellt?,190,true,normal,false,date

@@ -1,0 +1,5 @@
+code,name,sort,is_system
+renewal,Verlängerungsoption,10,true
+break,Sonderkündigungs- oder Ausstiegsoption,20,true
+purchase,Kaufoption oder Vorkaufsrecht,30,true
+other,Sonstige Option,40,true

@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,touches_charge,is_cash
+charge,Sollstellung,10,true,true,true,true
+credit,Guthaben (Überzahlung),20,true,true,false,true
+credit_use,Verbrauch von Guthaben,30,true,true,false,false
+deposit,Kaution,40,true,true,false,true
+refund,Auszahlung oder Rückerstattung,50,true,true,true,true
+fee,Gebühr oder Zinsen,60,true,true,true,true
+write_off,Erlass oder Abschreibung,70,true,true,true,false

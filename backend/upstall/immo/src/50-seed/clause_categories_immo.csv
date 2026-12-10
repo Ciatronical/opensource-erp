@@ -1,0 +1,11 @@
+code,name,sort,is_system
+use,Nutzung und Hausordnung,10,true
+animals,Tierhaltung,20,true
+subletting,Untervermietung und Gebrauchsüberlassung,30,true
+repairs,"Schönheits-, Klein- und Instandhaltungsreparaturen",40,true
+alterations,Bauliche Veränderungen und Rückbau,50,true
+commercial,"Gewerbliche Besonderheiten (Konkurrenzschutz, Reklame, Betriebspflicht)",60,true
+energy,Energie und Dachflächen,70,true
+insurance,Versicherungen und Haftung,80,true
+termination,Beendigung und Rückgabe,90,true
+other,Sonstiges,100,true

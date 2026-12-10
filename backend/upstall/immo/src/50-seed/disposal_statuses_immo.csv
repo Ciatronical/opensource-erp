@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_final
+considering,Verkaufsabsicht geprüft,10,true,false
+preparing,"Vorbereitung (Unterlagen, Energieausweis)",20,true,false
+marketing,Vermarktung,30,true,false
+negotiating,Verhandlung,40,true,false
+notarial,Notartermin,50,true,false
+closing,Vollzug,60,true,false
+completed,Abgeschlossen,70,true,true
+cancelled,Abgebrochen,80,true,true

@@ -1,0 +1,7 @@
+code,name,sort,is_system
+email_communication,E-Mail-Kommunikation,10,true
+electronic_notice,Elektronische Zustellung,20,true
+credit_check,Bonitätsabfrage,30,true
+applicant_retention,Aufbewahrung Bewerberdaten,40,true
+portal,Portalnutzung,50,true
+photo_use,Fotonutzung,60,true

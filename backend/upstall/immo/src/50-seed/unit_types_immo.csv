@@ -1,0 +1,24 @@
+code,name,sort,is_system,usage_class_code,counts_as_dwelling,is_rentable,is_ancillary,participates_in_settlement,default_contract_type_code
+apartment,Wohnung,10,true,residential,true,true,false,true,lease_residential
+guest_room,Zimmer oder Pensionszimmer,20,true,residential,false,true,false,true,lease_residential
+commercial,Gewerbeeinheit,30,true,commercial,false,true,false,true,lease_commercial
+restaurant,Gaststätte,40,true,commercial,false,true,false,true,lease_commercial
+hall,Saal,50,true,commercial,false,true,false,true,lease_commercial
+shop,Laden,60,true,commercial,false,true,false,true,lease_commercial
+office,Büro oder Praxis,70,true,commercial,false,true,false,true,lease_commercial
+studio,"Studio (Kosmetik, Tattoo, Friseur)",80,true,commercial,false,true,false,true,lease_commercial
+workshop,Werkstatt,90,true,commercial,false,true,false,true,lease_commercial
+day_care,Kindertagesstätte,100,true,commercial,false,true,false,true,lease_commercial
+garage,Garage,110,true,ancillary,false,true,true,true,lease_parking
+parking,Stellplatz,120,true,ancillary,false,true,true,true,lease_parking
+shed,Schuppen,130,true,ancillary,false,true,true,true,lease_storage
+storage,Lagerraum,140,true,ancillary,false,true,true,true,lease_storage
+cellar,Keller,150,true,ancillary,false,true,true,true,lease_storage
+attic,Dachboden,160,true,ancillary,false,true,true,true,lease_storage
+garden,Garten oder Hoffläche,170,true,ancillary,false,true,true,true,lease_storage
+roof_area,Dachfläche (z. B. Photovoltaik),180,true,ancillary,false,true,true,true,lease_storage
+bungalow,Bungalow oder Ferienhaus,190,true,recreational,false,true,false,true,land_lease_out
+land_area,Grundstücksfläche oder Teilfläche zur Verpachtung,200,true,land,false,true,false,true,land_lease_out
+owner_use,Eigennutzung des Eigentümers,210,true,owner_occupied,false,false,false,true,
+common_area,"Gemeinschaftsfläche (Treppenhaus, Flur, Waschküche)",220,true,common_area,false,false,false,false,
+boiler_room,Heizraum oder Technikraum,230,true,common_area,false,false,false,false,

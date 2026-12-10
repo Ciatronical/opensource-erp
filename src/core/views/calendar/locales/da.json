@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Vaerkstedsplanlaegning",
+        "showPlannerBlocksHint": "Vis eller skjul vaerkstedsplanlaeggerens blokke i kalenderen",
         "title": "Kalender",
         "actions": {
             "create": "Ny aftale",
@@ -20,6 +22,7 @@
             "saveError": "Fejl ved lagring",
             "deleted": "Aftale slettet",
             "error": "Der opstod en fejl",
+            "plannerBlock": "Denne aftale horer til vaerkstedsplanlaeggeren. Ret den venligst der.",
             "categoryDeleted": "Kategori slettet",
             "categorySaved": "Kategori gemt"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Ny aftale",
         "titleEdit": "Rediger aftale",
         "done": "Færdig",
+        "discard": "Luk uden at gemme",
         "title": "Titel",
         "allDay": "Hele dagen",
         "start": "Start",

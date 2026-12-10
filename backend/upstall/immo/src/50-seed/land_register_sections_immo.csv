@@ -1,0 +1,5 @@
+code,name,sort,is_system,roman,description
+inventory,Bestandsverzeichnis,10,true,BV,"Grundstücke (Flurstücke) und Rechte, die dem Blatt zugeschrieben sind"
+abt1,Abteilung I (Eigentümer),20,true,I,"Eigentümer, Anteile, Erwerbsgrund"
+abt2,Abteilung II (Lasten und Beschränkungen),30,true,II,"Dienstbarkeiten, Vorkaufsrechte, Nießbrauch, Wohnungsrecht, Vormerkungen, Vermerke"
+abt3,Abteilung III (Grundpfandrechte),40,true,III,"Hypotheken, Grundschulden, Rentenschulden"

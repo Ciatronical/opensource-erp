@@ -1,0 +1,6 @@
+code,name,sort,is_system
+main,Hauptanschrift,10,true
+correspondence,Zustell- und Korrespondenzanschrift,20,true
+billing,Rechnungsanschrift,30,true
+registered_office,Sitz der Gesellschaft,40,true
+former,Frühere Anschrift,50,true

@@ -1,0 +1,4 @@
+code,name,sort,is_system,charges_management_fee
+own,Eigenbestand,10,true,false
+managed_for_third,Fremdverwaltung für Dritte,20,true,true
+co_owned,Miteigentum,30,true,false

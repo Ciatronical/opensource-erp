@@ -1,0 +1,39 @@
+code,name,sort,active,is_system,parent_code,direction_code,recoverable_code,tax_group_code,shows_in_profit,shows_in_cashflow,is_balance_only,is_kpi_only,is_pass_through,skr03_hint
+income,Einnahmen,10,true,true,,income,,,true,true,false,false,false,
+rent_income,Mieteinnahmen (Kaltmiete),20,true,true,income,income,,av_income_rent,true,true,false,false,false,8105
+rent_prior_years_income,Miete für frühere Jahre,30,true,true,income,income,,av_income_prior_years,true,true,false,false,false,
+service_charge_income,Umlagen und Betriebskostenvorauszahlungen,40,true,true,income,income,,av_income_service_charge,true,true,false,false,true,
+settlement_income,"Abrechnungsergebnis Betriebskosten (Nachzahlung, Erstattung)",50,true,true,income,income,,av_income_service_charge,true,true,false,false,true,
+ancillary_income,"Stellplätze, Garagen, Schuppen und sonstige Nebenmieten",60,true,true,income,income,,av_income_parking,true,true,false,false,false,
+land_lease_income,Pachteinnahmen,70,true,true,income,income,,av_income_other,true,true,false,false,false,
+management_fee_income,Verwaltervergütung (Fremdverwaltung),80,true,true,income,income,,,true,true,false,false,false,
+insurance_refund_income,Versicherungs- und sonstige Erstattungen,90,true,true,income,income,,av_income_refunds,true,true,false,false,false,
+fees_income,"Mahngebühren, Verzugszinsen, Schlüsselersatz",100,true,true,income,income,,av_income_other,true,true,false,false,false,
+other_income,Sonstige Einnahmen,110,true,true,income,income,,av_income_other,true,true,false,false,false,
+expense,Ausgaben,120,true,true,,expense,,,true,true,false,false,false,
+recoverable_costs,Umlagefähige Betriebskosten,130,true,true,expense,expense,yes,,true,true,false,false,true,
+property_tax_expense,Grundsteuer,140,true,true,recoverable_costs,expense,yes,av_cost_property_tax,true,true,false,false,true,2375
+utilities_expense,"Versorgung (Wasser, Energie, Müll, Abwasser)",150,true,true,recoverable_costs,expense,partial,av_cost_other,true,true,false,false,true,
+insurance_expense,Versicherungen,160,true,true,recoverable_costs,expense,partial,av_cost_insurance,true,true,false,false,false,4366
+service_expense,"Dienstleistungen (Hausmeister, Reinigung, Gartenpflege)",170,true,true,recoverable_costs,expense,partial,av_cost_caretaker,true,true,false,false,false,
+non_recoverable_costs,Nicht umlagefähige Kosten,180,true,true,expense,expense,no,,true,true,false,false,false,
+management_fee,Verwaltungskosten,190,true,true,non_recoverable_costs,expense,no,av_cost_management,true,true,false,false,false,
+maintenance_expense,Instandhaltung und Reparaturen (sofort abziehbar),200,true,true,non_recoverable_costs,expense,no,av_cost_maintenance,true,true,false,false,false,"4260, 4800"
+maintenance_distributed,Verteilter Erhaltungsaufwand (§ 82b EStDV),210,true,true,non_recoverable_costs,expense,no,av_cost_distributed,true,true,false,false,false,
+reserve_transfer,"Rücklagenzuführung (nur kaufmännisch, steuerlich erst bei Verwendung)",220,true,true,non_recoverable_costs,expense,no,,false,true,true,false,false,
+legal_advisory_expense,"Rechts-, Steuer- und Beratungskosten",230,true,true,non_recoverable_costs,expense,no,av_cost_advisory,true,true,false,false,false,
+travel_expense,Fahrtkosten,240,true,true,non_recoverable_costs,expense,no,av_cost_travel,true,true,false,false,false,
+bank_fees_expense,Kontoführung und Bankgebühren,250,true,true,non_recoverable_costs,expense,no,av_cost_other,true,true,false,false,false,
+rent_paid_expense,Miete für angemietete Objekte,260,true,true,non_recoverable_costs,expense,no,av_cost_other,true,true,false,false,false,
+other_expense,Sonstige Kosten,270,true,true,non_recoverable_costs,expense,no,av_cost_other,true,true,false,false,false,
+ground_rent_expense,Pachtzins und Erbbauzins (nicht in der Mieterabrechnung),280,true,true,expense,expense,no,av_cost_ground_rent,true,true,false,false,false,4220
+interest_expense,Schuldzinsen,290,true,true,expense,expense,no,av_cost_interest,true,true,false,false,false,2120
+financing_cost_expense,Geldbeschaffungskosten und Disagio,300,true,true,expense,expense,no,av_cost_financing,true,true,false,false,false,
+depreciation_expense,Abschreibung (AfA),310,true,true,expense,expense,no,av_cost_depreciation,true,false,false,false,false,4831
+neutral_items,Neutrale Posten und Kennzahlen,320,true,true,,neutral,na,,false,true,false,false,false,
+principal_repayment,"Darlehenstilgung (kein Aufwand, nur Liquidität)",330,true,true,neutral_items,neutral,na,,false,true,false,false,false,
+deposit_flow,Mietkautionen,340,true,true,neutral_items,neutral,na,,false,true,false,false,false,
+transit_flow,Durchlaufende Posten fremder Eigentümer,350,true,true,neutral_items,neutral,na,,false,true,false,false,true,
+acquisition_flow,Kaufpreis und Erwerbsnebenkosten (Grundlage der AfA),360,true,true,neutral_items,neutral,na,,false,true,false,false,false,
+vacancy_cost_share,"Leerstandskosten (Kostenanteil leerstehender Einheiten, Kennzahl)",370,true,true,neutral_items,neutral,na,,false,false,false,true,false,
+lost_rent_kpi,Entgangene Miete durch Leerstand (Kennzahl),380,true,true,neutral_items,neutral,na,,false,false,false,true,false,

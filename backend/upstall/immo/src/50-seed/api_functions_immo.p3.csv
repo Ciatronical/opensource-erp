@@ -1,0 +1,40 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_payment_inbox,Postfach Bank mit Vorschlägen,readonly,false,3000,true,true
+immo_api_payment_refresh,Bankvorschläge neu berechnen,clerk,true,3010,true,true
+immo_api_payment_preview,Buchungsvorschau,readonly,false,3020,true,true
+immo_api_payment_book,Zahlung buchen,clerk,true,3030,true,true
+immo_api_payment_assign,Zahlung manuell zuordnen,clerk,true,3040,true,true
+immo_api_payment_book_batch,Alle sicheren Zahlungen buchen,clerk,true,3050,true,true
+immo_api_payment_unbook,Zahlung rückgängig machen,manager,true,3060,true,true
+immo_api_payment_chargeback,Rücklastschrift buchen,manager,true,3070,true,true
+immo_api_payment_reject,Bankvorschlag ablehnen,clerk,true,3080,true,true
+immo_api_account_statement,Mietkonto,readonly,false,3090,true,true
+immo_api_open_items,Offene Posten,readonly,false,3100,true,true
+immo_api_charges_generate,Sollstellungen erzeugen,clerk,true,3110,true,true
+immo_api_charge_cancel,Sollstellung stornieren,manager,true,3120,true,true
+immo_api_charge_write_off,Sollstellung ausbuchen,manager,true,3130,true,true
+immo_api_manual_charge_save,Manuelle Sollstellung speichern,clerk,true,3140,true,true
+immo_api_dunning_proposals,Mahnvorschläge,readonly,false,3150,true,true
+immo_api_dunning_create,Mahnung anlegen,clerk,true,3160,true,true
+immo_api_dunning_settle,Mahnung erledigen,clerk,true,3170,true,true
+immo_api_dunning_cancel,Mahnung zurückziehen,manager,true,3180,true,true
+immo_api_payment_plan_save,Zahlungsplan speichern,clerk,true,3190,true,true
+immo_api_rent_reduction_save,Mietminderung speichern,clerk,true,3200,true,true
+immo_api_rent_reduction_apply,Mietminderung anwenden,clerk,true,3210,true,true
+immo_api_pl,Ergebnisrechnung,readonly,false,3220,true,true
+immo_api_profit_badge,Gewinnanzeige,readonly,false,3230,true,true
+immo_api_liquidity,Liquiditätsvorschau,readonly,false,3240,true,true
+immo_api_deposit_check,Kautionsprüfer,readonly,false,3250,true,true
+immo_api_pl_entry_save,Ergebnisposten speichern,clerk,true,3260,true,true
+immo_api_pl_entry_delete,Ergebnisposten löschen,clerk,true,3270,true,true
+immo_api_pl_booking_save,Belegbuchung im Ergebnis speichern,clerk,true,3280,true,true
+immo_api_owner_statement_get,Eigentümerabrechnung lesen,readonly,false,3290,true,true
+immo_api_owner_statement_save,Eigentümerabrechnung speichern,manager,true,3300,true,true
+immo_api_ledger_settings_get,Buchungseinstellungen lesen,readonly,false,3310,true,true
+immo_api_ledger_settings_save,Buchungseinstellungen speichern,manager,true,3320,true,true
+immo_api_receivable_save,Forderung speichern,clerk,true,3330,true,true
+immo_api_receivables_due,Verjährende Forderungen,readonly,false,3340,true,true
+immo_api_management_fee,Verwalterhonorar berechnen,readonly,false,3350,true,true
+immo_api_reserves,Rücklagen,clerk,true,3360,true,true
+immo_payment_match,Bankabgleich Erkennung,readonly,false,3370,true,true
+immo_charges_preview,Sollstellung Vorschau,readonly,false,3380,true,true

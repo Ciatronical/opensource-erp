@@ -1,0 +1,14 @@
+code,name,sort,is_system,is_acquisition_cost,is_financing_cost,is_disposal_cost,split_by_price_share,legal_ref
+grunderwerbsteuer,Grunderwerbsteuer,10,true,true,false,false,true,"GrEStG, § 255 Abs. 1 HGB"
+notary,"Notarkosten (Kaufvertrag, Auflassung)",20,true,true,false,false,true,§ 255 Abs. 1 HGB
+land_register_fee,"Grundbuchkosten (Eigentumsumschreibung, Vormerkung)",30,true,true,false,false,true,§ 255 Abs. 1 HGB
+broker,Maklerprovision (Käuferanteil),40,true,true,false,false,true,"§ 255 Abs. 1 HGB, § 656a ff. BGB"
+appraisal,Gutachter- und Wertermittlungskosten zum Kauf,50,true,true,false,false,true,§ 255 Abs. 1 HGB
+survey,Vermessung und Teilungsgenehmigung,60,true,true,false,false,true,§ 255 Abs. 1 HGB
+legal_advice,Rechtsberatung zum Kauf,70,true,true,false,false,true,§ 255 Abs. 1 HGB
+development_contribution,Erschließungs- oder Anliegerbeitrag,80,true,true,false,false,false,"BauGB § 127 ff., KAG des Landes, zählt zu Grund und Boden"
+other_acquisition,Sonstige Anschaffungsnebenkosten,90,true,true,false,false,true,§ 255 Abs. 1 HGB
+financing_land_charge,Notar und Grundbuch für die Grundschuldbestellung,100,true,false,true,false,false,"Finanzierungskosten, § 9 EStG"
+financing_other,Sonstige Finanzierungskosten,110,true,false,true,false,false,"Finanzierungskosten, § 9 EStG"
+disposal_broker,Maklerprovision des Verkäufers,120,true,false,false,true,false,§ 23 Abs. 3 Satz 1 EStG
+disposal_other,Sonstige Veräußerungskosten,130,true,false,false,true,false,§ 23 Abs. 3 Satz 1 EStG

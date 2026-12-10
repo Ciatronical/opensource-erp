@@ -1,0 +1,7 @@
+code,name,sort,is_system,legal_ref,needs_params
+pct,Fester Prozentsatz,10,true,,false
+meter_ratio,Verhältnis zweier Zähler (Wärmemenge Warmwasser zu Gesamt),20,true,§ 9 Abs. 1 und Abs. 2 Nr. 1 HeizkostenV,false
+formula_volume,"Formel nach Volumen: Q = 2,5 mal V mal (tw minus 10), mit Korrekturfaktor",30,true,§ 9 Abs. 2 Nr. 2 HeizkostenV,true
+formula_area,Formel nach Fläche: Q = 32 mal Wohnfläche,40,true,§ 9 Abs. 2 Nr. 3 HeizkostenV,false
+factor_per_m3,Faktor je m3 Warmwasser mal Preis,50,true,,true
+remainder,Rest,60,true,,false

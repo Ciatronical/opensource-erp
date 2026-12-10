@@ -1,0 +1,18 @@
+code,name,sort,active,is_system,default_trade_code,default_priority_code,is_emergency
+water_damage,Wasserschaden,10,true,true,heating_sanitary,emergency,true
+mould,Schimmel oder Feuchtigkeit,20,true,true,painting,urgent,false
+heating_failure,Heizungsausfall,30,true,true,heating_sanitary,urgent,true
+hot_water_failure,Warmwasserausfall,40,true,true,heating_sanitary,urgent,false
+electrical,Elektrik,50,true,true,electrical,urgent,false
+windows_doors,Fenster oder Türen,60,true,true,windows_doors,normal,false
+roof_leak,Dachundichtigkeit,70,true,true,roofing,urgent,false
+sanitary,"Sanitär (Verstopfung, Armaturen)",80,true,true,heating_sanitary,normal,false
+floor_wall,"Boden, Wand oder Decke",90,true,true,painting,normal,false
+lift_failure,Aufzugsstörung,100,true,true,lift_service,urgent,false
+locks_keys,Schloss oder Schlüssel,110,true,true,locksmith_metal,urgent,false
+noise_nuisance,Lärm oder Geruch,120,true,true,,normal,false
+pests,Ungeziefer,130,true,true,pest_control,urgent,false
+common_area,Gemeinschaftsfläche oder Treppenhaus,140,true,true,,normal,false
+antenna_internet,"Antenne, Sat oder Internet",150,true,true,electrical,normal,false
+outdoor,Außenanlage,160,true,true,gardening,low,false
+other,Sonstiger Mangel,170,true,true,,normal,false

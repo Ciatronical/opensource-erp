@@ -1,0 +1,6 @@
+code,name,sort,is_system,description
+completion,Fertigstellung des Gebäudes,10,true,
+building_application,Bauantrag,20,true,
+construction_start,Baubeginn,30,true,
+acquisition,Anschaffung,40,true,
+contract,Abschluss des obligatorischen Vertrags,50,true,Kaufvertrag oder Bauvertrag

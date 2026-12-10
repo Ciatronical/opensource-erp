@@ -208,6 +208,16 @@ const LxCarsReportsView = () => {
     }
 }
 
+// Werkstattplaner: nur mit LxCars und eingeschaltetem Schalter feature_werkstattplaner
+const LxCarsPlannerView = () => {
+    const oserp = oserpStore()
+    if (oserp.isWorkshopPlannerEnabled()) {
+        return import('@/features/lxcars/views/planner/planner.view.vue')
+    } else {
+        return Promise.resolve(NotFoundView)
+    }
+}
+
 // Shop — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite. Ohne
 // diese Prüfung stünde die Adresse jedem offen, der sie kennt.
 const ShopHubView = () => {
@@ -272,6 +282,30 @@ const TradingHubView = () => {
         ? import('@/features/trading/views/trading.hub.vue')
         : Promise.resolve(NotFoundView)
 }
+
+// Immoabrechnung — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite
+const immoView = (file) => () => {
+    const oserp = oserpStore()
+    return oserp.isImmo()
+        ? import(`../../features/immo/views/${file}.vue`)
+        : Promise.resolve(NotFoundView)
+}
+
+// Unterordner der Immoabrechnung (Vorgänge, Klärungspunkte, Rechtsprüfung, Fristen): feste Importe
+const immoGuarded = (loader) => () => (oserpStore().isImmo() ? loader() : Promise.resolve(NotFoundView))
+const immoProcessesView = immoGuarded(() => import('../../features/immo/views/processes/immo.processes.vue'))
+const immoProcessView = immoGuarded(() => import('../../features/immo/views/processes/immo.process.vue'))
+const immoClarificationsView = immoGuarded(() => import('../../features/immo/views/clarifications/immo.clarifications.vue'))
+const immoComplianceView = immoGuarded(() => import('../../features/immo/views/compliance/immo.compliance.vue'))
+const immoRemindersView = immoGuarded(() => import('../../features/immo/views/reminders/immo.reminders.vue'))
+
+// Routen der Fachbereiche der Immoabrechnung: je Bereich eine Datei
+// src/features/immo/routes/<bereich>.routes.js mit
+//   export default ({ routePath, guarded }) => [ { ...routePath('immo.routes.x'), name: 'immo-x', component: guarded(() => import('…')) } ]
+// So ergänzt ein Fachbereich seine Ansichten, ohne diese Datei anzufassen.
+const immoAreaRouteModules = import.meta.glob('../../features/immo/routes/*.routes.js', { eager: true })
+const immoAreaRoutes = () => Object.keys(immoAreaRouteModules).sort()
+    .flatMap(file => immoAreaRouteModules[file].default({ routePath, guarded: immoGuarded }))
 
 // Banking
 const BankingHubView = () => import('@/features/banking/views/banking.hub.vue')
@@ -990,6 +1024,32 @@ function buildRoutes() {
             component: TradingHubView,
             meta: { hideCustomerBar: true },
         },
+        // ── Immoabrechnung ── (Rahmen mit Reitern, Suche und Gewinn-Anzeige; Unteransichten als Kinder)
+        {
+            ...routePath('immo.routes.immo'),
+            component: immoView('immo.layout'),
+            meta: { hideCustomerBar: true },
+            children: [
+                { path: '', name: 'immo', component: immoView('immo.dashboard') },
+                { ...routePath('immo.routes.objects'), name: 'immo-objects', component: immoView('immo.objects') },
+                { ...routePath('immo.routes.owner', '/:id(\\d+)'), name: 'immo-owner', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'owner' } },
+                { ...routePath('immo.routes.plot', '/:id(\\d+)'), name: 'immo-plot', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'plot' } },
+                { ...routePath('immo.routes.building', '/:id(\\d+)'), name: 'immo-building', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'building' } },
+                { ...routePath('immo.routes.unit', '/:id(\\d+)'), name: 'immo-unit', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'unit' } },
+                { ...routePath('immo.routes.parties'), name: 'immo-parties', component: immoView('immo.parties') },
+                { ...routePath('immo.routes.party', '/:id(\\d+)'), name: 'immo-party', component: immoView('immo.party-detail'), meta: { immo_nav: 'immo-parties' } },
+                { ...routePath('immo.routes.processes'), name: 'immo-processes', component: immoProcessesView },
+                { ...routePath('immo.routes.process', '/:id(\\d+)'), name: 'immo-process', component: immoProcessView, meta: { immo_nav: 'immo-processes' } },
+                { ...routePath('immo.routes.clarifications'), name: 'immo-clarifications', component: immoClarificationsView },
+                { ...routePath('immo.routes.compliance'), name: 'immo-compliance', component: immoComplianceView },
+                { ...routePath('immo.routes.reminders'), name: 'immo-reminders', component: immoRemindersView },
+                ...immoAreaRoutes(),
+                { ...routePath('immo.routes.allData'), name: 'immo-entities-overview', component: immoView('immo.explorer') },
+                { ...routePath('immo.routes.allData', '/:entity([a-z0-9_]+)'), name: 'immo-entities', component: immoView('immo.entity-list.view'), meta: { immo_nav: 'immo-entities-overview' } },
+                { ...routePath('immo.routes.allData', '/:entity([a-z0-9_]+)/:id'), name: 'immo-record', component: immoView('immo.record.view'), meta: { immo_nav: 'immo-entities-overview' } },
+                { ...routePath('immo.routes.settings'), name: 'immo-settings', component: immoView('immo.settings') },
+            ],
+        },
         // ── Banking ── (alle Funktionen in einem Hub zusammengefasst)
         {
             ...routePath('BankingView.routes.bankingOverview'),
@@ -1085,6 +1145,13 @@ function buildRoutes() {
             ...routePath('routes.lxcarsReports'),
             name: 'lxcars-reports',
             component: LxCarsReportsView,
+            meta: { hideCustomerBar: true },
+        },
+        // ── Werkstattplaner (LxCars): Aufträge je Mechaniker einplanen ──
+        {
+            ...routePath('routes.lxcarsPlanner'),
+            name: 'lxcars-planner',
+            component: LxCarsPlannerView,
             meta: { hideCustomerBar: true },
         },
         // ── Dokumentation ──

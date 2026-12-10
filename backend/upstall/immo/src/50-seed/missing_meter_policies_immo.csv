@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_ref
+residual_to_unmetered,Rest (Hauptzähler minus gemessene Summe) auf ungemessene Einheiten,10,true,
+metric_estimate,Durchschnittsverbrauch je Kennzahl der gemessenen Einheiten,20,true,§ 9a Abs. 1 HeizkostenV (Gedanke)
+area_fallback_all,"Ganz nach Fläche, wenn ungemessener Anteil über der Schwelle",30,true,"§ 9a Abs. 2 HeizkostenV (Gedanke, Übertragung prüfen)"
+zero,Kein Anteil,40,true,

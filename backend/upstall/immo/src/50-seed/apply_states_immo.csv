@@ -1,0 +1,6 @@
+code,name,sort,is_system
+none,Keine Aktion,10,true
+proposed,Vorgeschlagen,20,true
+applied,Übernommen,30,true
+rejected,Abgelehnt,40,true
+failed,Fehlgeschlagen,50,true

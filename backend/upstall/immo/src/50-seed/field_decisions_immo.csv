@@ -1,0 +1,7 @@
+code,name,sort,is_system
+pending,Offen,10,true
+accepted,Übernehmen,20,true
+edited,Korrigiert übernehmen,30,true
+rejected,Verwerfen,40,true
+skipped,Später entscheiden,50,true
+clarify,Als Klärungspunkt anlegen,60,true

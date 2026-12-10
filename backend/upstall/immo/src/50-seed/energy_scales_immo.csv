@@ -1,0 +1,3 @@
+code,name,sort,active,is_system,usage_class_code,legal_ref,source_url,status_code,valid_from,valid_to,verified_on,note
+GEG_2020,Wohngebäude A+ bis H nach GEG Anlage 10,10,true,true,residential,Anlage 10 GEG,https://www.gesetze-im-internet.de/geg/anlage_10.html,in_force,2020-11-01,,2026-12-08,Ausweise vor 01.05.2014 haben keine Effizienzklasse
+EPBD_2024,"Skala der EU-Gebäuderichtlinie 2024 (A bis G), Umsetzung offen",20,true,true,residential,Richtlinie (EU) 2024/1275,,planned,2026-05-29,,2026-12-08,"Grenzen für Deutschland noch nicht festgelegt, Stand prüfen"

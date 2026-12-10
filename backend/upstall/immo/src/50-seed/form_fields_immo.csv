@@ -1,0 +1,45 @@
+form_code,field_key,label,data_type_code,enum_catalog,enum_values,measure_unit_code,ai_hint,is_required,is_legal_critical,target_table,target_column,target_filter,sort,valid_from
+building_create,street,Straße,text,,,,Straße ohne Hausnummer,true,false,buildings_immo,street,,10,2026-12-08
+building_create,house_no,Hausnummer,text,,,,"Hausnummer, bei mehreren Nummern mit Bindestrich",true,false,buildings_immo,house_no,,20,2026-12-08
+building_create,postal_code,Postleitzahl,text,,,,Fünfstellige Postleitzahl,true,false,buildings_immo,postal_code,,30,2026-12-08
+building_create,city,Ort,text,,,,Ort,true,false,buildings_immo,city,,40,2026-12-08
+building_create,building_type_code,Gebäudeart,enum,building_types_immo,,,"Einfamilienhaus, Mehrfamilienhaus, Gewerbe, Mischnutzung",false,false,buildings_immo,building_type_code,,50,2026-12-08
+building_create,year_built,Baujahr,int,,,,"Baujahr laut Dokument, nicht schätzen",false,false,buildings_immo,year_built,,60,2026-12-08
+building_create,floors_count,Vollgeschosse,int,,,,Anzahl der Vollgeschosse,false,false,buildings_immo,floors_count,,70,2026-12-08
+building_create,living_area_total,Wohnfläche gesamt,area,,,m2,Gesamte Wohnfläche des Hauses in Quadratmetern,false,false,building_metrics_immo,value,,80,2026-12-08
+building_create,plot_area,Grundstücksfläche,area,,,m2,Größe des Grundstücks in Quadratmetern,false,false,plots_immo,area_m2,,90,2026-12-08
+building_create,heating_kind,Heizungsart,text,,,,Energieträger und Art der Heizung,false,false,,,,100,2026-12-08
+unit_create,building_id,Haus,record_ref,,,,"Haus, in dem die Einheit liegt; Anschrift im Dokument abgleichen",true,false,units_immo,building_id,,10,2026-12-08
+unit_create,unit_label,Bezeichnung,text,,,,"Kurzbezeichnung, zum Beispiel Wohnung 3 oder Dachgeschoss links",true,false,units_immo,label,,20,2026-12-08
+unit_create,unit_type_code,Nutzungsart,enum,unit_types_immo,,,"Wohnen, Gewerbe, Garage, Stellplatz, Lager",true,false,units_immo,unit_type_code,,30,2026-12-08
+unit_create,floor_label,Geschoss,text,,,,Geschoss und Lage,false,false,units_immo,floor_label,,40,2026-12-08
+unit_create,rooms_count,Zimmerzahl,decimal,,,,Anzahl der Zimmer,false,false,,,,50,2026-12-08
+unit_create,living_area,Wohnfläche,area,,,m2,Wohnfläche in Quadratmetern; Quelle der Berechnung angeben,false,false,,,,60,2026-12-08
+unit_create,mea_share,Miteigentumsanteil,text,,,,"Bruch, zum Beispiel 123 von 1000, nur bei Wohnungseigentum",false,false,,,,70,2026-12-08
+lease_create,unit_id,Einheit,record_ref,,,,Einheit aus Anschrift und Geschoss ableiten,true,false,contracts_immo,unit_id,,10,2026-12-08
+lease_create,tenant_names,Mieter,party,,,,Alle Mieter mit Vor- und Nachname,true,false,contract_parties_immo,party_id,,20,2026-12-08
+lease_create,contract_start,Mietbeginn,date,,,,Beginn des Mietverhältnisses,true,true,contracts_immo,valid_from,,30,2026-12-08
+lease_create,signed_on,Datum des Vertragsabschlusses,date,,,,Unterschriftsdatum,false,false,contracts_immo,signed_on,,40,2026-12-08
+lease_create,term_type_code,Vertragsdauer,enum,term_types_immo,,,"unbefristet, befristet oder Mindestlaufzeit",false,true,contracts_immo,term_type_code,,50,2026-12-08
+lease_create,net_cold_rent,Nettokaltmiete,money,,,,Monatliche Grundmiete,true,false,contract_items_immo,amount,"{""item_type_code"": ""net_cold_rent""}",60,2026-12-08
+lease_create,operating_prepayment,Betriebskostenvorauszahlung,money,,,,Monatliche Vorauszahlung,false,false,contract_items_immo,amount,"{""item_type_code"": ""prepayment_operating""}",70,2026-12-08
+lease_create,heating_prepayment,Heizkostenvorauszahlung,money,,,,Monatliche Vorauszahlung Heizung,false,false,contract_items_immo,amount,"{""item_type_code"": ""prepayment_heating""}",80,2026-12-08
+lease_create,deposit_amount,Kaution,money,,,,Höhe der Mietsicherheit,false,false,deposits_immo,amount,,90,2026-12-08
+lease_create,notice_months,Kündigungsfrist in Monaten,duration_months,,,,Kündigungsfrist des Mieters,false,true,contracts_immo,notice_months,,100,2026-12-08
+loan_edit,lender_name,Darlehensgeber,party,,,,Bank oder Darlehensgeber,true,false,contract_parties_immo,party_id,,10,2026-12-08
+loan_edit,loan_contract_no,Vertragsnummer,text,,,,Darlehens- oder Kontonummer,true,false,contracts_immo,contract_no,,20,2026-12-08
+loan_edit,nominal_amount,Darlehensbetrag,money,,,,Nennbetrag in Euro,true,true,loans_immo,nominal_amount,,30,2026-12-08
+loan_edit,rate_nominal_pct,Sollzins,percent,,,,Sollzins pro Jahr,true,true,loan_terms_immo,rate_nominal_pct,,40,2026-12-08
+loan_edit,fixed_until,Zinsbindung bis,date,,,,Ende der Zinsbindung,true,true,loan_terms_immo,valid_to,,50,2026-12-08
+loan_edit,initial_repayment_pct,Anfängliche Tilgung,percent,,,,Anfangstilgung pro Jahr,false,false,loan_terms_immo,initial_repayment_pct,,60,2026-12-08
+loan_edit,special_repayment_pct_pa,Sondertilgung pro Jahr,percent,,,,Sondertilgungsrecht in Prozent,false,true,loan_terms_immo,special_repay_pct_pa,,70,2026-12-08
+energy_certificate,kind,Art,enum,,"[""demand"", ""consumption""]",,Bedarfs- oder Verbrauchsausweis,true,false,energy_certificates_immo,kind,,10,2026-12-08
+energy_certificate,issued_on,Ausstellungsdatum,date,,,,Datum der Ausstellung,true,false,energy_certificates_immo,issued_on,,20,2026-12-08
+energy_certificate,valid_to,Gültig bis,date,,,,Ablauf der Gültigkeit,true,true,energy_certificates_immo,valid_to,,30,2026-12-08
+energy_certificate,final_energy_kwh_m2,Endenergie,decimal,,,,Kilowattstunden je Quadratmeter und Jahr,true,false,energy_certificates_immo,final_energy_kwh_m2,,40,2026-12-08
+energy_certificate,efficiency_class,Effizienzklasse,text,,,,Klasse A plus bis H,true,false,energy_certificates_immo,efficiency_class,,50,2026-12-08
+energy_certificate,registry_no,Registriernummer,text,,,,Registriernummer des Ausweises,false,false,energy_certificates_immo,registry_no,,60,2026-12-08
+meter_reading,meter_device_id,Zähler,record_ref,,,,Zähler über die Zählernummer vom Typenschild finden,true,false,meter_readings_immo,meter_device_id,,10,2026-12-08
+meter_reading,read_on,Ablesedatum,date,,,,Datum der Ablesung; bei Fotos das Aufnahmedatum,true,false,meter_readings_immo,read_on,,20,2026-12-08
+meter_reading,value,Zählerstand,decimal,,,,Wert genau wie angezeigt,true,true,meter_readings_immo,value,,30,2026-12-08
+meter_reading,reading_kind_code,Art der Ablesung,enum,,,,"Ablesung, Schätzung oder Kundenablesung",false,false,meter_readings_immo,reading_kind_code,,40,2026-12-08

@@ -1,0 +1,8 @@
+code,name,sort,is_system,period_months,legal_basis
+any_day,Zu jedem Tag,10,true,,
+month_end,Zum Monatsende,20,true,1,
+quarter_end,Zum Quartalsende,30,true,3,
+half_year_end,Zum Halbjahresende,40,true,6,
+year_end,Zum Jahresende,50,true,12,
+third_working_day_quarter,Bis zum dritten Werktag zum Ablauf des nächsten Kalendervierteljahres (Geschäftsraum),60,true,3,§ 580a Abs. 2 BGB
+fixed_day,Zu einem festen Kalendertag im Jahr (Monat und Tag am Vertrag),70,true,12,

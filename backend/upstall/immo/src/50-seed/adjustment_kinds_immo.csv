@@ -1,0 +1,6 @@
+code,name,sort,is_system,is_zero_sum
+transfer,Umbuchung zwischen Einheiten,10,true,true
+surcharge,Zuschlag,20,true,false
+deduction,Abzug,30,true,false
+rounding,Rundung,40,true,false
+other,Sonstige,50,true,false

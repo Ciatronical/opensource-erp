@@ -452,6 +452,22 @@ function updateDatabaseSchema($sqlFiles, $csvFiles = [], $dryRun = false, $compa
                 }
             }
 
+            // Gestuftes Festschreiben, nur auf Wunsch der Datei (Kopfzeile "-- @upstall: staged-commit"):
+            // Eine sehr grosse Schema-Datei hält sonst in EINER Transaktion eine Sperre je Tabelle,
+            // TOAST-Tabelle, Index und Sequenz — ab einigen tausend Objekten ist die Sperrtabelle des
+            // Servers voll ("out of shared memory", max_locks_per_transaction). Weil jede Anweisung
+            // der Datei wiederholbar ist, darf zwischendurch festgeschrieben werden; ein Abbruch
+            // hinterlässt dann einen Teilstand, den der nächste Lauf vervollständigt.
+            $stagedCommit = !$dryRun
+                && preg_match('/^--\s*@upstall:\s*staged-commit\b/mi', substr($sqlContent, 0, 4096)) === 1;
+            $createdSinceCommit = 0;
+            $stageCommit = function () use ($db, $schema, &$createdSinceCommit) {
+                $db->commit();
+                $db->beginTransaction();
+                $createdSinceCommit = 0;
+                writeLog("Zwischenstand festgeschrieben für $schema", true, DLOG_DBG);
+            };
+
             // Parse CREATE TABLE Statements (mit Spaltendefinitionen)
             $tables = parseCreateTableStatements($sqlContent);
 
@@ -499,12 +515,19 @@ function updateDatabaseSchema($sqlFiles, $csvFiles = [], $dryRun = false, $compa
                             'table' => "$schema.$tableName",
                             'dry_run' => $dryRun
                         ];
+                        if ($stagedCommit && ++$createdSinceCommit >= 60) {
+                            $stageCommit();
+                        }
                     } else {
                         if (!$dryRun) {
                             throw new Exception("Fehler beim Erstellen der Tabelle $schema.$tableName");
                         }
                     }
                 }
+            }
+
+            if ($stagedCommit && $createdSinceCommit > 0) {
+                $stageCommit();
             }
 
             // Parse und führe alle anderen SQL-Statements aus
@@ -556,6 +579,10 @@ function updateDatabaseSchema($sqlFiles, $csvFiles = [], $dryRun = false, $compa
                             'target' => $targetName
                         ];
                         writeLog("$stmtType $targetName erfolgreich ausgeführt", true, DLOG_INF);
+                        // DO-Blöcke bündeln hunderte Indizes: danach die Sperren freigeben
+                        if ($stagedCommit && $stmtType === 'DO') {
+                            $stageCommit();
+                        }
                     } catch (PDOException $e) {
                         throw new Exception("Fehler bei $stmtType $targetName: " . $e->getMessage());
                     }

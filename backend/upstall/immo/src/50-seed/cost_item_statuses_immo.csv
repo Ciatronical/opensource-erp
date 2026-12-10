@@ -1,0 +1,4 @@
+code,name,sort,is_system,counts_in_settlement
+draft,Entwurf,10,true,false
+confirmed,Bestätigt,20,true,true
+void,Storniert,30,true,false

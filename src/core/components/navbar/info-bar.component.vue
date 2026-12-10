@@ -39,6 +39,13 @@ import { isCallMissed } from '@/core/utils/callStatus.js'
 const WEEKDAYS_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+// Meldeanlässe der Kennzeichenerkennung (DB-Funktion anpr_infobar_reason)
+const ANPR_REASONS = ['order', 'absence', 'after_close', 'no_order', 'unknown']
+const ANPR_ICONS = {
+  after_close: 'mdi-car-wrench',
+  unknown: 'mdi-car-search-outline'
+}
+
 export default {
   name: 'InfoBarComponent',
   setup() {
@@ -83,7 +90,8 @@ export default {
       if (item.type === 'mailing') return item.data.status === 'done' ? 'success' : 'warning'
       if (item.type === 'parts') return 'deep-orange'
       if (item.type === 'missing_order') return 'orange-darken-3'
-      if (item.type === 'anpr') return 'light-blue'
+      // Wiederkehr kurz nach Abschluss des Auftrags: Reklamation liegt nahe
+      if (item.type === 'anpr') return item.data.infobar_reason === 'after_close' ? 'amber-darken-3' : 'light-blue'
       if (item.type === 'call') {
         if (isCallMissed(item.data?.crmti_status)) return 'red'
         return item.direction === 'E' ? 'teal' : 'blue-grey'
@@ -102,7 +110,7 @@ export default {
       if (item.type === 'mailing') return 'mdi-bullhorn-outline'
       if (item.type === 'parts') return 'mdi-cart-arrow-down'
       if (item.type === 'missing_order') return 'mdi-clipboard-alert-outline'
-      if (item.type === 'anpr') return 'mdi-car-side'
+      if (item.type === 'anpr') return ANPR_ICONS[item.data.infobar_reason] || 'mdi-car-side'
       if (item.type === 'call') {
         if (isCallMissed(item.data?.crmti_status)) return item.direction === 'E' ? 'mdi-phone-missed' : 'mdi-phone-cancel'
         return item.direction === 'E' ? 'mdi-phone-incoming' : 'mdi-phone-outgoing'
@@ -160,7 +168,10 @@ export default {
       if (item.type === 'anpr') {
         const cust = item.data.customer_name ? ' — ' + item.data.customer_name : ''
         const order = item.data.ordnumber ? ' — ' + t('InfoBar.anprOrder', { number: item.data.ordnumber }) : ''
-        return item.data.c_ln + cust + order + ' (' + formatDateTime(item.timestamp) + ')'
+        const reason = ANPR_REASONS.includes(item.data.infobar_reason)
+          ? ' — ' + t('InfoBar.anprReason_' + item.data.infobar_reason)
+          : ''
+        return item.data.c_ln + cust + order + reason + ' (' + formatDateTime(item.timestamp) + ')'
       }
       if (item.type === 'missing_order') {
         const owner = item.data.owner_name ? ' — ' + item.data.owner_name : ''

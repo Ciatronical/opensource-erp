@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,is_internal
+landlord,Vermieter,10,true,true,true
+tenant,Mieter,20,true,true,true
+shared,Geteilt zwischen Vermieter und Mieter,30,true,true,true
+insurance,Versicherung,40,true,true,false
+warranty,Gewährleistung des Handwerkers oder Herstellers,50,true,true,false
+third_party,Dritter oder Verursacher,60,true,true,false
+to_clarify,Noch zu klären,70,true,true,true

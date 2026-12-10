@@ -1,0 +1,16 @@
+permit_type_code,code,name,area,legal_ref,sort,active,is_system
+use_change,permit_or_notice,Genehmigung oder Anzeige der Nutzungsänderung liegt vor,authority,Landesbauordnung,10,true,true
+use_change,parking_proof,Stellplatznachweis oder Ablöse nach Gemeindesatzung geklärt,authority,Stellplatzsatzung der Gemeinde,20,true,true
+use_change,vat_option,Umsatzsteuer geprüft: Wohnraum steuerfrei oder Option bei Gewerbe,tax,"§ 4 Nr. 12 UStG, § 9 UStG",30,true,true
+use_change,tenancy_type,"Mietvertragsart angepasst: Wohnraummiete oder Gewerbemiete, Betriebskostenvereinbarung",tenancy,BGB Mietrecht,40,true,true
+use_change,property_tax,Grundsteuer geprüft: Gebäudeart und Hebesatz Wohnen oder Nichtwohnen,tax,Grundsteuergesetz des Landes oder Bundesmodell,50,true,true
+use_change,insurance_usage,Gebäudeversicherung über die neue Nutzungsart informiert,insurance,VVG,60,true,true
+use_change,co2_split,CO2-Kostenaufteilung geprüft (gilt nur bei Wohnnutzung),tenancy,CO2KostAufG,70,true,true
+use_change,misuse_ban,Zweckentfremdungsverbot nach Landesrecht geprüft,authority,Landesrecht,80,true,true
+use_change,energy_certificate,Energieausweis für den geänderten Gebäudeteil geprüft,energy,§ 80 GEG,90,true,true
+building_permit,conditions_fulfilled,Auflagen und Nebenbestimmungen erfüllt,authority,,100,true,true
+building_permit,start_notice,Baubeginn fristgerecht angezeigt oder begonnen,authority,Landesbauordnung,110,true,true
+building_permit,parking_spaces,Stellplätze laut Genehmigung hergestellt,authority,,120,true,true
+building_permit,completion_notice,Fertigstellung angezeigt und Abnahme dokumentiert,authority,Landesbauordnung,130,true,true
+building_permit,energy_certificate,Energieausweis nach Fertigstellung ausgestellt,energy,§ 80 Abs. 1 und 2 GEG,140,true,true
+completion_notice,energy_certificate,Energieausweis nach Fertigstellung ausgestellt,energy,§ 80 Abs. 1 und 2 GEG,150,true,true

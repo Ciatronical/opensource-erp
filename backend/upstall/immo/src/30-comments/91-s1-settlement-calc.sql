@@ -1,0 +1,18 @@
+COMMENT ON TABLE settlement_calc_findings_immo IS 'Immo Abrechnung: Befunde der Berechnung als Daten (Abweichung vom gesetzlichen Weg, Schätzung, fehlende Angabe) je Abrechnung, Rechenschritt und Regelcode; Grundlage der Regelfunktionen der Rechtsprüfung. Wird bei jeder Neuberechnung ersetzt';
+COMMENT ON COLUMN settlement_calc_findings_immo.id IS 'Primärschlüssel';
+COMMENT ON COLUMN settlement_calc_findings_immo.settlement_id IS 'Abrechnung';
+COMMENT ON COLUMN settlement_calc_findings_immo.step_code IS 'Rechenschritt, der den Befund erzeugt hat (frame, segments, consumption, costs, heating, co2, distribute, tenants)';
+COMMENT ON COLUMN settlement_calc_findings_immo.rule_code IS 'Code der Prüfregel: Code der Rechtsprüfung (zum Beispiel VACANCY-ON-TENANTS) oder Plausibilitätscode in Kleinschreibung (zum Beispiel residual_pct_high)';
+COMMENT ON COLUMN settlement_calc_findings_immo.severity_code IS 'Schwere: sperrend, warnend oder Hinweis (compliance_severities_immo)';
+COMMENT ON COLUMN settlement_calc_findings_immo.message IS 'Meldung im Klartext';
+COMMENT ON COLUMN settlement_calc_findings_immo.cost_type_code IS 'Betroffene Kostenart';
+COMMENT ON COLUMN settlement_calc_findings_immo.unit_id IS 'Betroffene Einheit';
+COMMENT ON COLUMN settlement_calc_findings_immo.contract_id IS 'Betroffener Vertrag';
+COMMENT ON COLUMN settlement_calc_findings_immo.meter_point_id IS 'Betroffene Messstelle';
+COMMENT ON COLUMN settlement_calc_findings_immo.settlement_tenant_id IS 'Betroffene Mieterzeile der Abrechnung';
+COMMENT ON COLUMN settlement_calc_findings_immo.amount IS 'Betrag, der von dem Befund betroffen ist';
+COMMENT ON COLUMN settlement_calc_findings_immo.params IS 'Einzelwerte zum Befund (JSON), zum Beispiel Schlüssel, Schwelle, Anteil';
+COMMENT ON COLUMN settlement_calc_findings_immo.legal_ref IS 'Rechtsgrundlage der Abweichung';
+COMMENT ON COLUMN settlement_calc_findings_immo.consequence IS 'Rechtsfolge der Abweichung';
+COMMENT ON COLUMN settlement_calc_findings_immo.fingerprint IS 'Fingerabdruck des Gegenstands (für die Dublettenfreiheit in der Rechtsprüfung)';
+COMMENT ON COLUMN settlement_calc_findings_immo.created_at IS 'Zeitpunkt der Berechnung';

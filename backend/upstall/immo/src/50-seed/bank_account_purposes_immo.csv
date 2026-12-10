@@ -1,0 +1,9 @@
+code,name,sort,is_system
+general,Allgemein,10,true
+rent_collection,Mieteingang,20,true
+operating_costs,Betriebskosten,30,true
+deposit,Mietkaution,40,true
+payout,Auszahlung an Eigentümer,50,true
+loan,Darlehen,60,true
+utilities,Versorger,70,true
+reserve,Rücklage,80,true

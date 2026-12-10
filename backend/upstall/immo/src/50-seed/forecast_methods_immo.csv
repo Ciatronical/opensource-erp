@@ -1,0 +1,5 @@
+code,name,sort,is_system
+prior_year,Vorjahr,10,true
+run_rate,Hochrechnung laufendes Jahr,20,true
+contract_price,Vertragspreise,30,true
+blended,Mischung,40,true

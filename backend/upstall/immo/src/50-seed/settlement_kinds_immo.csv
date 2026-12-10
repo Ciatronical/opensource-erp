@@ -1,0 +1,6 @@
+code,name,sort,is_system
+operating_costs,Betriebskosten,10,true
+heating,Heiz- und Warmwasserkosten,20,true
+electricity,Strom (Weiterberechnung),30,true
+water,Wasser und Abwasser,40,true
+other,Sonstige,50,true

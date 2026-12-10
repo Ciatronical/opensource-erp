@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_depreciable,is_real_estate,default_method_code,default_useful_life_years,legal_ref,description
+building,"Gebäude (Vermietung, Privatvermögen)",10,true,true,true,linear_7_4,,§ 7 Abs. 4 EStG,
+building_business,"Wirtschaftsgebäude (Betriebsvermögen, nicht Wohnzwecken dienend)",20,true,true,true,linear_7_4,,§ 7 Abs. 4 Satz 1 Nr. 1 EStG,
+building_foreign_land,"Gebäude auf fremdem Grund (Pacht, Erbbaurecht)",30,true,true,true,shorter_life_7_4_2,,§ 7 Abs. 4 EStG,"Nutzungsdauer ggf. an die Vertragslaufzeit gebunden, prüfen"
+outdoor,Außenanlagen,40,true,true,false,movable_linear,,§ 7 Abs. 1 EStG,"Zäune, Wege, Hofbefestigung, Nutzungsdauer laut AfA-Tabelle"
+tenant_improvement,Mietereinbauten,50,true,true,false,shorter_life_7_4_2,,§ 7 Abs. 4 EStG,"Nutzungsdauer an die Mietzeit gebunden, prüfen"
+technical_system,"Technische Anlage (Photovoltaik, Wärmepumpe, Heizung)",60,true,true,false,movable_linear,,§ 7 Abs. 1 EStG,"Eigenes Wirtschaftsgut, Nutzungsdauer laut AfA-Tabelle, prüfen"
+movable,"Bewegliches Wirtschaftsgut (Einbauküche, Inventar)",70,true,true,false,movable_linear,,§ 7 Abs. 1 EStG,Gehört nicht zur Grundstücksabschreibung
+low_value_asset,Geringwertiges Wirtschaftsgut,80,true,true,false,gwg_immediate,,§ 6 Abs. 2 EStG,
+pooled_asset,Wirtschaftsgut im Sammelposten,90,true,true,false,pool_2a,5,§ 6 Abs. 2a EStG,
+land,Grund und Boden,100,true,false,true,none,,,Nicht abschreibbar

@@ -1,0 +1,15 @@
+code,name,sort,is_system,is_final,is_sent
+draft,Entwurf,10,true,false,false
+calculated,Berechnet und geprüft,20,true,false,false
+approved,Freigegeben (Abweichungen bestätigt),30,true,false,false
+sent,Versandt,40,true,false,true
+delivered,Zugegangen,50,true,false,true
+consented,Zugestimmt,60,true,false,true
+partially_consented,Teilweise zugestimmt,70,true,false,true
+refused,Zustimmung verweigert,80,true,false,true
+lapsed,Zustimmungsfrist abgelaufen ohne Antwort,90,true,false,true
+suit_filed,Zustimmungsklage erhoben,100,true,false,true
+effective,"Wirksam, Vertragsposition angelegt",110,true,true,true
+withdrawn,Zurückgezogen,120,true,true,false
+superseded,Ersetzt durch neues Verlangen,130,true,true,true
+void,Unwirksam oder gescheitert,140,true,true,true

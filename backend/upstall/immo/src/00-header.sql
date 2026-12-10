@@ -1,0 +1,31 @@
+-- ============================================================================
+-- ERWEITERUNG IMMO (Immoabrechnung für Hausverwaltungen) - company_schema.sql
+-- ============================================================================
+-- @upstall: staged-commit
+--   (Anweisung an backend/api/update/update.php: zwischendurch festschreiben. Die Datei legt
+--    mehrere tausend Tabellen, Indizes und Sequenzen an; in einer einzigen Transaktion reicht
+--    dafür die Sperrtabelle eines PostgreSQL mit Standardeinstellung nicht sicher aus.)
+--
+-- GENERIERT von backend/upstall/immo/src/build.py aus den Quelldateien in src/ -
+-- nicht von Hand ändern (Änderungen gehen beim nächsten Bau verloren). Anleitung: src/README.md.
+-- Bereiche: 00 Rückgrat, 10 Verträge und Miete, 20 Zähler, Kosten, Abrechnung,
+--   30 Zahlungen, Bank, Ergebnis, 40 Dokumente, KI, Fristen, Versand,
+--   50 Erwerb, Finanzierung, Steuer, 60 Gebäude, Energie, Betrieb, 70 Plattform.
+--
+-- @N@ Tabellen, @I@ Indizes. Alle Tabellen tragen das Suffix _immo.
+--
+-- Aufbau (Reihenfolge ist für den Upstall-Parser maßgeblich):
+--   Teil 1  CREATE TABLE   (Eltern vor Kindern; der Parser führt alle zuerst aus)
+--   Teil 2  CREATE INDEX   (nur wenn der Indexname fehlt)
+--   Teil 3  COMMENT ON     (Tabellen und Spalten, in DO-Blöcken gebündelt)
+--   Teil 4  Funktionen, Trigger, Sichten
+--   Teil 5  Stammdaten (Kataloge, Rechtsdaten), erzeugt aus src/50-seed/*.csv:
+--           idempotent (ON CONFLICT), bei jedem Update
+--   Teil 6  Trigger, die Stammdaten voraussetzen (Aufräumen polymorpher Verweise)
+--
+-- Regeln: kein ALTER TABLE; veränderliche Wertemengen sind Katalogtabellen mit
+-- Fremdschlüssel statt CHECK; Verweise auf ERP-Kerntabellen (customer, vendor, ap,
+-- ar, gl, employee, bank_accounts, bank_transactions, chart, tax ...) als echte
+-- Fremdschlüssel, sonst integer ohne Fremdschlüssel mit Kommentar.
+-- Es steht keine echte IBAN in dieser Datei.
+-- ============================================================================

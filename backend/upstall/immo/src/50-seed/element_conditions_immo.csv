@@ -1,0 +1,9 @@
+code,name,sort,active,is_system,is_defect,needs_follow_up
+as_new,Neuwertig,10,true,true,false,false
+good,Gut,20,true,true,false,false
+normal_wear,Normale Gebrauchsspuren,30,true,true,false,false
+damaged,Beschädigt,40,true,true,true,true
+defective,Defekt,50,true,true,true,true
+missing,Fehlt,60,true,true,true,true
+not_checked,Nicht geprüft,70,true,true,false,false
+not_applicable,Nicht vorhanden,80,true,true,false,false

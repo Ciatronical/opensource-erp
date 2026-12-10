@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+wizard_apply,Assistent übernommen,160,true,true
+setup_building,Haus aus Assistent angelegt,170,true,true
+tick,Taktgeber gelaufen,180,true,true

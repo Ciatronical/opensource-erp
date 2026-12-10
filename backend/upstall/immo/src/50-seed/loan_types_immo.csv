@@ -1,0 +1,9 @@
+code,name,sort,is_system,default_repayment_type_code,is_promotional,is_revolving,has_savings_phase,legal_basis,description
+annuity_loan,Annuitätendarlehen,10,true,annuity,false,false,false,§§ 488 ff. BGB,Regelfall der Immobilienfinanzierung
+installment_loan,Ratendarlehen (Tilgungsdarlehen),20,true,linear,false,false,false,§§ 488 ff. BGB,
+bullet_loan,Endfälliges Darlehen,30,true,bullet,false,false,false,§§ 488 ff. BGB,"Meist mit Tilgungsersatz (Bausparvertrag, Lebensversicherung)"
+building_society,Bausparvertrag oder Bauspardarlehen,40,true,annuity_fixed,false,false,true,"§§ 488 ff. BGB, BauSparkG",Sparphase und Darlehensphase
+promotional_loan,Förderdarlehen,50,true,annuity,true,false,false,§§ 488 ff. BGB,"Zinsbindung 5 oder 10 Jahre, tilgungsfreie Anlaufjahre, Sondertilgung möglich, Förderprogramm als Angabe"
+forward_loan,Forward-Darlehen (Anschlussfinanzierung),60,true,annuity,false,false,false,"§§ 488 ff. BGB, § 489 BGB",Zinssicherung für späteren Darlehensbeginn
+private_loan,Privat- oder Gesellschafterdarlehen,70,true,bullet,false,false,false,§§ 488 ff. BGB,Auch ausgereichte Darlehen (Richtung über den Vertragstyp loan_out)
+credit_line,Kreditlinie oder Kontokorrent,80,true,interest_only,false,true,false,§§ 488 ff. BGB,Variable Inanspruchnahme

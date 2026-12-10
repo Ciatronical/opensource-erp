@@ -1,0 +1,4 @@
+code,name,sort,is_system
+income,Ertrag,10,true
+expense,Aufwand,20,true
+neutral,Neutral (kein laufender Ertrag oder Aufwand),30,true

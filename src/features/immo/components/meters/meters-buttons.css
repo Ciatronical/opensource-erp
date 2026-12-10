@@ -1,0 +1,10 @@
+/* Beschriftung bleibt bei den Hauptaktionen des Ablese-Rundgangs auch unter 1280 px sichtbar
+   (die globale Regel in style.css blendet sonst bei Buttons mit Icon den Text aus). */
+.v-main .v-btn.meters-labelled:has(.v-btn__prepend) > .v-btn__content { display: inline; }
+.v-main .v-btn.meters-labelled:has(.v-btn__prepend) > .v-btn__prepend { margin-inline-end: var(--oserp-gap-xs, 4px); }
+
+/* Am Handy (Handschuhe, Keller, schlechtes Licht): Bedienelemente im Rundgang und bei der Fotoprüfung mindestens 44 px hoch */
+@media (max-width: 600px), (pointer: coarse) {
+    .rr .v-btn, .st .v-btn, .rp .v-btn, .mt-batch .v-btn { min-height: 44px; min-width: 44px; }
+    .rr .v-btn.v-btn--icon, .st .v-btn.v-btn--icon, .rp .v-btn.v-btn--icon { width: 44px; height: 44px; }
+}

@@ -1,0 +1,11 @@
+rate_type_code,rate_date,value,source_code,source_ref,note
+base_rate,2016-07-01,-0.88,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",prüfen gegen die Bundesbank-Tabelle
+base_rate,2020-01-01,-0.88,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2023-01-01,1.62,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2023-07-01,3.12,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2024-01-01,3.62,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2024-07-01,3.37,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2025-01-01,2.27,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2025-07-01,1.27,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2026-01-01,1.27,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",
+base_rate,2026-07-01,1.52,import,"Deutsche Bundesbank, Basiszinssatz nach § 247 BGB (geprüft 2026-12-08)",

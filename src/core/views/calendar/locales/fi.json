@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Korjaamon suunnittelu",
+        "showPlannerBlocksHint": "Näytä tai piilota korjaamosuunnittelijan lohkot kalenterissa",
         "title": "Kalenteri",
         "actions": {
             "create": "Uusi tapahtuma",
@@ -20,6 +22,7 @@
             "saveError": "Virhe tallentamisessa",
             "deleted": "Tapahtuma poistettu",
             "error": "Tapahtui virhe",
+            "plannerBlock": "Tämä tapaaminen kuuluu korjaamosuunnittelijaan. Muuta sitä siellä.",
             "categoryDeleted": "Kategoria poistettu",
             "categorySaved": "Kategoria tallennettu"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Uusi tapahtuma",
         "titleEdit": "Muokkaa tapahtumaa",
         "done": "Valmis",
+        "discard": "Sulje tallentamatta",
         "title": "Otsikko",
         "allDay": "Koko paiva",
         "start": "Alkaa",

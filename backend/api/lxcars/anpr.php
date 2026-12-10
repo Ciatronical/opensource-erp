@@ -252,8 +252,10 @@ function deleteAnprActuator($data) {
 /**
  * Neue Erkennung melden (vom Python-Dienst aufgerufen)
  *
- * Prueft ob das Fahrzeug bekannt ist und ob ein offener Auftrag existiert.
- * Speichert die Erkennung und fuehrt ggf. Aktionen aus.
+ * Prüft, ob das Fahrzeug bekannt ist, und lässt die Datenbank entscheiden, ob
+ * die Einfahrt in der Infoleiste gemeldet wird (anpr_infobar_reason): einmal je
+ * offenem Auftrag, ohne Auftrag einmal am Tag, nach Abschluss eines Auftrags
+ * erneut. Speichert die Erkennung samt Meldeanlass.
  *
  * @param string $data['kennzeichen'] Erkanntes Kennzeichen
  * @param float  $data['confidence'] Erkennungssicherheit (0-1)
@@ -333,34 +335,18 @@ function reportAnprDetection($data) {
     $c_id = $car ? intval($car['c_id']) : null;
     $customer_id = $car ? intval($car['customer_id']) : null;
 
-    // Offenen Auftrag prüfen (nur wenn anpr_open_order_skip aktiv).
-    // first_arrival: seit Anlage des Auftrags wurde das Fahrzeug noch nicht bei der
-    // Einfahrt erkannt — diese erste Ankunft wird trotz offenem Auftrag gemeldet.
-    $has_open_order = false;
-    $first_arrival = false;
-    $skip_row = $db->getOne("SELECT value FROM defaults_oserp WHERE key = 'anpr_open_order_skip'");
-    $open_order_skip = $skip_row && in_array($skip_row['value'], ['1', 't', 'true']);
-
-    if ($c_id && $open_order_skip) {
-        $open = $db->getOne(
-            "SELECT oe.id,
-                    NOT EXISTS (
-                        SELECT 1 FROM anpr_detections_lxcars d
-                        WHERE d.c_id = oe_ext.c_id
-                          AND d.direction = 'in'
-                          AND d.detected_at >= oe.itime
-                    ) AS first_arrival
-             FROM oe
-             JOIN oe_ext ON oe.id = oe_ext.oe_id
-             WHERE oe_ext.c_id = :c_id AND oe.closed IS NOT TRUE
-             ORDER BY oe.itime DESC
-             LIMIT 1",
-            [':c_id' => $c_id]
-        );
-        $has_open_order = !!$open;
-        $first_arrival = $open && $direction === 'in'
-            && in_array($open['first_arrival'], [true, 't', 'true', 1, '1'], true);
-    }
+    // Meldeanlass für die Infoleiste und offener Auftrag: die Regeln stehen in
+    // der Datenbank (anpr_infobar_reason, company_schema.sql) — dieselben, nach
+    // denen der Python-Dienst entscheidet.
+    $decision = $db->getOne(
+        "SELECT anpr_infobar_reason(CAST(:c_id AS INTEGER), :c_ln, :direction) AS reason,
+                EXISTS (SELECT 1 FROM anpr_open_order(CAST(:c_id_order AS INTEGER)))
+                    AND COALESCE((SELECT value FROM defaults_oserp WHERE key = 'anpr_open_order_skip'), '0')
+                        IN ('1', 't', 'true') AS has_open_order",
+        [':c_id' => $c_id, ':c_ln' => $kennzeichen, ':direction' => $direction, ':c_id_order' => $c_id]
+    );
+    $infobar_reason = $decision['reason'] ?? null;
+    $has_open_order = in_array($decision['has_open_order'] ?? false, [true, 't', 'true', 1, '1'], true);
 
     // Kamera-Aktion ermitteln
     $action_type = 'infobar';
@@ -373,17 +359,15 @@ function reportAnprDetection($data) {
         if ($cam) $action_type = $cam['action_type'];
     }
 
+    // Infoleiste nach Meldeanlass, das Tor wie bisher nur ohne offenen Auftrag
     $action_taken = 'none';
-    if (!$has_open_order) {
-        if ($action_type === 'infobar' || $action_type === 'both') {
-            $action_taken = 'infobar';
-        }
-        if (($action_type === 'actuator' || $action_type === 'both') && $cam && !empty($cam['actuator_id'])) {
-            $action_taken = ($action_taken === 'infobar') ? 'both' : 'gate_open';
-        }
-    } elseif ($first_arrival && ($action_type === 'infobar' || $action_type === 'both')) {
-        // Erste Ankunft zum offenen Auftrag: nur Infoleiste, kein Tor
+    if ($infobar_reason && ($action_type === 'infobar' || $action_type === 'both')) {
         $action_taken = 'infobar';
+    } else {
+        $infobar_reason = null;
+    }
+    if (!$has_open_order && ($action_type === 'actuator' || $action_type === 'both') && $cam && !empty($cam['actuator_id'])) {
+        $action_taken = ($action_taken === 'infobar') ? 'both' : 'gate_open';
     }
 
     // Erkennung speichern
@@ -391,11 +375,11 @@ function reportAnprDetection($data) {
         "INSERT INTO anpr_detections_lxcars
             (camera_id, c_ln, c_id, customer_id, direction, confidence,
              vehicle_height_px, frame_width, frame_height, action_taken,
-             dismissed)
+             dismissed, infobar_reason)
          VALUES
             (:camera_id, :c_ln, :c_id, :customer_id, :direction, :confidence,
              :vehicle_height_px, :frame_width, :frame_height, :action_taken,
-             :dismissed)",
+             :dismissed, :infobar_reason)",
         [
             ':camera_id'         => $camera_id > 0 ? $camera_id : null,
             ':c_ln'              => $kennzeichen,
@@ -407,12 +391,14 @@ function reportAnprDetection($data) {
             ':frame_width'       => !empty($data['frame_width']) ? intval($data['frame_width']) : null,
             ':frame_height'      => !empty($data['frame_height']) ? intval($data['frame_height']) : null,
             ':action_taken'      => $action_taken,
-            ':dismissed'         => ($action_taken === 'none') ? 't' : 'f',
+            ':dismissed'         => in_array($action_taken, ['infobar', 'both']) ? 'f' : 't',
+            ':infobar_reason'    => $infobar_reason,
         ]
     );
 
     resultInfo(true, '', [
         'action' => $action_taken,
+        'infobar_reason' => $infobar_reason,
         'known_vehicle' => !!$car,
         'has_open_order' => $has_open_order,
         'customer_name' => $car['customer_name'] ?? null,
@@ -425,6 +411,8 @@ function reportAnprDetection($data) {
  *
  * Nur Einfahrten, nicht-dismissed, innerhalb TTL. Bei offenem Auftrag liefert
  * die Abfrage oe_id/ordnumber mit — die Infoleiste öffnet dann direkt den Auftrag.
+ * infobar_reason nennt den Meldeanlass (order, after_close, no_order, absence,
+ * unknown, always).
  *
  * @testdata {}
  */
@@ -435,7 +423,7 @@ function getPendingAnprDetections() {
     $ttl = intval($ttl_row['value'] ?? 8) ?: 8;
     $rows = $db->getAll(
         "SELECT d.id, d.c_ln, d.c_id, d.customer_id, d.confidence,
-                d.detected_at, d.action_taken, d.camera_id,
+                d.detected_at, d.action_taken, d.camera_id, d.infobar_reason,
                 c.name AS customer_name,
                 car.c_id AS vehicle_id,
                 cam.name AS camera_name,
@@ -444,14 +432,7 @@ function getPendingAnprDetections() {
          LEFT JOIN customer c ON d.customer_id = c.id
          LEFT JOIN cars_lxcars car ON d.c_id = car.c_id
          LEFT JOIN anpr_cameras_lxcars cam ON d.camera_id = cam.id
-         LEFT JOIN LATERAL (
-             SELECT oe.id AS oe_id, oe.ordnumber
-             FROM oe
-             JOIN oe_ext ON oe.id = oe_ext.oe_id
-             WHERE oe_ext.c_id = d.c_id AND oe.closed IS NOT TRUE
-             ORDER BY oe.itime DESC
-             LIMIT 1
-         ) o ON true
+         LEFT JOIN LATERAL anpr_open_order(d.c_id) o ON true
          WHERE d.dismissed IS NOT TRUE
            AND d.direction = 'in'
            AND d.action_taken IN ('infobar', 'both')
@@ -513,7 +494,7 @@ function getAnprDetectionHistory($data) {
 
     $rows = $db->getAll(
         "SELECT d.id, d.c_ln, d.c_id, d.customer_id, d.confidence,
-                d.direction, d.detected_at, d.action_taken, d.dismissed,
+                d.direction, d.detected_at, d.action_taken, d.dismissed, d.infobar_reason,
                 d.vehicle_height_px, d.frame_width, d.frame_height,
                 d.camera_id,
                 c.name AS customer_name,

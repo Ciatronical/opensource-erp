@@ -41,6 +41,7 @@
         "anschlagtafel": "/doska-obyavlenii",
         "editCv": "/klient-postavshchik/redaktirovat",
         "lxcarsReports": "/polzovatel/otchety",
+        "lxcarsPlanner": "/planirovshchik-masterskoy",
         "camera": "/kamery",
         "hr": "/personal",
         "hrPayroll": "/personal/zarplata",

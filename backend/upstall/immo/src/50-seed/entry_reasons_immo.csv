@@ -1,0 +1,8 @@
+code,name,sort,is_system,min_notice_hours
+repair,Reparatur,10,true,48
+meter_reading,Ablesung,20,true,48
+inspection,"Besichtigung, Zustandsprüfung",30,true,48
+viewing_sale,Besichtigung für Verkauf,40,true,48
+viewing_rent,Besichtigung für Nachmieter,50,true,48
+smoke_detector,Rauchmelderwartung,60,true,48
+danger,Gefahr im Verzug,70,true,0

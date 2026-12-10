@@ -1,0 +1,10 @@
+code,name,sort,is_system,legal_basis,usage_class_code,change_reason_code,needs_consent,needs_justification,needs_declaration,declaration_form_code,effective_month_offset,consent_period_months,suit_period_months,has_special_termination,counts_for_waiting
+sec_558,Mieterhöhung auf die ortsübliche Vergleichsmiete,10,true,§§ 558 bis 558b BGB,residential,sec_558,true,true,true,text_form,3,2,3,true,true
+step,Staffelmiete (Stufe tritt ein),20,true,§ 557a BGB,,step,false,false,false,automatic,,,,false,true
+index,Indexanpassung,30,true,§ 557b BGB (Wohnraum); Vertrag und PrKG (Gewerbe),,index,false,true,true,text_form,2,,,false,true
+sec_559,Modernisierungsmieterhöhung,40,true,§§ 559 bis 559e BGB,residential,sec_559,false,true,true,text_form,3,,,true,false
+sec_560_flat,Änderung einer Betriebskostenpauschale,50,true,§ 560 Abs. 1 bis 3 BGB,residential,sec_560,false,true,true,text_form,2,,,false,false
+sec_560_prepayment,Anpassung der Vorauszahlung nach Abrechnung,60,true,§ 560 Abs. 4 BGB,residential,sec_560_prepayment,false,true,true,text_form,,,,false,false
+agreement,Vereinbarung (Änderungsvertrag),70,true,§ 557 Abs. 1 BGB,,agreement,true,false,false,text_form,,,,false,true
+commercial_review,Neufestsetzung nach Leistungsvorbehalt (Gewerbe),80,true,Vertrag,commercial,commercial_index,false,true,true,text_form,,,,false,false
+turnover,Umsatzmiete (Abrechnung der Umsätze),90,true,Vertrag,commercial,commercial_index,false,true,false,none,,,,false,false

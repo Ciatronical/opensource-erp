@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_pooled,legal_ref
+fuel,Brennstoff und Lieferung,10,true,true,§ 7 Abs. 2 HeizkostenV
+operating_power,Betriebsstrom,20,true,true,§ 7 Abs. 2 HeizkostenV
+operation_service,"Bedienung, Überwachung, Pflege, Wartung",30,true,true,§ 7 Abs. 2 HeizkostenV
+chimney_measurement,Abgasanlage und Emissionsmessung,40,true,true,§ 7 Abs. 2 HeizkostenV
+metering_service,"Verbrauchserfassung, Abrechnung, Miete und Eichung der Geräte",50,true,true,§ 7 Abs. 2 HeizkostenV
+fuel_storage,Brennstoffversorgungsanlage,60,true,true,§ 7 Abs. 2 HeizkostenV
+heat_delivery,Wärmelieferung,70,true,true,§ 7 Abs. 4 HeizkostenV
+hot_water_energy,Warmwasser,80,true,false,§ 8 HeizkostenV
+co2_levy,CO2-Kosten,90,true,false,CO2KostAufG
+none,Keine,100,true,false,

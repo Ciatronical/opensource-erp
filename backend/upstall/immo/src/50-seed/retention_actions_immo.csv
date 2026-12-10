@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,irreversible
+keep,Aufbewahren,10,true,true,false
+review,Zur Prüfung vorlegen,20,true,true,false
+block,Sperren (nur noch Aufbewahrung),30,true,true,false
+anonymize,Anonymisieren,40,true,true,true
+delete,Löschen,50,true,true,true
+keep_forever,Dauerhaft aufbewahren,60,true,true,false
+clear_field,Rohdaten im Feld entfernen (Zeile bleibt),35,true,true,true

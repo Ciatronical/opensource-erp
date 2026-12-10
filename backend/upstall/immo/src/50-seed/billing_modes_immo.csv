@@ -1,0 +1,4 @@
+code,name,sort,is_system
+allocate,Umlegen nach Verteilregel,10,true
+direct,Direkt zurechnen,20,true
+info_only,Nur informativ,30,true

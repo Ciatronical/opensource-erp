@@ -1,0 +1,5 @@
+code,name,sort,is_system
+small_business,Kleinunternehmer (§ 19 UStG),10,true
+regular,Regelbesteuerung,20,true
+exempt_only,Nur steuerfreie Vermietung (§ 4 Nr. 12 UStG),30,true
+option_9,Option zur Steuerpflicht für Gewerbevermietung (§ 9 UStG),40,true

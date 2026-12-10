@@ -2,5 +2,6 @@
     "name": "lxcars",
     "title": "LxCars",
     "icon": "mdi-car",
-    "description": "Werkstattverwaltung für Kfz-Betriebe: Fahrzeuge, Werkstattaufträge, Mechaniker-Modus"
+    "description": "Werkstattverwaltung für Kfz-Betriebe: Fahrzeuge, Werkstattaufträge, Mechaniker-Modus",
+    "conflicts": ["immo"]
 }

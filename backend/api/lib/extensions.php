@@ -106,6 +106,48 @@ function isExtensionActive($db, string $extension): bool {
 }
 
 /**
+ * Liefert je Erweiterung die Erweiterungen, mit denen sie nicht gleichzeitig aktiv sein darf
+ *
+ * Die Unverträglichkeit steht deklarativ in der extension.json der Erweiterung
+ * (Schlüssel "conflicts", Liste von Erweiterungsnamen) — nicht im Code. Die
+ * Beziehung gilt in beide Richtungen, auch wenn sie nur auf einer Seite
+ * eingetragen ist: schliesst A die Erweiterung B aus, schliesst B auch A aus.
+ *
+ * @return array<string, string[]> Name der Erweiterung => Namen der unverträglichen Erweiterungen
+ */
+function extensionConflicts(): array {
+    $map = [];
+    foreach (glob(dirname(__DIR__, 2).'/upstall/*/extension.json') ?: [] as $file) {
+        $meta = json_decode(file_get_contents($file), true);
+        $dir  = basename(dirname($file));
+        if (!is_array($meta) || ($meta['name'] ?? '') !== $dir) continue;
+
+        foreach ((array)($meta['conflicts'] ?? []) as $other) {
+            if (!is_string($other) || !preg_match('/^[a-zA-Z0-9_-]+$/', $other) || $other === $dir) continue;
+            $map[$dir][]   = $other;
+            $map[$other][] = $dir;
+        }
+    }
+    return array_map(fn($names) => array_values(array_unique($names)), $map);
+}
+
+/**
+ * Sucht in einer Menge von Erweiterungen das erste Paar, das sich gegenseitig ausschliesst
+ *
+ * @param string[] $names Namen der Erweiterungen, die gleichzeitig aktiv sein sollen
+ * @return string[]|null Die beiden unverträglichen Namen oder null, wenn die Menge verträglich ist
+ */
+function findExtensionConflict(array $names): ?array {
+    $conflicts = extensionConflicts();
+    foreach ($names as $name) {
+        foreach ($conflicts[$name] ?? [] as $other) {
+            if (in_array($other, $names, true)) return [$name, $other];
+        }
+    }
+    return null;
+}
+
+/**
  * Liefert den SQL-Ausdruck, der die eingeschalteten Webseiten des Kundenportals zählt
  *
  * Für die Sitzungsabfragen (company_config.portal_websites): die Kundenakte

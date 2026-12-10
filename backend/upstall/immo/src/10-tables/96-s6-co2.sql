@@ -1,0 +1,176 @@
+-- Bereich 96-s6-co2: CO2-Kostenaufteilung nach CO2KostAufG (Schritt 6 der Abrechnung)
+-- Ergänzung zu Bereich 20: Ausnahmen am Gebäude (§ 9), Emissionsfaktoren der Brennstoffe, Ergebnis der Einstufung je Abrechnung,
+-- Erstattungsanspruch des Mieters bei Selbstversorgung (§ 6 Abs. 2). Rechenwerte (Stufen, Preise) liegen weiter in co2_stages_immo und co2_prices_immo.
+
+CREATE TABLE IF NOT EXISTS co2_exemption_kinds_immo (
+    code text PRIMARY KEY,
+    name text NOT NULL,
+    sort integer DEFAULT 0,
+    active boolean DEFAULT true,
+    is_system boolean DEFAULT false,
+    legal_ref text,
+    landlord_factor numeric(7,4) NOT NULL,
+    note text,
+    CONSTRAINT chk_co2_exemption_kinds_immo_factor CHECK (landlord_factor >= 0 AND landlord_factor <= 1)
+);
+
+CREATE TABLE IF NOT EXISTS co2_emission_scopes_immo (
+    code text PRIMARY KEY,
+    name text NOT NULL,
+    sort integer DEFAULT 0,
+    active boolean DEFAULT true,
+    is_system boolean DEFAULT false,
+    is_covered boolean DEFAULT true,
+    legal_ref text,
+    note text
+);
+
+CREATE TABLE IF NOT EXISTS co2_usage_bases_immo (
+    code text PRIMARY KEY,
+    name text NOT NULL,
+    sort integer DEFAULT 0,
+    active boolean DEFAULT true,
+    is_system boolean DEFAULT false,
+    legal_ref text,
+    note text
+);
+
+CREATE TABLE IF NOT EXISTS co2_claim_statuses_immo (
+    code text PRIMARY KEY,
+    name text NOT NULL,
+    sort integer DEFAULT 0,
+    active boolean DEFAULT true,
+    is_system boolean DEFAULT false,
+    is_open boolean DEFAULT false,
+    note text
+);
+
+CREATE TABLE IF NOT EXISTS co2_emission_factors_immo (
+    id serial PRIMARY KEY,
+    medium_code text NOT NULL REFERENCES media_immo (code) ON DELETE RESTRICT,
+    variant text,
+    kg_per_kwh numeric(12,6) NOT NULL,
+    legal_ref text,
+    source text,
+    verified_on date,
+    valid_from date NOT NULL,
+    valid_to date,
+    note text,
+    extra jsonb,
+    created_at timestamptz DEFAULT now(),
+    created_by integer,
+    updated_at timestamptz,
+    updated_by integer,
+    CONSTRAINT chk_co2_emission_factors_immo_period CHECK (valid_to IS NULL OR valid_to >= valid_from)
+);
+
+CREATE TABLE IF NOT EXISTS building_co2_settings_immo (
+    id serial PRIMARY KEY,
+    building_id integer NOT NULL REFERENCES buildings_immo (id) ON DELETE CASCADE,
+    usage_basis_code text NOT NULL DEFAULT 'auto' REFERENCES co2_usage_bases_immo (code) ON DELETE RESTRICT,
+    exemption_kind_code text REFERENCES co2_exemption_kinds_immo (code) ON DELETE RESTRICT,
+    exemption_reason text,
+    exemption_document_id integer REFERENCES documents_immo (id) ON DELETE RESTRICT,
+    emission_scope_code text REFERENCES co2_emission_scopes_immo (code) ON DELETE RESTRICT,
+    valid_from date NOT NULL,
+    valid_to date,
+    note text,
+    extra jsonb,
+    created_at timestamptz DEFAULT now(),
+    created_by integer,
+    updated_at timestamptz,
+    updated_by integer,
+    CONSTRAINT chk_building_co2_settings_immo_period CHECK (valid_to IS NULL OR valid_to >= valid_from),
+    CONSTRAINT chk_building_co2_settings_immo_reason CHECK (exemption_kind_code IS NULL OR char_length(btrim(coalesce(exemption_reason, ''))) > 0)
+);
+
+CREATE TABLE IF NOT EXISTS settlement_co2_immo (
+    id bigserial PRIMARY KEY,
+    settlement_id integer NOT NULL REFERENCES settlements_immo (id) ON DELETE CASCADE,
+    group_no integer NOT NULL DEFAULT 1,
+    heating_config_id integer REFERENCES heating_configs_immo (id) ON DELETE SET NULL,
+    building_ids integer[],
+    direct_unit_id integer REFERENCES units_immo (id) ON DELETE RESTRICT,
+    model_code text REFERENCES co2_models_immo (code) ON DELETE RESTRICT,
+    usage_basis_code text,
+    area_metric_code text REFERENCES metric_types_immo (code) ON DELETE RESTRICT,
+    area_m2 numeric(14,4),
+    period_days integer,
+    eligible_days integer,
+    year_days integer,
+    co2_kg numeric(16,3),
+    co2_kg_source text,
+    co2_cost numeric(14,2),
+    co2_cost_source text,
+    co2_cost_separate numeric(14,2),
+    co2_cost_embedded numeric(14,2),
+    fuel_kwh numeric(16,2),
+    co2_price_per_t numeric(12,2),
+    kg_per_m2_year numeric(10,1),
+    stage_id integer REFERENCES co2_stages_immo (id) ON DELETE SET NULL,
+    stage_from_kg numeric(10,2),
+    stage_to_kg numeric(10,2),
+    tenant_pct_base numeric(7,4),
+    landlord_pct_base numeric(7,4),
+    exemption_kind_code text REFERENCES co2_exemption_kinds_immo (code) ON DELETE RESTRICT,
+    exemption_factor numeric(7,4),
+    landlord_pct numeric(7,4),
+    tenant_pct numeric(7,4),
+    landlord_amount numeric(14,2),
+    tenant_amount numeric(14,2),
+    is_split boolean NOT NULL DEFAULT false,
+    not_split_reason text,
+    is_computed boolean NOT NULL DEFAULT false,
+    disclosure jsonb,
+    basis jsonb,
+    created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS co2_reimbursement_claims_immo (
+    id serial PRIMARY KEY,
+    contract_id integer NOT NULL REFERENCES contracts_immo (id) ON DELETE RESTRICT,
+    unit_id integer NOT NULL REFERENCES units_immo (id) ON DELETE RESTRICT,
+    party_id integer REFERENCES parties_immo (id) ON DELETE RESTRICT,
+    settlement_id integer REFERENCES settlements_immo (id) ON DELETE SET NULL,
+    supplier_name text,
+    invoice_no text,
+    period_from date NOT NULL,
+    period_to date NOT NULL,
+    invoice_issued_on date NOT NULL,
+    claimed_on date,
+    fuel_medium_code text REFERENCES media_immo (code) ON DELETE RESTRICT,
+    fuel_kwh numeric(16,2),
+    co2_kg numeric(16,3),
+    co2_kg_source text,
+    co2_cost numeric(14,2),
+    co2_cost_source text,
+    area_m2 numeric(14,4),
+    usage_basis_code text,
+    model_code text REFERENCES co2_models_immo (code) ON DELETE RESTRICT,
+    kg_per_m2_year numeric(10,1),
+    stage_id integer REFERENCES co2_stages_immo (id) ON DELETE SET NULL,
+    landlord_pct_base numeric(7,4),
+    exemption_kind_code text REFERENCES co2_exemption_kinds_immo (code) ON DELETE RESTRICT,
+    exemption_factor numeric(7,4),
+    landlord_pct numeric(7,4),
+    has_own_devices boolean DEFAULT false,
+    own_devices_cut_pct numeric(7,4),
+    commercial_use boolean DEFAULT false,
+    commercial_use_measured boolean DEFAULT false,
+    claim_amount numeric(14,2),
+    deadline_on date,
+    is_in_time boolean,
+    status_code text NOT NULL DEFAULT 'open' REFERENCES co2_claim_statuses_immo (code) ON DELETE RESTRICT,
+    decided_on date,
+    settled_on date,
+    settled_in_settlement_id integer REFERENCES settlements_immo (id) ON DELETE SET NULL,
+    deadline_id integer REFERENCES deadlines_immo (id) ON DELETE SET NULL,
+    basis jsonb,
+    note text,
+    extra jsonb,
+    created_at timestamptz DEFAULT now(),
+    created_by integer,
+    updated_at timestamptz,
+    updated_by integer,
+    CONSTRAINT chk_co2_reimbursement_claims_immo_period CHECK (period_to >= period_from)
+);

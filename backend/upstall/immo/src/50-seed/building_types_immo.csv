@@ -1,0 +1,12 @@
+code,name,sort,is_system,usage_class_code,is_main_building
+apartment_building,Mehrfamilienhaus,10,true,residential,true
+single_family,Einfamilienhaus,20,true,residential,true
+two_family,Zweifamilienhaus,30,true,residential,true
+mixed_use,Wohn- und Geschäftshaus,40,true,mixed,true
+commercial,Gewerbegebäude,50,true,commercial,true
+guesthouse,Pension oder Gästehaus,60,true,mixed,true
+day_care,Kindertagesstätte,70,true,commercial,true
+bungalow,Bungalow oder Ferienhaus,80,true,recreational,true
+garage_block,Garagenhof,90,true,ancillary,false
+outbuilding,"Nebengebäude (Schuppen, Scheune)",100,true,ancillary,false
+ruin,Ruine oder Abrissobjekt,110,true,land,true

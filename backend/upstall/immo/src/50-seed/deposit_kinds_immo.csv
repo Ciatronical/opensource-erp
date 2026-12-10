@@ -1,0 +1,7 @@
+code,name,sort,is_system,legal_basis,is_cash_like,needs_separate_account,bears_interest
+cash,Barkaution (Zahlung oder Überweisung),10,true,§ 551 BGB,true,true,true
+pledged_account,Verpfändetes Sparbuch oder Kautionskonto des Mieters,20,true,§ 551 Abs. 3 BGB,false,false,false
+bank_guarantee,Bankbürgschaft,30,true,§§ 765 ff. BGB,false,false,false
+deposit_insurance,Kautionsversicherung,40,true,Vertrag,false,false,false
+private_guarantee,Bürgschaft einer Privatperson,50,true,§§ 765 ff. BGB,false,false,false
+none,Keine Sicherheit vereinbart,60,true,,false,false,false

@@ -1,0 +1,28 @@
+code,name,sort,active,is_system,default_warranty_basis_code
+heating_sanitary,Heizung und Sanitär,10,true,true,bgb_634a_construction
+electrical,Elektro,20,true,true,bgb_634a_construction
+roofing,Dachdecker und Klempner,30,true,true,bgb_634a_construction
+masonry,Maurer und Rohbau,40,true,true,bgb_634a_construction
+plastering_drywall,Putz und Trockenbau,50,true,true,bgb_634a_construction
+painting,Maler und Lackierer,60,true,true,bgb_634a_construction
+flooring,Bodenleger,70,true,true,bgb_634a_construction
+tiling,Fliesenleger,80,true,true,bgb_634a_construction
+carpentry_joinery,Zimmerer und Tischler,90,true,true,bgb_634a_construction
+windows_doors,Fenster und Türen,100,true,true,bgb_634a_construction
+locksmith_metal,Schlosser und Metallbau,110,true,true,bgb_634a_construction
+glazing,Glaser,120,true,true,bgb_634a_construction
+chimney_sweep,Schornsteinfeger,130,true,true,
+gardening,Garten- und Landschaftsbau,140,true,true,bgb_634a_other
+winter_service,Winterdienst,150,true,true,
+cleaning,Reinigung,160,true,true,
+pest_control,Schädlingsbekämpfung,170,true,true,
+lift_service,Aufzugsservice,180,true,true,
+solar_pv,Photovoltaik und Solar,190,true,true,bgb_634a_construction
+drainage_sewer,Entwässerung und Kanal,200,true,true,bgb_634a_construction
+demolition,Abbruch,210,true,true,bgb_634a_construction
+scaffolding,Gerüstbau,220,true,true,
+planning,Architekt und Ingenieur,230,true,true,bgb_634a_construction
+caretaker,Hausmeisterdienst,240,true,true,
+measuring_service,Messdienst und Ablesung,250,true,true,
+general_contractor,Generalunternehmer,260,true,true,bgb_634a_construction
+other,Sonstiges Gewerk,270,true,true,

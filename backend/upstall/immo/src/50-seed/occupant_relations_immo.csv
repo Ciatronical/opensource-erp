@@ -1,0 +1,7 @@
+code,name,sort,is_system
+spouse,Ehegatte,10,true
+partner,Lebenspartner,20,true
+child,Kind,30,true
+relative,Verwandter,40,true
+caregiver,Pflegeperson,50,true
+other,Sonstige,60,true

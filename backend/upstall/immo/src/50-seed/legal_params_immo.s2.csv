@@ -1,0 +1,3 @@
+param_type_code,region_code,param_key,value_numeric,value_text,value_bool,value_date,value_json,valid_from,valid_to,legal_ref,source_name,source_url,verified_on,status_code,is_system,seed_revision,note
+tariff.basic_supply_notice_days,DE,,14,,,,,2006-11-08,,§ 20 StromGVV und § 20 GasGVV,"Recherche Tarifvergleich (understand/17, 2026-12-08)",https://www.gesetze-im-internet.de/stromgvv/__20.html,2026-12-08,to_verify,true,1,Zwei Wochen; Fassung der Grundversorgungsverordnungen in Kraft seit 08.11.2006
+tariff.ersatz_supply_max_months,DE,,3,,,,,2005-07-13,,§ 38 Abs. 2 EnWG,"Recherche Tarifvergleich (understand/17, 2026-12-08)",https://www.gesetze-im-internet.de/enwg_2005/__38.html,2026-12-08,to_verify,true,1,Höchstens drei Monate Ersatzversorgung

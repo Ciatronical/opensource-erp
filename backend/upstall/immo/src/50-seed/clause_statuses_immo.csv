@@ -1,0 +1,5 @@
+code,name,sort,is_system
+agreed,Vereinbart,10,true
+excluded,Ausdrücklich ausgeschlossen,20,true
+not_regulated,Nicht geregelt,30,true
+disputed,Unwirksam oder streitig,40,true

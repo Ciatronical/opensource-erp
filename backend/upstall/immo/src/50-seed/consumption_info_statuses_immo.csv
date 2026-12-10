@@ -1,0 +1,7 @@
+code,name,sort,is_system
+planned,Geplant,10,true
+generated,Erzeugt,20,true
+sent,Versendet,30,true
+delivered_proof,Zustellung nachgewiesen,40,true
+failed,Fehlgeschlagen,50,true
+not_required,Nicht erforderlich,60,true

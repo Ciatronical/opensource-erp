@@ -1,0 +1,8 @@
+code,name,sort,is_system
+move_in,Einzug,10,true
+move_out,Auszug,20,true
+vacancy_start,Beginn Leerstand,30,true
+vacancy_end,Ende Leerstand,40,true
+acquisition,Kauf (Eigentümerwechsel),50,true
+disposal,Verkauf,60,true
+meter_decommission,Zähler stillgelegt,70,true

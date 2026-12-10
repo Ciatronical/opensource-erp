@@ -1,0 +1,4 @@
+code,name,sort,active,is_system,group_code,data_type_code,default_value,allowed_values,allow_owner_scope,allow_building_scope,is_secret,is_legal_relevant,description,seed_revision
+tick_charges_auto,Taktgeber: Sollstellung automatisch erzeugen,400,true,true,general,boolean,true,,false,false,false,false,"Der Taktgeber immo_tick erzeugt die Sollstellungen des laufenden Monats für alle Eigentümer (idempotent, ohne Doppelbuchung). Aus: nur manuell",1
+tick_recommendations_auto,Taktgeber: Empfehlungen automatisch auffrischen,410,true,true,general,boolean,true,,false,false,false,false,"Der Taktgeber immo_tick wertet die Empfehlungsregeln je Eigentümer aus",1
+tick_processes_auto,Taktgeber: Vorgänge aus Fristen automatisch starten,420,true,true,general,boolean,true,,false,false,false,false,"Der Taktgeber immo_tick startet Vorgänge, deren Vorlage einen Auslöser mit auto_start an einer Frist hat, sobald der Vorlauf erreicht ist",1

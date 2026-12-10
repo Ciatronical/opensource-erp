@@ -1,0 +1,4 @@
+code,name,sort,active,is_system,spread_pct,flat_fee,debtor_is_consumer,legal_ref,source,verified_on,valid_from,valid_to
+consumer_288_1,"Verzugszinsen: 5 Prozentpunkte über dem Basiszinssatz (Verbraucher, Wohnraum)",10,true,true,5.0,,true,§ 288 Abs. 1 Satz 2 BGB,Gesetzestext BGB § 288; Prüfung durch Fachanwalt oder Steuerberater vor Auslieferung offen,2026-12-08,2002-01-01,
+commercial_288_2,"Verzugszinsen: 9 Prozentpunkte über dem Basiszinssatz (Rechtsgeschäft ohne Verbraucher, Gewerbemiete)",20,true,true,9.0,,false,§ 288 Abs. 2 BGB,Gesetzestext BGB § 288; Prüfung durch Fachanwalt oder Steuerberater vor Auslieferung offen,2026-12-08,2002-01-01,
+flat_fee_288_5,"Verzugspauschale 40 Euro (Entgeltforderung gegen Nichtverbraucher, nicht bei Wohnraum)",30,true,true,,40.0,false,§ 288 Abs. 5 BGB,Gesetzestext BGB § 288; Prüfung durch Fachanwalt oder Steuerberater vor Auslieferung offen,2026-12-08,2016-07-29,

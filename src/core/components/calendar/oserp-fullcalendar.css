@@ -219,6 +219,13 @@
     line-height: 1.3;
 }
 
+/* Blöcke aus dem Werkstattplaner: viele schmale Spalten je Mechaniker — der Text
+   darf nicht in den Nachbartermin laufen */
+.oserp-cal .ofc-col-event.ofc-ev-planner,
+.oserp-cal .ofc-col-event.ofc-ev-planner .ofc-event-inner {
+    overflow: hidden;
+}
+
 /* ── Mehr-Link & Popover ─────────────────────────────────────────────── */
 .oserp-cal .ofc-more-link {
     padding: 4px 10px;

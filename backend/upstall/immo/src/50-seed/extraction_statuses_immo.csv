@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_final
+proposed,"Vorschlag, Prüfung offen",10,true,false
+in_review,In Prüfung,20,true,false
+partially_applied,Teilweise übernommen,30,true,false
+applied,Übernommen,40,true,true
+rejected,Verworfen,50,true,true
+superseded,Durch neuere Auslesung ersetzt,60,true,true
+failed,Fehlgeschlagen,70,true,true

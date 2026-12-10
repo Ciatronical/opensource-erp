@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_final
+received,Eingegangen,10,true,false
+in_review,In Prüfung,20,true,false
+answered,Beantwortet,30,true,false
+corrected,Abrechnung korrigiert,40,true,true
+rejected,Zurückgewiesen,50,true,true
+closed,Abgeschlossen,60,true,true

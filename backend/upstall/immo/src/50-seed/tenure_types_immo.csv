@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_own_title,pays_ground_rent,receives_ground_rent,is_managed_for_third
+owned,Eigentum,10,true,true,false,false,false
+leased_in,Gepachtet (wir sind Pächter),20,true,false,true,false,false
+leasehold_holder,Erbbaurecht (wir sind Erbbauberechtigter),30,true,false,true,false,false
+leasehold_grantor,Erbbaurecht (wir sind Erbbaurechtsgeber),40,true,true,false,true,false
+leased_out_whole,"Eigentum, vollständig verpachtet",50,true,true,false,true,false
+managed,Fremdverwaltung,60,true,false,false,false,true
+rented_in,Angemietet (wir sind Mieter),70,true,false,true,false,false
+free_use,Unentgeltliche Nutzung,80,true,false,false,false,false
+usufruct,Nießbrauch,90,true,false,false,false,false

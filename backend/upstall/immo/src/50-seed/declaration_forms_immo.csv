@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_basis
+text_form,Textform,10,true,§ 126b BGB
+written_form,Schriftform,20,true,§ 126 BGB
+automatic,Keine Erklärung erforderlich (automatische Anpassung),30,true,Vertrag
+none,Formlos,40,true,

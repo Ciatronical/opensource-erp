@@ -14,6 +14,9 @@
         <h3 class="text-h6 mb-1">{{ t('WebsitesView.title') }}</h3>
         <div class="text-caption text-medium-emphasis mb-4">{{ t('WebsitesView.subtitle') }}</div>
 
+        <!-- der Hinweis steht hier in der Verwaltung, nicht im Portal selbst: das sehen die Kunden der Firma -->
+        <service-contract-notice feature="portal" />
+
         <v-alert v-if="!darf" type="warning" variant="tonal" density="compact">
             {{ t('WebsitesView.errors.NO_PERMISSION') }}
         </v-alert>
@@ -188,6 +191,7 @@ import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import HelpPanel from '@/core/components/layout/help-panel.vue'
+import ServiceContractNotice from '@/core/components/license/service-contract-notice.vue'
 import { useHelpPanel } from '@/core/composables/useHelpPanel.js'
 import WebsiteSettings from './website-settings.vue'
 import PortalSetupDialog from './portal-setup.dialog.vue'

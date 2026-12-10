@@ -1,0 +1,3 @@
+code,name,sort,is_system,legal_ref,description
+petersen,Peterssche Formel,10,true,,Herstellungskosten je Quadratmeter mal Faktor geteilt durch Nutzungsjahre ergibt den Betrag je Quadratmeter und Jahr
+ii_bv_28,Pauschale nach § 28 der II. Berechnungsverordnung,20,true,§ 28 II. BV,Betrag je Quadratmeter und Jahr nach Gebäudealter

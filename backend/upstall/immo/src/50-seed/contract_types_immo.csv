@@ -1,0 +1,23 @@
+code,name,sort,is_system,family_code,direction_code,detail_table,occupies_object,uses_tenant_settlement,default_term_type_code,default_notice_months,default_notice_term_code,legal_basis
+lease_residential,Wohnraummietvertrag,10,true,lease,income,leases_immo,true,true,open_ended,3,month_end,§§ 535 ff. BGB
+lease_commercial,Gewerbemietvertrag,20,true,lease,income,leases_immo,true,true,fixed_term,,,"§§ 535 ff., 578 BGB"
+lease_parking,Stellplatz- oder Garagenmietvertrag,30,true,lease,income,leases_immo,true,false,open_ended,1,month_end,
+lease_storage,"Miet- oder Pachtvertrag Schuppen, Lager, Keller",40,true,lease,income,leases_immo,true,false,open_ended,1,month_end,
+right_of_use,Unentgeltliches Nutzungs- oder Wohnungsrecht,50,true,lease,neutral,leases_immo,true,true,open_ended,,,"§ 1093 BGB, Leihe §§ 598 ff. BGB"
+lease_in,Anmietung durch den Eigentümer,60,true,lease,expense,leases_immo,false,false,open_ended,,,
+land_lease_out,Pachtvertrag ausgehend (wir sind Verpächter),70,true,land_lease,income,land_leases_immo,true,false,open_ended,3,year_end,§§ 581 ff. BGB
+land_lease_in,Pachtvertrag eingehend (wir sind Pächter),80,true,land_lease,expense,land_leases_immo,false,false,open_ended,2,year_end,§§ 581 ff. BGB
+ground_lease_out,Erbbaurecht ausgegeben (Erbbauzins als Ertrag),90,true,land_lease,income,land_leases_immo,true,false,fixed_term,,,ErbbauRG
+ground_lease_in,Erbbaurecht genommen (Erbbauzins als Aufwand),100,true,land_lease,expense,land_leases_immo,false,false,fixed_term,,,ErbbauRG
+purchase,Kaufvertrag (Erwerb),110,true,purchase,neutral,acquisitions_immo,false,false,fixed_term,,,§ 311b BGB
+sale,Kaufvertrag (Verkauf),120,true,purchase,neutral,acquisitions_immo,false,false,fixed_term,,,§ 311b BGB
+loan_in,Darlehen (aufgenommen),130,true,loan,expense,loans_immo,false,false,fixed_term,,,§§ 488 ff. BGB
+loan_out,Darlehen (gewährt),140,true,loan,income,loans_immo,false,false,fixed_term,,,§§ 488 ff. BGB
+management_in,Verwaltervertrag (wir verwalten für einen Eigentümer),150,true,management,income,management_contracts_immo,false,false,open_ended,,,§§ 675 ff. BGB
+management_out,Verwaltervertrag (wir beauftragen einen Verwalter),160,true,management,expense,management_contracts_immo,false,false,open_ended,,,§§ 675 ff. BGB
+insurance,Versicherung,170,true,insurance,expense,insurance_policies_immo,false,false,auto_renew,,,VVG
+utility_supply,"Versorgungsvertrag (Strom, Gas, Wasser, Fernwärme, Müll)",180,true,utility,expense,supply_contracts_immo,false,false,open_ended,,,
+maintenance,Wartungsvertrag,190,true,service,expense,maintenance_contracts_immo,false,false,auto_renew,,,
+service,"Dienstleistungsvertrag (Hausmeister, Reinigung, Winterdienst)",200,true,service,expense,,false,false,open_ended,,,
+easement,"Dienstbarkeit, Wegerecht oder Leitungsrecht",210,true,other,neutral,,false,false,open_ended,,,
+other,Sonstiger Vertrag,220,true,other,neutral,,false,false,open_ended,,,

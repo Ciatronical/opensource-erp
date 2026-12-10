@@ -1,0 +1,43 @@
+code,name,sort,active,is_system,category_code,value_kind_code,measure_unit_code,allowed_on_plot,allowed_on_building,allowed_on_unit,rent_index_dimension_code,affects_obligations,legal_ref,hint
+construction_kind,Bauweise,10,true,true,construction,choice,,false,true,false,,false,,
+full_storeys,Anzahl Vollgeschosse,20,true,true,construction,number,,false,true,false,,false,,Die Geschosszahl insgesamt steht am Haus (buildings_immo.storeys)
+basement_kind,Keller,30,true,true,construction,choice,,false,true,false,,false,,
+basement_heated,Keller beheizt,40,true,true,construction,boolean,,false,true,false,,false,"GEG, Bekanntmachung Verbrauchsausweis",Beeinflusst den Faktor Gebäudenutzfläche AN je Wohnfläche (legal_params_immo)
+renovation_year,Jahr der letzten Kernsanierung,50,true,true,construction,number,,false,true,false,,false,,
+usable_floor_area_an,Gebäudenutzfläche AN nach GEG,60,true,true,energy,number,m2,false,true,false,,false,GEG,"Wird bei Bedarf aus der Wohnfläche geschätzt, sonst aus dem Energieausweis übernommen"
+heated_volume_ve,Beheiztes Gebäudevolumen Ve,70,true,true,energy,number,m3,false,true,false,,false,GEG,
+roof_form,Dachform,80,true,true,roof,choice,,false,true,false,,false,,
+roof_covering,Dachdeckung,90,true,true,roof,choice,,false,true,false,,false,,
+roof_insulation,Dachdämmung,100,true,true,roof,choice,,false,true,false,energy,false,,
+roof_converted,Dachgeschoss ausgebaut,110,true,true,roof,boolean,,false,true,false,,false,,
+facade_insulation,Fassadendämmung,120,true,true,facade,choice,,false,true,false,energy,false,,
+windows_glazing,Verglasung der Fenster,130,true,true,windows,choice,,false,true,true,energy,false,,
+windows_year,Einbaujahr der Fenster,140,true,true,windows,number,,false,true,true,condition,false,,
+ventilation_kind,Lüftungsart,150,true,true,heating,choice,,false,true,true,,false,,
+has_lift,Aufzug vorhanden,160,true,true,safety,boolean,,false,true,false,equipment,true,BetrSichV,Löst die Prüffristen für Aufzüge aus
+barrier_free_din18040,Barrierefrei nach DIN 18040,170,true,true,accessibility,boolean,,false,true,true,equipment,false,DIN 18040,
+heritage_listed,Denkmalgeschützt,180,true,true,heritage_zoning,boolean,,true,true,false,,false,Denkmalschutzgesetz des Landes,"Auflagen für Umbauten und Dämmung, Förderung möglich"
+redevelopment_area,Im Sanierungsgebiet,190,true,true,heritage_zoning,boolean,,true,true,false,,false,BauGB,
+preservation_statute,Erhaltungssatzung oder Milieuschutz,200,true,true,heritage_zoning,boolean,,true,true,false,,false,BauGB,Genehmigungspflicht bei Umbau und Umwandlung
+flood_zone,Hochwassergefahrengebiet,210,true,true,heritage_zoning,boolean,,true,true,false,,false,,Wirkt auf Elementarversicherung und Auflagen
+protected_area,"Schutzgebiet (Wasser, Natur, Landschaft)",220,true,true,heritage_zoning,boolean,,true,true,false,,true,,Wirkt auf Prüffristen für Heizöltanks
+drainage_kind,Entwässerung,230,true,true,outdoor,choice,,true,true,false,,true,"Abwassersatzung, Wasserrecht des Landes","Kanal, Kleinkläranlage oder abflusslose Grube; löst Wartungs- und Entleerungspflichten aus"
+water_supply_kind,Wasserversorgung,240,true,true,outdoor,choice,,true,true,false,,true,,Öffentlich oder eigener Brunnen
+fibre_available,Glasfaseranschluss verfügbar,250,true,true,connectivity,boolean,,true,true,true,,false,,
+heating_kind,Beheizung der Einheit,260,true,true,heating,choice,,false,true,true,equipment,false,,"Zentral, Gasetagenheizung, Nachtspeicher, Ofen, Fernwärme"
+hot_water_supply,Warmwasserbereitung,270,true,true,heating,choice,,false,true,true,equipment,false,,Zentral oder dezentral; steuert den Warmwasseranteil der Heizkostenabrechnung
+floor_heating,Fußbodenheizung,280,true,true,heating,boolean,,false,false,true,equipment,false,,
+bathroom_kind,Badausstattung,290,true,true,bath_kitchen,choice,,false,false,true,equipment,false,,
+wc_inside,WC innerhalb der Wohnung,300,true,true,bath_kitchen,boolean,,false,false,true,equipment,false,,
+kitchen_kind,Küche,310,true,true,bath_kitchen,choice,,false,false,true,equipment,false,,
+balcony,Balkon oder Loggia,320,true,true,other,boolean,,false,false,true,equipment,false,,Die Fläche steht in unit_metrics_immo (balcony_area)
+terrace,Terrasse,330,true,true,other,boolean,,false,false,true,equipment,false,,
+garden_use,Gartennutzung,340,true,true,other,boolean,,false,false,true,equipment,false,,
+cellar_compartment,Kellerabteil,350,true,true,other,boolean,,false,false,true,equipment,false,,
+floor_covering,Bodenbelag,360,true,true,other,choice,,false,false,true,equipment,false,,
+furnished,Möbliert,370,true,true,other,boolean,,false,false,true,,false,,Möblierungszuschlag und Vorschriften zur Mietbegrenzung gesondert beachten
+ev_charging,Ladepunkt für Elektrofahrzeug,380,true,true,other,boolean,,true,true,true,equipment,false,,
+rent_index_location,Wohnlage laut Mietspiegel,390,true,true,location,choice,,false,true,true,location,false,§ 558 Abs. 2 BGB,Einordnung nach dem örtlichen Mietspiegel
+rent_index_equipment,Ausstattungsklasse laut Mietspiegel,400,true,true,location,choice,,false,false,true,equipment,false,§ 558 Abs. 2 BGB,
+rent_index_condition,Beschaffenheit laut Mietspiegel,410,true,true,location,choice,,false,false,true,condition,false,§ 558 Abs. 2 BGB,
+energy_consumption_kwh_m2,Energieverbrauchskennwert der Einheit,420,true,true,energy,number,,false,false,true,energy,false,§ 558 Abs. 2 BGB,"In kWh je Quadratmeter und Jahr, aus Verbrauchsausweis oder Schätzung"

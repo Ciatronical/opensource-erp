@@ -28,6 +28,11 @@ export function useNavigationCards() {
                 lxcarsItems.push('-')
                 lxcarsItems.push({ title: t('MechanicView.title'), to: { name: 'mechanic' } })
             }
+            // Werkstattplaner: Aufträge je Mechaniker und Uhrzeit einplanen (Schalter feature_werkstattplaner)
+            if (oserp.isWorkshopPlannerEnabled()) {
+                lxcarsItems.push('-')
+                lxcarsItems.push({ title: t('PlannerView.title'), to: { name: 'lxcars-planner' } })
+            }
             // Hella Gutmann mega macs als Seite (docs/features/gutmann.md)
             if (oserp.isGutmannEnabled()) {
                 lxcarsItems.push('-')
@@ -75,6 +80,26 @@ export function useNavigationCards() {
 
         // KI-Trading steht im Benutzermenü der Kopfzeile (navbar.view.vue) —
         // jeder Mitarbeiter hat sein eigenes Handelssystem
+
+        // Immoabrechnung: eigenes Menü nur mit aktiver Erweiterung
+        if (oserp.isImmo()) {
+            result.push({
+                title: t('immo.menu.title'),
+                icon: 'mdi-home-city-outline',
+                items: [
+                    { title: t('immo.nav.group.overview'), to: { name: 'immo' } },
+                    { title: t('immo.nav.group.objects'), to: { name: 'immo-objects' } },
+                    { title: t('immo.nav.group.tenants'), to: { name: 'immo-contracts' } },
+                    { title: t('immo.nav.group.money'), to: { name: 'immo-money-bank' } },
+                    { title: t('immo.nav.group.billing'), to: { name: 'immo-billing' } },
+                    { title: t('immo.nav.group.documents'), to: { name: 'immo-documents' } },
+                    { title: t('immo.nav.group.acquisition'), to: { name: 'immo-acquisition' } },
+                    { title: t('immo.nav.group.tasks'), to: { name: 'immo-processes' } },
+                    '-',
+                    { title: t('immo.nav.group.admin'), to: { name: 'immo-settings' } }
+                ]
+            })
+        }
 
         // Stammdaten-Menü
         result.push(

@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Planificarea atelierului",
+        "showPlannerBlocksHint": "Afiseaza sau ascunde blocurile planificatorului de atelier in calendar",
         "title": "Calendar",
         "actions": {
             "create": "Eveniment nou",
@@ -20,6 +22,7 @@
             "saveError": "Eroare la salvare",
             "deleted": "Eveniment sters",
             "error": "A aparut o eroare",
+            "plannerBlock": "Aceasta programare apartine planificatorului de atelier. Modificati-o acolo.",
             "categoryDeleted": "Categorie stearsa",
             "categorySaved": "Categorie salvata"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Eveniment nou",
         "titleEdit": "Editare eveniment",
         "done": "Gata",
+        "discard": "Inchide fara salvare",
         "title": "Titlu",
         "allDay": "Toata ziua",
         "start": "Inceput",

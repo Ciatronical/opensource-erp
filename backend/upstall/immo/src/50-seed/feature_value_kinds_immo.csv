@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,value_column
+boolean,Ja oder Nein,10,true,true,value_bool
+number,Zahl,20,true,true,value_num
+text,Freitext,30,true,true,value_text
+choice,Auswahl,40,true,true,choice_id
+date,Datum,50,true,true,value_date

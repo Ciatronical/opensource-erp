@@ -1,0 +1,10 @@
+code,name,sort,active,is_system,is_online,has_costs
+own_website,Eigene Webseite,10,true,true,true,false
+portal,Immobilienportal,20,true,true,true,true
+classifieds,Kleinanzeigen,30,true,true,true,false
+newspaper,Zeitungsanzeige,40,true,true,false,true
+sign,Aushang oder Schild,50,true,true,false,false
+word_of_mouth,Empfehlung,60,true,true,false,false
+agent,Makler,70,true,true,false,true
+social_media,Soziale Medien,80,true,true,true,false
+other,Sonstiger Weg,90,true,true,false,false

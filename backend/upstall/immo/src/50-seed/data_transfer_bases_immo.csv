@@ -1,0 +1,5 @@
+code,name,sort,active,is_system,legal_ref
+eu_only,Verarbeitung nur in der EU oder im EWR,10,true,true,Art. 28 DSGVO
+adequacy,Angemessenheitsbeschluss der EU-Kommission,20,true,true,Art. 45 DSGVO
+scc,Standardvertragsklauseln,30,true,true,Art. 46 Abs. 2 Buchst. c DSGVO
+none,Keine Übermittlung (lokale Verarbeitung),40,true,true,

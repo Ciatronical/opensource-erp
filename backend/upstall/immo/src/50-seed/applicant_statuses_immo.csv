@@ -1,0 +1,13 @@
+code,name,sort,active,is_system,is_final,starts_retention
+inquiry,Anfrage,10,true,true,false,false
+viewing_planned,Besichtigung geplant,20,true,true,false,false
+viewed,Besichtigt,30,true,true,false,false
+documents_requested,Unterlagen angefordert,40,true,true,false,false
+documents_received,Unterlagen erhalten,50,true,true,false,false
+in_review,In Prüfung,60,true,true,false,false
+offered,Angebot gemacht,70,true,true,false,false
+accepted,Zusage des Interessenten,80,true,true,false,false
+declined_by_landlord,Absage durch den Vermieter,90,true,true,true,true
+declined_by_applicant,Absage durch den Interessenten,100,true,true,true,true
+withdrawn,Zurückgezogen,110,true,true,true,true
+contract_signed,Mietvertrag geschlossen,120,true,true,true,false

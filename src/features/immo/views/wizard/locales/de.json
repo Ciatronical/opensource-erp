@@ -1,0 +1,17 @@
+{
+    "immo": {
+        "wizard": {
+            "owner": {
+                "new_title": "Neuen Eigentümer anlegen",
+                "new_text": "Es genügt der Name. Adresse, Bankverbindung und weitere Angaben tragen Sie später in der Personenakte nach.",
+                "new_name": "Name",
+                "new_name_hint": "So, wie der Eigentümer im Grundbuch steht, zum Beispiel „Erika Mustermann“ oder „Muster Immobilien GmbH“.",
+                "new_type": "Art",
+                "new_short": "Kurzname",
+                "new_short_hint": "Erscheint in Listen und Auswahlfeldern. Leer lassen, dann gilt der Name.",
+                "new_management": "Verwaltungsart",
+                "new_save": "Eigentümer anlegen"
+            }
+        }
+    }
+}

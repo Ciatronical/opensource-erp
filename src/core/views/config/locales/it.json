@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Estensioni",
         "intro": "Moduli autonomi con uno schema di database proprio. Il cambio esegue un aggiornamento del database e ricarica l'applicazione.",
-        "none": "Nessuna estensione disponibile."
+        "none": "Nessuna estensione disponibile.",
+        "blocked_by": "Non attivabile finché {names} è attivo."
     },
     "extensionChange": {
         "confirm_title": "Modificare le estensioni?",
@@ -400,7 +401,8 @@
         "data_hint": "I dati di un'estensione disattivata vengono conservati.",
         "confirm_button": "Sì, modifica le estensioni",
         "schema_update_required": "Non è stato possibile salvare le estensioni. Eseguire prima l'aggiornamento del database (Strumenti di sviluppo > Aggiornamento schema).",
-        "save_failed": "Non è stato possibile salvare le estensioni."
+        "save_failed": "Non è stato possibile salvare le estensioni.",
+        "conflict": "Queste estensioni non possono essere attive contemporaneamente. Disattivare prima l'altra estensione."
     },
     "configLoadError": "Errore di configurazione",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Orari delle pause separati da virgola, formato: HH:MM-HH:MM (es. 09:00-09:30, 12:00-12:30). Il timer si mette automaticamente in pausa durante le pause.",
         "lxcarsWerkstattleitungGroup": "Direzione officina (gruppo)",
         "lxcarsWerkstattleitungGroup_help": "Gruppo utenti per i responsabili dell'officina. I membri di questo gruppo vedono il report di squadra con il confronto di tutti i meccanici.",
+        "lxcarsPlannerGroup": "Pianificatore officina (gruppo)",
+        "lxcarsPlannerGroup_help": "Gruppo utenti per il pianificatore dell'officina. I membri di questo gruppo possono pianificare nel pianificatore dell'officina e gestire orari di lavoro e assenze. La direzione dell'officina e gli amministratori possono sempre. Se non è selezionato alcun gruppo, tutti possono pianificare.",
         "lxcarsZeiterfassung": "Rilevazione tempi",
         "whatsappProfilePicture": {
             "errFormat": "Sono consentiti solo JPEG e PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Chiusura automatica dopo",
         "typeBarrier": "Barriera",
         "typeGate": "Cancello",
-        "typeLight": "Semaforo / Luce"
+        "typeLight": "Semaforo / Luce",
+        "openOrderSkip": "Segnala solo gli arrivi",
+        "openOrderSkip_help": "Se attivo: un veicolo con un ordine di officina aperto viene segnalato una volta per ordine nella barra informativa (un clic apre l'ordine), un veicolo senza ordine aperto una volta al giorno. Gli altri ingressi – manovre, giri di prova – restano silenziosi. Dopo la chiusura di un ordine, l'ingresso successivo viene segnalato di nuovo. Il cancello non viene aperto per i veicoli con ordine aperto. Se disattivato: ogni ingresso viene segnalato.",
+        "complaintDays": "Finestra reclami (giorni)",
+        "complaintDays_help": "Se un veicolo ritorna entro questo numero di giorni dalla chiusura del suo ordine, viene evidenziato nella barra informativa come possibile reclamo. Predefinito: 2.",
+        "absenceDays": "Segnala di nuovo dopo assenza (giorni)",
+        "absenceDays_help": "Un veicolo con ordine aperto viene segnalato di nuovo se la telecamera non lo ha visto affatto per questo numero di giorni (appuntamento successivo). 0 = disattivato. Predefinito: 3.",
+        "regularDays": "Nascondi i frequentatori abituali da (giorni)",
+        "regularDays_help": "Un veicolo senza ordine visto in almeno questo numero degli ultimi 7 giorni (dipendente, vicino, fornitore) non viene più segnalato. 0 = disattivato. Predefinito: 3."
     },
     "einvoice": {
         "tab_title": "Fattura elettronica",
@@ -1687,5 +1699,7 @@
         "finish": "Fine",
         "close": "Chiudi",
         "stepOf": "Passo {step} di {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planner officina",
+    "featureWorkshopPlannerDesc": "Tabellone di pianificazione dell'officina: pianificare gli ordini per meccanico e orario, con utilizzo, assenze e confronto tra previsto ed effettivo. Voce di menu sotto Veicoli."
 }

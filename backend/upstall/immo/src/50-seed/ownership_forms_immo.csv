@@ -1,0 +1,8 @@
+code,name,sort,is_system
+sole,Alleineigentum,10,true
+fractional,Bruchteilseigentum,20,true
+joint,Gesamthandseigentum (z. B. GbR),30,true
+community_of_heirs,Erbengemeinschaft,40,true
+condominium,Wohnungs- oder Teileigentum,50,true
+usufruct,Nießbrauch,60,true
+leasehold,Erbbaurecht,70,true

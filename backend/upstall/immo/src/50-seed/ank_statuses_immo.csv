@@ -1,0 +1,6 @@
+code,name,sort,is_system
+watching,Beobachtet,10,true
+near_limit,Nahe der Grenze,20,true
+exceeded,Grenze überschritten,30,true
+closed_below,Abgeschlossen unter der Grenze,40,true
+closed_exceeded,"Abgeschlossen, Grenze überschritten",50,true

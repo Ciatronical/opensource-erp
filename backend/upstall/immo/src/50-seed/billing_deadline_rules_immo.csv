@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_basis,is_statutory,default_months
+statutory_556_3,Gesetzliche Frist bei Wohnraum (zwölf Monate nach Ende des Abrechnungszeitraums),10,true,§ 556 Abs. 3 BGB,true,12
+contractual,Vertraglich vereinbarte Frist,20,true,Vertrag,false,12
+equitable,"Keine gesetzliche Frist (Gewerbe), Verwirkung nach Treu und Glauben",30,true,"§ 242 BGB, Rechtsprechung prüfen",false,12
+none,Keine Abrechnung,40,true,,false,

@@ -1,0 +1,6 @@
+code,name,sort,is_system,is_final
+proposed,Vorschlag,10,true,false
+reviewed,Geprüft,20,true,false
+confirmed,Übernommen,30,true,true
+rejected,Verworfen,40,true,true
+superseded,Ersetzt,50,true,true

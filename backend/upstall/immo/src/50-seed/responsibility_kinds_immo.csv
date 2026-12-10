@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+owner,Eigentümer,10,true,true
+occupant,Besitzer (Mieter),20,true,true
+occupant_transferable,"Besitzer, Übertragung auf den Eigentümer möglich",30,true,true
+varies,Je nach Vereinbarung oder Land verschieden,40,true,true

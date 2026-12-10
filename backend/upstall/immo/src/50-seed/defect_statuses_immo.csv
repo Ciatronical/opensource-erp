@@ -1,0 +1,9 @@
+code,name,sort,active,is_system,is_final
+reported,Gemeldet,10,true,true,false
+acknowledged,Eingang bestätigt,20,true,true,false
+inspection_planned,Besichtigung geplant,30,true,true,false
+in_progress,In Bearbeitung,40,true,true,false
+remedied,Beseitigt,50,true,true,false
+disputed,Streitig,60,true,true,false
+rejected,"Zurückgewiesen, kein Mangel",70,true,true,true
+closed,Abgeschlossen,80,true,true,true

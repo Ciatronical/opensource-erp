@@ -1,0 +1,2 @@
+code,name,sort,is_system,base_year,country,publisher,publisher_ref,source_url,frequency_code,valid_from,note
+vpi_de_2020,"Verbraucherpreisindex Deutschland, Gesamtindex, Basis 2020 gleich 100",10,true,2020,DE,Statistisches Bundesamt (Destatis),"VPI Gesamtindex, Basis 2020",https://www.destatis.de,monthly,2020-01-01,"Werte übernommen aus der Tabelle des Statistischen Amts München, Stand Oktober 2026. Dezember 2019 sowie November und Dezember 2026 fehlen. Vorgängerreihe Basis 2015 und Verkettungsfaktor nicht erfasst, prüfen"

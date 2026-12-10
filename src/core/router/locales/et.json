@@ -41,6 +41,7 @@
         "anschlagtafel": "/teadetetahvel",
         "editCv": "/klient-tarnija/muuda",
         "lxcarsReports": "/kasutaja/aruanded",
+        "lxcarsPlanner": "/tookoja-planeerija",
         "camera": "/kaamerad",
         "hr": "/personal",
         "hrPayroll": "/personal/palk",

@@ -1,0 +1,8 @@
+/* Tarifcheck: Beschriftung bleibt bei Knöpfen mit Symbol auch unter 1280 px sichtbar (sonst blendet style.css den Text aus);
+   am Handy mindestens 44 px hohe Bedienelemente. */
+.v-main .v-btn.tf-labelled:has(.v-btn__prepend) > .v-btn__content { display: inline; }
+.v-main .v-btn.tf-labelled:has(.v-btn__prepend) > .v-btn__prepend { margin-inline-end: var(--oserp-gap-xs, 4px); }
+@media (max-width: 600px), (pointer: coarse) {
+    .tf .v-btn:not(.v-btn--icon) { min-height: 44px; }
+    .tf .v-btn.v-btn--icon { width: 44px; height: 44px; }
+}

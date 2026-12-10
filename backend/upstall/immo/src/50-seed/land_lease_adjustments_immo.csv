@@ -1,0 +1,6 @@
+code,name,sort,is_system,legal_ref,is_automatic
+none,Keine Anpassungsklausel,10,true,,false
+index,Wertsicherung nach Verbraucherpreisindex,20,true,§ 3 PrKG prüfen,false
+step,Staffel,30,true,,true
+discretion,Billiges Ermessen einer Partei,40,true,§ 315 BGB,false
+renegotiation,Neuverhandlung nach Frist,50,true,,false

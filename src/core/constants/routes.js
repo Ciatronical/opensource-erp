@@ -22,6 +22,12 @@ export const ENTITY_ROUTE_NAMES = Object.freeze({
     purchase_order: 'faktura-order-view',
     request_quotation: 'faktura-quotation-view',
     purchase_delivery_order: 'faktura-delivery-order-view',
+    immo_party: 'immo-party',
+    immo_owner: 'immo-owner',
+    immo_plot: 'immo-plot',
+    immo_building: 'immo-building',
+    immo_unit: 'immo-unit',
+    immo_process: 'immo-process',
     article: 'article-edit',
     vehicle: 'car',
     wiki: 'wiki-read'

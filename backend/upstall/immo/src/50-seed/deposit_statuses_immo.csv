@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_final
+none_required,Keine erforderlich,10,true,false
+agreed,"Vereinbart, noch nichts erhalten",20,true,false
+partially_paid,Teilweise erhalten (Raten),30,true,false
+paid,Vollständig erhalten,40,true,false
+return_due,Rückgabe fällig,50,true,false
+partially_returned,Teilweise zurückgegeben,60,true,false
+returned,Zurückgegeben,70,true,true
+retained,Mit Forderungen verrechnet,80,true,true
+closed,Abgeschlossen,90,true,true

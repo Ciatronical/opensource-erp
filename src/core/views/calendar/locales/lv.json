@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Darbnīcas plānošana",
+        "showPlannerBlocksHint": "Rādīt vai slēpt darbnīcas plānotāja blokus kalendārā",
         "title": "Kalendārs",
         "actions": {
             "create": "Jauns notikums",
@@ -20,6 +22,7 @@
             "saveError": "Kļūda saglabājot",
             "deleted": "Notikums dzēsts",
             "error": "Radās kļūda",
+            "plannerBlock": "Šis termiņš pieder darbnīcas plānotājam. Lūdzu, mainiet to tur.",
             "categoryDeleted": "Kategorija dzēsta",
             "categorySaved": "Kategorija saglabāta"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Jauns notikums",
         "titleEdit": "Rediģēt notikumu",
         "done": "Gatavs",
+        "discard": "Aizvērt bez saglabāšanas",
         "title": "Virsraksts",
         "allDay": "Visa diena",
         "start": "Sākums",

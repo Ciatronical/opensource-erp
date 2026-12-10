@@ -1,0 +1,5 @@
+price_year,price_per_t,corridor_min,corridor_max,legal_ref,source,verified_on,valid_from,valid_to,note
+2023,30,,,CO2KostAufG § 4,BEHG-Festpreis,2026-12-08,2023-01-01,2023-12-31,prüfen: Quelle nicht abgerufen
+2024,45,,,CO2KostAufG § 4,BEHG-Festpreis,2026-12-08,2024-01-01,2024-12-31,prüfen
+2025,55,,,CO2KostAufG § 4,BEHG-Festpreis,2026-12-08,2025-01-01,2025-12-31,prüfen
+2026,60,55,65,CO2KostAufG § 4 Nr. 2,"Mittelwert des Preiskorridors 55 bis 65 Euro, UBA veröffentlicht vor Jahresbeginn",2026-12-08,2026-01-01,2026-12-31,"prüfen: für 2027 ist die Gesetzgebung offen, kein Wert eingetragen"

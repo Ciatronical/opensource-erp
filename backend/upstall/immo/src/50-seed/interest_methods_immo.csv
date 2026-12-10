@@ -1,0 +1,5 @@
+code,name,sort,is_system,year_basis,uses_30_day_months,formula_key
+thirty_360,"30/360 (deutsche Methode, Monat zu 30 Tagen)",10,true,360,true,thirty_360
+act_360,Tatsächliche Tage durch 360,20,true,360,false,act_360
+act_365,Tatsächliche Tage durch 365,30,true,365,false,act_365
+act_act,Tatsächliche Tage durch tatsächliche Jahrestage,40,true,,false,act_act

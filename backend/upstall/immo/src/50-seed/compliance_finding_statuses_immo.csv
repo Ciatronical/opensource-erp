@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,counts_as_open,is_final
+open,Offen,10,true,true,true,false
+confirmed,Bewusst abweichend bestätigt,20,true,true,false,false
+resolved,Behoben,30,true,true,false,true
+obsolete,Überholt (Sachverhalt entfallen),40,true,true,false,true
+dismissed,Nicht anwendbar (begründet),50,true,true,false,true

@@ -1,0 +1,9 @@
+code,name,sort,is_system,legal_strength,proves_receipt,receipt_rule_code,note
+none,Kein Nachweis,10,true,0,false,none,
+tracking,Sendungsverfolgung,20,true,30,false,delivery_date_provider,"Zeigt Zustellung, aber nicht den Inhalt"
+read_receipt,Lesebestätigung,30,true,20,false,none,"Vom Empfänger abhängig, kein verlässlicher Nachweis"
+portal_receipt,Abruf im Portal,40,true,40,true,same_day,Nur bei vereinbarter Portalnutzung
+einwurf_einschreiben,Einwurf-Einschreiben,50,true,70,true,same_day,"Einlieferungs- und Auslieferungsbeleg; Beweiswert in der Rechtsprechung unterschiedlich, prüfen"
+witness_statement,Zeugenerklärung zum Einwurf,60,true,75,true,witness_statement,Zeuge kennt den Inhalt und bestätigt den Einwurf
+handover_protocol,Übergabe mit Empfangsbestätigung,70,true,85,true,handover_date,Unterschrift des Empfängers auf Doppel oder Protokoll
+uebergabe_einschreiben,Übergabe-Einschreiben,80,true,90,true,same_day,"Persönliche Übergabe gegen Unterschrift; bei Abwesenheit Benachrichtigung, Zugang erst bei Abholung, prüfen"

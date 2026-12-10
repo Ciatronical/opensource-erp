@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Rozszerzenia",
         "intro": "Samodzielne moduły z własnym schematem bazy danych. Przełączenie uruchamia aktualizację bazy danych i przeładowuje aplikację.",
-        "none": "Brak dostępnych rozszerzeń."
+        "none": "Brak dostępnych rozszerzeń.",
+        "blocked_by": "Nie można włączyć, dopóki aktywne jest {names}."
     },
     "extensionChange": {
         "confirm_title": "Zmienić rozszerzenia?",
@@ -400,7 +401,8 @@
         "data_hint": "Dane wyłączonego rozszerzenia zostają zachowane.",
         "confirm_button": "Tak, zmień rozszerzenia",
         "schema_update_required": "Nie udało się zapisać rozszerzeń. Najpierw wykonaj aktualizację bazy danych (Narzędzia programisty > Aktualizacja schematu).",
-        "save_failed": "Nie udało się zapisać rozszerzeń."
+        "save_failed": "Nie udało się zapisać rozszerzeń.",
+        "conflict": "Te rozszerzenia nie mogą być aktywne jednocześnie. Najpierw wyłącz drugie rozszerzenie."
     },
     "configLoadError": "Błąd konfiguracji",
     "syntaxErrorInConfigFile": "Błąd składni w pliku konfiguracyjnym",
@@ -758,6 +760,8 @@
         "lxcarsPausen_help": "Czasy przerw oddzielone przecinkami, format: HH:MM-HH:MM (np. 09:00-09:30, 12:00-12:30). Timer automatycznie wstrzymuje się podczas przerw.",
         "lxcarsWerkstattleitungGroup": "Kierownictwo warsztatu (grupa)",
         "lxcarsWerkstattleitungGroup_help": "Grupa użytkowników dla kierowników warsztatu. Członkowie tej grupy widzą raport zespołowy z porównaniem wszystkich mechaników.",
+        "lxcarsPlannerGroup": "Planer warsztatu (grupa)",
+        "lxcarsPlannerGroup_help": "Grupa użytkowników dla planera warsztatu. Członkowie tej grupy mogą planować w planerze warsztatu oraz zarządzać czasem pracy i nieobecnościami. Kierownictwo warsztatu i administratorzy mogą zawsze. Jeśli nie wybrano grupy, planować mogą wszyscy.",
         "lxcarsZeiterfassung": "Rejestracja czasu",
         "whatsappProfilePicture": {
             "errFormat": "Dozwolone są tylko JPEG i PNG",
@@ -1661,8 +1665,14 @@
         "clearConfirm": "Naprawdę usunąć wszystkie rozpoznania?",
         "clearYes": "Tak, usuń",
         "uptime": "Działa od",
-        "openOrderSkip": "Pomijaj pojazdy z otwartym zleceniem",
-        "openOrderSkip_help": "Gdy włączone: pojazdy z trwającym zleceniem warsztatowym są pokazywane na pasku informacyjnym tylko przy pierwszym wjeździe od utworzenia zlecenia (kliknięcie otwiera zlecenie); kolejne wjazdy nie są już zgłaszane. Brama nie jest dla nich otwierana. Domyślnie: wyłączone.",
+        "openOrderSkip": "Zgłaszaj tylko przyjazdy",
+        "openOrderSkip_help": "Gdy aktywne: pojazd z otwartym zleceniem warsztatowym jest zgłaszany na pasku informacyjnym raz na zlecenie (kliknięcie otwiera zlecenie), pojazd bez otwartego zlecenia raz dziennie. Kolejne wjazdy – manewrowanie, jazdy próbne – nie są zgłaszane. Po zamknięciu zlecenia następny wjazd jest zgłaszany ponownie. Brama nie jest otwierana dla pojazdów z otwartym zleceniem. Gdy wyłączone: zgłaszany jest każdy wjazd.",
+        "complaintDays": "Okno reklamacji (dni)",
+        "complaintDays_help": "Jeśli pojazd wróci w ciągu tylu dni po zamknięciu zlecenia, zostanie wyróżniony na pasku informacyjnym jako możliwa reklamacja. Domyślnie: 2.",
+        "absenceDays": "Zgłoś ponownie po nieobecności (dni)",
+        "absenceDays_help": "Pojazd z otwartym zleceniem jest zgłaszany ponownie, jeśli kamera nie widziała go wcale przez tyle dni (kolejna wizyta). 0 = wyłączone. Domyślnie: 3.",
+        "regularDays": "Ukryj stałych bywalców od (dni)",
+        "regularDays_help": "Pojazd bez zlecenia widziany w co najmniej tylu z ostatnich 7 dni (pracownik, sąsiad, dostawca) nie jest już zgłaszany. 0 = wyłączone. Domyślnie: 3.",
         "healthNoData": "Brak danych — usługa zapisuje sygnały życia po pierwszym uruchomieniu",
         "healthSkipped": "Pominięte",
         "eventError": "Błąd",
@@ -1870,5 +1880,7 @@
         "finish": "Zakończ",
         "close": "Zamknij",
         "stepOf": "Krok {step} z {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planer warsztatu",
+    "featureWorkshopPlannerDesc": "Tablica planowania warsztatu: planowanie zleceń wg mechanika i godziny, z obłożeniem, nieobecnościami i porównaniem planu z czasem rzeczywistym. Pozycja menu w sekcji Pojazdy."
 }

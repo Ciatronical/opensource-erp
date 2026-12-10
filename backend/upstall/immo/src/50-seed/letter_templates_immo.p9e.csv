@@ -1,0 +1,2 @@
+code,name,letter_type_code,template_kind_code,language,subject,body,latex_template,attachments_spec,requires_form_code,is_reviewed,legal_basis,source,is_system,sort,active,valid_from
+text_evidence_inspection_notice,Standardsatz Belegeinsicht,,text_block,de,,Die Belege zu dieser Abrechnung können nach Terminabsprache beim Vermieter eingesehen werden.,,,,false,§ 259 BGB,"Entwurf; rechtlich nicht geprüft",true,45,true,2000-01-01

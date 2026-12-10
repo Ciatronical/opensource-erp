@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,is_taxable,default_rate,legal_ref
+exempt_4_12,Steuerfrei (Vermietung und Verpachtung),10,true,true,false,,§ 4 Nr. 12 Buchst. a UStG
+option_9,Steuerpflichtig durch Option,20,true,true,true,19.0,"§ 9 UStG, Satz nach § 12 Abs. 1 UStG"
+taxable_19,"Steuerpflichtig, Regelsatz",30,true,true,true,19.0,§ 12 Abs. 1 UStG
+taxable_7,"Steuerpflichtig, ermäßigter Satz",40,true,true,true,7.0,§ 12 Abs. 2 UStG
+not_taxable,"Nicht steuerbar (Kaution, Schadensersatz, durchlaufende Posten)",50,true,true,false,,§ 1 Abs. 1 UStG
+small_business,Kleinunternehmer ohne Steuerausweis,60,true,true,false,,§ 19 UStG

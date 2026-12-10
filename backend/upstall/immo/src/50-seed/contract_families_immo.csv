@@ -1,0 +1,10 @@
+code,name,sort,is_system
+lease,Miete und Nutzung,10,true
+land_lease,Pacht und Erbbau,20,true
+purchase,Kauf und Verkauf,30,true
+loan,Darlehen,40,true
+management,Verwaltung,50,true
+insurance,Versicherung,60,true
+utility,Versorgung,70,true
+service,Wartung und Dienstleistung,80,true
+other,Sonstige,90,true

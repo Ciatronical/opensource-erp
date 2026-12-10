@@ -1,0 +1,45 @@
+code,name,sort,active,is_system
+rent_increase,Miete und Mieterhöhung,10,true,true
+operating_costs,Betriebskosten,20,true,true
+heating,Heizkosten (HeizkostenV),30,true,true
+co2,CO2-Kosten (CO2KostAufG),40,true,true
+deposit,Kaution,50,true,true
+termination,Kündigung,60,true,true
+dunning,Mahnwesen und Verzug,70,true,true
+payment,Zahlungen und Tilgung,80,true,true
+charge,Sollstellung,90,true,true
+reduction,Mietminderung,100,true,true
+letters,Schreiben und Form,110,true,true
+meters,Zähler und Eichung,120,true,true
+acquisition,Erwerb,130,true,true
+tax,Steuern,140,true,true
+pl,Ergebnisrechnung,150,true,true
+energy,Energie und Gebäude,160,true,true
+lease,Pacht,170,true,true
+bookkeeping,Buchführung und GoBD,180,true,true
+other,Sonstiges,190,true,true
+settlement,Betriebskostenabrechnung,200,true,true
+cost,Kostenerfassung,210,true,true
+allocation,Umlage und Verteilung,220,true,true
+delivery,Zustellung,230,true,true
+loan,Darlehen und Finanzierung,240,true,true
+depreciation,Abschreibung,250,true,true
+land_register,Grundbuch,260,true,true
+operator_duties,Betreiberpflichten,270,true,true
+tenancy,Mietverhältnis,280,true,true
+data_protection,Datenschutz,290,true,true
+insurance,Versicherung,300,true,true
+building_law,Baurecht,310,true,true
+warranty,Gewährleistung,320,true,true
+kpi,Kennzahlen und Schwellen,330,true,true
+finance,Finanzierung,340,true,true
+rent,Miete (Vertrag und Erhöhung),350,true,true
+contract,Vertrag,360,true,true
+vat,Umsatzsteuer,370,true,true
+notice,Kündigung (Wohnraum),380,true,true
+ai,KI-Nutzung,390,true,true
+letter,Schreiben,400,true,true
+dispatch,Versand und Zustellung,410,true,true
+doc,Dokumente,420,true,true
+clarification,Klärungspunkte,430,true,true
+platform,Plattform (Stand der Rechtsdaten),440,true,true

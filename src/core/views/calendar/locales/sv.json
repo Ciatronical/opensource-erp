@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Verkstadsplanering",
+        "showPlannerBlocksHint": "Visa eller dolj verkstadsplanerarens block i kalendern",
         "title": "Kalender",
         "actions": {
             "create": "Nytt mote",
@@ -20,6 +22,7 @@
             "saveError": "Fel vid sparande",
             "deleted": "Mote raderat",
             "error": "Ett fel uppstod",
+            "plannerBlock": "Den har bokningen tillhor verkstadsplaneraren. Andra den dar.",
             "categoryDeleted": "Kategori raderad",
             "categorySaved": "Kategori sparad"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Nytt mote",
         "titleEdit": "Redigera mote",
         "done": "Klar",
+        "discard": "Stäng utan att spara",
         "title": "Titel",
         "allDay": "Heldag",
         "start": "Start",

@@ -1,0 +1,10 @@
+energy_source_code,hs_to_hi_factor,hi_per_unit_kwh,pef_nren,co2_g_per_kwh,co2_kostaufg_kg_per_kwh,legal_ref,source,status_code,verified_on,valid_from,valid_to,note
+natural_gas,0.9,,1.1,240,0.2016,"GEG Anlage 4 (Primärenergie), Anlage 9 (Emission); § 2 CO2KostAufG bzw. BEHG (CO2-Kostenaufteilung)","Befund 13 Abschnitt 1.4; Hi gleich Hs mal 0,9 für Erdgas; Zahlen nicht gegen Primärquelle gelesen",check,2026-12-08,2020-11-01,,prüfen
+heating_oil,,10,1.1,310,,"GEG Anlage 4 (Primärenergie), Anlage 9 (Emission)",Befund 13 Abschnitt 1.4; Heizöl etwa 10 kWh je Liter (Hi),check,2026-12-08,2020-11-01,,prüfen
+lpg,,,,270,,GEG Anlage 9 (Emission),Befund 13 Abschnitt 1.4; Primärenergiefaktor und Heizwert nicht belegt,check,2026-12-08,2020-11-01,,prüfen
+hard_coal,,,,400,,GEG Anlage 9 (Emission),Befund 13 Abschnitt 1.4; sonstige Faktoren nicht belegt,check,2026-12-08,2020-11-01,,prüfen
+lignite,,,,430,,GEG Anlage 9 (Emission),Befund 13 Abschnitt 1.4; sonstige Faktoren nicht belegt,check,2026-12-08,2020-11-01,,prüfen
+wood_logs,,,0.2,20,,GEG Anlage 4 und 9,"Befund 13: Holz allgemein 0,2 und 20 g je kWh; Heizwert je Brennstoffart nicht belegt",check,2026-12-08,2020-11-01,,prüfen
+wood_pellets,,,0.2,20,,GEG Anlage 4 und 9,"Befund 13: Holz allgemein 0,2 und 20 g je kWh; Heizwert je Brennstoffart nicht belegt",check,2026-12-08,2020-11-01,,prüfen
+wood_chips,,,0.2,20,,GEG Anlage 4 und 9,"Befund 13: Holz allgemein 0,2 und 20 g je kWh; Heizwert je Brennstoffart nicht belegt",check,2026-12-08,2020-11-01,,prüfen
+electricity,,1,1.8,560,,"GEG Anlage 4 (Primärenergie netzbezogen), Anlage 9 (Emission)",Befund 13 Abschnitt 1.4,check,2026-12-08,2020-11-01,,prüfen

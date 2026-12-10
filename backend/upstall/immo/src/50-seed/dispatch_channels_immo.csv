@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_electronic,needs_address,needs_email,satisfies_text_form,satisfies_written_form,receipt_rule_code,note
+email,E-Mail,10,true,true,false,true,true,false,next_working_day,"Zugang erst bei Abrufbarkeit im Machtbereich des Empfängers, Nachweis schwach; Rechtsstand prüfen"
+eletter,E-Brief (Hybridbrief),20,true,true,true,false,true,false,delivery_date_provider,"Der Anbieter druckt und versendet; keine eigenhändige Unterschrift, daher nicht für Schriftform; Rechtsstand prüfen"
+post_manual,"Post, selbst versendet",30,true,false,true,false,true,true,none,Zugang ohne Einschreiben nicht beweisbar
+hand_delivery,Persönliche Übergabe,40,true,false,false,false,true,true,handover_date,Empfangsbestätigung auf Doppel oder Protokoll
+witness_drop,Einwurf durch Boten oder Zeugen,50,true,false,true,false,true,true,witness_statement,"Zeuge liest das Schreiben, wirft ein und erklärt dies schriftlich"
+portal,Mieterportal,60,true,true,false,false,true,false,same_day,Nur mit vereinbarter Portalnutzung; Rechtsstand prüfen

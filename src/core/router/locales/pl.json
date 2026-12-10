@@ -41,6 +41,7 @@
         "anschlagtafel": "/tablica",
         "editCv": "/klient-dostawca/edytuj",
         "lxcarsReports": "/uzytkownik/raporty",
+        "lxcarsPlanner": "/planer-warsztatu",
         "camera": "/kamery",
         "hr": "/kadry",
         "hrPayroll": "/kadry/place",

@@ -13,6 +13,7 @@
 function getExtensions($data) {
     $db = DbhCompany::begin();
     $active = getActiveExtensions($db);
+    $conflicts = extensionConflicts();
 
     $catalog = [];
     foreach (glob(__DIR__ . '/../../upstall/*/extension.json') as $file) {
@@ -34,7 +35,11 @@ function getExtensions($data) {
             'title'       => $meta['title'] ?? $dir,
             'icon'        => $meta['icon'] ?? 'mdi-puzzle',
             'description' => $meta['description'] ?? '',
-            'active'      => in_array($dir, $active, true)
+            'active'      => in_array($dir, $active, true),
+            // Erweiterungen, die nicht gleichzeitig aktiv sein dürfen, und welche
+            // davon gerade aktiv sind — solange lässt sich diese nicht einschalten
+            'conflicts'   => $conflicts[$dir] ?? [],
+            'blocked_by'  => array_values(array_intersect($conflicts[$dir] ?? [], $active))
         ];
     }
 
@@ -72,6 +77,17 @@ function saveExtensions($data) {
         $data['extensions'] ?? [],
         fn($n) => is_string($n) && preg_match('/^[a-zA-Z0-9_-]+$/', $n)
     )));
+
+    // Erweiterungen, die sich gegenseitig ausschliessen (extension.json,
+    // Schlüssel "conflicts"), dürfen nicht zusammen aktiv werden. Geprüft wird
+    // die gewünschte Menge: wer aus einem Altbestand beide aktiv hat, kann
+    // eine davon weiterhin abschalten.
+    $conflict = findExtensionConflict($names);
+    if ($conflict !== null) {
+        resultInfo(false, 'EXTENSION_CONFLICT',
+            "Die Erweiterungen '{$conflict[0]}' und '{$conflict[1]}' können nicht gleichzeitig aktiv sein.");
+        return;
+    }
 
     $query = <<<SQL
         WITH wanted AS (

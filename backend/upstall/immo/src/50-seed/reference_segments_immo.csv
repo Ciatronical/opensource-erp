@@ -1,0 +1,5 @@
+code,name,sort,is_system
+new_customer,Neukunden,10,true
+existing_customer,Bestandskunden,20,true
+basic_supply,Grundversorgung,30,true
+commercial,Gewerbe,40,true

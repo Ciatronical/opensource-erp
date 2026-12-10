@@ -1,0 +1,11 @@
+code,name,sort,is_system
+queued,In Warteschlange gestellt,10,true
+sent,Versendet,20,true
+delivered,Zugestellt,30,true
+returned,Zurückgekommen,40,true
+bounced,Nicht zustellbar,50,true
+read,Gelesen,60,true
+failed,Fehlgeschlagen,70,true
+canceled,Storniert,80,true
+proof_added,Nachweis ergänzt,90,true
+retried,Erneut versucht,100,true

@@ -1,0 +1,5 @@
+code,name,sort,is_system
+month,Monat,10,true
+quarter,Quartal,20,true
+year,Jahr,30,true
+tax_year,Steuerjahr,40,true

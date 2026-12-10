@@ -1,0 +1,5 @@
+code,name,sort,is_system
+base,Basisfall,10,true
+pessimistic,"Pessimistisch (Zins +2 Punkte, Leerstand 10 %, keine Mieterhöhung)",20,true
+optimistic,Optimistisch,30,true
+custom,Eigenes Szenario,40,true

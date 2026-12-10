@@ -1,0 +1,8 @@
+code,name,sort,is_system,legal_ref
+none,Keine Ausnahme,10,true,
+max2_owner_occupied,"Haus mit höchstens zwei Wohnungen, davon eine vom Vermieter bewohnt",20,true,§ 2 HeizkostenV
+low_demand,Heizwärmebedarf unter 15 kWh je m2 und Jahr,30,true,§ 11 HeizkostenV
+disproportionate_cost,Unverhältnismäßig hohe Kosten der Erfassung,40,true,§ 11 HeizkostenV
+pre_1981_no_influence,"Vor dem 01.07.1981 bezugsfertig, Nutzer kann den Verbrauch nicht beeinflussen",50,true,§ 11 HeizkostenV
+care_home,"Alters-, Pflege- oder Studentenheim",60,true,§ 11 HeizkostenV
+renewable_dominant,"Überwiegend Wärmerückgewinnung, Solar oder Kraft-Wärme-Kopplung",70,true,§ 11 HeizkostenV

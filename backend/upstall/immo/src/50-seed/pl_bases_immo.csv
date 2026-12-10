@@ -1,0 +1,3 @@
+code,name,sort,active,is_system,legal_ref
+cash,Zufluss und Abfluss (Ist),10,true,true,§ 11 EStG
+accrual,Periodengerecht nach Leistungszeitraum (Soll),20,true,true,§ 252 Abs. 1 Nr. 5 HGB

@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Atolye planlamasi",
+        "showPlannerBlocksHint": "Atolye planlayicisinin bloklarini takvimde goster veya gizle",
         "title": "Takvim",
         "actions": {
             "create": "Yeni etkinlik",
@@ -20,6 +22,7 @@
             "saveError": "Kaydetme hatasi",
             "deleted": "Etkinlik silindi",
             "error": "Bir hata olustu",
+            "plannerBlock": "Bu randevu atolye planlayicisina ait. Lutfen orada degistirin.",
             "categoryDeleted": "Kategori silindi",
             "categorySaved": "Kategori kaydedildi"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Yeni etkinlik",
         "titleEdit": "Etkinligi duzenle",
         "done": "Tamam",
+        "discard": "Kaydetmeden kapat",
         "title": "Baslik",
         "allDay": "Tum gun",
         "start": "Baslangic",

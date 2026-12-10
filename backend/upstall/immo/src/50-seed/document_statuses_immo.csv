@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_final
+uploaded,Hochgeladen,10,true,false
+classifying,Wird klassifiziert,20,true,false
+classified,Klassifiziert,30,true,false
+extracting,Wird ausgelesen,40,true,false
+extracted,"Ausgelesen, Prüfung offen",50,true,false
+confirmed,Bestätigt und übernommen,60,true,true
+archived,Abgelegt ohne Auslesung,70,true,true
+error,Fehler bei der Verarbeitung,80,true,false
+deleted,Gelöscht,90,true,true

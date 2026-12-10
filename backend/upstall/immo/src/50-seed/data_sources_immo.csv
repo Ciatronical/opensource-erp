@@ -1,0 +1,10 @@
+code,name,sort,is_system
+manual,Manuell erfasst,10,true
+contract,Aus Vertrag,20,true
+measurement,Aufmaß oder Messung,30,true
+authority,Behörde oder Amt,40,true
+calculation,Berechnet,50,true
+estimate,Geschätzt,60,true
+import,Import,70,true
+ai_confirmed,"KI-Vorschlag, vom Benutzer bestätigt",80,true
+document,Aus Dokument übernommen,90,true

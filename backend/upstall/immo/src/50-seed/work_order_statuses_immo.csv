@@ -1,0 +1,13 @@
+code,name,sort,active,is_system,is_final,is_cost_relevant
+draft,Entwurf,10,true,true,false,false
+quote_requested,Angebote angefragt,20,true,true,false,false
+quoted,Angebote liegen vor,30,true,true,false,false
+approved,Freigegeben,40,true,true,false,false
+ordered,Beauftragt,50,true,true,false,true
+scheduled,Termin vereinbart,60,true,true,false,true
+in_progress,In Arbeit,70,true,true,false,true
+completed,Ausgeführt,80,true,true,false,true
+accepted,Abgenommen,90,true,true,false,true
+invoiced,Rechnung liegt vor,100,true,true,false,true
+closed,Abgeschlossen,110,true,true,true,true
+cancelled,Storniert,120,true,true,true,false

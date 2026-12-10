@@ -1,0 +1,7 @@
+code,name,sort,is_system,side_code,legal_basis,blocks_termination,blocks_rent_increase,max_years
+no_termination_tenant,Kündigungsverzicht des Mieters,10,true,lessee,§ 557a Abs. 3 BGB (Staffelmiete); sonst Rechtsprechung zu Formularverträgen prüfen,true,false,4
+no_termination_landlord,Kündigungsausschluss des Vermieters,20,true,lessor,Vertrag,true,false,
+no_termination_both,Beidseitiger Kündigungsverzicht (Festlaufzeit),30,true,both,Vertrag; bei Wohnraum Grenzen prüfen,true,false,
+no_owner_use_claim,Eigenbedarfskündigung ausgeschlossen,40,true,lessor,"§ 573 Abs. 2 Nr. 2 BGB, vertraglich abbedungen",true,false,
+no_rent_increase_558,Vertragliche Erhöhungssperre (keine Anpassung an die Vergleichsmiete),50,true,lessor,Vertrag oder Vergleich,false,true,
+no_rent_increase_any,Mietfestschreibung (keine Erhöhung jeder Art),60,true,lessor,Vertrag,false,true,

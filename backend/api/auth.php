@@ -22,6 +22,66 @@ function isSystemAdmin($userId, $login) {
 }
 
 /**
+ * Schützt die Gruppen der Firmenkonfiguration, an denen Rechte hängen
+ * (Werkstattplaner, Leistungsdaten der Mechaniker): ändern darf sie nur ein
+ * Systemadministrator — sonst könnte sich jeder das Recht selbst geben.
+ * Ein unveränderter Wert geht durch, damit das Speichern der übrigen
+ * Konfiguration für alle wie bisher funktioniert.
+ * Sendet bei einem Verstoß selbst die Fehlerantwort.
+ *
+ * @param object $db     Firmen-Datenbank
+ * @param array  $values zu speichernde Werte (Schlüssel => Wert)
+ * @return bool true = abgelehnt, Antwort wurde gesendet
+ */
+function rightsGroupChangeDenied($db, array $values) {
+    $keys = array_values(array_intersect(['lxcars_planner_group', 'lxcars_werkstattleitung_group'], array_keys($values)));
+    if (!$keys) {
+        return false;
+    }
+    $auth = DbhAuth::begin();
+    $auth->fetchSessionData();
+    if (isSystemAdmin($auth->getUserId(), $auth->getLogin())) {
+        return false;
+    }
+    $stored = [];
+    foreach ($db->getAll("SELECT key, value FROM defaults_oserp WHERE key IN ('lxcars_planner_group', 'lxcars_werkstattleitung_group')", []) as $row) {
+        $stored[$row['key']] = $row['value'];
+    }
+    // „keine Gruppe" kommt als leer, 0 oder gar nicht vor
+    $groupId = fn($v) => in_array(trim((string)$v), ['', '0'], true) ? '' : trim((string)$v);
+    foreach ($keys as $key) {
+        if ($groupId($values[$key]) !== $groupId($stored[$key] ?? '')) {
+            resultInfo(false, 'NO_PERMISSION', 'Diese Gruppe darf nur ein Administrator ändern');
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Ist der angemeldete Benutzer (Login aus der Sitzung) Mitglied mindestens einer
+ * der Auth-Gruppen? Gruppen-IDs kleiner/gleich 0 werden ignoriert.
+ *
+ * @param int[] $groupIds Gruppen-IDs (aus der Firmenkonfiguration)
+ * @return bool
+ */
+function isLoginInAuthGroups(array $groupIds) {
+    $groupIds = array_filter(array_map('intval', $groupIds), fn($id) => $id > 0);
+    if (!$groupIds) {
+        return false;
+    }
+    $auth = DbhAuth::begin();
+    $auth->fetchSessionData();
+    $login = $auth->getLogin();
+    foreach ($auth->fetchClientGroups() as $group) {
+        if (in_array(intval($group['id']), $groupIds, true) && in_array($login, $group['logins'], true)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * Prüft ob der aktuelle Benutzer neue Firmen anlegen darf (= Systemadministrator)
  *
  * @param string $login Login-Name des Benutzers

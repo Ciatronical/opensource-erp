@@ -1,0 +1,8 @@
+code,name,sort,is_system,legal_basis,needs_proof
+none,"Keine Ausnahme, Mietpreisbremse anwendbar",10,true,§ 556d BGB,false
+not_in_area,Gebiet ohne Rechtsverordnung,20,true,§ 556d Abs. 2 BGB,false
+previous_rent,Höhere Vormiete,30,true,§ 556e Abs. 1 BGB,true
+modernization,Modernisierung in den letzten drei Jahren vor Mietbeginn,40,true,§ 556e Abs. 2 BGB,true
+new_build,Neubau (erste Nutzung nach dem 1. Oktober 2014),50,true,§ 556f S. 1 BGB,true
+comprehensive_modernization,Erste Vermietung nach umfassender Modernisierung,60,true,§ 556f S. 2 BGB,true
+temporary_use,Wohnraum zum vorübergehenden Gebrauch,70,true,§ 549 Abs. 2 Nr. 1 BGB prüfen,false

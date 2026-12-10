@@ -1,0 +1,12 @@
+code,name,sort,active,is_system,value_column,is_numeric
+number,Zahl,10,true,true,value_numeric,true
+integer,Ganzzahl,20,true,true,value_numeric,true
+percent,Prozent,30,true,true,value_numeric,true
+money,Geldbetrag,40,true,true,value_numeric,true
+months,Monate,50,true,true,value_numeric,true
+days,Tage,60,true,true,value_numeric,true
+years,Jahre,70,true,true,value_numeric,true
+boolean,Ja oder Nein,80,true,true,value_bool,false
+text,Text,90,true,true,value_text,false
+date,Datum,100,true,true,value_date,false
+json,Strukturierter Wert,110,true,true,value_json,false

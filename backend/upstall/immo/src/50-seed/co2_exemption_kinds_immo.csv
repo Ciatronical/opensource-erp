@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_ref,landlord_factor,note
+monument_protection,Denkmalschutz,10,true,§ 9 Abs. 1 CO2KostAufG,0.5,Öffentlich-rechtliche Vorgaben stehen einer wesentlichen energetischen Verbesserung des Gebäudes entgegen; der Vermieteranteil wird halbiert
+connection_obligation,Anschluss- und Benutzungszwang,20,true,§ 9 Abs. 1 CO2KostAufG,0.5,Anschluss- und Benutzungszwang (zum Beispiel Fernwärme) steht einer wesentlichen Verbesserung der Wärmeversorgung entgegen; der Vermieteranteil wird halbiert
+preservation_statute,Erhaltungssatzung,30,true,§ 9 Abs. 1 CO2KostAufG i. V. m. § 172 Abs. 1 Satz 1 Nr. 2 BauGB,0.5,Erhaltungssatzung (Milieuschutz) steht einer wesentlichen energetischen Verbesserung entgegen; der Vermieteranteil wird halbiert
+both_obstacles,Beschränkung bei Gebäude und Versorgung,40,true,§ 9 Abs. 2 CO2KostAufG,0,Öffentlich-rechtliche Vorgaben beschränken sowohl die Gebäudeverbesserung als auch die Wärmeversorgung; eine Aufteilung nach dem Gesetz findet nicht statt

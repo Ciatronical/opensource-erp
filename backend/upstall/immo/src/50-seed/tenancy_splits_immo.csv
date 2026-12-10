@@ -1,0 +1,6 @@
+code,name,sort,is_system,legal_ref,applies_to_base_costs,applies_to_consumption_costs
+by_days,Zeitanteilig nach Tagen,10,true,§ 9b Abs. 2 HeizkostenV,,
+by_degree_days,Nach Gradtagszahlen,20,true,§ 9b Abs. 2 HeizkostenV,,
+by_reading,Nach Zwischenablesung,30,true,§ 9b Abs. 1 HeizkostenV,,
+by_months,Nach ganzen Monaten,40,true,,,
+by_reading_or_estimate,"Nach Zwischenablesung, bei Unmöglichkeit nach Schätzung oder Gradtagzahlen (Verbrauchskosten)",60,true,§ 9b Abs. 2 HeizkostenV,false,true

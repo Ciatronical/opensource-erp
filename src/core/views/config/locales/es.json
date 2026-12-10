@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Extensiones",
         "intro": "Módulos independientes con su propio esquema de base de datos. Al cambiarlos se ejecuta una actualización de la base de datos y se recarga la aplicación.",
-        "none": "No hay extensiones disponibles."
+        "none": "No hay extensiones disponibles.",
+        "blocked_by": "No se puede activar mientras {names} esté activo."
     },
     "extensionChange": {
         "confirm_title": "¿Cambiar las extensiones?",
@@ -400,7 +401,8 @@
         "data_hint": "Los datos de una extensión desactivada se conservan.",
         "confirm_button": "Sí, cambiar las extensiones",
         "schema_update_required": "No se pudieron guardar las extensiones. Ejecute primero la actualización de la base de datos (Herramientas de desarrollo > Actualización del esquema).",
-        "save_failed": "No se pudieron guardar las extensiones."
+        "save_failed": "No se pudieron guardar las extensiones.",
+        "conflict": "Estas extensiones no pueden estar activas al mismo tiempo. Desactive primero la otra extensión."
     },
     "configLoadError": "Error de configuración",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Tiempos de pausa separados por coma, formato: HH:MM-HH:MM (p. ej. 09:00-09:30, 12:00-12:30). El temporizador se pausa automáticamente durante las pausas.",
         "lxcarsWerkstattleitungGroup": "Dirección del taller (grupo)",
         "lxcarsWerkstattleitungGroup_help": "Grupo de usuarios para jefes de taller. Los miembros de este grupo ven el informe de equipo con la comparación de todos los mecánicos.",
+        "lxcarsPlannerGroup": "Planificador del taller (grupo)",
+        "lxcarsPlannerGroup_help": "Grupo de usuarios para el planificador del taller. Los miembros de este grupo pueden planificar en el planificador del taller y mantener los horarios de trabajo y las ausencias. La dirección del taller y los administradores siempre pueden. Si no se selecciona ningún grupo, todos pueden planificar.",
         "lxcarsZeiterfassung": "Registro de tiempo",
         "whatsappProfilePicture": {
             "errFormat": "Solo se permiten JPEG y PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Cierre automático después de",
         "typeBarrier": "Barrera",
         "typeGate": "Puerta",
-        "typeLight": "Semáforo / Luz"
+        "typeLight": "Semáforo / Luz",
+        "openOrderSkip": "Notificar solo las llegadas",
+        "openOrderSkip_help": "Si está activo: un vehículo con una orden de taller abierta se notifica una vez por orden en la barra de información (un clic abre la orden), un vehículo sin orden abierta una vez al día. Las demás entradas – maniobras, pruebas de conducción – no se notifican. Tras cerrar una orden, la siguiente entrada vuelve a notificarse. La puerta no se abre para vehículos con orden abierta. Si está desactivado: se notifica cada entrada.",
+        "complaintDays": "Ventana de reclamación (días)",
+        "complaintDays_help": "Si un vehículo vuelve dentro de este número de días tras el cierre de su orden, se resalta en la barra de información como posible reclamación. Por defecto: 2.",
+        "absenceDays": "Notificar de nuevo tras ausencia (días)",
+        "absenceDays_help": "Un vehículo con orden abierta se notifica de nuevo si la cámara no lo ha visto en absoluto durante este número de días (cita de seguimiento). 0 = desactivado. Por defecto: 3.",
+        "regularDays": "Ocultar habituales a partir de (días)",
+        "regularDays_help": "Un vehículo sin orden visto al menos este número de días de los últimos 7 (empleado, vecino, proveedor) deja de notificarse. 0 = desactivado. Por defecto: 3."
     },
     "einvoice": {
         "tab_title": "Factura electrónica",
@@ -1687,5 +1699,7 @@
         "finish": "Finalizar",
         "close": "Cerrar",
         "stepOf": "Paso {step} de {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planificador de taller",
+    "featureWorkshopPlannerDesc": "Tablero de planificación del taller: planificar órdenes por mecánico y hora, con ocupación, ausencias y comparación entre previsto y real. Opción de menú en Vehículos."
 }

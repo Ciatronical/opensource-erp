@@ -1,0 +1,6 @@
+code,name,sort,is_system,weight
+critical,Kritisch,10,true,100
+high,Hoch,20,true,75
+normal,Normal,30,true,50
+low,Niedrig,40,true,25
+info,Hinweis,50,true,10

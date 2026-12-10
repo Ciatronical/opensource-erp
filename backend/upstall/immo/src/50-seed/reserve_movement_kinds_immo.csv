@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,sign
+transfer_in,Zuführung,10,true,true,1
+withdrawal,Entnahme,20,true,true,-1
+interest,Zinsen,30,true,true,1
+correction_plus,Korrektur (Erhöhung),40,true,true,1
+correction_minus,Korrektur (Minderung),50,true,true,-1

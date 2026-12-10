@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,description,is_portal
+admin,Administrator,10,true,true,"Alles inklusive Einstellungen, Rechtsparameter, Rollen, Nummernkreise, Vorlagen und Beispieldaten",false
+manager,Verwalter,20,true,true,"Fachliche Verantwortung: alle Vorgänge inklusive Finalisieren, Versand und Bestätigen von Abweichungen",false
+clerk,Sachbearbeiter,30,true,true,"Erfasst und berechnet; Finalisieren, Versand, Bank und Bestätigung von Abweichungen bleiben dem Verwalter",false
+accounting,Buchhaltung,40,true,true,"Zahlungen, Bankabgleich, Sollstellungen, Ergebnisanzeige; Stammdaten nur lesend",false
+readonly,Nur lesen,50,true,true,"Liest Stammdaten, Verträge, Abrechnungen und Auswertungen",false
+owner_portal,Eigentümer (Portal),60,false,true,Reserviert für das Eigentümerportal (Stufe 4); noch ohne Rechte,true
+tenant_portal,Mieter (Portal),70,false,true,Reserviert für das Mieterportal; noch ohne Rechte,true

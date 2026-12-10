@@ -1,0 +1,11 @@
+code,name,sort,is_system
+commercial,Gewerbliche Nutzung,10,true
+residential,Wohnnutzung,20,true
+daycare,Kindertagesstätte,30,true
+recreation,"Erholung (Bungalow, Freizeitgrundstück)",40,true
+garden,Garten,50,true
+parking,Stellplätze,60,true
+storage,Lager oder Schuppen,70,true
+agriculture,Land- oder Forstwirtschaft,80,true
+mixed,Gemischte Nutzung,90,true
+other,Sonstige Nutzung,100,true

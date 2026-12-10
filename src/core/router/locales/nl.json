@@ -41,6 +41,7 @@
         "anschlagtafel": "/prikbord",
         "editCv": "/klant-leverancier/bewerken",
         "lxcarsReports": "/gebruiker/rapporten",
+        "lxcarsPlanner": "/werkplaatsplanner",
         "camera": "/camera-s",
         "hr": "/personeel",
         "hrPayroll": "/personeel/loon",

@@ -1,0 +1,4 @@
+code,name,sort,is_system
+own,Unsere Seite,10,true
+counter,Gegenseite,20,true
+third,Dritte,30,true

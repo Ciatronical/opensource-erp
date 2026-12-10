@@ -1,0 +1,9 @@
+code,name,sort,active,is_system
+net_cold_rent,Prozent der Nettokaltmiete,10,true,true
+gross_rent,Prozent der Bruttomiete,20,true,true
+per_unit,Betrag je Einheit und Monat,30,true,true
+per_hour,Betrag je Stunde,40,true,true
+fixed,Pauschalbetrag,50,true,true
+target_rent,Sollmiete,10,true,true
+collected_rent,Isteinnahmen,20,true,true
+per_year,Je Jahr,40,true,true

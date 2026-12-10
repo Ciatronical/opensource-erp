@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Laajennukset",
         "intro": "Itsenäisiä moduuleja, joilla on oma tietokantakaava. Vaihto suorittaa tietokantapäivityksen ja lataa sovelluksen uudelleen.",
-        "none": "Ei laajennuksia saatavilla."
+        "none": "Ei laajennuksia saatavilla.",
+        "blocked_by": "Ei voi ottaa käyttöön, kun {names} on käytössä."
     },
     "extensionChange": {
         "confirm_title": "Muutetaanko laajennuksia?",
@@ -400,7 +401,8 @@
         "data_hint": "Käytöstä poistetun laajennuksen tiedot säilyvät.",
         "confirm_button": "Kyllä, muuta laajennuksia",
         "schema_update_required": "Laajennuksia ei voitu tallentaa. Suorita ensin tietokantapäivitys (Kehittäjätyökalut > Skeeman päivitys).",
-        "save_failed": "Laajennuksia ei voitu tallentaa."
+        "save_failed": "Laajennuksia ei voitu tallentaa.",
+        "conflict": "Nämä laajennukset eivät voi olla käytössä samanaikaisesti. Poista ensin toinen laajennus käytöstä."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Pilkuin erotetut taukoajat, muoto: HH:MM-HH:MM (esim. 09:00-09:30, 12:00-12:30). Ajastin pysähtyy automaattisesti taukojen aikana.",
         "lxcarsWerkstattleitungGroup": "Korjaamojohto (ryhmä)",
         "lxcarsWerkstattleitungGroup_help": "Käyttäjäryhmä korjaamopäälliköille. Tämän ryhmän jäsenet näkevät tiimiraportin kaikkien mekaanikkojen vertailulla.",
+        "lxcarsPlannerGroup": "Korjaamon suunnittelu (ryhmä)",
+        "lxcarsPlannerGroup_help": "Käyttäjäryhmä korjaamon suunnittelutyökalulle. Tämän ryhmän jäsenet saavat suunnitella korjaamon suunnittelutyökalussa sekä ylläpitää työaikoja ja poissaoloja. Korjaamojohto ja ylläpitäjät saavat aina. Jos ryhmää ei ole valittu, kaikki saavat suunnitella.",
         "lxcarsZeiterfassung": "Työajan seuranta",
         "whatsappProfilePicture": {
             "errFormat": "Vain JPEG ja PNG ovat sallittuja",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Automaattinen sulkeminen jälkeen",
         "typeBarrier": "Puomi",
         "typeGate": "Portti",
-        "typeLight": "Liikennevalo / Valo"
+        "typeLight": "Liikennevalo / Valo",
+        "openOrderSkip": "Ilmoita vain saapumiset",
+        "openOrderSkip_help": "Kun käytössä: ajoneuvo, jolla on avoin korjaamotilaus, ilmoitetaan tietopalkissa kerran tilausta kohden (napsautus avaa tilauksen), ajoneuvo ilman avointa tilausta kerran päivässä. Muut sisäänajot – siirtelyt, koeajot – jäävät ilmoittamatta. Kun tilaus on suljettu, seuraava sisäänajo ilmoitetaan jälleen. Porttia ei avata ajoneuvoille, joilla on avoin tilaus. Kun pois käytöstä: jokainen sisäänajo ilmoitetaan.",
+        "complaintDays": "Reklamaatioikkuna (päivää)",
+        "complaintDays_help": "Jos ajoneuvo palaa tämän päivämäärän kuluessa tilauksensa sulkemisesta, se korostetaan tietopalkissa mahdollisena reklamaationa. Oletus: 2.",
+        "absenceDays": "Ilmoita uudelleen poissaolon jälkeen (päivää)",
+        "absenceDays_help": "Ajoneuvo, jolla on avoin tilaus, ilmoitetaan uudelleen, jos kamera ei ole nähnyt sitä lainkaan näin moneen päivään (jatkokäynti). 0 = pois. Oletus: 3.",
+        "regularDays": "Piilota vakiokävijät alkaen (päivää)",
+        "regularDays_help": "Ajoneuvoa ilman tilausta, joka on nähty vähintään näin monena viimeisistä 7 päivästä (työntekijä, naapuri, toimittaja), ei enää ilmoiteta. 0 = pois. Oletus: 3."
     },
     "einvoice": {
         "tab_title": "Verkkolasku",
@@ -1687,5 +1699,7 @@
         "finish": "Valmis",
         "close": "Sulje",
         "stepOf": "Vaihe {step}/{total}"
-    }
+    },
+    "featureWorkshopPlanner": "Työnsuunnittelu",
+    "featureWorkshopPlannerDesc": "Korjaamon suunnittelutaulu: suunnittele työt mekaanikon ja kellonajan mukaan, mukana käyttöaste, poissaolot sekä suunnitellun ja toteutuneen ajan vertailu. Valikkokohta Ajoneuvot-valikossa."
 }

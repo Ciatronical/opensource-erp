@@ -1,0 +1,7 @@
+code,name,sort,is_system,note
+none,Kein Zugang belegt,10,true,Versand allein belegt keinen Zugang
+same_day,Zugang am Tag des Einwurfs oder der Zustellung,20,true,Beleg des Zustellers zeigt Datum; Rechtsstand prüfen
+next_working_day,Zugang am nächsten Werktag,30,true,Übliche Annahme bei E-Mail außerhalb der Geschäftszeiten; Rechtsstand prüfen
+delivery_date_provider,Zustelldatum laut Anbieter,40,true,Datum aus dem Statusabruf des Postdienstleisters
+handover_date,Tag der persönlichen Übergabe,50,true,Unterschriebenes Übergabeprotokoll
+witness_statement,Tag laut Zeugenerklärung,60,true,Zeuge bestätigt Einwurf mit Datum und Uhrzeit

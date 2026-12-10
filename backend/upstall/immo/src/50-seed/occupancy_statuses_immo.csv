@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_let,counts_as_vacancy,landlord_bears_costs
+let,Vermietet,10,true,true,false,false
+vacant,Leerstand,20,true,false,true,true
+owner_use,Eigennutzung durch den Eigentümer,30,true,false,false,true
+free_use,"Unentgeltliche Nutzung (Wohnungsrecht, Nutzungsrecht)",40,true,true,false,false
+renovation,Sanierung oder Umbau,50,true,false,true,true
+reserved,Reserviert oder Neuvermietung läuft,60,true,false,true,true
+not_rentable,Nicht vermietbar,70,true,false,true,true

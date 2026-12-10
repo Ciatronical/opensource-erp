@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+announced,Angekündigt oder geltend gemacht,10,true,true
+accepted,Anerkannt,20,true,true
+disputed,Strittig,30,true,true
+settled,Abgerechnet,40,true,true
+rejected,Zurückgewiesen,50,true,true

@@ -1,0 +1,14 @@
+code,name,sort,active,is_system
+floor,Boden,10,true,true
+walls,Wände,20,true,true
+ceiling,Decke,30,true,true
+windows,Fenster,40,true,true
+doors,Türen,50,true,true
+sanitary,Sanitär,60,true,true
+kitchen,Küche,70,true,true
+heating,Heizkörper und Thermostate,80,true,true
+electrical,Elektro,90,true,true
+balcony_terrace,Balkon oder Terrasse,100,true,true
+cellar_attic,Keller oder Dachboden,110,true,true
+fittings,Einbauten und Inventar,120,true,true
+other,Sonstiges,130,true,true

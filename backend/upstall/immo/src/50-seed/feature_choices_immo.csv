@@ -1,0 +1,86 @@
+feature_type_code,choice_code,name,sort,active,is_system
+construction_kind,solid,Massivbau,10,true,true
+construction_kind,timber_frame,Fachwerk,20,true,true
+construction_kind,timber,Holzbau,30,true,true
+construction_kind,prefab,Fertigteil- oder Plattenbau,40,true,true
+construction_kind,mixed,Mischbauweise,50,true,true
+construction_kind,other,Sonstige,60,true,true
+basement_kind,none,Ohne Keller,10,true,true
+basement_kind,partial,Teilunterkellert,20,true,true
+basement_kind,full,Voll unterkellert,30,true,true
+roof_form,gable,Satteldach,10,true,true
+roof_form,hip,Walmdach,20,true,true
+roof_form,half_hip,Krüppelwalmdach,30,true,true
+roof_form,flat,Flachdach,40,true,true
+roof_form,mono_pitch,Pultdach,50,true,true
+roof_form,mansard,Mansarddach,60,true,true
+roof_form,other,Sonstige,70,true,true
+roof_covering,clay_tile,Tonziegel,10,true,true
+roof_covering,concrete_tile,Betondachstein,20,true,true
+roof_covering,slate,Schiefer,30,true,true
+roof_covering,metal,Metalldach,40,true,true
+roof_covering,corrugated_sheet,Wellplatten (Faserzement oder Beton),50,true,true
+roof_covering,bitumen,Bitumenbahn,60,true,true
+roof_covering,green_roof,Gründach,70,true,true
+roof_covering,thatch,Reetdach,80,true,true
+roof_covering,other,Sonstige,90,true,true
+roof_insulation,none,Ungedämmt,10,true,true
+roof_insulation,top_ceiling,Oberste Geschossdecke gedämmt,20,true,true
+roof_insulation,between_rafters,Zwischensparrendämmung,30,true,true
+roof_insulation,full,Vollständig gedämmt,40,true,true
+roof_insulation,unknown,Unbekannt,50,true,true
+facade_insulation,none,Ungedämmt,10,true,true
+facade_insulation,etics,Wärmedämmverbundsystem,20,true,true
+facade_insulation,cavity_wall,Kerndämmung,30,true,true
+facade_insulation,internal,Innendämmung,40,true,true
+facade_insulation,unknown,Unbekannt,50,true,true
+windows_glazing,single,Einfachverglasung,10,true,true
+windows_glazing,double,Zweifachverglasung,20,true,true
+windows_glazing,triple,Dreifachverglasung,30,true,true
+windows_glazing,mixed,Gemischt,40,true,true
+windows_glazing,unknown,Unbekannt,50,true,true
+ventilation_kind,window,Fensterlüftung,10,true,true
+ventilation_kind,exhaust,Abluftanlage,20,true,true
+ventilation_kind,mechanical_heat_recovery,Lüftung mit Wärmerückgewinnung,30,true,true
+drainage_kind,public_sewer,Öffentlicher Kanal,10,true,true
+drainage_kind,small_treatment_plant,Kleinkläranlage,20,true,true
+drainage_kind,cesspit,Abflusslose Sammelgrube,30,true,true
+drainage_kind,none,Keine Entwässerung,40,true,true
+water_supply_kind,public,Öffentliche Wasserversorgung,10,true,true
+water_supply_kind,own_well,Eigener Brunnen,20,true,true
+water_supply_kind,both,Öffentlich und Brunnen,30,true,true
+heating_kind,central,Zentralheizung,10,true,true
+heating_kind,gas_floor,Gasetagenheizung,20,true,true
+heating_kind,electric_storage,Nachtspeicherheizung,30,true,true
+heating_kind,stove_individual,Einzelöfen,40,true,true
+heating_kind,district_heat,Fernwärme,50,true,true
+heating_kind,heat_pump_decentral,Dezentrale Wärmepumpe,60,true,true
+hot_water_supply,central,Zentral,10,true,true
+hot_water_supply,decentral_electric,Dezentral elektrisch,20,true,true
+hot_water_supply,decentral_gas,Dezentral mit Gas,30,true,true
+bathroom_kind,bathtub,Badewanne,10,true,true
+bathroom_kind,shower,Dusche,20,true,true
+bathroom_kind,both,Badewanne und Dusche,30,true,true
+bathroom_kind,none,Kein Bad,40,true,true
+bathroom_kind,shared,Gemeinschaftsbad,50,true,true
+kitchen_kind,none,Keine Küche,10,true,true
+kitchen_kind,kitchenette,Kochnische,20,true,true
+kitchen_kind,fitted_landlord,Einbauküche vom Vermieter,30,true,true
+kitchen_kind,fitted_tenant,Einbauküche vom Mieter,40,true,true
+floor_covering,parquet,Parkett,10,true,true
+floor_covering,laminate,Laminat,20,true,true
+floor_covering,tiles,Fliesen,30,true,true
+floor_covering,carpet,Teppichboden,40,true,true
+floor_covering,vinyl,Vinyl oder PVC,50,true,true
+floor_covering,screed,Estrich,60,true,true
+floor_covering,other,Sonstige,70,true,true
+rent_index_location,simple,Einfache Lage,10,true,true
+rent_index_location,medium,Mittlere Lage,20,true,true
+rent_index_location,good,Gute Lage,30,true,true
+rent_index_location,very_good,Sehr gute Lage,40,true,true
+rent_index_equipment,basic,Einfache Ausstattung,10,true,true
+rent_index_equipment,medium,Mittlere Ausstattung,20,true,true
+rent_index_equipment,upscale,Gehobene Ausstattung,30,true,true
+rent_index_condition,renovation_needed,Renovierungsbedürftig,10,true,true
+rent_index_condition,normal,Normal,20,true,true
+rent_index_condition,refurbished,Modernisiert,30,true,true

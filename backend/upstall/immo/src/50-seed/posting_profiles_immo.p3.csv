@@ -1,0 +1,15 @@
+framework_code,account_role_code,vat_treatment_code,chart_accno,priority,source,valid_from,note
+skr03,income_rent,option_9,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_nk_advance,option_9,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_other,option_9,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_other,taxable_19,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_ground_rent,exempt_4_12,8105,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_ground_rent,,8105,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_management_fee,taxable_19,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,income_management_fee,,8400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,dunning_fee_income,,2700,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,late_interest_income,,2650,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,expense_other,,4900,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,expense_lease,taxable_19,4220,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,vat_input,taxable_19,1576,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt
+skr03,bad_debt,,2400,100,Vorschlag SKR03 aus dem Kontenplan der Mandanten-DB vermietung (Konto vorhanden),2000-01-01,prüfen: Konto je Mandant im Geltungsbereich überschreiben; SKR04 nicht belegt

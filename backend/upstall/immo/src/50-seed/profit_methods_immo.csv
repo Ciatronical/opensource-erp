@@ -1,0 +1,4 @@
+code,name,sort,active,is_system,legal_ref
+surplus,Überschussrechnung (Einkünfte aus Vermietung und Verpachtung),10,true,true,"§ 2 Abs. 2 Nr. 2, §§ 8, 9, 11 EStG"
+eur,Einnahmenüberschussrechnung,20,true,true,§ 4 Abs. 3 EStG
+balance,Bilanzierung (Betriebsvermögensvergleich),30,true,true,"§ 4 Abs. 1, § 5 EStG"

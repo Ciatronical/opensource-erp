@@ -1,0 +1,3 @@
+code,name,sort,is_system
+in,Übernahme einer Verwaltung,10,true
+out,Übergabe an neuen Verwalter,20,true

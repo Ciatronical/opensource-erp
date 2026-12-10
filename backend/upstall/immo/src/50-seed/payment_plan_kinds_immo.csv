@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+installments,Ratenzahlung,10,true,true
+deferral,Stundung,20,true,true
+third_party_commitment,Kostenübernahme durch Dritte (Amt),30,true,true

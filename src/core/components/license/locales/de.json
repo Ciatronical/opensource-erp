@@ -1,0 +1,40 @@
+{
+    "ServiceLicense": {
+        "title": "Servicevertrag",
+        "requiredOne": "Für diese Funktion ist ein Servicevertrag nötig.",
+        "requiredFor": "{feature}: Für diese Funktion ist ein Servicevertrag nötig.",
+        "requiredList": "Für diese Funktionen ist ein Servicevertrag nötig:",
+        "runsOn": "Die Funktionen laufen weiter. Mit dem Servicevertrag kommt ein Lizenzschlüssel, danach entfällt dieser Hinweis.",
+        "buy": "Servicevertrag abschließen",
+        "enterKey": "Lizenzschlüssel eintragen",
+        "later": "Später",
+        "allFeatures": "alle Funktionen",
+        "feature": {
+            "werkstattplaner": "Werkstattplaner",
+            "portal": "Kundenportal"
+        },
+        "state": {
+            "valid": "im Vertrag enthalten",
+            "grace": "Vertrag abgelaufen, Schonfrist bis {date}",
+            "trial": "Testzeitraum bis {date}",
+            "unlicensed": "Servicevertrag nötig",
+            "off": "ausgeschaltet"
+        },
+        "config": {
+            "intro": "Werkstattplaner und Kundenportal gehören zum Servicevertrag. Den Lizenzschlüssel gibt es mit dem Vertrag per E-Mail, er wird hier eingetragen.",
+            "licensedFor": "Lizenziert für {holder} bis {date}",
+            "expired": "Der Servicevertrag von {holder} ist am {date} abgelaufen.",
+            "none": "Kein Lizenzschlüssel eingetragen.",
+            "invalid": "Der eingetragene Lizenzschlüssel ist ungültig.",
+            "unverifiable": "Der Server kann den Lizenzschlüssel nicht prüfen: Die PHP-Erweiterung sodium fehlt.",
+            "includes": "Enthalten: {features}",
+            "keyLabel": "Lizenzschlüssel",
+            "save": "Schlüssel speichern",
+            "remove": "Schlüssel entfernen",
+            "saved": "Lizenzschlüssel gespeichert",
+            "removed": "Lizenzschlüssel entfernt",
+            "rejected": "Dieser Lizenzschlüssel ist ungültig. Bitte vollständig aus der E-Mail kopieren.",
+            "error": "Der Lizenzschlüssel konnte nicht gespeichert werden"
+        }
+    }
+}

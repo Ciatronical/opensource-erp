@@ -74,6 +74,42 @@ function saveEventCategory($data) {
 }
 
 /**
+ * Gehört der Termin zum Werkstattplaner (LxCars)? Solche Planungsblöcke werden
+ * nur im Planer geändert: dort sitzen die Prüfung auf Überschneidungen und
+ * Abwesenheiten, die Planzeit und die Planungshistorie. Im Kalender bleiben
+ * sie sichtbar. Gilt nur bei eingeschaltetem Schalter feature_werkstattplaner.
+ *
+ * @param object $mandant Firmen-Datenbank
+ * @param int    $id      Termin-ID (oder Kategorie-ID bei $byCategory)
+ * @param bool   $byCategory true = $id ist eine Kategorie; gefragt ist, ob es darin Planungsblöcke gibt
+ * @return bool
+ */
+function _calendarIsPlannerBlock($mandant, $id, $byCategory = false) {
+    if (count(existingTables($mandant, ['defaults_oserp'])) !== 1) return false;
+    $match = $byCategory ? 'ce.category_id = :id' : 'ce.id = :id';
+    $row = $mandant->getOne(
+        "SELECT 1 AS hit
+           FROM calendar_events ce
+          WHERE {$match}
+            AND ce.order_id IS NOT NULL
+            AND ce.category_id = (SELECT NULLIF(regexp_replace(COALESCE(d.value, ''), '[^0-9]', '', 'g'), '')::int
+                                    FROM defaults_oserp d WHERE d.key = 'lxcars_planner_category')
+            AND EXISTS (SELECT 1 FROM defaults_oserp f
+                         WHERE f.key = 'feature_werkstattplaner' AND f.value IN ('1', 'true', 't'))
+          LIMIT 1",
+        [':id' => intval($id)]
+    );
+    return (bool)$row;
+}
+
+/**
+ * Sendet die Ablehnung für einen Planungsblock des Werkstattplaners.
+ */
+function _calendarRejectPlannerBlock() {
+    resultInfo(false, 'PLANNER_BLOCK', 'Dieser Termin gehört zum Werkstattplaner und wird dort geändert');
+}
+
+/**
  * Löscht eine Kategorie
  *
  * @param array $data Mit id
@@ -85,6 +121,12 @@ function deleteEventCategory($data) {
 
     if ($id <= 0) {
         resultInfo(false, 'INVALID_ID', 'Ungültige ID');
+        return;
+    }
+
+    // Die Kategorie des Werkstattplaners trägt seine Planungsblöcke — ohne sie wären sie verwaist
+    if (_calendarIsPlannerBlock($mandant, $id, true)) {
+        _calendarRejectPlannerBlock();
         return;
     }
 
@@ -113,8 +155,10 @@ function buildCalendarEventObject($row, $dtstart, $dtend) {
 
     // Alte Feiertag-Einträge: allDay=false aber Dauer >= 8h → ausblenden
     // (der Feiertag erscheint bereits über getPublicHolidays oben in der Ganztags-Zeile)
+    // Planungsblöcke des Werkstattplaners dürfen so lang sein (ganzer Arbeitstag)
     $isAllDayRow = (bool)($row['allDay'] ?? false);
-    if (!$isAllDayRow && !empty($dtstart) && !empty($dtend)) {
+    $isPlannerBlock = !empty($row['planner_block']);
+    if (!$isAllDayRow && !$isPlannerBlock && !empty($dtstart) && !empty($dtend)) {
         $s = new DateTime($dtstart);
         $e = new DateTime($dtend);
         if (($e->getTimestamp() - $s->getTimestamp()) >= 28800) {  // >= 8 Stunden
@@ -154,6 +198,10 @@ function buildCalendarEventObject($row, $dtstart, $dtend) {
         'cvp_name'       => $row['cvp_name'] ?? null,
         'cvp_type'       => $row['cvp_type'] ?? null,
         'order_id'       => !empty($row['order_id']) ? intval($row['order_id']) : null,
+        // Block des Werkstattplaners: der Kalender zeigt ihn in der Farbe des Mechanikers
+        // (mechanic_color = hinterlegte Farbe, sonst vergibt die Oberfläche eine)
+        'planner_block'  => $isPlannerBlock,
+        'mechanic_color' => $isPlannerBlock ? ($row['mechanic_color'] ?? null) : null,
         'freq'           => $row['freq'] ?? null,
         'recur_interval' => !empty($row['interval']) ? intval($row['interval']) : null,
         'count'          => !empty($row['count']) ? intval($row['count']) : null,
@@ -265,19 +313,42 @@ function getCalendarEvents($data) {
     $startDate = $data['startDate'] ?? date('Y-m-01');
     $endDate   = $data['endDate']   ?? date('Y-m-t');
 
+    // Blöcke des Werkstattplaners (Schalter feature_werkstattplaner) kennzeichnen und die
+    // hinterlegte Farbe ihres Mechanikers mitgeben — nur wo es die Erweiterungstabellen gibt
+    $planner = count(existingTables($mandant, ['defaults_oserp', 'employee_config_oserp'])) === 2;
+    $plannerCte = $planner
+        ? ", pl AS (
+               SELECT NULLIF(regexp_replace(COALESCE(d.value, ''), '[^0-9]', '', 'g'), '')::int AS cat
+                 FROM defaults_oserp d
+                WHERE d.key = 'lxcars_planner_category'
+                  AND EXISTS (SELECT 1 FROM defaults_oserp f
+                               WHERE f.key = 'feature_werkstattplaner' AND f.value IN ('1', 'true', 't'))
+                LIMIT 1
+           )"
+        : "";
+    $plannerCols = $planner ? "(pl.cat IS NOT NULL) AS planner_block, mc.value AS mechanic_color" : "FALSE AS planner_block, NULL AS mechanic_color";
+    $plannerJoin = $planner
+        ? "LEFT JOIN pl ON pl.cat = ce.category_id AND ce.order_id IS NOT NULL
+           LEFT JOIN employee_config_oserp mc ON pl.cat IS NOT NULL AND mc.employee_id = ce.uid
+                                             AND mc.key = 'lxcars_planner_color' AND mc.value ~ '^#[0-9A-Fa-f]{6}$'"
+        : "";
+
     $rows = $mandant->getAll(
         "WITH p AS (SELECT :start::timestamp AS s, :end::timestamp AS e)
+         {$plannerCte}
          SELECT ce.id, ce.title, ce.description,
                 ce.dtstart, ce.dtend, ce.\"allDay\",
                 ce.location, ce.color, ce.prio,
                 ce.category_id, ec.label AS category_label, ec.color AS category_color,
                 ce.visibility, ce.uid, e.name AS owner_name,
                 ce.cvp_id, ce.cvp_name, ce.cvp_type, ce.order_id,
-                ce.freq, ce.interval, ce.count, ce.repeat_end
+                ce.freq, ce.interval, ce.count, ce.repeat_end,
+                {$plannerCols}
          FROM calendar_events ce
          CROSS JOIN p
          LEFT JOIN event_category ec ON ec.id = ce.category_id
          LEFT JOIN employee e ON e.id = ce.uid
+         {$plannerJoin}
          WHERE (ce.uid = :uid OR ce.visibility = -1)
          AND (
              (ce.freq IS NULL AND (
@@ -495,6 +566,11 @@ function updateCalendarEvent($data) {
         return;
     }
 
+    if (_calendarIsPlannerBlock($mandant, $id)) {
+        _calendarRejectPlannerBlock();
+        return;
+    }
+
     $updates = [];
 
     if (isset($data['title']))       $updates[] = "title = "       . $pdo->quote($data['title']);
@@ -590,6 +666,11 @@ function deleteCalendarEvent($data) {
         return;
     }
 
+    if (_calendarIsPlannerBlock($mandant, $id)) {
+        _calendarRejectPlannerBlock();
+        return;
+    }
+
     $mandant->query("DELETE FROM calendar_events WHERE id = $id");
     resultInfo(true, 'DELETED', 'Termin gelöscht');
 }
@@ -607,6 +688,11 @@ function moveCalendarEvent($data) {
 
     if ($id <= 0) {
         resultInfo(false, 'INVALID_ID', 'Ungültige ID');
+        return;
+    }
+
+    if (_calendarIsPlannerBlock($mandant, $id)) {
+        _calendarRejectPlannerBlock();
         return;
     }
 
@@ -1180,8 +1266,14 @@ function getMonthWorkload($data) {
     $pausenStr = $getVal('lxcars_pausen', '');
     $pauseMin  = 0;
     foreach (explode(',', $pausenStr) as $p) {
-        if (preg_match('/(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})/', trim($p), $m)) {
-            $pauseMin += ($m[3] * 60 + $m[4]) - ($m[1] * 60 + $m[2]);
+        // wie parseBreaks (plannerTime.js): Bindestrich oder Gedankenstrich, Leerzeichen erlaubt,
+        // ganzer Teil muss passen, Zeiten 0–24 Uhr, Ende nach Beginn
+        if (preg_match('/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/u', trim($p), $m)) {
+            $from = $m[1] * 60 + $m[2];
+            $to   = $m[3] * 60 + $m[4];
+            if ($m[2] < 60 && $m[4] < 60 && $from <= 1440 && $to <= 1440 && $to > $from) {
+                $pauseMin += $to - $from;
+            }
         }
     }
     $capacityMinutes = max(0, ($endMin - $startMin) - $pauseMin);

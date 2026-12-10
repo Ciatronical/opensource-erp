@@ -1,0 +1,11 @@
+code,name,sort,is_system
+property_tax_change,Grundsteuer: Änderungsanzeige,10,true
+property_tax_remission,Grundsteuererlass wegen Leerstand,20,true
+fee_notice,Gebührenbescheid,30,true
+registration,"Meldung (Zweckentfremdung, MaStR, Kurzzeitvermietung)",40,true
+building_permit,"Bauantrag, Nutzungsänderung",50,true
+monument,Denkmalrechtliche Erlaubnis,60,true
+sanitation_area,Sanierungsgebiet,70,true
+census,"Zensus, Statistik",80,true
+rent_index,Mietspiegel-Erhebung,90,true
+other,Sonstiges,100,true

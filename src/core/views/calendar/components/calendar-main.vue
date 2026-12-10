@@ -31,7 +31,9 @@ const props = defineProps({
     hiddenDays: { type: Array, default: () => [] },
     weekDuration: { type: Number, default: 7 },
     // Höhe eines Zeitraster-Slots in px (bestimmt, wie viele Stunden ohne Scrollen sichtbar sind)
-    slotMinHeight: { type: Number, default: 40 }
+    slotMinHeight: { type: Number, default: 40 },
+    // Gleichzeitige Termine nebeneinander statt überlappend (viele parallele Blöcke je Mechaniker)
+    sideBySide: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['event-click', 'date-click', 'event-drop', 'event-resize', 'dates-set'])
@@ -158,7 +160,9 @@ const calendarEvents = computed(() => {
             allDay: event.allDay,
             color,
             contrastColor: luminance !== null && luminance > 0.5 ? 'rgba(0, 0, 0, 0.87)' : '#fff',
-            className: luminance !== null && luminance > 0.85 ? 'ofc-ev-light' : undefined,
+            // Planungsblöcke liegen dicht nebeneinander: ihr Text bleibt im eigenen Kästchen
+            className: [luminance !== null && luminance > 0.85 ? 'ofc-ev-light' : '', event.planner_block ? 'ofc-ev-planner' : '']
+                .filter(Boolean).join(' ') || undefined,
             extendedProps: {
                 description: event.description,
                 location: event.location,
@@ -279,6 +283,7 @@ const calendarOptions = computed(() => {
     slotMinTime,
     slotMaxTime,
     slotMinHeight: props.slotMinHeight,
+    slotEventOverlap: !props.sideBySide,
     businessHours: {
         daysOfWeek: [1, 2, 3, 4, 5],
         startTime: businessStart,

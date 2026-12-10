@@ -1,0 +1,2 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_calculate_settlement,Abrechnung berechnen,clerk,true,7200,true,true,Berechnet die Abrechnung neu über das Abrechnungsgerüst (idempotent)

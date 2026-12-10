@@ -1,0 +1,10 @@
+code,name,sort,is_system
+lease_conclude,Mietverträge abschließen,10,true
+lease_terminate,Kündigen,20,true
+rent_increase,Mieterhöhungen,30,true
+payments,Zahlungen,40,true
+maintenance,Instandhaltung bis Betragsgrenze,50,true
+litigation,Prozessführung,60,true
+authorities,Behörden,70,true
+tax,Steuer,80,true
+all,Umfassend,90,true

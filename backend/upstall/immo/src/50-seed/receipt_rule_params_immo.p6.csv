@@ -1,0 +1,7 @@
+rule_code,anchor_code,working_days,cutoff_hour,note,is_system
+none,none,0,,"Kein Zugang belegt",true
+same_day,delivered_at,0,,"Tag der Zustellung laut Beleg",true
+next_working_day,sent_at,1,,"Nächster Werktag nach der Absendung",true
+delivery_date_provider,delivered_at,0,,"Zustelldatum laut Anbieter",true
+handover_date,delivered_or_override,0,,"Tag der Übergabe laut Protokoll",true
+witness_statement,override,0,,"Tag laut Zeugenerklärung",true

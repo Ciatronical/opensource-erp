@@ -1,0 +1,22 @@
+code,name,sort,active,is_system,iso_code
+cs,Tschechisch,10,true,true,cs
+da,Dänisch,20,true,true,da
+de,Deutsch,30,true,true,de
+en,Englisch,40,true,true,en
+es,Spanisch,50,true,true,es
+et,Estnisch,60,true,true,et
+fi,Finnisch,70,true,true,fi
+fr,Französisch,80,true,true,fr
+it,Italienisch,90,true,true,it
+lt,Litauisch,100,true,true,lt
+lv,Lettisch,110,true,true,lv
+nb,Norwegisch (Bokmål),120,true,true,nb
+nl,Niederländisch,130,true,true,nl
+pl,Polnisch,140,true,true,pl
+pt,Portugiesisch,150,true,true,pt
+ro,Rumänisch,160,true,true,ro
+ru,Russisch,170,true,true,ru
+sv,Schwedisch,180,true,true,sv
+tr,Türkisch,190,true,true,tr
+uk,Ukrainisch,200,true,true,uk
+zh,Chinesisch,210,true,true,zh

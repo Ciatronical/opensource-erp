@@ -1,0 +1,7 @@
+code,name,sort,is_system
+fixed,Festbetrag,10,true
+per_area,Preis je Flächeneinheit mal Fläche,20,true
+per_unit,Preis mal Anzahl,30,true
+per_person,Preis je Person,40,true
+percent_of_item,Prozent einer anderen Position,50,true
+per_night,Preis je Nacht,60,true

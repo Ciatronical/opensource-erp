@@ -1,0 +1,5 @@
+code,name,sort,is_system
+private_vv,"Privatvermögen, Einkünfte aus Vermietung und Verpachtung (Anlage V)",10,true
+partnership_assessment,Personengesellschaft mit gesonderter Feststellung,20,true
+corporation,Kapitalgesellschaft,30,true
+trade,Gewerbebetrieb,40,true

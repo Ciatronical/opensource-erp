@@ -1,0 +1,8 @@
+code,name,sort,is_system
+none,Keine Folgeaktion,10,true
+set_field,Feld setzen,20,true
+create_record,Datensatz anlegen,30,true
+create_deadline,Frist anlegen,40,true
+run_function,Funktion ausführen,50,true
+open_form,Formular öffnen,60,true
+attach_document,Dokument anhängen,70,true

@@ -1,0 +1,24 @@
+code,name,sort,is_system,category_code,usage_class_code,params_schema,legal_note,is_agb_sensitive
+pets_small_free,Kleintierhaltung frei,10,true,animals,residential,,,
+pets_consent,"Haustiere (Hunde, Katzen) nur mit Zustimmung",20,true,animals,residential,,Pauschale Verbote und Zustimmungsvorbehalte in Formularverträgen auf Wirksamkeit prüfen,true
+pets_individual,Sondervereinbarung Tierhaltung (z. B. Pferde),30,true,animals,,"{""animal"": ""text"", ""count"": ""integer""}",,
+subletting_consent,Untervermietung nur mit Zustimmung,40,true,subletting,,,Zustimmungsanspruch bei berechtigtem Interesse bei Wohnraum prüfen,
+subletting_allowed,Untervermietung erlaubt,50,true,subletting,,,,
+subletting_forbidden,Untervermietung ausgeschlossen,60,true,subletting,,,Wirksamkeit bei Wohnraum prüfen,true
+cosmetic_repairs,Schönheitsreparaturen,70,true,repairs,residential,"{""kitchen_bath_years"": ""integer"", ""living_years"": ""integer"", ""ancillary_years"": ""integer"", ""rigid"": ""boolean""}",Wirksamkeit von Fristenplänen und Übergabe im unrenovierten Zustand in Formularverträgen prüfen,true
+small_repairs,Kleinreparaturklausel,80,true,repairs,,"{""max_each"": ""money"", ""max_year"": ""money"", ""max_pct_annual_rent"": ""percent""}",Obergrenzen in Formularverträgen prüfen,true
+end_renovation,Endrenovierung bei Auszug,90,true,termination,,,"In Formularverträgen regelmäßig problematisch, prüfen",true
+house_rules,Hausordnung als Vertragsbestandteil,100,true,use,,,,
+entry_rights,Betretungsrecht des Vermieters,110,true,use,,"{""notice_hours"": ""integer""}",,
+competitor_protection,Konkurrenzschutz,120,true,commercial,commercial,"{""excluded_business"": ""text"", ""radius_m"": ""integer""}",,
+outdoor_advertising,Außenreklame,130,true,commercial,commercial,,,
+operating_duty,Betriebspflicht,140,true,commercial,commercial,,Wirksamkeit in Formularverträgen prüfen,
+structural_changes,Bauliche Veränderungen nur mit Zustimmung,150,true,alterations,,,,
+restoration_on_end,Rückbau bei Vertragsende,160,true,alterations,,"{""choice_of"": ""lessor|lessee""}",,
+tenant_insurance,"Versicherungspflichten des Mieters (Betriebshaftpflicht, Inhalt)",170,true,insurance,,"{""types"": ""text""}",,
+pv_on_roof,"Photovoltaikanlage auf dem Dach (Betreiber, Heimfall)",180,true,energy,,"{""operator"": ""lessee|lessor"", ""remains_at_end"": ""boolean"", ""compensation"": ""money""}",,
+owner_use_clause,Eigenbedarfsklausel mit Fristen,190,true,termination,residential,"{""after_years"": ""integer""}",,
+rent_free_period,Mietfreie Zeit als Ausgleich (z. B. unrenovierte Übergabe),200,true,use,,"{""months"": ""number"", ""reason"": ""text""}",,
+winter_duty,Übertragung von Reinigungs- und Winterdienst,210,true,use,,,,
+tenant_direct_supply,Mieter schließt Versorgungsverträge selbst ab,220,true,use,,"{""media"": ""text""}",,
+venue,Gerichtsstand,230,true,other,,"{""court"": ""text""}","Gerichtsstandsvereinbarungen bei Wohnraum eingeschränkt, prüfen",

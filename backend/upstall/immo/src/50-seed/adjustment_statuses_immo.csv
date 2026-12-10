@@ -1,0 +1,5 @@
+code,name,sort,is_system
+proposed,Vorgeschlagen,10,true
+declared,Erklärt,20,true
+effective,Wirksam,30,true
+withdrawn,Zurückgenommen,40,true

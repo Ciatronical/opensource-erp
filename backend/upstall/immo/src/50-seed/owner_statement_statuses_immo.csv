@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+draft,Entwurf,10,true,true
+final,Freigegeben,20,true,true
+sent,Versendet,30,true,true
+paid,Ausgezahlt,40,true,true

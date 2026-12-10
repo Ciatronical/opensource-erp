@@ -1,0 +1,15 @@
+code,name,sort,active,is_system,measure_unit_code,is_fossil,is_renewable,is_grid_bound
+natural_gas,Erdgas,10,true,true,kwh,true,false,true
+heating_oil,Heizöl,20,true,true,l,true,false,false
+lpg,Flüssiggas,30,true,true,kg,true,false,false
+hard_coal,Steinkohle,40,true,true,kg,true,false,false
+lignite,Braunkohle,50,true,true,kg,true,false,false
+wood_logs,Scheitholz,60,true,true,kg,false,true,false
+wood_pellets,Holzpellets,70,true,true,kg,false,true,false
+wood_chips,Holzhackschnitzel,80,true,true,kg,false,true,false
+electricity,Strom (Netzbezug),90,true,true,kwh,false,false,true
+district_heat,Fernwärme,100,true,true,kwh,false,false,true
+pv_self,Photovoltaik-Eigenstrom,110,true,true,kwh,false,true,false
+solar_thermal,Solarthermie,120,true,true,kwh,false,true,false
+ambient_heat,Umweltwärme (Wärmepumpe),130,true,true,kwh,false,true,false
+other,Sonstiger Energieträger,140,true,true,kwh,false,false,false

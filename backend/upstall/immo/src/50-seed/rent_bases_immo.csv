@@ -1,0 +1,5 @@
+code,name,sort,is_system
+net_cold,Nettokaltmiete,10,true
+partial_inclusive,Teilinklusivmiete,20,true
+inclusive,Inklusivmiete ohne Heizung,30,true
+warm,Warmmiete,40,true

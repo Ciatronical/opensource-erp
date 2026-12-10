@@ -1,0 +1,7 @@
+code,name,sort,is_system,active,medium_code,url_template,placeholders,supports_commercial,supports_ht_nt,note
+check24_strom,CHECK24 Strom,110,true,true,electricity,https://strom.check24.de/vergleich?product=power&zipcode={plz}&consumption={kwh},"plz,kwh",false,false,"geprüft 2026-12-08: Postleitzahl und Verbrauch werden übernommen; internes URL-Schema, kann sich ändern"
+check24_gas,CHECK24 Gas,120,true,true,gas,https://gas.check24.de/vergleich?product=gas&zipcode={plz}&consumption={kwh},"plz,kwh",false,false,"geprüft 2026-12-08: Postleitzahl und Verbrauch werden übernommen; internes URL-Schema, kann sich ändern"
+stromvermittlung,stromvermittlung.de,130,true,true,electricity,https://www.stromvermittlung.de/stromtarif-rechner/?plz={plz}&kwh={kwh},"plz,kwh",false,false,Vermittler mit Provision; geprüft 2026-12-08
+gasvermittlung,gasvermittlung.de,140,true,true,gas,https://www.gasvermittlung.de/gasrechner/?plz={plz}&kwh={kwh},"plz,kwh",false,false,"Vermittler mit Provision; geprüft 2026-12-08 (Parameter für Gas beobachtet, nicht dokumentiert)"
+stromauskunft,Stromauskunft,150,true,false,,https://www.stromauskunft.de/,"plz,kwh",false,false,Nur Formular mit POST; ein GET-Link wird ignoriert. Deshalb ohne Parameter und nicht aktiv
+remind_me,remind.me Wechselservice,160,true,false,,https://www.remind.me/tarifoptimierung,,false,false,Nimmt weder Postleitzahl noch Verbrauch aus der Adresse. Nicht aktiv

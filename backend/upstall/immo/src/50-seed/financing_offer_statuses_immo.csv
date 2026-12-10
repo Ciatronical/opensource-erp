@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_final
+requested,Angefordert,10,true,false
+received,Eingegangen,20,true,false
+conditional_commitment,Vorläufige Zusage,30,true,false
+final_commitment,Verbindliche Zusage,40,true,false
+accepted,Angenommen,50,true,true
+declined,Abgelehnt,60,true,true
+expired,Abgelaufen,70,true,true

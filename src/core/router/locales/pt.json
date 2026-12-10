@@ -41,6 +41,7 @@
         "anschlagtafel": "/quadro-avisos",
         "editCv": "/cliente-fornecedor/editar",
         "lxcarsReports": "/utilizador/relatorios",
+        "lxcarsPlanner": "/planeador-oficina",
         "camera": "/cameras",
         "hr": "/pessoal",
         "hrPayroll": "/pessoal/salarios",

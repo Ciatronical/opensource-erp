@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,default_cost_bearer_code
+wear_and_tear,Verschleiß oder Alterung,10,true,true,landlord
+tenant_caused,Vom Mieter verursacht,20,true,true,tenant
+third_party,Dritter oder Nachbar,30,true,true,third_party
+weather,Witterung oder höhere Gewalt,40,true,true,insurance
+construction_fault,Baufehler oder Ausführungsmangel,50,true,true,warranty
+unknown,Ursache unbekannt,60,true,true,to_clarify

@@ -1,0 +1,10 @@
+code,name,sort,is_system,term_years,measure_unit_code,source_hint,description
+building_loan_10y,Bauzins 10 Jahre Zinsbindung,10,true,10,percent,Eingabe durch den Benutzer oder Import,
+building_loan_15y,Bauzins 15 Jahre Zinsbindung,20,true,15,percent,Eingabe durch den Benutzer oder Import,
+housing_loan_effective,Effektivzins Wohnungsbaukredite (Durchschnitt),30,true,,percent,"Zeitreihen der Deutschen Bundesbank, Reihe prüfen",
+pfandbrief_yield_5y,Pfandbriefrendite 5 Jahre,40,true,5,percent,"Zeitreihen der Deutschen Bundesbank, Reihe prüfen",Wiederanlagezins für Vorfälligkeitsschätzung
+pfandbrief_yield_10y,Pfandbriefrendite 10 Jahre,50,true,10,percent,"Zeitreihen der Deutschen Bundesbank, Reihe prüfen",Wiederanlagezins für Vorfälligkeitsschätzung
+pfandbrief_yield_15y,Pfandbriefrendite 15 Jahre,60,true,15,percent,"Zeitreihen der Deutschen Bundesbank, Reihe prüfen",Wiederanlagezins für Vorfälligkeitsschätzung
+umlaufrendite,Umlaufrendite inländischer Inhaberschuldverschreibungen,70,true,,percent,"Zeitreihen der Deutschen Bundesbank, Reihe prüfen",
+euribor_3m,Euribor 3 Monate,80,true,0.25,percent,Eingabe durch den Benutzer oder Import,Referenzzins variabler Darlehen
+base_rate,Basiszinssatz nach § 247 BGB,5,true,,percent,"Deutsche Bundesbank, Bekanntgabe zum 1. Januar und 1. Juli",Grundlage der Verzugszinsen nach § 288 BGB; Wert gilt ab rate_date bis zum nächsten Eintrag

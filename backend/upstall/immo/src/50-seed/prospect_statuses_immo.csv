@@ -1,0 +1,14 @@
+code,name,sort,is_system,is_final
+idea,Idee oder Hinweis,10,true,false
+watching,Beobachtet,20,true,false
+to_view,Besichtigung geplant,30,true,false
+viewed,Besichtigt,40,true,false
+calculating,In Kalkulation,50,true,false
+due_diligence,In Prüfung (Due Diligence),60,true,false
+offer,Angebot abgegeben,70,true,false
+reserved,Reserviert,80,true,false
+notarial_draft,Notarentwurf liegt vor,90,true,false
+signed,Beurkundet,100,true,false
+converted,In den Bestand übernommen,110,true,true
+rejected,Verworfen,120,true,true
+lost_to_other,An anderen Käufer verloren,130,true,true

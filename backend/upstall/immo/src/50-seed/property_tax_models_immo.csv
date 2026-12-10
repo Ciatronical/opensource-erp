@@ -1,0 +1,7 @@
+code,name,sort,is_system,description,note
+federal,Bundesmodell,10,true,"Grundsteuerwert aus Bodenrichtwert und Gebäudewert, Steuermesszahl, Hebesatz (u. a. Brandenburg)",
+bw_ground_value,Bodenwertmodell (Baden-Württemberg),20,true,Grundsteuerwert im Wesentlichen aus Bodenrichtwert und Grundstücksfläche,Länderrecht prüfen
+by_area,Flächenmodell (Bayern),30,true,"Äquivalenzzahlen nach Fläche, ohne Bodenrichtwert",Länderrecht prüfen
+hh_area_location,Wohnlagemodell (Hamburg),40,true,Flächenmodell mit Lagezuschlag,Länderrecht prüfen
+he_area_factor,Flächen-Faktor-Verfahren (Hessen),50,true,Flächenmodell mit Lagefaktor,Länderrecht prüfen
+ni_area_location,Flächen-Lage-Modell (Niedersachsen),60,true,Flächenmodell mit Lagefaktor,Länderrecht prüfen

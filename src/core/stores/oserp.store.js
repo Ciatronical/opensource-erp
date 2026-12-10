@@ -101,6 +101,13 @@ export const oserpStore = defineStore('oserpStore', () => {
     }
 
     /**
+     * Prüft ob die Erweiterung Immoabrechnung aktiviert ist
+     */
+    function isImmo() {
+        return isExtensionEnabled('immo');
+    }
+
+    /**
      * Darf der Benutzer Personal → Leistung sehen? Nur mit LxCars und
      * kivitendo-Recht „Produktivität" oder als Mitglied der konfigurierten
      * Werkstattleitungs-Gruppe (Backend prüft dasselbe, performance.php).
@@ -139,6 +146,18 @@ export const oserpStore = defineStore('oserpStore', () => {
     function isGutmannEnabled() {
         if (!isLxCars()) return false;
         const v = getClientDefaultValue('feature_gutmann', null);
+        return v === true || v === 'true' || v === '1' || v === 1;
+    }
+
+    /**
+     * Werkstattplaner (Aufträge je Mechaniker und Uhrzeit einplanen) — nur mit
+     * LxCars, Standard: aus. Schalter feature_werkstattplaner in
+     * Firmenkonfiguration → Features → Werkstatt; das Backend prüft dasselbe
+     * (backend/api/lxcars/planner.php).
+     */
+    function isWorkshopPlannerEnabled() {
+        if (!isLxCars()) return false;
+        const v = getClientDefaultValue('feature_werkstattplaner', null);
         return v === true || v === 'true' || v === '1' || v === 1;
     }
 
@@ -998,12 +1017,14 @@ export const oserpStore = defineStore('oserpStore', () => {
         isExtensionEnabled,
         hasPortalWebsite,
         isLxCars,
+        isImmo,
         canSeeMechanicPerformance,
         canManageHr,
         isAnprEnabled,
         isRecurringEnabled,
         isNvrEnabled,
         isGutmannEnabled,
+        isWorkshopPlannerEnabled,
         isExternalAiEnabled,
         isSqlToolEnabled,
         checkPermission,

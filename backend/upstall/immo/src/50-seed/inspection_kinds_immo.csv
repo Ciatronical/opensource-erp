@@ -1,0 +1,4 @@
+code,name,sort,is_system
+on_site,Einsicht vor Ort,10,true
+copies,Kopien gegen Kostenerstattung,20,true
+digital,"Digitale Einsicht (Portal, Schwärzung)",30,true

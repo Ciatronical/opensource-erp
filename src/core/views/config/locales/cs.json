@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Rozšíření",
         "intro": "Samostatné moduly s vlastním databázovým schématem. Přepnutí spustí aktualizaci databáze a znovu načte aplikaci.",
-        "none": "Žádná rozšíření nejsou k dispozici."
+        "none": "Žádná rozšíření nejsou k dispozici.",
+        "blocked_by": "Nelze zapnout, dokud je aktivní {names}."
     },
     "extensionChange": {
         "confirm_title": "Změnit rozšíření?",
@@ -400,7 +401,8 @@
         "data_hint": "Data deaktivovaného rozšíření zůstanou zachována.",
         "confirm_button": "Ano, změnit rozšíření",
         "schema_update_required": "Rozšíření se nepodařilo uložit. Nejprve spusťte aktualizaci databáze (Vývojářské nástroje > Aktualizace schématu).",
-        "save_failed": "Rozšíření se nepodařilo uložit."
+        "save_failed": "Rozšíření se nepodařilo uložit.",
+        "conflict": "Tato rozšíření nemohou být aktivní současně. Nejprve prosím deaktivujte druhé rozšíření."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Časy přestávek oddělené čárkou, formát: HH:MM-HH:MM (např. 09:00-09:30, 12:00-12:30). Časovač se automaticky pozastaví během přestávek.",
         "lxcarsWerkstattleitungGroup": "Vedení dílny (skupina)",
         "lxcarsWerkstattleitungGroup_help": "Uživatelská skupina pro vedoucí dílny. Členové této skupiny vidí týmový přehled se srovnáním všech mechaniků.",
+        "lxcarsPlannerGroup": "Plánovač dílny (skupina)",
+        "lxcarsPlannerGroup_help": "Uživatelská skupina pro plánovač dílny. Členové této skupiny smějí v plánovači dílny plánovat a spravovat pracovní dobu a nepřítomnosti. Vedení dílny a administrátoři smějí vždy. Pokud není skupina vybrána, smějí plánovat všichni.",
         "lxcarsZeiterfassung": "Evidence pracovní doby",
         "whatsappProfilePicture": {
             "errFormat": "Povoleny jsou pouze JPEG a PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Automatické zavření po",
         "typeBarrier": "Závora",
         "typeGate": "Brána",
-        "typeLight": "Semafor / Světlo"
+        "typeLight": "Semafor / Světlo",
+        "openOrderSkip": "Hlásit pouze příjezdy",
+        "openOrderSkip_help": "Je-li aktivní: vozidlo s otevřenou servisní zakázkou se v informační liště hlásí jednou na zakázku (kliknutí otevře zakázku), vozidlo bez otevřené zakázky jednou denně. Další vjezdy – přeparkování, zkušební jízdy – se nehlásí. Po uzavření zakázky se další vjezd hlásí znovu. Brána se pro vozidla s otevřenou zakázkou neotevírá. Je-li vypnuto: hlásí se každý vjezd.",
+        "complaintDays": "Okno pro reklamace (dny)",
+        "complaintDays_help": "Vrátí-li se vozidlo během tohoto počtu dnů po uzavření zakázky, zvýrazní se v informační liště jako možná reklamace. Výchozí: 2.",
+        "absenceDays": "Hlásit znovu po nepřítomnosti (dny)",
+        "absenceDays_help": "Vozidlo s otevřenou zakázkou se hlásí znovu, pokud ho kamera tolik dnů vůbec neviděla (následná návštěva). 0 = vypnuto. Výchozí: 3.",
+        "regularDays": "Skrýt stálé hosty od (dnů)",
+        "regularDays_help": "Vozidlo bez zakázky viděné alespoň v tolika z posledních 7 dnů (zaměstnanec, soused, dodavatel) se již nehlásí. 0 = vypnuto. Výchozí: 3."
     },
     "einvoice": {
         "tab_title": "Elektronická faktura",
@@ -1687,5 +1699,7 @@
         "finish": "Dokončit",
         "close": "Zavřít",
         "stepOf": "Krok {step} z {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Plánovač dílny",
+    "featureWorkshopPlannerDesc": "Plánovací tabule dílny: plánování zakázek podle mechanika a času, s vytížením, nepřítomnostmi a porovnáním plánu se skutečností. Položka nabídky pod Vozidla."
 }

@@ -1,0 +1,34 @@
+code,name,sort,active,is_system,group_code,default_lifetime_years,power_unit_code,capacity_unit_code,is_energy_producer,is_energy_consumer,hint
+gas_boiler,Gas-Heizkessel oder Gastherme,10,true,true,heating,20,kw,,false,true,
+oil_boiler,Öl-Heizkessel,20,true,true,heating,20,kw,,false,true,
+wood_boiler,Holz- oder Pelletkessel,30,true,true,heating,20,kw,,false,true,
+heat_pump,Wärmepumpe,40,true,true,heating,20,kw,,true,true,Strombezug über eigene Messstelle möglich (Wärmepumpentarif)
+district_heat_station,Fernwärme-Übergabestation,50,true,true,heating,30,kw,,false,true,
+chp,Blockheizkraftwerk,60,true,true,heating,15,kw,,true,true,
+electric_storage_heater,Nachtspeicherheizung,70,true,true,heating,30,kw,,false,true,
+solar_thermal,Solarthermieanlage,80,true,true,heating,20,kw,,true,false,
+hot_water_tank,Warmwasserspeicher,90,true,true,heating,20,,l,false,false,
+buffer_tank,Pufferspeicher,100,true,true,heating,25,,l,false,false,
+heat_cost_allocators,Heizkostenverteiler-Bestand,110,true,true,heating,10,,,false,false,Bestand mit Stückzahl; Fernablesbarkeit löst die Pflicht nach der Heizkostenverordnung aus
+pv_system,Photovoltaikanlage,120,true,true,power,25,kwp,,true,false,Übergeordnete Anlage; Wechselrichter und Speicher hängen als Unteranlagen daran
+pv_inverter,Wechselrichter,130,true,true,power,15,kw,,false,false,
+battery_storage,Batteriespeicher,140,true,true,power,15,,kwh,false,false,
+charging_station,Ladepunkt für Elektrofahrzeuge,150,true,true,power,15,kw,,false,true,
+electrical_installation,Elektroanlage,160,true,true,power,40,,,false,false,Prüfung ortsfester Anlagen
+drinking_water_system,Trinkwasser-Erwärmungsanlage (Großanlage),170,true,true,water,30,,l,false,false,Maßgeblich für die Legionellenprüfung
+well,Brunnen,180,true,true,water,50,,,false,false,
+septic_tank,Kleinkläranlage,190,true,true,wastewater,25,,m3,false,false,
+cesspit,Abflusslose Sammelgrube,200,true,true,wastewater,50,,m3,false,false,
+backwater_valve,Rückstauklappe oder Hebeanlage,210,true,true,wastewater,15,,,false,false,
+ventilation_system,Lüftungsanlage,220,true,true,ventilation,20,kw,,false,true,
+smoke_detectors,Rauchwarnmelder-Bestand,230,true,true,safety,10,,,false,false,Bestand mit Stückzahl
+fire_extinguishers,Feuerlöscher,240,true,true,safety,20,,,false,false,
+lightning_protection,Blitzschutzanlage,250,true,true,safety,40,,,false,false,
+lift,Aufzug,260,true,true,lifting,25,,,false,true,
+oil_tank,Heizöltank,270,true,true,fuel_storage,40,,l,false,false,"Prüfpflicht nach Wasserrecht, auch Lage im Schutzgebiet beachten"
+lpg_tank,Flüssiggastank,280,true,true,fuel_storage,40,,l,false,false,
+roof_structure,Dach,290,true,true,building_shell,50,,,false,false,"Als Anlage geführt, damit Kontrollen und Gewährleistungen daran hängen können"
+sat_system,Satellitenanlage oder Gemeinschaftsantenne,300,true,true,communication,15,,,false,true,
+tree_stock,Baumbestand,310,true,true,outdoors,50,,,false,false,Verkehrssicherung
+playground,Spielplatz,320,true,true,outdoors,20,,,false,false,
+other,Sonstige Anlage,330,true,true,other,,,,false,false,

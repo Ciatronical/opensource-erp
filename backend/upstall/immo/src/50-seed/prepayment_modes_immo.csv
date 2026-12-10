@@ -1,0 +1,3 @@
+code,name,sort,is_system
+contract_target,"Soll laut Vertrag, mit Handkorrektur",10,true
+actual_payments,Ist aus zugeordneten Bankzahlungen,20,true

@@ -1,0 +1,4 @@
+code,name,sort,is_system,is_covered,legal_ref,note
+behg,Brennstoffemissionshandel (BEHG),10,true,true,BEHG; CO2KostAufG § 1,CO2-Preis nach dem Brennstoffemissionshandelsgesetz; Aufteilung nach CO2KostAufG
+eu_ets,EU-Emissionshandel (Anlage des Wärmeerzeugers),20,true,false,TEHG,Der CO2-Preis fällt im Emissionshandel des Erzeugers an und ist nicht Gegenstand der Aufteilung nach CO2KostAufG; Fernwärme prüfen
+unknown,Unbekannt,30,true,true,,Abgrenzung nicht geklärt; bei Fernwärme beim Lieferanten erfragen

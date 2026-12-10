@@ -1,0 +1,14 @@
+code,name,sort,is_system
+purchase,Erwerb und Grundbuch,10,true
+loan,Finanzierung und Darlehen,20,true
+lease,Miete und Pacht,30,true
+tenant,Mieterakte,40,true
+energy,Energie und Gebäudetechnik,50,true
+construction,Bau und Genehmigung,60,true
+insurance,Versicherung,70,true
+tax_levy,Steuern und Abgaben,80,true
+utilities,Versorgung und Zähler,90,true
+maintenance,Instandhaltung und Wartung,100,true
+correspondence,Schriftverkehr,110,true
+media,Fotos und Pläne,120,true
+misc,Sonstiges,130,true

@@ -1,0 +1,10 @@
+code,name,sort,is_system
+portal,Immobilienportal,10,true
+broker,Makler,20,true
+off_market,Off-Market (Direktkontakt),30,true
+auction,Zwangsversteigerung,40,true
+municipality,Gemeinde oder öffentliche Hand,50,true
+private,Privatverkäufer,60,true
+own_search,Eigene Suche,70,true
+referral,Empfehlung,80,true
+other,Sonstige,90,true

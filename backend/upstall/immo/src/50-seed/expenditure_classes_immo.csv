@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_immediately_deductible,can_distribute,creates_depreciation_base,counts_for_ank_15pct,depreciation_asset_type_code,legal_ref,description
+immediate_deduction,"Erhaltungsaufwand, sofort abziehbar",10,true,true,false,false,true,,§ 9 EStG,"Instandhaltung und Reparatur, zählt in die Prüfung der 15-Prozent-Grenze innerhalb von drei Jahren nach Anschaffung"
+distributed_82b,"Erhaltungsaufwand, verteilt auf 2 bis 5 Jahre",20,true,false,true,false,true,,§ 82b EStDV,Verteilung auf Antrag bei Wohngebäuden
+production_cost,"Herstellungskosten (Erweiterung, wesentliche Verbesserung)",30,true,false,false,true,false,building,"§ 255 Abs. 2 HGB, § 6 EStG",Eigene Abschreibungsgrundlage (nachträgliche Herstellungskosten)
+ank_production_cost,Anschaffungsnahe Herstellungskosten,40,true,false,false,true,false,building,§ 6 Abs. 1 Nr. 1a EStG,Instandsetzung und Modernisierung innerhalb von drei Jahren nach Anschaffung über 15 Prozent der Gebäudeanschaffungskosten
+land_cost,Nachträgliche Anschaffungskosten Grund und Boden,50,true,false,false,false,false,,§ 6 Abs. 1 Nr. 1 EStG,"Erschließungsbeiträge, nicht abschreibbar, prüfen"
+movable_asset,Bewegliches Wirtschaftsgut,60,true,false,false,true,false,movable,§ 7 Abs. 1 EStG,"Einbauküche, Inventar"
+low_value_asset,Geringwertiges Wirtschaftsgut,70,true,true,false,false,false,low_value_asset,§ 6 Abs. 2 EStG,

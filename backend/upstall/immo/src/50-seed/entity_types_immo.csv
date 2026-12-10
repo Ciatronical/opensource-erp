@@ -1,0 +1,130 @@
+code,name,sort,is_system,table_name,pk_column,label_column,parent_entity_type,allow_documents,allow_notes,allow_deadlines,allow_communications,allow_ai
+land_register,Grundbuchblatt,470,true,land_register_sheets_immo,id,sheet_no,,true,true,true,true,true
+property_tax,Grundsteuerbescheid,490,true,property_tax_assessments_immo,id,file_ref,,true,true,true,true,true
+owner,Eigentümer,10,true,owners_immo,id,short_name,,true,true,true,true,true
+party,Person oder Organisation,20,true,parties_immo,id,,,true,true,true,true,true
+plot,Grundstück,30,true,plots_immo,id,name,owner,true,true,true,true,true
+parcel,Flurstück,40,true,parcels_immo,id,,plot,true,true,true,true,true
+building,Haus,50,true,buildings_immo,id,name,plot,true,true,true,true,true
+unit,Einheit,60,true,units_immo,id,name,building,true,true,true,true,true
+room,Raum,70,true,rooms_immo,id,name,unit,true,true,true,true,true
+billing_group,Abrechnungskreis,80,true,billing_groups_immo,id,name,,true,true,true,true,true
+ownership,Eigentumsanteil,90,true,ownerships_immo,id,,,true,true,true,true,true
+plot_tenure,Besitzverhältnis am Grundstück,100,true,plot_tenures_immo,id,,plot,true,true,true,true,true
+occupancy,Belegung,110,true,occupancies_immo,id,,unit,true,true,true,true,true
+contract,Vertrag,120,true,contracts_immo,id,title,,true,true,true,true,true
+contract_party,Vertragspartei,130,true,contract_parties_immo,id,,contract,true,true,true,true,true
+contract_object,Vertragsgegenstand,140,true,contract_objects_immo,id,,contract,true,true,true,true,true
+contract_item,Vertragsposition,150,true,contract_items_immo,id,,contract,true,true,true,true,true
+party_bank_account,Bankverbindung einer Person,160,true,party_bank_accounts_immo,id,,party,true,true,true,true,true
+lease,Mietvertrag (Detail),170,true,leases_immo,contract_id,,contract,true,true,true,true,true
+land_lease,Pachtvertrag (Detail),180,true,land_leases_immo,contract_id,,contract,true,true,true,true,true
+rent_increase,Mieterhöhung,190,true,rent_increases_immo,id,,,true,true,true,true,true
+termination,Kündigung,200,true,terminations_immo,id,,,true,true,true,true,true
+deposit,Kaution,210,true,deposits_immo,id,,,true,true,true,true,true
+handover,Übergabeprotokoll,220,true,handovers_immo,id,,,true,true,true,true,true
+applicant,Interessent,230,true,applicants_immo,id,,,true,true,true,true,true
+meter_point,Messstelle,240,true,meter_points_immo,id,name,,true,true,true,true,true
+meter_device,Zählergerät,250,true,meter_devices_immo,id,,,true,true,true,true,true
+meter_reading,Ablesung,260,true,meter_readings_immo,id,,meter_point,true,true,true,true,true
+cost_item,Kostenposten,270,true,cost_items_immo,id,,,true,true,true,true,true
+supply_contract,Versorgungsvertrag (Detail),280,true,supply_contracts_immo,contract_id,,contract,true,true,true,true,true
+settlement,Abrechnung,290,true,settlements_immo,id,,,true,true,true,true,true
+settlement_line,Abrechnungszeile,300,true,settlement_lines_immo,id,,settlement,true,true,true,true,true
+charge,Sollstellung,310,true,charges_immo,id,,,true,true,true,true,true
+payment,Zahlung,320,true,payments_immo,id,,,true,true,true,true,true
+payment_allocation,Zahlungszuordnung,330,true,payment_allocations_immo,id,,payment,true,true,true,true,true
+payer_account,Zahlerkonto,340,true,payer_accounts_immo,id,,,true,true,true,true,true
+ledger_setting,Buchungseinstellung,350,true,ledger_settings_immo,id,,,true,true,true,true,true
+dispatch,Versandnachweis,360,true,dispatches_immo,id,,,true,true,true,true,true
+dunning,Mahnung,370,true,dunnings_immo,id,,,true,true,true,true,true
+pl_booking,Ergebnisbuchung (G&V),380,true,pl_bookings_immo,id,,,true,true,true,true,true
+document,Dokument,390,true,documents_immo,id,title,,False,true,true,true,true
+deadline,Frist,400,true,deadlines_immo,id,title,,true,true,False,true,true
+note,Notiz,410,true,notes_immo,id,,,true,False,true,true,true
+recommendation,Empfehlung,420,true,recommendations_immo,id,title,,true,true,true,true,true
+ai_extraction,KI-Extraktion,430,true,ai_extractions_immo,id,,,true,true,true,true,true
+communication,Kommunikation und Versand,440,true,communications_immo,id,,,true,true,true,true,true
+loan,Darlehen (Detail),450,true,loans_immo,contract_id,,contract,true,true,true,true,true
+acquisition,Erwerb,460,true,acquisitions_immo,id,,,true,true,true,true,true
+depreciation_base,Abschreibungsgrundlage,480,true,depreciation_bases_immo,id,,,true,true,true,true,true
+asset,Anlage oder Gerät,500,true,assets_immo,id,name,,true,true,true,true,true
+energy_certificate,Energieausweis,510,true,energy_certificates_immo,id,,,true,true,true,true,true
+building_permit,Bauakte und Genehmigung,520,true,building_permits_immo,id,,,true,true,true,true,true
+obligation,Betreiberpflicht,530,true,obligations_immo,id,,,true,true,true,true,true
+warranty,Gewährleistung,540,true,warranties_immo,id,,,true,true,true,true,true
+defect,Mangel,550,true,defects_immo,id,,,true,true,true,true,true
+work_order,Instandhaltungsauftrag,560,true,work_orders_immo,id,,,true,true,true,true,true
+key,Schlüssel,570,true,keys_immo,id,,,true,true,true,true,true
+insurance_policy,Versicherungspolice (Detail),580,true,insurance_policies_immo,contract_id,,contract,true,true,true,true,true
+import_batch,Importlauf,590,true,import_batches_immo,id,,,true,true,true,true,true
+land_register_entry,Grundbuch-Eintragung,700,true,land_register_entries_immo,id,entry_no,land_register,true,true,true,false,true
+encumbrance,Last oder Bindung am Grundstück,710,true,encumbrances_immo,id,title,plot,true,true,true,false,true
+loan_term,Darlehenskondition,720,true,loan_terms_immo,id,,loan,true,true,true,false,true
+loan_event,Darlehensereignis,730,true,loan_events_immo,id,,loan,true,true,true,true,true
+capital_expenditure,Investition oder Erhaltungsaufwand,740,true,capital_expenditures_immo,id,title,building,true,true,true,false,true
+valuation,Wertermittlung,750,true,valuations_immo,id,,plot,true,true,true,false,true
+property_tax_installment,Grundsteuer-Fälligkeit,760,true,property_tax_installments_immo,id,,property_tax,true,true,true,false,false
+locking_system,Schließanlage,600,true,locking_systems_immo,id,name,building,true,true,true,true,true
+key_handout,Schlüsselausgabe,610,true,key_handouts_immo,id,,key,true,true,true,true,true
+quote,Angebot,620,true,quotes_immo,id,,work_order,true,true,true,true,true
+obligation_record,Erledigung einer Betreiberpflicht,630,true,obligation_records_immo,id,,obligation,true,true,true,true,true
+insurance_claim,Versicherungsschaden,640,true,insurance_claims_immo,id,claim_no,insurance_policy,true,true,true,true,true
+handover_item,Position im Übergabeprotokoll,650,true,handover_items_immo,id,,handover,true,true,true,true,true
+energy_estimate,Verbrauchsschätzung,660,true,energy_estimates_immo,id,,building,true,true,true,true,true
+listing,Inserat,670,true,listings_immo,id,title,unit,true,true,true,true,true
+viewing,Besichtigung,680,true,viewings_immo,id,,listing,true,true,true,true,true
+ap_invoice,Eingangsrechnung (ERP),600,true,ap,id,invnumber,,true,true,true,false,true
+bank_transaction,Bankumsatz (ERP),610,true,bank_transactions,id,,,true,true,true,false,false
+clarification,Klärungspunkt,620,true,clarifications_immo,id,,,true,true,true,true,true
+generated_document,Erzeugtes Dokument,630,true,generated_documents_immo,id,,,false,true,false,true,false
+letter_template,Vorlage,640,true,letter_templates_immo,id,name,,true,true,false,false,true
+wizard_session,Assistentensitzung,600,true,setup_drafts_immo,id,title,,true,true,false,false,true
+compliance_finding,Prüfergebnis,610,true,compliance_findings_immo,id,,,true,true,true,false,false
+erasure_request,Betroffenenanfrage,620,true,erasure_requests_immo,id,,,true,true,true,true,false
+meter_register,Zählerregister,800,true,meter_registers_immo,id,,,true,true,true,true,true
+supply_price,Preisstand,810,true,supply_prices_immo,id,,,true,true,true,true,true
+reading_proposal_value,Ablesungsvorschlag (Wert),820,true,reading_proposal_values_immo,id,,,true,true,true,true,true
+unit_metric,Einheitenkennzahl,830,true,unit_metrics_immo,id,,,true,true,true,true,true
+unit_usage,Nutzungsart der Einheit,840,true,unit_usages_immo,id,,,true,true,true,true,true
+meter_holder,Zählerinhaber,850,true,meter_holders_immo,id,,,true,true,true,true,true
+cost_type_rule,Umlagefähigkeit (Regel),860,true,cost_type_rules_immo,id,,,true,true,true,true,true
+reserve_account,Rücklage,870,true,reserve_accounts_immo,id,,,true,true,true,true,true
+ai_processing_agreement,Auftragsverarbeitungsvertrag KI,880,true,ai_processing_agreements_immo,id,,,true,true,true,true,true
+management_fee_rule,Honorarregel Verwaltervertrag,890,true,management_fee_rules_immo,id,,,true,true,true,true,true
+ai_call_log,KI-Protokoll,900,true,ai_call_logs_immo,id,,,true,true,true,true,true
+document_access_log,Dokument-Zugriffsprotokoll,910,true,document_access_logs_immo,id,,,true,true,true,true,true
+modernization,Modernisierung,920,true,modernizations_immo,id,,,true,true,true,true,true
+lease_step,Staffelstufe,930,true,lease_steps_immo,id,,,true,true,true,true,true
+lease_index_clause,Indexklausel,940,true,lease_index_clauses_immo,id,,,true,true,true,true,true
+lease_term,Vertragsbedingung,950,true,lease_terms_immo,id,,,true,true,true,true,true
+lease_option,Vertragsoption,960,true,lease_options_immo,id,,,true,true,true,true,true
+lease_restriction,Vertragsbeschränkung,970,true,lease_restrictions_immo,id,,,true,true,true,true,true
+contract_clause,Vertragsklausel,980,true,contract_clauses_immo,id,,,true,true,true,true,true
+deposit_transaction,Kautionsbewegung,990,true,deposit_transactions_immo,id,,,true,true,true,true,true
+comparative_rent,Vergleichsmiete,1000,true,comparative_rents_immo,id,,,true,true,true,true,true
+index_series,Indexreihe,1010,true,index_series_immo,code,,,true,true,true,true,true
+settlement_tenant,Abrechnung je Mieter,1030,true,settlement_tenants_immo,id,,,true,true,true,true,true
+alloc_rule,Verteilregel,1040,true,alloc_rules_immo,id,,,true,true,true,true,true
+heating_config,Heizungskonfiguration,1050,true,heating_configs_immo,id,,,true,true,true,true,true
+reading_proposal,Ablesevorschlag aus Foto,1060,true,reading_proposals_immo,id,,,true,true,true,true,true
+reading_round,Ablesedurchgang,1070,true,reading_rounds_immo,id,,,true,true,true,true,true
+tariff_check,Tarifprüfung,1120,true,tariff_checks_immo,id,,,true,true,true,true,true
+structure_change,Strukturänderung,1130,true,structure_changes_immo,id,,,true,true,true,true,true
+prospect,Kaufkandidat,900,true,prospects_immo,id,title,plot,true,true,true,true,true
+process,Vorgang,910,true,processes_immo,id,name,,true,true,true,true,true
+claim,Forderung oder Anspruch,920,true,claims_immo,id,reason_text,contract,true,true,true,true,true
+legal_proceeding,Gerichtliches Verfahren,930,true,legal_proceedings_immo,id,file_no,contract,true,true,true,true,true
+disposal_project,Verkaufsprojekt,940,true,disposal_projects_immo,id,title,owner,true,true,true,true,true
+period_closing,Periodenabschluss,950,true,period_closings_immo,id,,owner,true,true,true,true,true
+tenant_request,Mieterantrag,960,true,tenant_requests_immo,id,,contract,true,true,true,true,true
+incident,Vorfall,970,true,incidents_immo,id,,contract,true,true,true,true,true
+warning,Abmahnung,980,true,warnings_immo,id,,contract,true,true,true,true,true
+authority_case,Behördenvorgang,990,true,authority_cases_immo,id,file_ref,,true,true,true,true,true
+data_room,Datenraum,1000,true,data_rooms_immo,id,title,owner,true,true,true,true,true
+prospect_calc,Ankaufskalkulation,1010,true,prospect_calcs_immo,id,,prospect,true,true,true,true,true
+financing_offer,Finanzierungsangebot,1020,true,financing_offers_immo,id,,prospect,true,true,true,true,true
+consumption_info,Verbrauchsinformation,1030,true,consumption_infos_immo,id,,contract,true,true,true,true,true
+vat_option,Umsatzsteueroption,1040,true,vat_options_immo,id,,unit,true,true,true,true,true
+preemption_case,Vorkaufsrecht,1050,true,preemption_cases_immo,id,,acquisition,true,true,true,true,true
+export_package,Exportpaket,1060,true,export_packages_immo,id,,,true,true,true,true,true

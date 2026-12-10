@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,level_no,days_after_due,default_fee,sets_default,interest_applies,is_warning,needs_proof_of_delivery,template_code,legal_ref
+reminder,Zahlungserinnerung,10,true,true,1,7,0,false,true,false,false,payment_reminder,"Freundlicher Hinweis; Verzug bei kalendermäßiger Fälligkeit bereits ohne Mahnung, § 286 Abs. 2 Nr. 1 BGB"
+dunning_1,1. Mahnung,20,true,true,2,14,0,true,true,false,false,dunning_notice,§ 286 Abs. 1 BGB (Mahnung nach Fälligkeit begründet Verzug)
+dunning_2,2. Mahnung,30,true,true,3,14,0,true,true,false,false,dunning_notice,§ 286 BGB
+dunning_final,Letzte Mahnung mit Fristsetzung,40,true,true,4,14,0,true,true,false,true,dunning_notice,§ 286 BGB; Zugangsnachweis empfohlen
+warning,Abmahnung wegen Zahlungsrückstand,50,true,true,5,14,0,true,false,true,true,dunning_notice,§ 543 Abs. 2 Satz 1 Nr. 3 BGB und § 569 Abs. 3 BGB für die Kündigung wegen Zahlungsverzug; Abmahnung selbst keine Voraussetzung dieser Kündigung

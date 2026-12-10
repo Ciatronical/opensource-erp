@@ -1,0 +1,4 @@
+code,name,sort,is_system
+invoice_average,Durchschnittspreis aus der Rechnung,10,true
+fixed_tariff,Fester Weiterberechnungspreis,20,true
+supplier_tariff,Tarif des Versorgers aus dem Preisstand,30,true

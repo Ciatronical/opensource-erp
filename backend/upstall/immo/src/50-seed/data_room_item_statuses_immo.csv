@@ -1,0 +1,4 @@
+code,name,sort,is_system
+draft,Entwurf,10,true
+released,Freigegeben,20,true
+withdrawn,Zurückgezogen,30,true

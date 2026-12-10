@@ -1,0 +1,15 @@
+-- ============================================================================
+-- Paket 2: Verträge und Miete
+-- Zweck: Mietverträge, Mieten, Erhöhungen, Indexklauseln, Kautionen (Bereich 10).
+-- Eigentümer: Arbeitspaket 2. Nur dieses Paket ändert diese Datei; Fremdes bleibt unberührt
+-- (Funktionen anderer Pakete nur aufrufen, nicht umdefinieren).
+-- Regeln (der Upstall-Parser in backend/api/update/update.php verlangt sie):
+--   * nur CREATE OR REPLACE FUNCTION (Dollar-Quoting mit $$ oder eigenem Tag),
+--     DROP VIEW IF EXISTS + CREATE VIEW, DROP TRIGGER IF EXISTS + CREATE TRIGGER
+--   * kein ALTER TABLE, keine Kommentarzeichen (Zeilen- oder Blockkommentar) in Zeichenketten-Literalen
+--   * kein "?"-Operator von jsonb (PDO liest ihn als Platzhalter): jsonb_exists(), jsonb_exists_any() oder @> nutzen
+--   * Fachfehler nur über immo_raise(code, text, params); Erfolg über immo_ok(payload)
+--   * Funktionsnamen beginnen mit immo_; jede Funktion bekommt COMMENT ON FUNCTION
+--   * Funktionen laufen bei jedem Update erneut: idempotent schreiben
+-- Reihenfolge der Dateien im Bau: 00-core.sql, dann p1 bis p7 (Namensreihenfolge).
+-- ============================================================================

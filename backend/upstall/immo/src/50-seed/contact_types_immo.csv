@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_electronic
+email,E-Mail,10,true,true
+phone,Telefon,20,true,false
+mobile,Mobiltelefon,30,true,false
+fax,Fax,40,true,false
+whatsapp,WhatsApp,50,true,false
+website,Webseite,60,true,false

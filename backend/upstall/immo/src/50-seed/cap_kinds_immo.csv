@@ -1,0 +1,3 @@
+code,name,sort,is_system,legal_basis,legal_param_prefix
+sec_559_3a,Kappung der Modernisierungsumlage in sechs Jahren (Euro je Quadratmeter),10,true,§ 559 Abs. 3a BGB,immo.559
+sec_559e,Kappung bei Heizungsmodernisierung mit Förderung (Zuordnung prüfen),20,true,§ 559e BGB,immo.559e

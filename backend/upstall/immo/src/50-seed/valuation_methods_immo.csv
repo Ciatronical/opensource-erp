@@ -1,0 +1,9 @@
+code,name,sort,is_system,legal_ref
+comparison,Vergleichswertverfahren,10,true,§§ 24 bis 26 ImmoWertV
+income,Ertragswertverfahren,20,true,§§ 27 bis 34 ImmoWertV
+cost,Sachwertverfahren,30,true,§§ 35 bis 39 ImmoWertV
+standard_land_value,Bodenrichtwert (BORIS),40,true,
+bmf_tool,Arbeitshilfe zur Kaufpreisaufteilung,50,true,
+broker_opinion,Maklereinschätzung,60,true,
+owner_estimate,Eigene Schätzung,70,true,
+bank_internal,Bankinterne Bewertung,80,true,

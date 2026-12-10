@@ -484,7 +484,8 @@
     "extensions": {
         "title": "Extensions",
         "intro": "Standalone modules with their own database schema. Switching runs a database update and reloads the application.",
-        "none": "No extensions available."
+        "none": "No extensions available.",
+        "blocked_by": "Cannot be enabled while {names} is active."
     },
     "extensionChange": {
         "confirm_title": "Change extensions?",
@@ -493,7 +494,8 @@
         "data_hint": "Data of a deactivated extension is preserved.",
         "confirm_button": "Yes, change extensions",
         "schema_update_required": "Extensions could not be saved. Please run the database update first (Developer Tools > Schema Update).",
-        "save_failed": "Extensions could not be saved."
+        "save_failed": "Extensions could not be saved.",
+        "conflict": "These extensions cannot be active at the same time. Please deactivate the other extension first."
     },
     "featureService": {
         "enable_title": "Enable {name}",
@@ -514,6 +516,8 @@
     "featureGutmann": "Gutmann diagnostics",
     "featureGutmannDesc": "Hella Gutmann mega macs as a page inside LxCars, in OSERP colours. Menu item under Vehicles and a button in the vehicle form.",
     "featureGutmannHint": "Needs the forwarding to the device on the server once:",
+    "featureWorkshopPlanner": "Workshop planner",
+    "featureWorkshopPlannerDesc": "Planning board for the workshop: schedule orders per mechanic and time of day, with utilisation, absences and planned vs. actual time. Menu item under Cars.",
     "cameraAndSurveillance": "Camera & Surveillance",
     "featureAnprDesc": "License plate recognition via camera (ANPR service)",
     "featureNvrDesc": "Live streams & object detection (go2rtc + camera-monitor)",
@@ -886,6 +890,8 @@
         "lxcarsZeiterfassung": "Time Tracking",
         "lxcarsWerkstattleitungGroup": "Workshop Management (Group)",
         "lxcarsWerkstattleitungGroup_help": "User group for workshop managers. Members of this group see the team report with comparison of all mechanics.",
+        "lxcarsPlannerGroup": "Workshop Planner (Group)",
+        "lxcarsPlannerGroup_help": "User group for the workshop planner. Members of this group may plan in the workshop planner and maintain working hours and absences. The workshop management and administrators always may. If no group is selected, everyone may plan.",
         "lxcarsArbeitsbeginn": "Work Start",
         "lxcarsArbeitsbeginn_help": "Start of working hours (e.g. 08:00). The timer stops automatically outside working hours.",
         "lxcarsArbeitsende": "Work End",
@@ -1958,8 +1964,14 @@
         "phaseStop": "Stopping service",
         "phaseStart": "Starting service",
         "phaseWait": "Ready",
-        "openOrderSkip": "Skip vehicles with open work orders",
-        "openOrderSkip_help": "When active: vehicles with an ongoing workshop order are shown in the info bar only on their first entry since the order was created (a click opens the order); further entries are no longer reported. The gate is not opened for them. Default: disabled (all vehicles are shown).",
+        "openOrderSkip": "Report arrivals only",
+        "openOrderSkip_help": "When active: a vehicle with an open work order is reported in the info bar once per order (a click opens the order), a vehicle without an open order once per day. Further entries – manoeuvring, test drives – stay silent. After an order has been completed, the next entry is reported again. The gate is not opened for vehicles with an open order. When disabled: every entry is reported.",
+        "complaintDays": "Complaint window (days)",
+        "complaintDays_help": "If a vehicle returns within this number of days after its order was completed, it is highlighted in the info bar as a possible complaint. Default: 2.",
+        "absenceDays": "Report again after absence (days)",
+        "absenceDays_help": "A vehicle with an open order is reported again if the camera has not seen it at all for this many days (follow-up appointment). 0 = off. Default: 3.",
+        "regularDays": "Hide regulars from (days)",
+        "regularDays_help": "A vehicle without an order that was seen on at least this many of the last 7 days (employee, neighbour, supplier) is no longer reported. 0 = off. Default: 3.",
         "health": "Service diagnostics",
         "healthRefresh": "Refresh",
         "healthNoData": "No data yet — the service writes heartbeats after the first start",

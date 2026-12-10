@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Extensões",
         "intro": "Módulos autónomos com esquema de base de dados próprio. Ao alternar é executada uma atualização da base de dados e a aplicação é recarregada.",
-        "none": "Nenhuma extensão disponível."
+        "none": "Nenhuma extensão disponível.",
+        "blocked_by": "Não pode ser ativada enquanto {names} estiver ativo."
     },
     "extensionChange": {
         "confirm_title": "Alterar as extensões?",
@@ -400,7 +401,8 @@
         "data_hint": "Os dados de uma extensão desativada são preservados.",
         "confirm_button": "Sim, alterar as extensões",
         "schema_update_required": "Não foi possível guardar as extensões. Execute primeiro a atualização da base de dados (Ferramentas de programação > Atualização do esquema).",
-        "save_failed": "Não foi possível guardar as extensões."
+        "save_failed": "Não foi possível guardar as extensões.",
+        "conflict": "Estas extensões não podem estar ativas ao mesmo tempo. Desative primeiro a outra extensão."
     },
     "configLoadError": "Erro de configuração",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Tempos de pausa separados por vírgula, formato: HH:MM-HH:MM (ex. 09:00-09:30, 12:00-12:30). O temporizador pausa automaticamente durante as pausas.",
         "lxcarsWerkstattleitungGroup": "Direção da oficina (grupo)",
         "lxcarsWerkstattleitungGroup_help": "Grupo de utilizadores para responsáveis de oficina. Os membros deste grupo veem o relatório de equipa com comparação de todos os mecânicos.",
+        "lxcarsPlannerGroup": "Planeador da oficina (grupo)",
+        "lxcarsPlannerGroup_help": "Grupo de utilizadores para o planeador da oficina. Os membros deste grupo podem planear no planeador da oficina e gerir horários de trabalho e ausências. A direção da oficina e os administradores podem sempre. Se nenhum grupo estiver selecionado, todos podem planear.",
         "lxcarsZeiterfassung": "Registo de tempo",
         "whatsappProfilePicture": {
             "errFormat": "Apenas JPEG e PNG são permitidos",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Fecho automático após",
         "typeBarrier": "Barreira",
         "typeGate": "Portão",
-        "typeLight": "Semáforo / Luz"
+        "typeLight": "Semáforo / Luz",
+        "openOrderSkip": "Comunicar apenas chegadas",
+        "openOrderSkip_help": "Se ativo: um veículo com ordem de oficina aberta é comunicado uma vez por ordem na barra de informações (um clique abre a ordem), um veículo sem ordem aberta uma vez por dia. As restantes entradas – manobras, testes de estrada – ficam em silêncio. Após o fecho de uma ordem, a entrada seguinte volta a ser comunicada. O portão não é aberto para veículos com ordem aberta. Se desativado: todas as entradas são comunicadas.",
+        "complaintDays": "Janela de reclamação (dias)",
+        "complaintDays_help": "Se um veículo regressar dentro deste número de dias após o fecho da sua ordem, é destacado na barra de informações como possível reclamação. Padrão: 2.",
+        "absenceDays": "Comunicar novamente após ausência (dias)",
+        "absenceDays_help": "Um veículo com ordem aberta volta a ser comunicado se a câmara não o tiver visto de todo durante este número de dias (marcação de seguimento). 0 = desligado. Padrão: 3.",
+        "regularDays": "Ocultar frequentadores habituais a partir de (dias)",
+        "regularDays_help": "Um veículo sem ordem visto em pelo menos este número dos últimos 7 dias (funcionário, vizinho, fornecedor) deixa de ser comunicado. 0 = desligado. Padrão: 3."
     },
     "einvoice": {
         "tab_title": "Fatura Eletrónica",
@@ -1687,5 +1699,7 @@
         "finish": "Concluir",
         "close": "Fechar",
         "stepOf": "Passo {step} de {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planeador da oficina",
+    "featureWorkshopPlannerDesc": "Quadro de planeamento da oficina: planear ordens por mecânico e hora, com ocupação, ausências e comparação entre previsto e real. Opção de menu em Veículos."
 }

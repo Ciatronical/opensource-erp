@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,legal_ref
+kind,Art,10,true,true,§ 558 Abs. 2 BGB
+size,Größe,20,true,true,§ 558 Abs. 2 BGB
+equipment,Ausstattung,30,true,true,§ 558 Abs. 2 BGB
+condition,Beschaffenheit,40,true,true,§ 558 Abs. 2 BGB
+location,Lage,50,true,true,§ 558 Abs. 2 BGB
+energy,Energetische Ausstattung und Beschaffenheit,60,true,true,§ 558 Abs. 2 BGB

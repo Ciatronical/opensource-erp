@@ -1,0 +1,7 @@
+code,name,sort,active,is_system
+replacement_value,Neuwert,10,true,true
+sliding_replacement,Gleitender Neuwert,20,true,true
+value_1914,Versicherungswert 1914,30,true,true
+time_value,Zeitwert,40,true,true
+first_loss,Erstrisiko mit fester Summe,50,true,true
+other,Sonstige,60,true,true

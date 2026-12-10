@@ -2,7 +2,7 @@
 
 ## Ziel
 
-Fahrzeuge, die in den Werkstattbereich einfahren, werden per Kamera automatisch erkannt. Das Kennzeichen wird ausgelesen und in der Infoleiste angezeigt — aber nur, wenn fuer das Fahrzeug kein offener Auftrag existiert (Probefahrten, Teileabholungen etc. werden ignoriert).
+Fahrzeuge, die in den Werkstattbereich einfahren, werden per Kamera automatisch erkannt. Das Kennzeichen wird ausgelesen und in der Infoleiste angezeigt — aber nur bei der Ankunft: einmal je offenem Auftrag, ohne Auftrag einmal am Tag (Rangieren und Probefahrten werden ignoriert).
 
 
 ## Architektur
@@ -118,25 +118,26 @@ Erweiterung der bestehenden `info-bar.component.vue`:
 
 ## Logik: Wann wird angezeigt?
 
-```
-Kennzeichen erkannt + Einfahrt bestaetigt
-        │
-        ▼
-  Kennzeichen in cars_lxcars suchen (c_ln)
-        │
-        ├── Nicht gefunden → Anzeigen als "Neues Fahrzeug"
-        │
-        └── Gefunden → Offene Auftraege pruefen:
-                │
-                │   SELECT 1 FROM oe
-                │   JOIN oe_ext ON oe.id = oe_ext.oe_id
-                │   WHERE oe_ext.c_id = :c_id
-                │     AND oe.closed IS NOT TRUE
-                │
-                ├── Offener Auftrag existiert → NICHT anzeigen
-                │
-                └── Kein offener Auftrag → In Infoleiste anzeigen
-```
+Die Kamera sieht ein Fahrzeug, das in der Werkstatt ist, viele Male am Tag (Rangieren, Probefahrt). Gemeldet wird nur die Ankunft. Die Entscheidung trifft die Datenbankfunktion `anpr_infobar_reason(c_id, c_ln, direction)` aus `backend/upstall/lxcars/company_schema.sql`; der Python-Dienst und `reportAnprDetection` rufen beide sie auf. Sie liefert den Meldeanlass oder NULL (nicht melden), gespeichert in `anpr_detections_lxcars.infobar_reason`.
+
+Gemeldet wird nur die Fahrtrichtung `in`. Ob eine Einfahrt eine Ankunft ist, hängt an einem Bezugszeitpunkt: wurde das Fahrzeug seitdem schon gemeldet, bleibt die Infoleiste still.
+
+| Lage des Fahrzeugs | Bezugszeitpunkt | Meldeanlass |
+|---|---|---|
+| offener Auftrag | Tag der Auftragsanlage, also einmal je Auftrag | `order` |
+| offener Auftrag, schon gemeldet, aber seit `anpr_absence_days` Tagen von der Kamera gar nicht gesehen | – | `absence` |
+| kein offener Auftrag, letzter Abschluss höchstens `anpr_complaint_days` Tage her | Abschluss des Auftrags, danach Tagesbeginn | `after_close` |
+| kein offener Auftrag | Tagesbeginn, also einmal am Tag | `no_order` |
+| Kennzeichen unbekannt | Tagesbeginn | `unknown` |
+
+Dazu zwei Regeln:
+
+- Der Abschluss eines Auftrags setzt den Bezugszeitpunkt neu. Kommt das Fahrzeug am selben Tag wieder, wird es noch einmal gemeldet. In der Infoleiste ist `after_close` farblich abgesetzt, weil eine Reklamation naheliegt.
+- Ein Fahrzeug ohne Auftrag, das an mindestens `anpr_regular_days` der letzten sieben Tage gesehen wurde, gilt als Dauergast (Mitarbeiter, Nachbar, Lieferant) und wird nicht gemeldet. Das gilt nicht, wenn in dieser Zeit ein Auftrag abgeschlossen wurde.
+
+Offen ist ein Auftrag oder Auftragseingang (kein Angebot), der nicht geschlossen ist und nicht im Status aus `lxcars_order_hide_status` steht („Abgerechnet"). `oe.closed` allein reicht nicht, abgerechnete Aufträge behalten `closed = false`. Die Funktion `anpr_open_order(c_id)` liefert diesen Auftrag. Der Zeitpunkt des Abschlusses kommt aus `record_history_oserp`.
+
+Ist `anpr_open_order_skip` ausgeschaltet, wird jede Einfahrt gemeldet (`always`).
 
 
 ## Deduplizierung

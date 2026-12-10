@@ -1,0 +1,7 @@
+code,name,sort,is_system
+open,Offen,10,true
+link_sent,Link gesendet,20,true
+received,Eingegangen,30,true
+confirmed,Bestätigt,40,true
+expired,Abgelaufen,50,true
+rejected,Abgelehnt,60,true

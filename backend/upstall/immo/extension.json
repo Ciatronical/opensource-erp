@@ -1,0 +1,7 @@
+{
+    "name": "immo",
+    "title": "Immoabrechnung",
+    "icon": "mdi-home-city",
+    "description": "Hausverwaltung: Grundstücke, Häuser, Wohnungen und Gewerbeeinheiten, Mieter und Mietverträge, frei konfigurierbare Zähler mit Unterzählern, Betriebskostenabrechnung, Mieterhöhungen und Erinnerungen. Nicht zusammen mit LxCars nutzbar",
+    "conflicts": ["lxcars"]
+}

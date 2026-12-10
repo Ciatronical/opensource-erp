@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+fixed,Fester Tag im Jahr,10,true,true
+easter_offset,Abstand zu Ostersonntag in Tagen,20,true,true
+nth_weekday,N-ter Wochentag im Monat,30,true,true
+weekday_before,Wochentag vor einem festen Datum (Buß- und Bettag),40,true,true

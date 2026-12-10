@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_default_supply,is_dynamic,legal_ref
+basic_supply,Grundversorgung,10,true,true,false,EnWG § 36
+ersatz_supply,Ersatzversorgung,20,true,true,false,EnWG § 38
+special_contract,Sondervertrag,30,true,false,false,
+dynamic,Dynamischer Tarif,40,true,false,true,
+heating_power,Heizstrom oder Wärmepumpentarif,50,true,false,false,
+commercial,Gewerbetarif,60,true,false,false,
+district_heat_tariff,Fernwärmetarif,70,true,false,false,

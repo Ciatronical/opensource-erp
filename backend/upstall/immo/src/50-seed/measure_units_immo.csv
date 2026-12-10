@@ -1,0 +1,23 @@
+code,name,sort,is_system,quantity_kind_code,symbol,base_code,to_base,decimals,is_dimensionless,erp_unit_name
+m2,Quadratmeter,10,true,area,m²,,1,2,false,
+m3,Kubikmeter,20,true,volume,m³,,1,3,false,
+l,Liter,30,true,volume,l,m3,0.001,0,false,L
+kwh,Kilowattstunde,40,true,energy,kWh,,1,0,false,
+mwh,Megawattstunde,50,true,energy,MWh,kwh,1000,3,false,
+gj,Gigajoule,60,true,energy,GJ,kwh,277.777778,3,false,
+kw,Kilowatt,70,true,power,kW,,1,2,false,
+kwp,Kilowatt Peak,80,true,power,kWp,kw,1,2,false,
+kg,Kilogramm,90,true,mass,kg,,1,1,false,kg
+t,Tonne,100,true,mass,t,kg,1000,3,false,t
+m,Meter,110,true,length,m,,1,2,false,
+piece,Stück,120,true,count,Stk.,,1,0,false,Stck
+person,Person,130,true,count,Pers.,,1,1,false,
+room,Zimmer,140,true,count,Zi.,,1,1,false,
+hku,Einheit Heizkostenverteiler,150,true,dimensionless,Einh.,,1,0,true,
+percent,Prozent,160,true,ratio,%,,1,2,false,
+permille,Promille (Tausendstel),170,true,ratio,‰,,1,2,false,
+day,Tag,180,true,time,Tag,,1,0,false,Tag
+month,Monat,190,true,time,Mon.,,1,1,false,
+hour,Stunde,200,true,time,h,,1,1,false,Std
+celsius,Grad Celsius,210,true,temperature,°C,,1,1,false,
+m3_per_h,Kubikmeter je Stunde,220,true,flow,m³/h,,1,3,false,

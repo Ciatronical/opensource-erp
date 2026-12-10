@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_permitted_before_selection,keep_result_only,retention_days,legal_note
+credit_report,Bonitätsauskunft,10,true,false,true,180,"Einwilligung erforderlich, Art. 6 DSGVO; erst nach Auswahl (prüfen)"
+income_check,Einkommensnachweis,20,true,false,true,180,erst nach Vorauswahl
+previous_landlord_cert,Vermieterbescheinigung,30,true,true,true,180,
+employer_cert,Arbeitgeberbescheinigung,40,true,false,true,180,
+id_check,Ausweiskontrolle (nicht kopieren),50,true,false,true,0,
+wbs,Wohnberechtigungsschein,60,true,true,false,180,
+reference,Referenz,70,true,false,true,180,

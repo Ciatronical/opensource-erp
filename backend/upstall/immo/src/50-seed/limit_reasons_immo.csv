@@ -1,0 +1,10 @@
+code,name,sort,is_system
+none,Nicht begrenzt (gewünschter Betrag),10,true
+cap,Kappungsgrenze,20,true
+comparative,Ortsübliche Vergleichsmiete,30,true
+index,Indexformel,40,true
+step,Staffelbetrag,50,true
+cap_sec_559,Kappung der Modernisierungsumlage,60,true
+restriction,Vertragliche Sperre,70,true
+requested,Vereinbarter oder verlangter Betrag,80,true
+other,Sonstiges,90,true

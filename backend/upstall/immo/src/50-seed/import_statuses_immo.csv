@@ -1,0 +1,17 @@
+code,name,sort,active,is_system,applies_to,is_final
+uploaded,Hochgeladen,10,true,true,batch,false
+mapped,Zugeordnet,20,true,true,batch,false
+validated,Geprüft,30,true,true,batch,false
+ready,Zur Übernahme freigegeben,40,true,true,batch,false
+applied,Übernommen,50,true,true,batch,true
+partially_applied,Teilweise übernommen,60,true,true,batch,true
+failed,Fehlgeschlagen,70,true,true,batch,true
+rolled_back,Zurückgenommen,80,true,true,batch,true
+cancelled,Abgebrochen,90,true,true,batch,true
+row_pending,Wartet auf Prüfung,110,true,true,row,false
+row_valid,Gültig,120,true,true,row,false
+row_warning,Mit Warnung,130,true,true,row,false
+row_error,Fehler,140,true,true,row,false
+row_applied,Übernommen,150,true,true,row,true
+row_skipped,Übersprungen,160,true,true,row,true
+row_duplicate,Dublette,170,true,true,row,true

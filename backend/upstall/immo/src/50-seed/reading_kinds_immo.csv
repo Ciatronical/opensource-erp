@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_start_stand,is_end_stand,is_estimate,is_interim,is_reset,legal_ref
+read,Ablesung,10,true,false,false,false,false,false,
+estimated,Schätzung,20,true,false,false,true,false,false,§ 9a HeizkostenV
+install_start,Einbaustand (Anfangsstand des Geräts),30,true,true,false,false,false,false,
+removal_end,Ausbaustand (Endstand des Geräts),40,true,false,true,false,false,false,
+interim_tenant,Zwischenablesung bei Nutzerwechsel,50,true,false,false,false,true,false,§ 9b Abs. 1 HeizkostenV
+period_start,Anfangsstand des Abrechnungszeitraums,60,true,true,false,false,false,false,
+period_end,Endstand des Abrechnungszeitraums,70,true,false,true,false,false,false,
+key_date,Stichtagsablesung bei Strukturänderung,80,true,false,false,false,false,false,
+period_total,Summenwert für einen Zeitraum,90,true,false,false,false,false,false,
+correction_reset,Rücksetzung oder Korrektur des Zählwerks,100,true,false,false,false,false,true,

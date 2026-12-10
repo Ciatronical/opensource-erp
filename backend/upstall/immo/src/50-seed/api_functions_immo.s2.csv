@@ -1,0 +1,9 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_get_supply_contracts,getSupplyContracts,readonly,false,1050,true,true
+immo_api_get_supply_contract,getSupplyContract,readonly,false,1051,true,true
+immo_api_save_supply_contract,saveSupplyContract,clerk,true,1052,true,true
+immo_api_save_supply_price,saveSupplyPrice,clerk,true,1053,true,true
+immo_api_check_tariff,checkTariff,clerk,true,1054,true,true
+immo_api_get_tariff_overview,getTariffOverview,readonly,false,1055,true,true
+immo_api_compare_tariff,compareTariff,readonly,false,1056,true,true
+immo_api_switch_supplier,switchSupplier,manager,true,1057,true,true

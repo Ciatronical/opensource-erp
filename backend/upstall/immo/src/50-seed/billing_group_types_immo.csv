@@ -1,0 +1,6 @@
+code,name,sort,is_system
+building,Ein Haus (Normalfall),10,true
+plot,Ein Grundstück mit allen Häusern,20,true
+heating_union,Heizverbund (mehrere Häuser an einer Heizung),30,true
+portfolio,Hausübergreifend (z. B. Hausmeister oder Versicherung für mehrere Häuser),40,true
+custom,Frei zusammengestellt,50,true

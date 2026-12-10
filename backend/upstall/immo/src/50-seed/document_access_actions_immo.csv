@@ -1,0 +1,13 @@
+code,name,sort,is_system,is_ai_related
+upload,Hochgeladen,10,true,false
+view,Angesehen,20,true,false
+download,Heruntergeladen,30,true,false
+print,Gedruckt,40,true,false
+share,Weitergegeben oder freigegeben,50,true,false
+send,Versendet,60,true,false
+edit,Metadaten geändert,70,true,false
+ai_transmit,An KI-Anbieter übermittelt,80,true,true
+extract,Ausgelesen,90,true,true
+apply,Daten übernommen,100,true,false
+delete,Gelöscht,110,true,false
+restore,Wiederhergestellt,120,true,false

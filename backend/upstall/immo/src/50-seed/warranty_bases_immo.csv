@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,months,legal_ref,status_code,verified_on,note
+bgb_634a_construction,BGB-Werkvertrag: Bauwerk sowie Planung und Überwachung (5 Jahre),10,true,true,60,§ 634a Abs. 1 Nr. 2 BGB,in_force,2026-12-08,Befund 13 Abschnitt 4.2
+vob_b_13_construction,VOB/B: Bauwerke (4 Jahre),20,true,true,48,§ 13 VOB/B,in_force,2026-12-08,Befund 13 Abschnitt 4.2
+vob_b_13_other,VOB/B: sonstige Arbeiten (2 Jahre),30,true,true,24,§ 13 VOB/B,in_force,2026-12-08,Befund 13 Abschnitt 4.2
+bgb_634a_other,"BGB-Werkvertrag: Herstellung, Wartung oder Veränderung einer Sache (2 Jahre)",40,true,true,24,§ 634a Abs. 1 Nr. 1 BGB,check,,prüfen
+bgb_438_sale,BGB-Kaufvertrag: neue Sache (2 Jahre),50,true,true,24,§ 438 Abs. 1 Nr. 3 BGB,check,,prüfen
+custom,Frei vereinbarte Frist,60,true,true,,Vertrag,in_force,,

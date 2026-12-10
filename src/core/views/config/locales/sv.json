@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Tillägg",
         "intro": "Fristående moduler med eget databasschema. Vid växling körs en databasuppdatering och applikationen laddas om.",
-        "none": "Inga tillägg tillgängliga."
+        "none": "Inga tillägg tillgängliga.",
+        "blocked_by": "Kan inte aktiveras så länge {names} är aktivt."
     },
     "extensionChange": {
         "confirm_title": "Ändra tillägg?",
@@ -400,7 +401,8 @@
         "data_hint": "Data från ett inaktiverat tillägg bevaras.",
         "confirm_button": "Ja, ändra tillägg",
         "schema_update_required": "Tilläggen kunde inte sparas. Kör först databasuppdateringen (Utvecklarverktyg > Schemauppdatering).",
-        "save_failed": "Tilläggen kunde inte sparas."
+        "save_failed": "Tilläggen kunde inte sparas.",
+        "conflict": "Dessa tillägg kan inte vara aktiva samtidigt. Inaktivera först det andra tillägget."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -758,6 +760,8 @@
         "lxcarsPausen_help": "Kommaseparerade rasttider, format: HH:MM-HH:MM (t.ex. 09:00-09:30, 12:00-12:30). Timern pausar automatiskt under raster.",
         "lxcarsWerkstattleitungGroup": "Verkstadsledning (grupp)",
         "lxcarsWerkstattleitungGroup_help": "Användargrupp för verkstadschefer. Medlemmar i denna grupp ser teamrapporten med jämförelse av alla mekaniker.",
+        "lxcarsPlannerGroup": "Verkstadsplanerare (grupp)",
+        "lxcarsPlannerGroup_help": "Användargrupp för verkstadsplaneraren. Medlemmar i denna grupp får planera i verkstadsplaneraren och underhålla arbetstider och frånvaro. Verkstadsledningen och administratörer får alltid. Om ingen grupp är vald får alla planera.",
         "lxcarsZeiterfassung": "Tidsregistrering",
         "whatsappProfilePicture": {
             "errFormat": "Endast JPEG och PNG är tillåtna",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Auto-stäng efter",
         "typeBarrier": "Bom",
         "typeGate": "Grind",
-        "typeLight": "Trafikljus / Ljus"
+        "typeLight": "Trafikljus / Ljus",
+        "openOrderSkip": "Rapportera endast ankomster",
+        "openOrderSkip_help": "När aktiv: ett fordon med en öppen verkstadsorder rapporteras en gång per order i inforaden (ett klick öppnar ordern), ett fordon utan öppen order en gång per dag. Ytterligare infarter – rangering, provkörning – förblir tysta. När en order har avslutats rapporteras nästa infart igen. Porten öppnas inte för fordon med öppen order. När inaktiverad: varje infart rapporteras.",
+        "complaintDays": "Reklamationsfönster (dagar)",
+        "complaintDays_help": "Om ett fordon kommer tillbaka inom detta antal dagar efter att dess order avslutats, markeras det i inforaden som möjlig reklamation. Standard: 2.",
+        "absenceDays": "Rapportera igen efter frånvaro (dagar)",
+        "absenceDays_help": "Ett fordon med öppen order rapporteras igen om kameran inte har sett det alls på så många dagar (uppföljningsbesök). 0 = av. Standard: 3.",
+        "regularDays": "Dölj stamgäster från (dagar)",
+        "regularDays_help": "Ett fordon utan order som setts minst så många av de senaste 7 dagarna (anställd, granne, leverantör) rapporteras inte längre. 0 = av. Standard: 3."
     },
     "einvoice": {
         "tab_title": "E-faktura",
@@ -1687,5 +1699,7 @@
         "finish": "Slutför",
         "close": "Stäng",
         "stepOf": "Steg {step} av {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Verkstadsplanerare",
+    "featureWorkshopPlannerDesc": "Planeringstavla för verkstaden: planera order per mekaniker och tid, med beläggning, frånvaro och jämförelse mellan planerad och faktisk tid. Menyalternativ under Fordon."
 }

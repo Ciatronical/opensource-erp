@@ -1,0 +1,3 @@
+code,name,sort,is_system
+cash,Abflussprinzip,10,true
+accrual,Leistungsprinzip,20,true

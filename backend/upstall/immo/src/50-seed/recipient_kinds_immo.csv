@@ -1,0 +1,6 @@
+code,name,sort,is_system,is_landlord_side
+tenant,Mieter,10,true,false
+owner_use,Eigennutzung des Eigentümers,20,true,true
+vacancy,Leerstand,30,true,true
+free_use,Unentgeltliche Nutzung,40,true,false
+third,Dritter oder Direktzahler,50,true,false

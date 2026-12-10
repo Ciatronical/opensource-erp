@@ -1,0 +1,6 @@
+code,name,sort,is_system
+open,Offen,10,true
+accepted,Akzeptiert,20,true
+priced_in,Im Preis berücksichtigt,30,true
+mitigated,Entschärft,40,true
+deal_breaker,Ausschlusskriterium,50,true

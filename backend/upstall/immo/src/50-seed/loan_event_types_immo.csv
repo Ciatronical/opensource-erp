@@ -1,0 +1,15 @@
+code,name,sort,is_system,changes_balance,starts_new_term,resets_489_clock,is_termination,legal_ref
+special_repayment,Sondertilgung,10,true,true,false,false,false,
+full_repayment,Volltilgung oder Ablösung,20,true,true,false,false,false,
+prolongation,Prolongation (Anschlussvereinbarung),30,true,false,true,true,false,§ 489 Abs. 1 Nr. 2 BGB
+forward_agreed,Forward-Vereinbarung abgeschlossen,40,true,false,true,true,false,§ 489 Abs. 1 Nr. 2 BGB
+repayment_rate_change,Tilgungssatzwechsel,50,true,false,true,false,false,
+rate_adjustment,Zinsanpassung (variabler Zins),60,true,false,true,false,false,§ 489 Abs. 2 BGB
+payment_holiday,Tilgungsaussetzung,70,true,false,true,false,false,
+termination_by_borrower,Kündigung durch den Darlehensnehmer,80,true,false,false,false,true,§ 489 BGB
+extraordinary_termination,Außerordentliche Kündigung wegen berechtigten Interesses (z. B. Verkauf),90,true,false,false,false,true,§ 490 Abs. 2 BGB
+termination_by_lender,Kündigung durch den Darlehensgeber,100,true,false,false,false,true,"§ 490 Abs. 1 BGB, § 314 BGB"
+debt_assumption,Schuldübernahme,110,true,true,false,false,false,§ 414 BGB
+fee,Gebühr oder Kosten,120,true,false,false,false,false,
+early_repayment_compensation,Vorfälligkeitsentschädigung,130,true,false,false,false,false,"§ 490 Abs. 2 BGB, § 502 BGB"
+other,Sonstiges Ereignis,140,true,false,false,false,false,

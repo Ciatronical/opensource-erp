@@ -81,6 +81,17 @@
                     </template>
                 </v-select>
             </v-col>
+            <!-- Blöcke des Werkstattplaners: im Kalender nur auf Wunsch, sonst überdecken sie alles andere -->
+            <v-col v-if="plannerBlockCount > 0" cols="12" md="4" lg="3" class="d-flex align-center">
+                <v-switch
+                    v-model="showPlannerBlocks"
+                    :label="t('CalendarView.showPlannerBlocks') + ' (' + plannerBlockCount + ')'"
+                    :title="t('CalendarView.showPlannerBlocksHint')"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                />
+            </v-col>
         </v-row>
 
         <!-- Search Results -->
@@ -123,6 +134,7 @@
         <!-- Calendar -->
         <calendar-main
             :events="filteredEvents"
+            :side-by-side="showPlannerBlocks && plannerBlockCount > 0"
             @event-click="openEventDetail"
             @date-click="openCreateDialogWithDate"
             @event-drop="handleEventDrop"
@@ -144,7 +156,9 @@
             :event="editingEvent"
             :categories="categories"
             :current-customer="currentCustomer"
+            :saving="savingEvent"
             @save="saveEvent"
+            @delete="deleteFromEdit"
         />
 
         <!-- Import Dialog -->
@@ -210,6 +224,7 @@ import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
+import { baseMechanicIds, assignMechanicColors } from '@/features/lxcars/utils/plannerMechanics.js'
 import CalendarMain from './components/calendar-main.vue'
 import CalendarEventDialog from './components/calendar-event-dialog.vue'
 import CalendarEventDetail from './components/calendar-event-detail.vue'
@@ -256,11 +271,37 @@ const currentCustomer = computed(() => {
     return null
 })
 
+// ── Blöcke des Werkstattplaners ──
+// Sie haben im Planer ihre eigene Ansicht; hier erscheinen sie nur auf Wunsch
+// (je Browser gemerkt) und dann in der Farbe ihres Mechanikers.
+const PLANNER_BLOCKS_KEY = 'oserp.calendar.showPlannerBlocks'
+function storedPlannerSwitch() {
+    try { return localStorage.getItem(PLANNER_BLOCKS_KEY) === '1' } catch (e) { return false }
+}
+const showPlannerBlocks = ref(storedPlannerSwitch())
+watch(showPlannerBlocks, (on) => {
+    try { localStorage.setItem(PLANNER_BLOCKS_KEY, on ? '1' : '0') } catch (e) { /* ohne Speicher gilt es bis zum Neuladen */ }
+})
+const plannerBlockCount = computed(() => events.value.filter(e => e.planner_block).length)
+const plannerColors = computed(() => {
+    const stored = {}
+    const owners = []
+    for (const e of events.value) {
+        if (!e.planner_block) continue
+        owners.push(e.uid)
+        if (e.mechanic_color) stored[e.uid] = e.mechanic_color
+    }
+    return assignMechanicColors(baseMechanicIds(store.session), stored, owners)
+})
+
 // Filtered events by selected categories, merged with holidays
 const filteredEvents = computed(() => {
+    const visible = showPlannerBlocks.value
+        ? events.value.map(e => (e.planner_block ? { ...e, color: plannerColors.value[e.uid]?.color || e.color } : e))
+        : events.value.filter(e => !e.planner_block)
     const base = selectedCategoryIds.value.length === 0
-        ? events.value
-        : events.value.filter(e => selectedCategoryIds.value.includes(e.category_id) || !e.category_id)
+        ? visible
+        : visible.filter(e => selectedCategoryIds.value.includes(e.category_id) || !e.category_id)
     return [...base, ...holidays.value]
 })
 
@@ -318,7 +359,13 @@ async function loadHolidays(year) {
     }
 }
 
+// Solange der Server speichert, ist „Fertig" gesperrt — ein zweiter Klick
+// legte einen neuen Termin sonst doppelt an
+const savingEvent = ref(false)
+
 async function saveEvent(data) {
+    if (savingEvent.value) return
+    savingEvent.value = true
     try {
         let response
         if (data.id) {
@@ -338,11 +385,13 @@ async function saveEvent(data) {
             showSnackbar(t('CalendarView.messages.saved'), 'success')
             loadEvents()
         } else {
-            showSnackbar(response.data.text || t('CalendarView.messages.saveError'), 'error')
+            showSnackbar(apiMessage(response, 'CalendarView.messages.saveError'), 'error')
         }
     } catch (error) {
         console.error('Error saving event:', error)
         showSnackbar(t('CalendarView.messages.saveError'), 'error')
+    } finally {
+        savingEvent.value = false
     }
 }
 
@@ -355,22 +404,41 @@ async function deleteEvent(id) {
         if (response.data.success) {
             showSnackbar(t('CalendarView.messages.deleted'), 'success')
             loadEvents()
+            return true
         }
+        showSnackbar(apiMessage(response, 'CalendarView.messages.error'), 'error')
     } catch (error) {
         console.error('Error deleting event:', error)
         showSnackbar(t('CalendarView.messages.error'), 'error')
     }
+    return false
+}
+
+/** Fehlermeldung einer API-Antwort; Planungsblöcke des Werkstattplaners haben einen eigenen Hinweis */
+function apiMessage(response, fallbackKey) {
+    if (response.data.text === 'PLANNER_BLOCK') return t('CalendarView.messages.plannerBlock')
+    return response.data.text || t(fallbackKey)
+}
+
+/** Verschieben oder Dauer ändern abgelehnt (z. B. Block des Werkstattplaners): zurücksetzen und melden */
+function moveRejected(info, response) {
+    if (response.data.success) return false
+    info.revert?.()
+    showSnackbar(apiMessage(response, 'CalendarView.messages.error'), 'error')
+    loadEvents()
+    return true
 }
 
 async function handleEventDrop(info) {
     try {
-        await axios.post('/api/calendar/', {
+        const response = await axios.post('/api/calendar/', {
             action: 'moveCalendarEvent',
             id: parseInt(info.id),
             dtstart: info.start,
             dtend: info.end,
             allDay: info.allDay
         })
+        if (moveRejected(info, response)) return
         loadEvents()
     } catch (error) {
         console.error('Error moving event:', error)
@@ -381,13 +449,14 @@ async function handleEventDrop(info) {
 
 async function handleEventResize(info) {
     try {
-        await axios.post('/api/calendar/', {
+        const response = await axios.post('/api/calendar/', {
             action: 'moveCalendarEvent',
             id: parseInt(info.id),
             dtstart: info.start,
             dtend: info.end,
             allDay: info.allDay
         })
+        if (moveRejected(info, response)) return
         loadEvents()
     } catch (error) {
         console.error('Error resizing event:', error)
@@ -422,6 +491,8 @@ async function deleteCategory(id) {
             categories.value = response.data.payload?.result?.categories || []
             showSnackbar(t('CalendarView.messages.categoryDeleted'), 'success')
             loadEvents()
+        } else {
+            showSnackbar(apiMessage(response, 'CalendarView.messages.error'), 'error')
         }
     } catch (error) {
         console.error('Error deleting category:', error)
@@ -507,11 +578,20 @@ function deleteFromDetail(event) {
     deleteDialogOpen.value = true
 }
 
-function confirmDelete() {
+// Löschen aus dem Bearbeiten-Dialog: der bleibt unter der Rückfrage offen —
+// wer dort abbricht, hat seine Eingaben noch
+function deleteFromEdit(event) {
+    deletingEvent.value = event
+    deleteDialogOpen.value = true
+}
+
+async function confirmDelete() {
     if (!deletingEvent.value) return
-    deleteEvent(deletingEvent.value.id)
+    const id = deletingEvent.value.id
     deleteDialogOpen.value = false
     deletingEvent.value = null
+    // Der Bearbeiten-Dialog schließt erst, wenn der Termin wirklich gelöscht ist
+    if (await deleteEvent(id)) eventDialogOpen.value = false
 }
 
 function formatSearchDate(dateStr, allDay) {

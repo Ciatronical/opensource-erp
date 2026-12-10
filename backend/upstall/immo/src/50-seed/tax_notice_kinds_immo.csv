@@ -1,0 +1,8 @@
+code,name,sort,is_system
+income_tax,Einkommensteuer,10,true
+feststellung,Gesonderte und einheitliche Feststellung,20,true
+vat,Umsatzsteuer,30,true
+trade_tax,Gewerbesteuer,40,true
+property_tax,Grundsteuer,50,true
+interest,Zinsbescheid,60,true
+grest,Grunderwerbsteuer,70,true

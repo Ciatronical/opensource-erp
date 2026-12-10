@@ -1,0 +1,13 @@
+code,name,sort,active,is_system
+heating,Heizung und Warmwasser,10,true,true
+power,Strom und Energieerzeugung,20,true,true
+water,Wasser,30,true,true
+wastewater,Abwasser,40,true,true
+ventilation,Lüftung und Kühlung,50,true,true
+safety,"Brand- und Blitzschutz, Rauchwarnmelder",60,true,true
+lifting,Aufzüge,70,true,true
+fuel_storage,Tanks und Lagerung,80,true,true
+outdoors,Außenanlagen,90,true,true
+communication,"Antenne, Sat-Anlage, Klingel und Kommunikation",100,true,true
+building_shell,Gebäudehülle,110,true,true
+other,Sonstiges,120,true,true

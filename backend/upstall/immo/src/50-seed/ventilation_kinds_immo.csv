@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+window,Fensterlüftung,10,true,true
+shaft,Schachtlüftung,20,true,true
+mechanical_exhaust,Mechanische Abluft,30,true,true
+mechanical_heat_recovery,Lüftung mit Wärmerückgewinnung,40,true,true
+unknown,Unbekannt,50,true,true

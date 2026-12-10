@@ -1,0 +1,7 @@
+code,name,sort,is_system
+not_checked,Nicht geprüft,10,true
+none,Kein Härteeinwand,20,true
+raised_in_time,Rechtzeitig erhoben,30,true
+raised_late,Verspätet erhoben,40,true
+accepted,Anerkannt,50,true
+rejected,Zurückgewiesen,60,true

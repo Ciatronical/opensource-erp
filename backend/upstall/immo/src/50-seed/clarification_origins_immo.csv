@@ -1,0 +1,6 @@
+code,name,sort,is_system
+system,Systemprüfung,10,true
+ai,KI-Auslesung,20,true
+import,Import,30,true
+setup,Einrichtungsassistent,40,true
+manual,Manuell,50,true

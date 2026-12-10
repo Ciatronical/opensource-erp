@@ -1,0 +1,6 @@
+code,name,sort,is_system
+equal_per_billable_unit,Gleich je abrechnungsrelevanter Einheit,10,true
+by_consumption,Nach Verbrauch,20,true
+by_metric,Nach Kennzahl,30,true
+to_residual,Auf die Reststelle,40,true
+landlord,Beim Vermieter,50,true

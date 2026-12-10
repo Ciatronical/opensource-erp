@@ -1,0 +1,40 @@
+{
+    "ServiceLicense": {
+        "title": "Service contract",
+        "requiredOne": "This feature requires a service contract.",
+        "requiredFor": "{feature}: this feature requires a service contract.",
+        "requiredList": "These features require a service contract:",
+        "runsOn": "The features keep working. The service contract comes with a licence key; once it is entered, this notice no longer appears.",
+        "buy": "Get a service contract",
+        "enterKey": "Enter licence key",
+        "later": "Later",
+        "allFeatures": "all features",
+        "feature": {
+            "werkstattplaner": "Workshop planner",
+            "portal": "Customer portal"
+        },
+        "state": {
+            "valid": "included in the contract",
+            "grace": "contract expired, grace period until {date}",
+            "trial": "trial period until {date}",
+            "unlicensed": "service contract required",
+            "off": "switched off"
+        },
+        "config": {
+            "intro": "The workshop planner and the customer portal are part of the service contract. The licence key is sent by e-mail with the contract and is entered here.",
+            "licensedFor": "Licensed to {holder} until {date}",
+            "expired": "The service contract of {holder} expired on {date}.",
+            "none": "No licence key entered.",
+            "invalid": "The licence key entered is not valid.",
+            "unverifiable": "The server cannot check the licence key: the PHP extension sodium is missing.",
+            "includes": "Included: {features}",
+            "keyLabel": "Licence key",
+            "save": "Save key",
+            "remove": "Remove key",
+            "saved": "Licence key saved",
+            "removed": "Licence key removed",
+            "rejected": "This licence key is not valid. Please copy it completely from the e-mail.",
+            "error": "The licence key could not be saved"
+        }
+    }
+}

@@ -1,0 +1,7 @@
+code,name,sort,is_system
+info,Hinweis,10,true
+decision,Entscheidung,20,true
+phone_call,Telefonnotiz,30,true
+visit,Besichtigung oder Ortstermin,40,true
+warning,Warnung,50,true
+todo,Aufgabe,60,true

@@ -1,0 +1,11 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_set_settlement_prepay_correction,setSettlementPrepayCorrection,clerk,true,9401,true,true,Manuelle Vorauszahlungskorrektur je Mieterzeile setzen oder löschen (Begründung Pflicht)
+immo_api_save_settlement_adjustment_pair,saveSettlementAdjustmentPair,clerk,true,9402,true,true,"Korrekturpaar (von A nach B) anlegen, ändern oder löschen"
+immo_api_save_settlement_adjustment,saveSettlementAdjustment,clerk,true,9403,true,true,"Einzelkorrektur der Abrechnung anlegen, ändern oder löschen"
+immo_api_get_settlement_adjustments,getSettlementAdjustments,readonly,false,9404,true,true,Korrekturen einer Abrechnung als Liste für die Oberfläche
+immo_api_immo_settlement_import_legacy,immoSettlementImportLegacy,manager,true,9405,true,true,Bereits erstellte Abrechnung (Altbestand) importieren und sperren
+immo_api_immo_settlement_import_delivery,immoSettlementImportDelivery,clerk,true,9406,true,true,Zustelldatum einer importierten Abrechnung nachtragen
+immo_api_get_settlement_deadline_overview,getSettlementDeadlineOverview,readonly,false,9407,true,true,Eigentümerweite Fristenliste der Abrechnungen je Haus und Jahr
+immo_api_list_incoming_invoices,listIncomingInvoices,readonly,false,9408,true,true,Eingangsrechnungen zur Auswahl für Kosten aus Eingangsrechnung übernehmen
+immo_api_compare_settlement_practice,compareSettlementPractice,clerk,true,9409,true,true,Gesetzlicher Rechenweg gegen bisherige Praxis vergleichen (rechnet intern und verwirft)
+immo_api_save_owner,saveOwner,manager,true,9410,true,true,Eigentümer mit Person Namen und Anschrift in einem Aufruf anlegen

@@ -1,0 +1,10 @@
+code,name,sort,is_system,legal_basis,is_legal_means,is_orientation_only,justification_means_code
+rent_index_qualified,Qualifizierter Mietspiegel,10,true,§ 558d BGB,true,false,rent_index_qualified
+rent_index_simple,Einfacher Mietspiegel,20,true,§ 558c BGB,true,false,rent_index_simple
+rent_database,Mietdatenbank,30,true,§ 558e BGB,true,false,rent_database
+expert_opinion,Sachverständigengutachten,40,true,§ 558a Abs. 2 Nr. 3 BGB,true,false,expert_opinion
+own_comparables,Eigene Vergleichswohnungen (Durchschnitt),50,true,§ 558a Abs. 2 Nr. 4 BGB,true,false,comparables
+neighbor_rent_index,Mietspiegel einer vergleichbaren Gemeinde,60,true,§ 558a Abs. 4 BGB,true,false,neighbor_rent_index
+property_market_report,Grundstücksmarktbericht des Gutachterausschusses,70,true,kein Begründungsmittel nach § 558a BGB,false,true,
+portal_estimate,Schätzwert eines Internetportals,80,true,kein Begründungsmittel,false,true,
+manual,Manuelle Schätzung des Verwalters,90,true,kein Begründungsmittel,false,true,

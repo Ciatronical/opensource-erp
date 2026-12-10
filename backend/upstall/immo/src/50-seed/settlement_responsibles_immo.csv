@@ -1,0 +1,4 @@
+code,name,sort,is_system
+seller,Verkäufer,10,true
+buyer,Käufer,20,true
+buyer_with_seller_data,Käufer mit Daten des Verkäufers,30,true

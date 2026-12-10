@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+in_force,In Kraft,10,true,true
+repealed,"Aufgehoben, nur noch für Altfälle",20,true,true
+planned,"Beschlossen oder geplant, noch nicht wirksam",30,true,true
+check,Stand zu prüfen,40,true,true

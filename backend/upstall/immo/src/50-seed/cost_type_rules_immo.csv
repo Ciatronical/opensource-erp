@@ -1,0 +1,4 @@
+cost_type_code,usage_class_code,allocable,legal_ref,source,verified_on,valid_from,valid_to,note
+cable_broadband,residential,true,§ 2 Nr. 15 BetrKV (Fassung bis 30.06.2024),"Befund 93 F-14, BetrKV",2026-12-08,1990-01-01,2024-06-30,Nebenkostenprivileg
+cable_broadband,residential,false,§ 2 Nr. 15 BetrKV (Fassung ab 01.07.2024),"Befund 93 F-14, BetrKV",2026-12-08,2024-07-01,,Nebenkostenprivileg entfallen; Betriebsstrom siehe cable_broadband_power
+cable_broadband_power,residential,true,§ 2 Nr. 15 Buchst. b BetrKV,"Befund 93 F-14, BetrKV",2026-12-08,2024-07-01,,

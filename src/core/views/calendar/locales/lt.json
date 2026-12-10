@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Dirbtuvių planavimas",
+        "showPlannerBlocksHint": "Rodyti arba slėpti dirbtuvių planuoklio blokus kalendoriuje",
         "title": "Kalendorius",
         "actions": {
             "create": "Naujas įvykis",
@@ -20,6 +22,7 @@
             "saveError": "Klaida saugant",
             "deleted": "Įvykis ištrintas",
             "error": "Įvyko klaida",
+            "plannerBlock": "Šis terminas priklauso dirbtuvių planuokliui. Pakeiskite jį ten.",
             "categoryDeleted": "Kategorija ištrinta",
             "categorySaved": "Kategorija išsaugota"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Naujas įvykis",
         "titleEdit": "Redaguoti įvykį",
         "done": "Atlikta",
+        "discard": "Uždaryti neišsaugant",
         "title": "Pavadinimas",
         "allDay": "Visa diena",
         "start": "Pradžia",

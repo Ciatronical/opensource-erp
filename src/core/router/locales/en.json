@@ -39,6 +39,7 @@
         "wikiEdit": "/wiki/edit",
         "userConfig": "/user/configuration",
         "lxcarsReports": "/user/reports",
+        "lxcarsPlanner": "/workshop-planner",
         "huSerienbrief": "/serial-letter/hu",
         "wallDisplay": "/wall-display",
         "anschlagtafel": "/bulletin-board",

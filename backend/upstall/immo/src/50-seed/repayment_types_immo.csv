@@ -1,0 +1,7 @@
+code,name,sort,is_system,needs_initial_repayment,needs_instalment_amount,needs_principal_amount,formula_key,description
+annuity,Annuität mit anfänglicher Tilgung,10,true,true,false,false,annuity_initial,"Rate = Darlehen mal (Sollzins plus Anfangstilgung) geteilt durch Raten pro Jahr, Zinsanteil sinkt, Tilgungsanteil steigt"
+annuity_fixed,Annuität mit fester Rate,20,true,false,true,false,annuity_fixed,"Rate ist in Euro vorgegeben, Tilgung ergibt sich aus Rate minus Zins"
+linear,Ratentilgung (konstanter Tilgungsbetrag),30,true,false,false,true,linear,"Tilgung je Periode konstant, Zins auf die jeweilige Restschuld"
+bullet,Endfällig (Tilgung am Laufzeitende),40,true,false,false,false,bullet,"Nur Zinsen, Rückzahlung in einer Summe"
+interest_only,Tilgungsfreie Phase,50,true,false,false,false,interest_only,"Nur Zinsen, z. B. tilgungsfreie Anlaufjahre bei Förderdarlehen"
+custom_plan,Individueller Plan,60,true,false,false,false,plan,Plan aus geplanten Zeilen in loan_installments_immo

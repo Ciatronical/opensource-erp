@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_final
+draft,Entwurf,10,true,false
+offered,Angeboten,20,true,false
+active,Laufend,30,true,false
+terminated,"Gekündigt, läuft noch",40,true,false
+ended,Beendet,50,true,true
+cancelled,Storniert oder nie wirksam geworden,60,true,true

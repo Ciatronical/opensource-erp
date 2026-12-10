@@ -1,0 +1,5 @@
+code,name,sort,is_system
+declared,Erklärt,10,true
+accepted,Anerkannt,20,true
+contested,Bestritten,30,true
+void,Unwirksam,40,true

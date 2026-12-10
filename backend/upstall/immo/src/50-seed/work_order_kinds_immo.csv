@@ -1,0 +1,10 @@
+code,name,sort,active,is_system,is_maintenance,is_modernization,typically_recoverable,default_cost_treatment_code,legal_ref
+repair,Instandsetzung oder Reparatur,10,true,true,true,false,false,expense_immediate,§ 1 Abs. 2 Nr. 2 BetrKV
+emergency_repair,Notfall-Reparatur,20,true,true,true,false,false,expense_immediate,§ 1 Abs. 2 Nr. 2 BetrKV
+maintenance,Wartung oder Inspektion,30,true,true,false,false,,expense_immediate,§ 2 BetrKV
+inspection,Prüfung nach Vorschrift,40,true,true,false,false,,expense_immediate,
+refurbishment,Renovierung zwischen Mietern,50,true,true,true,false,false,expense_immediate,
+modernization,Modernisierung,60,true,true,false,true,false,to_clarify,§ 559 BGB
+new_construction,"Neubau, Anbau oder Umbau",70,true,true,false,false,false,capitalize,
+outdoor_service,Pflege der Außenanlagen,80,true,true,false,false,true,expense_immediate,§ 2 Nr. 10 BetrKV
+cleaning_service,Reinigung,90,true,true,false,false,true,expense_immediate,§ 2 Nr. 9 BetrKV

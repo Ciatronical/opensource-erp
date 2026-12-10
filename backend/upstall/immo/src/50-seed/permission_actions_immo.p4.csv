@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,area,is_sensitive,description
+finance.read,Finanzierung und Erwerb lesen,710,true,true,finance,false,"Darlehen, Tilgungspläne, Erwerb, Abschreibung, Grundsteuer, Kennzahlen"
+finance.write,Finanzierung und Erwerb bearbeiten,720,true,true,finance,false,"Darlehen, Phasen, Ereignisse, Erwerb, Investitionen, Grundsteuer, Bewertung"
+finance.admin,Finanzierung festschreiben und kündigen,730,true,true,finance,true,"Abschreibungsjahre festschreiben, Kündigungsereignisse, Einordnung von Investitionen bestätigen"
+operations.read,Gebäudebetrieb lesen,740,true,true,maintenance,false,"Pflichtenkalender, Anlagen, Energieausweise, Gewährleistung, Versicherung, Aufträge, Mängel, Übergabe, Schlüssel, Inserate"
+operations.write,Gebäudebetrieb bearbeiten,750,true,true,maintenance,false,"Pflichten erledigen, Anlagen, Aufträge, Angebote, Mängel, Übergabeprotokolle, Schlüssel, Inserate, Bewerber"

@@ -1,0 +1,4 @@
+code,name,sort,is_system
+accrual_by_period,Leistungsprinzip: Rechnung zeitanteilig dem Zeitraum zugeordnet,10,true
+cash_basis,Abflussprinzip: nach Zahlung im Zeitraum,20,true
+consumption,Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand,30,true

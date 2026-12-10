@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_final
+open,Offen,10,true,false
+requested,Angefordert,20,true,false
+fulfilled,Erfüllt,30,true,true
+waived,Verzichtet,40,true,true
+failed,Nicht eingetreten,50,true,true
+not_applicable,Nicht anwendbar,60,true,true

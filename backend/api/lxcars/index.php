@@ -22,6 +22,7 @@ require_once __DIR__.'/mechanic.php';
 require_once __DIR__.'/order_images.php';
 require_once __DIR__.'/reports.php';
 require_once __DIR__.'/performance.php';
+require_once __DIR__.'/planner.php';
 require_once __DIR__.'/anpr.php';
 require_once __DIR__.'/sales_text.php';
 require_once __DIR__.'/special_tools.php';

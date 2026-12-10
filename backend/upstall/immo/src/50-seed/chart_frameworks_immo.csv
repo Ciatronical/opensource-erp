@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+skr03,DATEV-Kontenrahmen SKR03,10,true,true
+skr04,DATEV-Kontenrahmen SKR04,20,true,true
+other,Anderer Kontenrahmen,30,true,true

@@ -1,0 +1,5 @@
+code,name,sort,is_system
+done,Erledigt,10,true
+snoozed,Zurückgestellt,20,true
+dismissed,Ausgeblendet,30,true
+followup_created,Wiedervorlage angelegt,40,true

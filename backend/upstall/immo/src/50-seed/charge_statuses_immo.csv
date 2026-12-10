@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,blocks_dunning,counts_as_receivable
+open,Offen (teilbezahlt und bezahlt ergeben sich aus den Zuordnungen),10,true,true,false,true
+on_hold,Zurückgestellt,20,true,true,true,true
+deferred,Gestundet (Zahlungsvereinbarung),30,true,true,true,true
+disputed,Strittig (Widerspruch des Mieters),40,true,true,true,true
+written_off,Erlassen oder abgeschrieben,50,true,true,true,false
+cancelled,Storniert,60,true,true,true,false

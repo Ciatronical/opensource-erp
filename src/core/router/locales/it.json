@@ -41,6 +41,7 @@
         "anschlagtafel": "/bacheca",
         "editCv": "/cliente-fornitore/modifica",
         "lxcarsReports": "/utente/report",
+        "lxcarsPlanner": "/pianificatore-officina",
         "camera": "/telecamere",
         "hr": "/personale",
         "hrPayroll": "/personale/buste-paga",

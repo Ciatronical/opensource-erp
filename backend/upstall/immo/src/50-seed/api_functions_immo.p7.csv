@@ -1,0 +1,14 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_process_start,Vorgang starten,clerk,true,700,true,true
+immo_process_complete_step,Vorgangsschritt erledigen,clerk,true,710,true,true
+immo_process_skip_step,Vorgangsschritt überspringen,clerk,true,720,true,true
+immo_process_reset_step,Vorgangsschritt zurücksetzen,manager,true,730,true,true
+immo_process_repeat_step,Neue Runde ab einem Schritt,manager,true,740,true,true
+immo_process_cancel,Vorgang abbrechen,manager,true,750,true,true
+immo_process_signal,Ereignis an Vorgänge melden,clerk,true,760,true,true
+immo_process_get,Vorgang mit Schritten lesen,readonly,false,770,true,true
+immo_process_list,Vorgänge auflisten,readonly,false,780,true,true
+immo_process_today,Heute zu tun,readonly,false,790,true,true
+immo_process_unresolved_refs,Verweise der Vorlagen ohne Ziel,manager,false,800,true,true
+immo_claim_limitation_propose,Verjährungsvorschlag,clerk,true,810,true,true
+immo_period_reopen,Periodenabschluss wiedereröffnen,manager,true,820,true,true

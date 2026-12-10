@@ -1,0 +1,6 @@
+code,name,sort,is_system
+draft,Entwurf,10,true
+exported,Datei erzeugt,20,true
+submitted,Bei der Bank eingereicht,30,true
+executed,Ausgeführt,40,true
+partly_returned,Teilweise zurückgegeben,50,true

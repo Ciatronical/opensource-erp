@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_automatic,needs_confirmation,trust_level
+manual,Manuell erfasst,10,true,false,false,7
+tenant,Vom Mieter gemeldet,20,true,false,true,4
+import,Import,30,true,true,false,6
+remote,Fernablesung,40,true,true,false,9
+photo_ai,"Foto, per KI gelesen",50,true,true,true,3
+supplier_invoice,Versorgerrechnung,60,true,false,false,8
+measuring_service,Messdienst,70,true,true,false,9
+estimate,Schätzung,80,true,true,true,1

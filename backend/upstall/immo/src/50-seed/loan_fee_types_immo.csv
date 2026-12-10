@@ -1,0 +1,13 @@
+code,name,sort,is_system,is_income_related_expense,is_acquisition_cost,distribute_years_default,legal_ref,note
+disagio,Disagio oder Damnum,10,true,true,false,,§ 11 Abs. 2 EStG,"Marktüblich bis 5 Prozent bei mindestens 5 Jahren Zinsfestschreibung sofort abziehbar, darüber Verteilung, prüfen"
+processing_fee,Bearbeitungsgebühr,20,true,true,false,,,"Bei Verbraucherdarlehen vom Bundesgerichtshof als unwirksam bewertet, Rückforderung prüfen"
+valuation_fee,Schätzgebühr,30,true,true,false,,,
+commitment_interest,Bereitstellungszinsen,40,true,true,false,,,
+account_fee,Kontoführungsgebühr,50,true,true,false,,,
+land_charge_notary,Notarkosten der Grundschuldbestellung,60,true,true,false,,,
+land_charge_register_fee,Grundbuchkosten der Grundschuld,70,true,true,false,,,
+broker_fee,Finanzierungsvermittlung,80,true,true,false,,,
+special_repayment_fee,Entgelt für Sondertilgung,90,true,true,false,,,
+early_repayment_compensation,Vorfälligkeitsentschädigung,100,true,true,false,,"§ 490 Abs. 2 BGB, § 502 BGB","Abzug abhängig von der Zuordnung des Darlehens, prüfen"
+insurance_premium,Restschuldversicherung oder Absicherung,110,true,true,false,,,
+other,Sonstige Kosten,120,true,true,false,,,

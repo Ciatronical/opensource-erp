@@ -1,0 +1,4 @@
+code,name,sort,is_system,legal_basis,legal_param_prefix,requires_legal_review
+normal,Umlage nach § 559 (acht Prozent),10,true,§ 559 BGB,immo.559,false
+simplified,"Vereinfachtes Verfahren (Kostengrenze, Pauschalabzug)",20,true,§ 559c BGB,immo.559c,false
+heating_559e,Heizungsmodernisierung mit Förderung,30,true,§ 559e BGB,immo.559e,true

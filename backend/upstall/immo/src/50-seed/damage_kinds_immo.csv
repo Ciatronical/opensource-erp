@@ -1,0 +1,11 @@
+code,name,sort,active,is_system
+fire,Brand oder Explosion,10,true,true
+tap_water,Leitungswasser,20,true,true
+storm_hail,Sturm oder Hagel,30,true,true
+elementary,"Elementarschaden (Hochwasser, Starkregen)",40,true,true
+burglary_vandalism,Einbruch oder Vandalismus,50,true,true
+glass,Glasbruch,60,true,true
+lightning_overvoltage,Blitz oder Überspannung,70,true,true
+liability_third_party,Haftpflichtschaden eines Dritten,80,true,true
+oil_leak,Heizöl- oder Gewässerschaden,90,true,true
+other,Sonstiger Schaden,100,true,true

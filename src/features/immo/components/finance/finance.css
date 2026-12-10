@@ -1,0 +1,55 @@
+/* Gemeinsame Gestaltung der Bereiche Ankauf, Finanzen und Betrieb (nur Tokens aus tokens.css) */
+.u4-stack { display: flex; flex-direction: column; gap: var(--oserp-gap); }
+.u4-row { display: flex; flex-wrap: wrap; gap: var(--oserp-gap); align-items: center; }
+.u4-row--end { justify-content: flex-end; }
+.u4-grow { flex: 1 1 12rem; min-width: 0; }
+.u4-muted { color: var(--oserp-text-muted); }
+.u4-small { font-size: 0.85em; }
+.u4-note { padding: var(--oserp-gap-sm) var(--oserp-gap); border-radius: var(--oserp-radius-sm); background: var(--oserp-surface-soft); border: 1px solid var(--oserp-border-soft); color: var(--oserp-text-muted); font-size: 0.9em; }
+.u4-note--legal { border-left: 3px solid var(--oserp-primary); }
+.u4-grid { display: grid; gap: var(--oserp-gap); grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+.u4-grid--wide { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.u4-kpi { padding: var(--oserp-gap); border: 1px solid var(--oserp-border); border-radius: var(--oserp-radius); background: var(--oserp-surface); display: flex; flex-direction: column; gap: var(--oserp-gap-xs); min-width: 0; }
+.u4-kpi__label { color: var(--oserp-text-muted); font-size: 0.8em; }
+.u4-kpi__value { font-size: 1.35em; font-weight: 600; overflow-wrap: anywhere; }
+.u4-kpi__hint { color: var(--oserp-text-muted); font-size: 0.78em; }
+.u4-kpi--warn { border-color: rgb(var(--v-theme-warning)); }
+.u4-kpi--bad { border-color: rgb(var(--v-theme-error)); }
+.u4-kpi--good { border-color: rgb(var(--v-theme-success)); }
+.u4-table-wrap { overflow-x: auto; }
+.u4-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.u4-table th, .u4-table td { text-align: left; padding: var(--oserp-gap-xs) var(--oserp-gap-sm); border-bottom: 1px solid var(--oserp-border-soft); vertical-align: top; }
+.u4-table th { color: var(--oserp-text-muted); font-weight: 600; white-space: nowrap; }
+.u4-table .u4-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u4-table tr.u4-clickable { cursor: pointer; }
+.u4-table tr.u4-clickable:hover { background: var(--oserp-surface-soft); }
+.u4-empty { text-align: center; padding: var(--oserp-gap-xl) var(--oserp-gap); color: var(--oserp-text-muted); display: flex; flex-direction: column; gap: var(--oserp-gap-sm); align-items: center; }
+.u4-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--oserp-border); margin-right: var(--oserp-gap-xs); vertical-align: baseline; }
+.u4-dot--green { background: rgb(var(--v-theme-success)); }
+.u4-dot--yellow { background: rgb(var(--v-theme-warning)); }
+.u4-dot--red { background: rgb(var(--v-theme-error)); }
+.u4-card-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--oserp-gap-sm); }
+.u4-card { border: 1px solid var(--oserp-border); border-radius: var(--oserp-radius); background: var(--oserp-surface); padding: var(--oserp-gap); display: flex; flex-direction: column; gap: var(--oserp-gap-xs); min-width: 0; }
+.u4-card--click { cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+.u4-card--click:hover, .u4-card--click:focus-visible { border-color: var(--oserp-primary); outline: none; }
+.u4-card__title { font-weight: 600; overflow-wrap: anywhere; }
+.u4-bar { height: 0.6rem; border-radius: var(--oserp-radius-sm); background: var(--oserp-surface-soft); border: 1px solid var(--oserp-border-soft); overflow: hidden; position: relative; }
+.u4-bar__fill { height: 100%; background: var(--oserp-primary); }
+.u4-bar__fill--warn { background: rgb(var(--v-theme-warning)); }
+.u4-bar__fill--bad { background: rgb(var(--v-theme-error)); }
+.u4-fields { display: grid; gap: var(--oserp-gap-sm); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.u4-fields--2 { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.u4-chart { width: 100%; height: 12rem; display: block; }
+.u4-chart path.u4-line { fill: none; stroke: var(--oserp-primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.u4-chart path.u4-line--b { stroke: rgb(var(--v-theme-warning)); }
+.u4-chart path.u4-area { fill: var(--oserp-primary-faint); stroke: none; }
+.u4-chart line { stroke: var(--oserp-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.u4-chart text { fill: var(--oserp-text-muted); font-size: 10px; }
+@media (max-width: 600px) {
+    .u4-kpi__value { font-size: 1.15em; }
+    .u4-table th, .u4-table td { padding: var(--oserp-gap-xs); }
+}
+
+/* Beschriftung bleibt bei Aktionen auch unter 1280 px sichtbar (die globale Regel in style.css blendet sonst bei Buttons mit Icon den Text aus) */
+.v-main .v-btn.u4-labelled:has(.v-btn__prepend) > .v-btn__content { display: inline; }
+.v-main .v-btn.u4-labelled:has(.v-btn__prepend) > .v-btn__prepend { margin-inline-end: var(--oserp-gap-xs, 4px); }

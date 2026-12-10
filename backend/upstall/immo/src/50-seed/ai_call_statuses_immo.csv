@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+ok,Erfolgreich,10,true,true
+error,Fehler,20,true,true
+refused,Abgelehnt (Einwilligung oder Sperre),30,true,true
+stopped,Abgebrochen,40,true,true
+truncated,Antwort abgeschnitten,50,true,true

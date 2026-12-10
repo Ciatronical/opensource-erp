@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+draft,Entwurf,10,true,true
+issued,Ausgestellt,20,true,true
+sent,Versendet,30,true,true
+settled,Erledigt (bezahlt),40,true,true
+cancelled,Zurückgezogen,50,true,true

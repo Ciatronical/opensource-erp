@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/../lib/kontenrahmen.php';  // kassenkontoBedingung()
+require_once __DIR__.'/../lib/license.php';       // serviceLicenseStripKeys()
 /**
  * Lädt die komplette Company-Config ohne Session-Reload und CV-Daten.
  * Wird nach Config-Mutationen aufgerufen statt restoreSession().
@@ -298,11 +299,17 @@ function saveDefaults($data) {
         // Hole die defaults-Daten aus dem 'data' Key
         $defaults = $data['data'] ?? [];
 
-        // Hole die CRM-Daten aus dem 'crmData' Key
-        $crmData = $data['crmData'] ?? [];
+        // Hole die CRM-Daten aus dem 'crmData' Key — ohne die Schlüssel des
+        // Servicevertrags, die schreibt nur saveServiceLicense()
+        $crmData = serviceLicenseStripKeys($data['crmData'] ?? []);
 
         // Verbindung zur Firmendatenbank
         $db = DbhCompany::begin();
+
+        // Gruppen, an denen Rechte hängen, ändert nur ein Systemadministrator
+        if (rightsGroupChangeDenied($db, $crmData)) {
+            return;
+        }
 
         // Faktura-Nummernkreise: Dürfen nie auf einen kleineren Wert zurückgesetzt werden,
         // da sie gesetzlich fortlaufend sein müssen und nicht manuell änderbar sind.
@@ -503,7 +510,17 @@ function saveClientDefault($data) {
         return;
     }
 
+    // Lizenzschlüssel und Testzeitraum schreibt nur saveServiceLicense()
+    if (!serviceLicenseStripKeys([$key => $value])) {
+        resultInfo(false, 'RESERVED_KEY', 'Dieser Wert wird über den Servicevertrag gepflegt');
+        return;
+    }
+
     $db = DbhCompany::begin();
+
+    if (rightsGroupChangeDenied($db, [$key => $value])) {
+        return;
+    }
 
     if ($value === null || $value === '') {
         $db->execute("DELETE FROM defaults_oserp WHERE key = :key", [':key' => $key]);
@@ -531,6 +548,13 @@ function saveEmployeeConfig($data) {
 
     if (!$key) {
         resultInfo(false, 'MISSING_KEY', 'Config-Schlüssel fehlt');
+        return;
+    }
+
+    // Arbeitszeit und Farbe des Werkstattplaners werden nur über den Planer gepflegt
+    // (saveMechanicSchedule prüft dort das Recht „darf planen")
+    if (in_array($key, ['lxcars_work_schedule', 'lxcars_planner_color'], true)) {
+        resultInfo(false, 'NO_PERMISSION', 'Dieser Wert wird im Werkstattplaner gepflegt');
         return;
     }
 
@@ -579,6 +603,13 @@ function deleteEmployeeConfig($data) {
 
     if (!$key) {
         resultInfo(false, 'MISSING_KEY', 'Config-Schlüssel fehlt');
+        return;
+    }
+
+    // Arbeitszeit und Farbe des Werkstattplaners werden nur über den Planer gepflegt
+    // (saveMechanicSchedule prüft dort das Recht „darf planen")
+    if (in_array($key, ['lxcars_work_schedule', 'lxcars_planner_color'], true)) {
+        resultInfo(false, 'NO_PERMISSION', 'Dieser Wert wird im Werkstattplaner gepflegt');
         return;
     }
 

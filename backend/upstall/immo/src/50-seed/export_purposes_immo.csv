@@ -1,0 +1,8 @@
+code,name,sort,is_system
+datev,DATEV-Export,10,true
+document_package,Belegpaket für Berater,20,true
+handover,Übergabepaket Verwalter-/Eigentümerwechsel,30,true
+art20,Datenübertragbarkeit (Art. 20 DSGVO),40,true
+gobd_z3,Datenträgerüberlassung Betriebsprüfung (GoBD Z3),50,true
+offboarding,Gesamtexport bei Mandantenende,60,true
+bank_dossier,Bankdossier,70,true

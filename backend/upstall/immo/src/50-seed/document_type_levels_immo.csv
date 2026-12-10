@@ -1,0 +1,92 @@
+document_type_code,entity_type_code,is_required,required_when,sort
+purchase_contract,plot,true,"{""tenure_type_code"": [""owned""]}",10
+purchase_contract,building,false,,20
+conveyance,plot,false,,30
+land_register_extract,plot,true,"{""tenure_type_code"": [""owned""]}",40
+land_register_extract,parcel,false,,50
+cadastral_map,plot,false,,60
+cadastral_map,parcel,false,,70
+declaration_of_division,building,false,,80
+encumbrance_info,plot,false,,90
+contamination_info,plot,false,,100
+building_application,building,false,,110
+building_permit,building,false,,120
+use_change,building,false,,130
+use_change,unit,false,,140
+building_description,building,false,,150
+structural_analysis,building,false,,160
+floor_plans,building,false,,170
+floor_plans,unit,false,,180
+living_area_calc,unit,false,,190
+completion_notice,building,false,,200
+energy_certificate,building,true,"{""has_rentable_units"": true}",210
+chimney_protocol,building,false,,220
+chimney_protocol,asset,false,,230
+maintenance_contract,building,false,,240
+maintenance_contract,asset,false,,250
+maintenance_contract,contract,false,,260
+insurance_policy,building,true,"{""owned_or_managed"": true}",270
+insurance_policy,contract,false,,280
+property_tax_notice,plot,true,"{""tenure_type_code"": [""owned""]}",290
+property_tax_notice,building,false,,300
+property_tax_value,plot,false,,310
+levy_notice,plot,false,,320
+levy_notice,building,false,,330
+utility_contract,building,false,,340
+utility_contract,meter_point,false,,350
+utility_contract,contract,false,,360
+utility_invoice,building,false,,370
+utility_invoice,meter_point,false,,380
+utility_invoice,cost_item,false,,390
+price_adjustment_notice,meter_point,false,,400
+price_adjustment_notice,contract,false,,410
+calibration_certificate,meter_device,false,,420
+calibration_certificate,meter_point,false,,430
+loan_contract,contract,true,"{""contract_type_code"": [""loan_in""]}",440
+loan_schedule,contract,false,,450
+loan_annual_statement,contract,false,,460
+land_charge_deed,plot,false,,470
+land_charge_deed,contract,false,,480
+lease_contract,contract,true,"{""contract_type_code"": [""lease_residential"", ""lease_commercial""]}",490
+lease_contract,unit,false,,500
+lease_amendment,contract,false,,510
+land_lease_contract,plot,false,,520
+land_lease_contract,contract,true,"{""contract_type_code"": [""land_lease_in"", ""land_lease_out""]}",530
+management_contract,contract,false,,540
+management_contract,owner,false,,550
+handover_protocol,contract,false,,560
+handover_protocol,unit,false,,570
+deposit_proof,contract,false,,580
+tenant_disclosure,party,false,,590
+tenant_disclosure,contract,false,,600
+credit_report,party,false,,610
+registration_confirmation,contract,false,,620
+termination_notice,contract,false,,630
+warning_letter,contract,false,,640
+rent_increase_notice,contract,false,,650
+prepayment_notice,contract,false,,660
+operating_cost_statement,settlement,false,,670
+operating_cost_statement,contract,false,,680
+craftsman_invoice,building,false,,690
+craftsman_invoice,unit,false,,700
+craftsman_invoice,asset,false,,710
+quotation,building,false,,720
+quotation,unit,false,,730
+photo,building,false,,740
+photo,unit,false,,750
+photo,room,false,,760
+photo,asset,false,,770
+meter_photo,meter_point,false,,780
+meter_photo,meter_device,false,,790
+valuation,plot,false,,800
+valuation,building,false,,810
+land_value,plot,false,,820
+correspondence,party,false,,830
+correspondence,contract,false,,840
+correspondence,unit,false,,850
+correspondence,building,false,,860
+correspondence,owner,false,,870
+other,building,false,,880
+other,unit,false,,890
+other,contract,false,,900
+other,party,false,,910

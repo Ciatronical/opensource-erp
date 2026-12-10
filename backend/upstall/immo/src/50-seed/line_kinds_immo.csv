@@ -1,0 +1,10 @@
+code,name,sort,is_system
+cost_share,Kostenanteil,10,true
+pre_deduction,Vorwegabzug,20,true
+vacancy_share,Leerstandsanteil,30,true
+owner_share,Anteil Eigentümer,40,true
+adjustment,Handkorrektur,50,true
+co2_landlord,CO2-Kosten Vermieteranteil,60,true
+direct_cost,Direktkosten,70,true
+flat_rate,Pauschale,80,true
+heating_cut,Kürzung nach HeizkostenV,90,true

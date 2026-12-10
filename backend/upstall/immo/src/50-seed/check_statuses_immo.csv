@@ -1,0 +1,5 @@
+code,name,sort,is_system,is_open
+open,Offen,10,true,true
+confirmed,Abweichung bestätigt,20,true,false
+dismissed,Fehlalarm,30,true,false
+resolved,Behoben,40,true,false

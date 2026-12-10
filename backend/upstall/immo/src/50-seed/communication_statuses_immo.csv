@@ -1,0 +1,8 @@
+code,name,sort,is_system
+draft,Entwurf,10,true
+ready,Zum Versand freigegeben,20,true
+sent,Versendet,30,true
+received,Eingegangen,40,true
+archived,Abgelegt,50,true
+failed,Fehlgeschlagen,60,true
+cancelled,Verworfen,70,true

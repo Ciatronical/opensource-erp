@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+active,Aktiv,10,true,true
+suspended,Ausgesetzt,20,true,true
+not_applicable,"Nicht zutreffend, begründet",30,true,true
+ended,Beendet,40,true,true

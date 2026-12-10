@@ -41,6 +41,7 @@
         "anschlagtafel": "/opslagstavle",
         "editCv": "/kunde-leverandoer/rediger",
         "lxcarsReports": "/bruger/rapporter",
+        "lxcarsPlanner": "/vaerkstedsplanlaegger",
         "camera": "/kameraer",
         "hr": "/personale",
         "hrPayroll": "/personale/loen",

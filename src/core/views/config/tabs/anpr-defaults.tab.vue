@@ -1024,6 +1024,9 @@
                             </td>
                             <td>
                                 <v-chip size="x-small" variant="tonal">{{ d.action_taken || '-' }}</v-chip>
+                                <span v-if="d.infobar_reason && te('InfoBar.anprReason_' + d.infobar_reason)" class="text-caption text-medium-emphasis ms-1">
+                                    {{ t('InfoBar.anprReason_' + d.infobar_reason) }}
+                                </span>
                             </td>
                             <td>
                                 <v-btn v-if="d.has_snapshot" icon size="x-small" variant="text" color="primary"
@@ -1422,7 +1425,7 @@ import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import * as toasts from '@/core/utils/toasts.js'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const props = defineProps({
     crmDefaults: { type: Object, required: true }

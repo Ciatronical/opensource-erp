@@ -1,0 +1,15 @@
+code,name,sort,active,is_system
+construction,Bauweise und Konstruktion,10,true,true
+roof,Dach,20,true,true
+facade,Fassade und Dämmung,30,true,true
+windows,Fenster und Türen,40,true,true
+bath_kitchen,"Bad, WC und Küche",50,true,true
+heating,"Heizung, Warmwasser und Lüftung",60,true,true
+outdoor,Außenanlagen und Erschließung,70,true,true
+heritage_zoning,"Denkmal, Sanierungsgebiet und Schutzgebiete",80,true,true
+accessibility,Barrierefreiheit,90,true,true
+safety,Brandschutz und Sicherheit,100,true,true
+location,Lage und Mietspiegel,110,true,true
+connectivity,Telekommunikation,120,true,true
+energy,Energie,130,true,true
+other,Sonstiges,140,true,true

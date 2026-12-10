@@ -1,0 +1,13 @@
+code,name,sort,is_system,function_name,requires_key_readings,legal_ref
+heat_pump_added,Wärmepumpe nachgerüstet,10,true,immo_change_heat_pump,true,§ 12 Abs. 3 HeizkostenV (Erfassung bei Wärmepumpen)
+tenant_own_connection,Mieter bekommt eigenen Anschluss,20,true,immo_change_tenant_connection,true,
+meter_swap,Zählertausch,30,true,immo_change_meter_swap,true,
+submeter_added,Unterzähler nachgerüstet,40,true,immo_change_submeter,true,
+key_change,Verteilschlüssel wechseln,50,true,immo_change_alloc_key,false,§ 556a Abs. 2 BGB und § 6 Abs. 4 HeizkostenV: Wirkung nur zum Beginn eines Abrechnungszeitraums
+occupancy_change,Eigentümer zieht ein oder aus,60,true,immo_change_occupancy,false,
+unit_use_changed,Nutzungsart einer Einheit geändert,70,true,immo_change_unit_use,false,
+unit_split,Einheit geteilt,80,true,immo_change_unit_split,true,
+unit_merge,Einheiten zusammengelegt,90,true,immo_change_unit_merge,true,
+heating_replaced,Wärmeerzeuger ersetzt,100,true,immo_change_heating,true,§ 6 und § 9 HeizkostenV
+group_changed,Haus in anderen Abrechnungskreis verschoben,110,true,immo_change_group,true,
+owner_changed,Eigentümerwechsel (Verkauf),120,true,immo_change_owner,true,§ 566 BGB

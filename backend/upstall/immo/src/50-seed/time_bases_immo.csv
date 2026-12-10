@@ -1,0 +1,4 @@
+code,name,sort,is_system
+days,Tage,10,true
+months,Ganze Monate,20,true
+half_months,Halbe Monate,30,true

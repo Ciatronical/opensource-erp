@@ -1,0 +1,7 @@
+code,name,description,entity_type_code,assistant,ai_allowed,save_function,is_system,sort,active,valid_from
+building_create,Haus anlegen,"Legt ein Gebäude auf einem Grundstück an; Anschrift, Baujahr, Flächen und Gebäudeart",building,,true,,true,10,true,2026-12-08
+unit_create,Einheit anlegen,"Legt eine Wohnung, Gewerbeeinheit, Garage oder einen Stellplatz in einem Haus an",unit,,true,,true,20,true,2026-12-08
+lease_create,Mietvertrag anlegen,"Legt einen Miet- oder Gewerbemietvertrag mit Parteien, Posten und Fristen an; rechtswirksame Werte immer manuell bestätigen",contract,,true,,true,30,true,2026-12-08
+loan_edit,Darlehen anlegen oder ändern,Legt ein Darlehen mit Konditionen an oder schreibt eine neue Konditionenperiode fort,loan,,true,,true,40,true,2026-12-08
+energy_certificate,Energieausweis erfassen,Legt einen Energieausweis mit Kennwerten und Gültigkeit an,energy_certificate,,true,,true,50,true,2026-12-08
+meter_reading,Zählerstand erfassen,Erfasst einen Zählerstand aus einem Foto oder einer Rechnung; der Wert wird nie ohne Bestätigung übernommen,meter_reading,,true,immo_meter_reading_save,true,60,true,2026-12-08

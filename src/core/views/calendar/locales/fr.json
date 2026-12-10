@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Planification de l'atelier",
+        "showPlannerBlocksHint": "Afficher ou masquer les blocs du planificateur d'atelier dans le calendrier",
         "title": "Calendrier",
         "actions": {
             "create": "Nouveau rendez-vous",
@@ -21,6 +23,7 @@
             "saveError": "Erreur lors de l'enregistrement",
             "deleted": "Rendez-vous supprime",
             "error": "Une erreur est survenue",
+            "plannerBlock": "Ce rendez-vous appartient au planificateur d'atelier. Veuillez le modifier là-bas.",
             "categoryDeleted": "Categorie supprimee",
             "categorySaved": "Categorie enregistree",
             "imported": "{n} rendez-vous importés"
@@ -42,6 +45,7 @@
         "titleCreate": "Nouveau rendez-vous",
         "titleEdit": "Modifier le rendez-vous",
         "done": "Terminé",
+        "discard": "Fermer sans enregistrer",
         "title": "Titre",
         "allDay": "Toute la journee",
         "start": "Debut",

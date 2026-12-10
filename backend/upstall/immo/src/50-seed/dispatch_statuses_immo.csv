@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_final
+draft,Entwurf,10,true,false
+queued,In Warteschlange,20,true,false
+sent,Versendet,30,true,false
+delivered,Zugestellt,40,true,true
+failed,Fehlgeschlagen,50,true,false
+canceled,Storniert,60,true,true
+returned,Zurückgekommen,70,true,true
+bounced,Nicht zustellbar (E-Mail),80,true,true

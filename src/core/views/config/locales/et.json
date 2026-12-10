@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Laiendused",
         "intro": "Iseseisvad moodulid oma andmebaasiskeemiga. Ümberlülitamisel käivitatakse andmebaasi uuendus ja rakendus laaditakse uuesti.",
-        "none": "Laiendusi pole saadaval."
+        "none": "Laiendusi pole saadaval.",
+        "blocked_by": "Ei saa sisse lülitada, kuni {names} on aktiivne."
     },
     "extensionChange": {
         "confirm_title": "Kas muuta laiendusi?",
@@ -400,7 +401,8 @@
         "data_hint": "Väljalülitatud laienduse andmed säilivad.",
         "confirm_button": "Jah, muuda laiendusi",
         "schema_update_required": "Laiendusi ei õnnestunud salvestada. Käivitage kõigepealt andmebaasi uuendus (Arendaja tööriistad > Skeemi uuendus).",
-        "save_failed": "Laiendusi ei õnnestunud salvestada."
+        "save_failed": "Laiendusi ei õnnestunud salvestada.",
+        "conflict": "Need laiendused ei saa olla korraga aktiivsed. Palun deaktiveerige esmalt teine laiendus."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Komaga eraldatud pauside ajad, formaat: HH:MM-HH:MM (nt 09:00-09:30, 12:00-12:30). Taimer peatub automaatselt pauside ajal.",
         "lxcarsWerkstattleitungGroup": "Töökoja juhtimine (grupp)",
         "lxcarsWerkstattleitungGroup_help": "Kasutajate grupp töökoja juhtidele. Selle grupi liikmed näevad meeskonnaaruannet kõigi mehaanikute võrdlusega.",
+        "lxcarsPlannerGroup": "Töökoja planeerija (grupp)",
+        "lxcarsPlannerGroup_help": "Kasutajate grupp töökoja planeerijale. Selle grupi liikmed võivad töökoja planeerijas planeerida ning hallata tööaegu ja puudumisi. Töökoja juhtimine ja administraatorid võivad alati. Kui gruppi pole valitud, võivad planeerida kõik.",
         "lxcarsZeiterfassung": "Tööaja arvestus",
         "whatsappProfilePicture": {
             "errFormat": "Lubatud on ainult JPEG ja PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Automaatne sulgemine pärast",
         "typeBarrier": "Tõke",
         "typeGate": "Värav",
-        "typeLight": "Foorituli / Tuli"
+        "typeLight": "Foorituli / Tuli",
+        "openOrderSkip": "Teata ainult saabumistest",
+        "openOrderSkip_help": "Kui aktiivne: avatud töökoja tellimusega sõidukist teatatakse inforibal üks kord tellimuse kohta (klõps avab tellimuse), avatud tellimuseta sõidukist üks kord päevas. Muud sissesõidud – ümberparkimine, proovisõidud – jäävad teatamata. Pärast tellimuse sulgemist teatatakse järgmisest sissesõidust uuesti. Avatud tellimusega sõidukitele väravat ei avata. Kui välja lülitatud: teatatakse igast sissesõidust.",
+        "complaintDays": "Reklamatsiooniaken (päevad)",
+        "complaintDays_help": "Kui sõiduk tuleb tagasi selle päevade arvu jooksul pärast tellimuse sulgemist, tõstetakse see inforibal esile võimaliku reklamatsioonina. Vaikimisi: 2.",
+        "absenceDays": "Teata uuesti pärast eemalolekut (päevad)",
+        "absenceDays_help": "Avatud tellimusega sõidukist teatatakse uuesti, kui kaamera pole seda nii mitu päeva üldse näinud (järelvisiit). 0 = väljas. Vaikimisi: 3.",
+        "regularDays": "Peida püsikülalised alates (päevast)",
+        "regularDays_help": "Tellimuseta sõidukist, mida on nähtud vähemalt nii mitmel viimasest 7 päevast (töötaja, naaber, tarnija), enam ei teatata. 0 = väljas. Vaikimisi: 3."
     },
     "einvoice": {
         "tab_title": "E-arve",
@@ -1687,5 +1699,7 @@
         "finish": "Valmis",
         "close": "Sulge",
         "stepOf": "Samm {step}/{total}"
-    }
+    },
+    "featureWorkshopPlanner": "Töökoja planeerija",
+    "featureWorkshopPlannerDesc": "Töökoja planeerimistahvel: tellimuste planeerimine mehaaniku ja kellaaja järgi, koos koormuse, puudumiste ning plaani ja tegeliku aja võrdlusega. Menüüpunkt menüüs Sõidukid."
 }

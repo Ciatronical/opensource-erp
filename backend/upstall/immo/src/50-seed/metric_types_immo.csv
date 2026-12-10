@@ -1,0 +1,21 @@
+code,name,sort,is_system,quantity_kind_code,measure_unit_code,allowed_on_plot,allowed_on_building,allowed_on_unit,allowed_on_room,is_key_value,legal_basis,decimals
+living_area,"Wohnfläche (tatsächlich, WoFlV)",10,true,area,m2,false,true,true,true,true,Wohnflächenverordnung,2
+living_area_contract,Wohnfläche laut Mietvertrag,20,true,area,m2,false,false,true,false,false,,2
+billing_area,Abrechnungsfläche (maßgeblich für Verteilung),30,true,area,m2,false,true,true,false,true,,2
+usable_area,Nutzfläche,40,true,area,m2,false,true,true,true,true,DIN 277,2
+heated_area,Beheizte Fläche,50,true,area,m2,false,true,true,true,true,,2
+gross_floor_area,Bruttogrundfläche,60,true,area,m2,false,true,true,false,false,DIN 277,2
+building_volume,Umbauter Raum,70,true,volume,m3,false,true,true,false,true,,1
+balcony_area,Balkon- oder Terrassenfläche,80,true,area,m2,false,false,true,true,false,,2
+garden_area,Gartenfläche,90,true,area,m2,true,false,true,false,false,,2
+plot_area,Grundstücksfläche,100,true,area,m2,true,false,false,false,true,,2
+sealed_area,Versiegelte Fläche (Niederschlagswasser),110,true,area,m2,true,true,true,false,true,,2
+persons,Personenzahl,120,true,count,person,false,true,true,false,true,,2
+persons_official,Personenzahl laut Amt (Müllgebühr),130,true,count,person,false,true,true,false,true,,2
+rooms,Zimmerzahl,140,true,count,room,false,false,true,false,false,,1
+dwelling_units,Anzahl Wohneinheiten,150,true,count,piece,true,true,false,false,true,,0
+commercial_units,Anzahl Gewerbeeinheiten,160,true,count,piece,true,true,false,false,true,,0
+parking_spaces,Anzahl Stellplätze,170,true,count,piece,true,true,true,false,true,,0
+heating_elements,Anzahl Heizkörper,180,true,count,piece,false,true,true,true,true,,0
+mea,Miteigentumsanteil (Tausendstel),190,true,ratio,permille,false,true,true,false,true,WEG,2
+custom_share,Freier Anteil in Prozent,200,true,ratio,percent,true,true,true,false,true,,2

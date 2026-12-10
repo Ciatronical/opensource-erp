@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Planificación del taller",
+        "showPlannerBlocksHint": "Mostrar u ocultar los bloques del planificador de taller en el calendario",
         "title": "Calendario",
         "actions": {
             "create": "Nueva cita",
@@ -20,6 +22,7 @@
             "saveError": "Error al guardar",
             "deleted": "Cita eliminada",
             "error": "Se ha producido un error",
+            "plannerBlock": "Esta cita pertenece al planificador del taller. Modifíquela allí.",
             "categoryDeleted": "Categoría eliminada",
             "categorySaved": "Categoría guardada"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Nueva cita",
         "titleEdit": "Editar cita",
         "done": "Listo",
+        "discard": "Cerrar sin guardar",
         "title": "Título",
         "allDay": "Todo el día",
         "start": "Inicio",

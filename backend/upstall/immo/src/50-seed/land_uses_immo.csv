@@ -1,0 +1,9 @@
+code,name,sort,is_system
+building_and_open,Gebäude- und Freifläche,10,true
+traffic,Verkehrsfläche,20,true
+agriculture,Landwirtschaft,30,true
+forest,Wald,40,true
+garden,Garten,50,true
+recreation,Erholungsfläche,60,true
+water,Wasserfläche,70,true
+other,Sonstige,80,true

@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Pianificazione dell'officina",
+        "showPlannerBlocksHint": "Mostra o nascondi i blocchi del pianificatore d'officina nel calendario",
         "title": "Calendario",
         "actions": {
             "create": "Nuovo appuntamento",
@@ -20,6 +22,7 @@
             "saveError": "Errore nel salvataggio",
             "deleted": "Appuntamento eliminato",
             "error": "Si è verificato un errore",
+            "plannerBlock": "Questo appuntamento appartiene al pianificatore dell'officina. Modificalo lì.",
             "categoryDeleted": "Categoria eliminata",
             "categorySaved": "Categoria salvata"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Nuovo appuntamento",
         "titleEdit": "Modifica appuntamento",
         "done": "Fatto",
+        "discard": "Chiudi senza salvare",
         "title": "Titolo",
         "allDay": "Tutto il giorno",
         "start": "Inizio",

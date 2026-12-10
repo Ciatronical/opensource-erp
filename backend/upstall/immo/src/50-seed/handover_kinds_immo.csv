@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,reading_source_code,registration_notice_required,registration_days
+move_in,Einzug,10,true,true,tenant,true,14
+move_out,Auszug,20,true,true,tenant,true,14
+pre_inspection,Vorabnahme vor dem Auszug,30,true,true,,false,
+interim,Zwischenablesung,40,true,true,tenant,false,
+key_only,Schlüsselübergabe,50,true,true,,false,

@@ -1,0 +1,19 @@
+code,name,sort,is_system,default_priority_code,blocks_finalize,default_answer_type_code
+tenancy_status,Mieterstand ungeklärt,10,true,high,true,text
+contract_missing,Vertrag oder Vertragsdaten fehlen,20,true,high,false,document_upload
+area_basis,Maßgebliche Fläche ungeklärt,30,true,high,true,choice
+cost_allocation_key,Umlageschlüssel ungeklärt,40,true,high,true,choice
+heating_key,Heizkostenschlüssel ungeklärt (Grund- und Verbrauchsanteil),50,true,high,true,choice
+residual_electricity,Reststrom und Allgemeinstrom ungeklärt,60,true,high,true,choice
+electricity_resale_price,Weiterberechnungspreis Strom ungeklärt,70,true,normal,false,amount
+vacancy_costs,Behandlung des Leerstands ungeklärt,80,true,high,true,choice
+tariff_choice,Tarif oder Anbieter prüfen,90,true,normal,false,yes_no
+lease_continuation,Fortbestand eines Vertrags ungeklärt,100,true,high,false,yes_no
+party_identity,Person oder Kunde nicht eindeutig,110,true,normal,false,party_ref
+deposit_info,Kaution ungeklärt,120,true,normal,false,amount
+vat_option,Umsatzsteuer-Option ungeklärt,130,true,normal,true,yes_no
+meter_assignment,Zuordnung eines Zählers ungeklärt,140,true,normal,false,record_ref
+document_type_unclear,Dokumenttyp nicht erkannt,150,true,low,false,choice
+data_conflict,Widersprüchliche Angaben in Dokumenten,160,true,normal,false,choice
+prepayment_basis,Grundlage der Vorauszahlung ungeklärt,170,true,normal,false,amount
+other,Sonstige Frage,180,true,normal,false,text

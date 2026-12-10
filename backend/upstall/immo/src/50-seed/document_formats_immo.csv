@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_structured,ai_readable,mime_hint
+pdf,PDF,10,true,false,true,application/pdf
+image,Bild,20,true,false,true,image/jpeg
+text,Textdatei,30,true,false,false,text/plain
+office,Office-Dokument,40,true,false,false,application/vnd.oasis.opendocument.text
+xrechnung_xml,XRechnung (XML),50,true,true,false,application/xml
+zugferd_pdf,ZUGFeRD (PDF mit XML),60,true,true,true,application/pdf
+facturx_pdf,Factur-X (PDF mit XML),70,true,true,true,application/pdf
+email_eml,E-Mail-Datei,80,true,false,false,message/rfc822
+archive_zip,Archivdatei,90,true,false,false,application/zip
+other,Sonstiges Format,100,true,false,false,

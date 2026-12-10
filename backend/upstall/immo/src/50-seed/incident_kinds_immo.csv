@@ -1,0 +1,10 @@
+code,name,sort,is_system
+noise,Lärm,10,true
+nonpayment,Zahlungsverzug (läuft über Mahnwesen),20,true
+unauthorized_use,Vertragswidriger Gebrauch,30,true
+house_rules,Verstoß Hausordnung,40,true
+damage,Beschädigung,50,true
+harassment,Belästigung,60,true
+abandonment_suspected,Verdacht Wohnung verlassen,70,true
+smell,Geruch,80,true
+other,Sonstige,90,true

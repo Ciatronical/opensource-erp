@@ -1,0 +1,9 @@
+code,name,sort,active,is_system
+run,Sollstellungslauf (Vertragsposition),10,true,true
+manual,Manuell erfasst,20,true,true
+settlement,Abrechnungsergebnis,30,true,true
+dunning,Mahngebühr oder Verzugszinsen,40,true,true
+deposit,Kaution,50,true,true
+opening,Eröffnungssaldo oder Altbestand,60,true,true
+plan,Tilgungs- oder Ratenplan,70,true,true
+adjustment,"Korrektur, Minderung, Gutschrift",80,true,true

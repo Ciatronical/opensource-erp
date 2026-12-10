@@ -1244,7 +1244,8 @@ CREATE TABLE IF NOT EXISTS anpr_detections_lxcars (
     action_taken    TEXT,
     dismissed       BOOLEAN DEFAULT false,
     dismissed_by    INTEGER,
-    detected_at     TIMESTAMP DEFAULT now()
+    detected_at     TIMESTAMP DEFAULT now(),
+    infobar_reason  TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_anpr_detections_pending
@@ -1254,12 +1255,197 @@ CREATE INDEX IF NOT EXISTS idx_anpr_detections_c_ln
     ON anpr_detections_lxcars(c_ln);
 CREATE INDEX IF NOT EXISTS idx_anpr_detections_detected_at
     ON anpr_detections_lxcars(detected_at);
+CREATE INDEX IF NOT EXISTS idx_anpr_detections_c_id
+    ON anpr_detections_lxcars(c_id, detected_at);
 
 COMMENT ON TABLE anpr_detections_lxcars IS 'Erkannte Kennzeichen an der Werkstattzufahrt';
 COMMENT ON COLUMN anpr_detections_lxcars.vehicle_height_px IS 'Gemessene Fahrzeughoehe in Pixeln (fuer Tor-Teiloeffnung)';
 COMMENT ON COLUMN anpr_detections_lxcars.frame_width IS 'Breite des Frames bei Erkennung (fuer Hoehen-Berechnung)';
 COMMENT ON COLUMN anpr_detections_lxcars.frame_height IS 'Hoehe des Frames bei Erkennung (fuer Hoehen-Berechnung)';
 COMMENT ON COLUMN anpr_detections_lxcars.action_taken IS 'Ausgefuehrte Aktion: infobar, gate_open, gate_partial, none';
+COMMENT ON COLUMN anpr_detections_lxcars.infobar_reason IS 'Meldeanlass für die Infoleiste (siehe anpr_infobar_reason), NULL = nicht gemeldet';
+
+-- ----------------------------------------------------------------------------
+-- Meldestrategie für die Infoleiste
+-- ----------------------------------------------------------------------------
+-- Die Kamera sieht ein Fahrzeug, das in der Werkstatt ist, viele Male am Tag
+-- (Rangieren, Probefahrt). Gemeldet werden soll nur die ANKUNFT. Ob eine
+-- Einfahrt eine Ankunft ist, entscheidet sich an einem Bezugszeitpunkt: wurde
+-- das Fahrzeug seitdem schon gemeldet, bleibt die Infoleiste still.
+--
+--   Fahrzeug mit offenem Auftrag   seit dem Tag der Auftragsanlage, also einmal
+--                                  je Auftrag
+--   Fahrzeug ohne offenen Auftrag  seit Tagesbeginn, also einmal am Tag
+--   Auftrag abgeschlossen          der Abschluss setzt den Bezugszeitpunkt neu:
+--                                  die nächste Einfahrt wird wieder gemeldet,
+--                                  auch am selben Tag (Reklamation)
+--   lange nicht gesehen            trotz offenem Auftrag wieder melden, wenn die
+--                                  Kamera das Fahrzeug tagelang gar nicht sah
+--                                  (Folgetermin, liegengebliebener Auftrag)
+--   unbekanntes Kennzeichen        einmal am Tag
+--   Dauergast                      ohne Auftrag an mehreren der letzten sieben
+--                                  Tage gesehen (Mitarbeiter, Nachbar, Lieferant):
+--                                  gar nicht melden
+--
+-- Die Funktionen sind die einzige Stelle mit dieser Logik: der Python-Dienst
+-- (anpr_service.py) und die API (reportAnprDetection) rufen beide sie auf.
+
+-- Der jüngste offene Werkstattauftrag eines Fahrzeugs
+--
+-- Offen heisst: Auftrag oder Auftragseingang (kein Angebot), nicht geschlossen
+-- und nicht im Abschluss-Status aus lxcars_order_hide_status ("Abgerechnet").
+-- oe.closed allein reicht nicht — abgerechnete Aufträge behalten closed = false.
+CREATE OR REPLACE FUNCTION anpr_open_order(p_c_id INTEGER)
+RETURNS TABLE (oe_id INTEGER, ordnumber TEXT, itime TIMESTAMP) AS $$
+    SELECT oe.id, oe.ordnumber, oe.itime
+      FROM oe
+      JOIN oe_ext ON oe_ext.oe_id = oe.id
+     WHERE oe_ext.c_id = p_c_id
+       AND oe.closed IS NOT TRUE
+       AND oe.record_type IN ('sales_order', 'sales_order_intake')
+       AND oe_ext.status IS DISTINCT FROM NULLIF(
+               (SELECT value FROM defaults_oserp WHERE key = 'lxcars_order_hide_status'), '')
+     ORDER BY oe.itime DESC
+     LIMIT 1
+$$ LANGUAGE sql STABLE;
+
+-- Meldeanlass einer Erkennung, NULL = nicht in der Infoleiste melden
+--
+--   unknown      Kennzeichen gehört zu keinem Fahrzeug
+--   order        Ankunft zum offenen Auftrag
+--   absence      offener Auftrag, Fahrzeug war tagelang nicht zu sehen
+--   after_close  ohne offenen Auftrag, der letzte wurde gerade erst abgeschlossen
+--                (Reklamation liegt nahe)
+--   no_order     ohne offenen Auftrag
+--   always       Strategie abgeschaltet (anpr_open_order_skip aus): jede Einfahrt
+--
+-- Einstellungen (defaults_oserp): anpr_open_order_skip, anpr_show_unknown_vehicles,
+-- anpr_absence_days (Standard 3, 0 = aus), anpr_complaint_days (Standard 2),
+-- anpr_regular_days (Standard 3, 0 = aus).
+CREATE OR REPLACE FUNCTION anpr_infobar_reason(
+    p_c_id      INTEGER,
+    p_c_ln      TEXT,
+    p_direction TEXT,
+    p_at        TIMESTAMP DEFAULT now()
+) RETURNS TEXT AS $$
+DECLARE
+    v_plate          TEXT := regexp_replace(upper(coalesce(p_c_ln, '')), '[\s\-–]+', '', 'g');
+    v_today          TIMESTAMP := date_trunc('day', p_at);
+    v_cfg            JSONB;
+    v_absence_days   INTEGER;
+    v_complaint_days INTEGER;
+    v_regular_days   INTEGER;
+    v_order_at       TIMESTAMP;
+    v_closed_at      TIMESTAMP;
+    v_since          TIMESTAMP;
+BEGIN
+    IF p_direction IS DISTINCT FROM 'in' THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT coalesce(jsonb_object_agg(key, value), '{}'::jsonb) INTO v_cfg
+      FROM defaults_oserp
+     WHERE key IN ('anpr_open_order_skip', 'anpr_show_unknown_vehicles',
+                   'anpr_absence_days', 'anpr_complaint_days', 'anpr_regular_days',
+                   'lxcars_order_hide_status');
+
+    IF p_c_id IS NULL AND coalesce(v_cfg->>'anpr_show_unknown_vehicles', '1') NOT IN ('1', 't', 'true') THEN
+        RETURN NULL;
+    END IF;
+
+    IF coalesce(v_cfg->>'anpr_open_order_skip', '0') NOT IN ('1', 't', 'true') THEN
+        RETURN 'always';
+    END IF;
+
+    v_absence_days   := CASE WHEN v_cfg->>'anpr_absence_days'   ~ '^\d+$' THEN (v_cfg->>'anpr_absence_days')::INTEGER   ELSE 3 END;
+    v_complaint_days := CASE WHEN v_cfg->>'anpr_complaint_days' ~ '^\d+$' THEN (v_cfg->>'anpr_complaint_days')::INTEGER ELSE 2 END;
+    v_regular_days   := CASE WHEN v_cfg->>'anpr_regular_days'   ~ '^\d+$' THEN (v_cfg->>'anpr_regular_days')::INTEGER   ELSE 3 END;
+
+    -- Unbekanntes Kennzeichen: einmal am Tag, Dauergäste gar nicht
+    IF p_c_id IS NULL THEN
+        IF EXISTS (
+            SELECT 1 FROM anpr_detections_lxcars d
+             WHERE d.c_id IS NULL
+               AND d.direction = 'in'
+               AND d.action_taken IN ('infobar', 'both')
+               AND d.detected_at >= v_today AND d.detected_at < p_at
+               AND regexp_replace(upper(d.c_ln), '[\s\-–]+', '', 'g') = v_plate
+        ) THEN
+            RETURN NULL;
+        END IF;
+        IF v_regular_days > 0 AND (
+            SELECT count(DISTINCT d.detected_at::date) FROM anpr_detections_lxcars d
+             WHERE d.c_id IS NULL
+               AND d.detected_at >= v_today - interval '7 days' AND d.detected_at < v_today
+               AND regexp_replace(upper(d.c_ln), '[\s\-–]+', '', 'g') = v_plate
+        ) >= v_regular_days THEN
+            RETURN NULL;
+        END IF;
+        RETURN 'unknown';
+    END IF;
+
+    SELECT o.itime INTO v_order_at FROM anpr_open_order(p_c_id) o;
+
+    -- Letzter Abschluss eines Auftrags dieses Fahrzeugs: Wechsel in den
+    -- Abschluss-Status oder closed = true, aus der Änderungshistorie.
+    IF to_regclass('record_history_oserp') IS NOT NULL THEN
+        SELECT max(h.itime) INTO v_closed_at
+          FROM oe_ext x
+          JOIN record_history_oserp h ON h.record_table = 'oe' AND h.record_id = x.oe_id
+         WHERE x.c_id = p_c_id
+           AND h.itime < p_at
+           AND (   (h.table_name = 'oe_ext'
+                    AND h.changes->'status'->>'new' = NULLIF(v_cfg->>'lxcars_order_hide_status', ''))
+                OR (h.table_name = 'oe' AND h.changes->'closed'->>'new' = 'true'));
+    END IF;
+
+    -- Bezugszeitpunkt: mit offenem Auftrag der Tag seiner Anlage (eine Meldung
+    -- vom selben Tag vor der Anlage zählt als Ankunft zu diesem Auftrag), ohne
+    -- offenen Auftrag der Tagesbeginn. Ein späterer Abschluss setzt ihn neu.
+    v_since := greatest(coalesce(date_trunc('day', v_order_at), v_today), v_closed_at);
+
+    IF NOT EXISTS (
+        SELECT 1 FROM anpr_detections_lxcars d
+         WHERE d.c_id = p_c_id
+           AND d.direction = 'in'
+           AND d.action_taken IN ('infobar', 'both')
+           AND d.detected_at >= v_since AND d.detected_at < p_at
+    ) THEN
+        IF v_order_at IS NOT NULL THEN
+            RETURN 'order';
+        END IF;
+        IF v_closed_at >= v_today - make_interval(days => v_complaint_days) THEN
+            RETURN 'after_close';
+        END IF;
+        -- Dauergast: ohne Auftrag an mehreren der letzten sieben Tage gesehen.
+        -- Gilt nicht, wenn in dieser Zeit ein Auftrag abgeschlossen wurde — dann
+        -- stammen die Tage aus der Reparatur.
+        IF v_regular_days > 0
+           AND (v_closed_at IS NULL OR v_closed_at < v_today - interval '7 days')
+           AND (SELECT count(DISTINCT d.detected_at::date) FROM anpr_detections_lxcars d
+                 WHERE d.c_id = p_c_id
+                   AND d.detected_at >= v_today - interval '7 days' AND d.detected_at < v_today
+               ) >= v_regular_days THEN
+            RETURN NULL;
+        END IF;
+        RETURN 'no_order';
+    END IF;
+
+    -- Schon gemeldet, Auftrag offen: nur noch, wenn die Kamera das Fahrzeug
+    -- tagelang gar nicht sah. Auch Ausfahrten zählen als gesehen — ein Fahrzeug,
+    -- das nach einer Probefahrt zurückkommt, wurde beim Hinausfahren gesehen.
+    IF v_order_at IS NOT NULL AND v_absence_days > 0 AND NOT EXISTS (
+        SELECT 1 FROM anpr_detections_lxcars d
+         WHERE d.c_id = p_c_id
+           AND d.detected_at >= p_at - make_interval(days => v_absence_days)
+           AND d.detected_at < p_at
+    ) THEN
+        RETURN 'absence';
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
 -- Trigger: SSE-Benachrichtigung bei neuen Erkennungen
 CREATE OR REPLACE FUNCTION notify_anpr_detection() RETURNS trigger AS $$

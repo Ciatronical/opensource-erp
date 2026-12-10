@@ -1,0 +1,7 @@
+code,name,sort,is_system
+planned,Geplant,10,true
+approved,Beschlossen,20,true
+ordered,Beauftragt,30,true
+done,Ausgeführt,40,true
+postponed,Verschoben,50,true
+dropped,Entfallen,60,true

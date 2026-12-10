@@ -41,6 +41,7 @@
         "anschlagtafel": "/ilan-panosu",
         "editCv": "/musteri-tedarikci/duzenle",
         "lxcarsReports": "/kullanici/raporlar",
+        "lxcarsPlanner": "/atolye-planlayici",
         "camera": "/kameralar",
         "hr": "/personel",
         "hrPayroll": "/personel/bordro",

@@ -1,0 +1,7 @@
+code,name,sort,is_system,needs_params,legal_ref,description
+linear,Linear nach Tagen,10,true,false,,"Zwischen zwei Ablesungen interpoliert, nach der letzten Ablesung mit der zuletzt beobachteten Tagesrate hochgerechnet"
+degree_days,Nach Gradtagen,20,true,false,§ 9b Abs. 2 HeizkostenV,"Wie linear, aber mit Gradtagszahlen gewichtet"
+prior_year,Vorjahreszeitraum,30,true,false,§ 9a Abs. 1 HeizkostenV,"Verbrauch des gleichen Zeitraums im Vorjahr, skaliert"
+average_units,Durchschnitt vergleichbarer Einheiten,40,true,false,§ 9a Abs. 1 HeizkostenV,Durchschnitt vergleichbarer Räume oder Einheiten im selben Zeitraum
+scale_to_period,Skalierung eines Teilzeitraums,50,true,true,,Messzeitraum (measure_days) auf den Abrechnungszeitraum (target_days) hochgerechnet; immer als geschätzt gekennzeichnet
+none,Keine Schätzung,60,true,false,,Fehlender Stand ist ein Fehler

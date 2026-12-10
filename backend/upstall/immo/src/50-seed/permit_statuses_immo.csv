@@ -1,0 +1,10 @@
+code,name,sort,active,is_system,is_final,is_effective
+planned,Geplant,10,true,true,false,false
+applied,Beantragt oder angezeigt,20,true,true,false,false
+in_review,In Prüfung bei der Behörde,30,true,true,false,false
+granted,Genehmigt,40,true,true,false,true
+granted_with_conditions,Genehmigt mit Auflagen,50,true,true,false,true
+rejected,Abgelehnt,60,true,true,true,false
+withdrawn,Zurückgezogen,70,true,true,true,false
+expired,Erloschen oder verfallen,80,true,true,true,false
+completed,Umgesetzt und abgeschlossen,90,true,true,true,true

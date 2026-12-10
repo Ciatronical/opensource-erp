@@ -1,0 +1,7 @@
+code,name,sort,is_system
+transfer,Überweisung,10,true
+direct_debit,Lastschrift,20,true
+standing_order,Dauerauftrag,30,true
+cash,Bar,40,true
+offset,Verrechnung,50,true
+third_party,"Zahlung durch Dritte (Amt, Jobcenter)",60,true

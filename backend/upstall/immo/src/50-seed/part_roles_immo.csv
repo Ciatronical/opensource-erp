@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_consumption_share,is_base_share
+general,Allgemeiner Teil,10,true,false,false
+pre_deduction,Vorwegabzug,20,true,false,false
+heating_base,Heizung: übrige Kosten (Grundkosten),30,true,false,true
+heating_consumption,Heizung: Verbrauchsanteil,40,true,true,false
+hot_water_base,Warmwasser: übrige Kosten (Grundkosten),50,true,false,true
+hot_water_consumption,Warmwasser: Verbrauchsanteil,60,true,true,false
+co2,CO2-Aufteilung,70,true,false,false

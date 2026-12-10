@@ -1,0 +1,3 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_run_tick,runTick,admin,true,9001,true,true
+immo_api_close_period,closePeriod,manager,true,9002,true,true

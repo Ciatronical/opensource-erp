@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+principal,Hauptforderung,10,true,true
+interest,Verzugszinsen,20,true,true
+fee,Mahngebühr,30,true,true

@@ -1,0 +1,5 @@
+code,name,sort,is_system
+open_ended,Unbefristet,10,true
+fixed_term,Befristet,20,true
+min_term_then_open,"Mindestlaufzeit, danach unbefristet",30,true
+auto_renew,Befristet mit automatischer Verlängerung,40,true

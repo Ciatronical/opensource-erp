@@ -1,0 +1,15 @@
+code,name,sort,is_system,needs_target
+input,Eingabe (Formular oder Felder),10,true,false
+decision,"Entscheidung (Ja/Nein oder Auswahl, steuert die Verzweigung)",20,true,false
+document_in,Dokument anfordern oder hochladen,30,true,true
+document_out,Dokument erzeugen (Schreiben aus Vorlage),40,true,true
+dispatch,Versenden mit Nachweis,50,true,true
+deadline,Frist setzen,60,true,true
+check,Prüfung (Prüfregel oder SQL-Funktion),70,true,true
+payment,Zahlung erfassen oder veranlassen,80,true,false
+posting,Buchung,90,true,false
+ai_extract,KI-Auslesung (Vorschlag mit Bestätigung),100,true,true
+notify,Benachrichtigung oder Wiedervorlage,110,true,false
+wait_external,"Warten auf Dritte (Bank, Notar, Behörde, Mieter)",120,true,false
+sub_process,Unter-Vorgang starten,130,true,true
+review,Freigabe (Vier-Augen),140,true,false

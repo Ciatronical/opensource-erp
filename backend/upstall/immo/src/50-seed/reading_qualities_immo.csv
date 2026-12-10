@@ -1,0 +1,5 @@
+code,name,sort,is_system,is_usable
+ok,In Ordnung,10,true,true
+suspect,Verdächtig,20,true,true
+corrected,Korrigiert,30,true,true
+rejected,Verworfen,40,true,false

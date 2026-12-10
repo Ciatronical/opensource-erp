@@ -1,0 +1,4 @@
+code,name,sort,is_system,legal_basis
+written_form,Schriftform mit eigenhändiger Unterschrift,10,true,"§ 568 Abs. 1, § 126 BGB"
+text_form,Textform,20,true,§ 126b BGB
+by_contract,"Nur vertraglich geregelt (Gewerbe, Pacht)",30,true,Vertrag; gesetzliche Form prüfen

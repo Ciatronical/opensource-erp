@@ -1,0 +1,17 @@
+code,name,sort,active,is_system
+drinking_water,Trinkwasser,10,true,true
+heating,Heizung,20,true,true
+flue_gas,Abgas und Schornstein,30,true,true
+fire_safety,Brandschutz und Rauchwarnmelder,40,true,true
+electrical,Elektrische Anlagen und Blitzschutz,50,true,true
+lifting,Aufzüge,60,true,true
+tanks,Tanks,70,true,true
+wastewater,Abwasser,80,true,true
+outdoors,Außenanlagen und Verkehrssicherung,90,true,true
+metering,Messeinrichtungen,100,true,true
+energy,Energieausweis und Energierecht,110,true,true
+insurance,Versicherungen,120,true,true
+registration,Meldepflichten,130,true,true
+warranty,Gewährleistung,140,true,true
+tenancy_law,Mietrecht und Fristen,150,true,true
+waste,Abfall,160,true,true

@@ -1,0 +1,14 @@
+code,name,sort,is_system,register_name,is_burden,value_relevant,legal_ref
+building_encumbrance,Baulast,10,true,Baulastenverzeichnis,true,true,Landesbauordnung des jeweiligen Landes
+easement,"Dienstbarkeit, Wegerecht, Leitungsrecht",20,true,Grundbuch Abteilung II,true,true,"§§ 1018, 1090 BGB"
+contamination,Altlast oder schädliche Bodenveränderung,30,true,Altlastenkataster,true,true,BBodSchG
+heritage,Denkmalschutz,40,true,Denkmalliste,true,true,Denkmalschutzgesetz des Landes
+redevelopment,Sanierungs- oder Entwicklungsgebiet,50,true,Gemeinde,true,true,§§ 136 ff. BauGB
+preemption_municipal,Gemeindliches Vorkaufsrecht,60,true,Gemeinde,true,true,§§ 24 ff. BauGB
+development_contribution,Erschließungs- oder Anliegerbeitrag,70,true,Gemeinde,true,true,"§§ 127 ff. BauGB, Kommunalabgabengesetz des Landes"
+nature_protection,Natur- oder Landschaftsschutz,80,true,Naturschutzbehörde,true,true,BNatSchG
+flood_zone,Überschwemmungsgebiet,90,true,Wasserbehörde,true,true,§ 76 WHG
+encroachment,Überbau oder Grenzbebauung,100,true,Grundbuch oder Vereinbarung,true,true,§§ 912 ff. BGB
+neighbour_agreement,Nachbarvereinbarung,110,true,Vertrag,true,false,
+usage_restriction,Nutzungsbeschränkung oder Zweckbindung (z. B. Mietbindung),120,true,Vertrag oder Bescheid,true,true,
+other,Sonstige Last oder Bindung,130,true,,true,false,

@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_written,default_channel_code
+letter,Brief,10,true,true,post_manual
+email,E-Mail,20,true,true,email
+eletter,E-Brief,30,true,true,eletter
+handover,Persönliche Übergabe,40,true,false,hand_delivery
+phone,Telefonat,50,true,false,
+meeting,Gespräch oder Ortstermin,60,true,false,
+portal_message,Nachricht im Mieterportal,70,true,true,portal
+messenger,Nachricht per Messenger,80,true,true,
+memo,Interner Vermerk,90,true,false,

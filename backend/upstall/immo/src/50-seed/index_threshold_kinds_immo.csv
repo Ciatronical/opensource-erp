@@ -1,0 +1,4 @@
+code,name,sort,is_system
+percent,Prozent Veränderung,10,true
+points,Indexpunkte,20,true
+none,Kein Schwellenwert,30,true

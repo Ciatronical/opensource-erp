@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,is_cash,needs_bank_transaction
+bank,Bankumsatz,10,true,true,true,true
+cash,Barzahlung,20,true,true,true,false
+offset,Verrechnung (Guthaben gegen Forderung),30,true,true,false,false
+write_off,Erlass oder Abschreibung,40,true,true,false,false
+manual,Manuell erfasst,50,true,true,true,false

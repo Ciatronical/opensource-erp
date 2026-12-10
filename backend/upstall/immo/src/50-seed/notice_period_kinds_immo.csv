@@ -1,0 +1,11 @@
+code,name,sort,is_system,legal_basis,algorithm
+monthly_wd3,Bis zum dritten Werktag eines Monats zum Ablauf des übernächsten Monats,10,true,"§ 573c Abs. 1, § 580a Abs. 1 Nr. 3 BGB",Zugang bis zum cutoff_working_day des Monats M: Ende = Monatsende von M plus period_months minus 1; später: plus period_months
+quarterly_wd3,Bis zum dritten Werktag eines Kalendervierteljahres zum Ablauf des nächsten Vierteljahres,20,true,§ 580a Abs. 2 BGB,Werktage ab Quartalsbeginn gezählt; Zugang bis zum cutoff_working_day: Ende = Quartalsende des nächsten Quartals; später: übernächstes Quartal
+half_year_wd3_year_end,"Bis zum dritten Werktag des halben Jahres, mit dessen Ablauf das Pachtjahr endet",30,true,§ 584 Abs. 1 BGB,Ende Pachtjahr; Zugang bis zum cutoff_working_day des letzten Halbjahres des Pachtjahres: Ende dieses Pachtjahres; später: Ende des folgenden
+fixed_months_to_term,Feste Monate zu einem vereinbarten Termin,40,true,Vertrag,Nächster Termin (term_code) mit Termin minus period_months nicht vor Zugang
+daily_next_day,Miete nach Tagen: an jedem Tag zum Ablauf des folgenden Tages,50,true,§ 580a Abs. 1 Nr. 1 BGB,Ende = Zugang plus ein Tag
+weekly,Miete nach Wochen: erster Werktag der Woche zum Ablauf des Sonnabends der folgenden Woche,60,true,§ 580a Abs. 1 Nr. 2 BGB,Zugang bis zum ersten Werktag einer Woche: Ende = Sonnabend der folgenden Woche
+event_window,"Sonderkündigungsrecht: Frist ab einem Ereignis, dann Monate bis zum Ende",70,true,"§ 561, § 555e BGB",Erklärung bis Ende des window_months-ten Monats nach dem Ereignis; Ende = Monatsende der Erklärung plus period_months
+immediate,Fristlos,80,true,"§ 543, § 569 BGB",Ende = Zugang
+none,"Keine Kündigung (Ablauf der Zeit, Aufhebungsvertrag)",90,true,,Ende laut Vertrag oder Vereinbarung
+monthly_day15,Zum Ende des Monats bei Zugang bis zum 15. des Monats,95,true,§ 573c Abs. 3 BGB,Zugang bis zum 15. des Monats M: Ende = Ende des Monats M

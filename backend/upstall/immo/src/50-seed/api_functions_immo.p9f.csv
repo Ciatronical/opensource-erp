@@ -1,0 +1,5 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_bank_accounts_get,getImmoBankAccounts,readonly,false,9601,true,true,"Bankkonten des Eigentümers: verknüpfte Konten mit Abrufstand, verknüpfbare Konten des ERP"
+immo_api_bank_account_link,linkImmoBankAccount,manager,true,9602,true,true,Bankkonto des ERP mit dem Eigentümer verknüpfen (Bank-Eingang)
+immo_api_bank_account_unlink,unlinkImmoBankAccount,manager,true,9603,true,true,Verknüpfung eines Bankkontos mit dem Eigentümer lösen
+immo_api_charges_backfill,backfillImmoCharges,manager,true,9604,true,true,Sollstellungen rückwirkend bis zum ältesten offenen Bankumsatz nachholen

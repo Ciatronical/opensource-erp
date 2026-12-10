@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Plánování dílny",
+        "showPlannerBlocksHint": "Zobrazit nebo skrýt bloky plánovače dílny v kalendáři",
         "title": "Kalendar",
         "actions": {
             "create": "Nova udalost",
@@ -20,6 +22,7 @@
             "saveError": "Chyba pri ukladani",
             "deleted": "Udalost smazana",
             "error": "Doslo k chybe",
+            "plannerBlock": "Tento termín patří do plánovače dílny. Změňte jej prosím tam.",
             "categoryDeleted": "Kategorie smazana",
             "categorySaved": "Kategorie ulozena"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Nova udalost",
         "titleEdit": "Upravit udalost",
         "done": "Hotovo",
+        "discard": "Zavrit bez ulozeni",
         "title": "Nazev",
         "allDay": "Celodenni",
         "start": "Zacatek",

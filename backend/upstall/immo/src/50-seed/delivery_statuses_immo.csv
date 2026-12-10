@@ -1,0 +1,7 @@
+code,name,sort,is_system
+pending,Offen,10,true
+prepared,Vorbereitet,20,true
+sent,Versendet,30,true
+delivered,Zugegangen,40,true
+objected,Einwendung eingegangen,50,true
+closed,Abgeschlossen,60,true

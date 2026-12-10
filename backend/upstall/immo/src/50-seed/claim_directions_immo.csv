@@ -1,0 +1,3 @@
+code,name,sort,is_system
+receivable,Forderung des Eigentümers (wir fordern),10,true
+payable,Forderung gegen den Eigentümer (gegen uns),20,true

@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+new_build,Neubau,10,true,true
+modernization,Modernisierung oder wesentliche Änderung,20,true,true
+sale,Verkauf,30,true,true
+rental,Vermietung oder Verpachtung,40,true,true
+other,Sonstiger Anlass,50,true,true

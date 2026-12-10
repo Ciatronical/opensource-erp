@@ -1,0 +1,4 @@
+code,name,sort,is_system,active,medium_code,url_template,placeholders,supports_commercial,supports_ht_nt,note
+verivox,Verivox,10,true,false,,https://www.verivox.de/,"plz,verbrauch_kwh,ht_kwh,nt_kwh",false,false,prüfen: parametrisierte Link-Vorlage vor dem Aktivieren ermitteln und eintragen; derzeit nur Startseite
+check24,CHECK24,20,true,false,,https://www.check24.de/,"plz,verbrauch_kwh,ht_kwh,nt_kwh",false,false,prüfen: parametrisierte Link-Vorlage vor dem Aktivieren ermitteln und eintragen; derzeit nur Startseite
+custom,Eigenes Portal oder eigener Link,90,true,false,,,"plz,verbrauch_kwh,ht_kwh,nt_kwh",false,false,"Vom Mandanten gepflegt. An ein Portal gehen nur Postleitzahl und Verbrauch, nie Personen- oder Vertragsdaten"

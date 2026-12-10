@@ -1,0 +1,3 @@
+code,name,sort,is_system
+by_days,Nach Tagen,10,true
+by_consumption,Nach Verbrauch der Quellmessstelle,20,true

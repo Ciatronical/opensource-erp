@@ -252,6 +252,7 @@
                     :is-invoice="vehicle.isInvoice.value"
                     :oe-ext-data="vehicle.oeExtData.value"
                     :selected-car-id="vehicle.selectedCarId.value"
+                    :planner-order-id="fakturaType === 'order' && faktura.data?.common?.id ? Number(faktura.data.common.id) : null"
                     :customer-cars="vehicle.customerCars.value"
                     :kfz-ort-options="vehicle.kfzOrtOptions.value"
                     :status-options="vehicle.statusOptions.value"

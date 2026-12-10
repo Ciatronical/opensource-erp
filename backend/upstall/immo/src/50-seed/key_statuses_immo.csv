@@ -1,0 +1,5 @@
+code,name,sort,active,is_system,is_available
+in_stock,Im Bestand,10,true,true,true
+issued,Ausgegeben,20,true,true,false
+lost,Verloren,30,true,true,false
+withdrawn,Ausgemustert,40,true,true,false

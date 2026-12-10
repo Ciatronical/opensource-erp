@@ -1,0 +1,10 @@
+code,name,entity_type,pattern,start_value,step,reset_mode_code,valid_from,is_system,active
+settlement,Betriebskostenabrechnung,settlement,NK-{YYYY}-{N4},1,1,yearly,2000-01-01,false,true
+contract,Verträge,contract,V-{N4},1,1,never,2000-01-01,false,true
+letter,Schreiben,communication,SCH-{YYYY}-{N4},1,1,yearly,2000-01-01,false,true
+rent_increase,Mieterhöhungen,rent_increase,ME-{YYYY}-{N3},1,1,yearly,2000-01-01,false,true
+termination,Kündigungen,termination,KD-{YYYY}-{N3},1,1,yearly,2000-01-01,false,true
+dunning,Mahnungen,dunning,MA-{YYYY}-{N4},1,1,yearly,2000-01-01,false,true
+handover,Übergabeprotokolle,handover,UEP-{YYYY}-{N3},1,1,yearly,2000-01-01,false,true
+owner_statement,Eigentümerabrechnungen,,EA-{YYYY}-{N3},1,1,per_owner_yearly,2000-01-01,false,true
+import,Importläufe,import_batch,IMP-{YYYY}-{N4},1,1,yearly,2000-01-01,false,true

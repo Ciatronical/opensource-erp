@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+tenant,Mieter oder Pächter,10,true,true
+cost_bearer,"Kostenträger (Amt, Jobcenter)",20,true,true
+guarantor,Bürge,30,true,true
+third_party,"Dritter (Angehöriger, Arbeitgeber)",40,true,true
+landlord,Vermieter oder Verpächter (Auszahlung),50,true,true

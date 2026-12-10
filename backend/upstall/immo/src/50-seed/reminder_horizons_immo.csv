@@ -1,0 +1,5 @@
+code,name,sort,is_system,days_from,days_to
+overdue,Überfällig,10,true,,-1
+due,Fällig,20,true,0,30
+soon,Bald,30,true,31,90
+later,Später,40,true,91,

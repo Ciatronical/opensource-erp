@@ -1,0 +1,4 @@
+code,name,sort,active,is_system,level,blocks_finalize,requires_confirmation
+blocking,Sperrend,10,true,true,3,true,false
+warning,Warnend (Bestätigung mit Begründung),20,true,true,2,false,true
+info,Hinweis,30,true,true,1,false,false

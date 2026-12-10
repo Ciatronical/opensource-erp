@@ -1,0 +1,21 @@
+code,name,sort,is_system,quantity_kind_code,default_unit_code,obis_code,is_consumption_basis,is_key_date_value,is_diagnostic
+total,Gesamtstand,10,true,,,,true,false,false
+ht,Hochtarif (HT),20,true,energy,kwh,,true,false,false
+nt,Niedertarif (NT),30,true,energy,kwh,,true,false,false
+import,Bezug (Netzbezug),40,true,energy,kwh,1.8.0,true,false,false
+export,Einspeisung,50,true,energy,kwh,2.8.0,true,false,false
+generation,Erzeugung,60,true,energy,kwh,,true,false,false
+heat_energy,Wärmemenge,70,true,energy,kwh,,true,false,false
+volume,Volumen,80,true,volume,m3,,true,false,false
+key_date_energy,Stichtagswert Wärmemenge,90,true,energy,kwh,,false,true,false
+key_date_volume,Stichtagswert Volumen,100,true,volume,m3,,false,true,false
+prior_year_energy,Vorjahreswert Wärmemenge,110,true,energy,kwh,,false,true,false
+hku_units,Verbrauchseinheiten Heizkostenverteiler,120,true,dimensionless,hku,,true,false,false
+count,Zählimpulse oder Leerungen,130,true,count,piece,,true,false,false
+tank_level,Füllstand,140,true,volume,l,,true,false,false
+flow_temp,Vorlauftemperatur,150,true,,,,false,false,true
+return_temp,Rücklauftemperatur,160,true,,,,false,false,true
+flow_rate,Durchfluss,170,true,,,,false,false,true
+power,Leistung,180,true,power,kw,,false,false,true
+operating_hours,Betriebsstunden,190,true,time,hour,,false,false,true
+error_code,Fehlercode,200,true,,,,false,false,true

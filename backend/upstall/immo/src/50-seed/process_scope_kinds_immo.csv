@@ -1,0 +1,9 @@
+code,name,sort,is_system,table_name
+building_type,Gebäudeart,10,true,building_types_immo
+unit_type,Einheitenart,20,true,unit_types_immo
+contract_type,Vertragsart,30,true,contract_types_immo
+contract_family,Vertragsfamilie,40,true,contract_families_immo
+usage_class,Nutzungsklasse,50,true,usage_classes_immo
+ownership_form,Eigentumsform,60,true,ownership_forms_immo
+acquisition_kind,Erwerbsart,70,true,acquisition_kinds_immo
+region,"Region (Land, Gemeinde)",80,true,regions_immo

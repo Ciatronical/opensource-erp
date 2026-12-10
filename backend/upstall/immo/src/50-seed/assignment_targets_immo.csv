@@ -1,0 +1,8 @@
+code,name,sort,is_system,needs_unit,needs_building,is_cost_neutral
+unit,Einheit,10,true,true,false,false
+common,Allgemein (alle Einheiten des Hauses),20,true,false,true,false
+building,Haus,30,true,false,true,false
+plot,Grundstück,40,true,false,false,false
+spread,Verteilung nach Gewicht auf mehrere Einheiten,50,true,false,false,false
+owner,Eigentümer,60,true,false,false,true
+excluded,Ausgeschlossen,70,true,false,false,true

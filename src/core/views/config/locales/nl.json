@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Uitbreidingen",
         "intro": "Zelfstandige modules met een eigen databaseschema. Bij het omschakelen wordt een database-update uitgevoerd en de applicatie herladen.",
-        "none": "Geen uitbreidingen beschikbaar."
+        "none": "Geen uitbreidingen beschikbaar.",
+        "blocked_by": "Kan niet worden ingeschakeld zolang {names} actief is."
     },
     "extensionChange": {
         "confirm_title": "Uitbreidingen wijzigen?",
@@ -400,7 +401,8 @@
         "data_hint": "De gegevens van een gedeactiveerde uitbreiding blijven behouden.",
         "confirm_button": "Ja, uitbreidingen wijzigen",
         "schema_update_required": "De uitbreidingen konden niet worden opgeslagen. Voer eerst de database-update uit (Ontwikkelaarshulpmiddelen > Schema-update).",
-        "save_failed": "De uitbreidingen konden niet worden opgeslagen."
+        "save_failed": "De uitbreidingen konden niet worden opgeslagen.",
+        "conflict": "Deze uitbreidingen kunnen niet tegelijk actief zijn. Deactiveer eerst de andere uitbreiding."
     },
     "configLoadError": "Configuratiefout",
     "syntaxErrorInConfigFile": "Syntaxfout in het configuratiebestand",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Door komma's gescheiden pauzetijden, formaat: HH:MM-HH:MM (bijv. 09:00-09:30, 12:00-12:30). De timer pauzeert automatisch tijdens pauzes.",
         "lxcarsWerkstattleitungGroup": "Werkplaatsleiding (groep)",
         "lxcarsWerkstattleitungGroup_help": "Gebruikersgroep voor werkplaatsleiders. Leden van deze groep zien het teamrapport met vergelijking van alle monteurs.",
+        "lxcarsPlannerGroup": "Werkplaatsplanner (groep)",
+        "lxcarsPlannerGroup_help": "Gebruikersgroep voor de werkplaatsplanner. Leden van deze groep mogen plannen in de werkplaatsplanner en werktijden en afwezigheden beheren. De werkplaatsleiding en beheerders mogen altijd. Is er geen groep gekozen, dan mag iedereen plannen.",
         "lxcarsZeiterfassung": "Tijdregistratie",
         "whatsappProfilePicture": {
             "errFormat": "Alleen JPEG en PNG zijn toegestaan",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Auto-sluiten na",
         "typeBarrier": "Slagboom",
         "typeGate": "Poort",
-        "typeLight": "Verkeerslicht / Licht"
+        "typeLight": "Verkeerslicht / Licht",
+        "openOrderSkip": "Alleen aankomsten melden",
+        "openOrderSkip_help": "Indien actief: een voertuig met een open werkorder wordt één keer per order in de infobalk gemeld (een klik opent de order), een voertuig zonder open order één keer per dag. Verdere inritten – rangeren, proefritten – blijven stil. Na het afsluiten van een order wordt de volgende inrit opnieuw gemeld. De poort wordt niet geopend voor voertuigen met een open order. Indien uitgeschakeld: elke inrit wordt gemeld.",
+        "complaintDays": "Klachtvenster (dagen)",
+        "complaintDays_help": "Komt een voertuig binnen dit aantal dagen na het afsluiten van zijn order terug, dan wordt het in de infobalk gemarkeerd als mogelijke klacht. Standaard: 2.",
+        "absenceDays": "Opnieuw melden na afwezigheid (dagen)",
+        "absenceDays_help": "Een voertuig met een open order wordt opnieuw gemeld als de camera het zoveel dagen helemaal niet heeft gezien (vervolgafspraak). 0 = uit. Standaard: 3.",
+        "regularDays": "Vaste gasten verbergen vanaf (dagen)",
+        "regularDays_help": "Een voertuig zonder order dat op minstens zoveel van de laatste 7 dagen is gezien (medewerker, buur, leverancier) wordt niet meer gemeld. 0 = uit. Standaard: 3."
     },
     "einvoice": {
         "tab_title": "E-factuur",
@@ -1687,5 +1699,7 @@
         "finish": "Voltooien",
         "close": "Sluiten",
         "stepOf": "Stap {step} van {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Werkplaatsplanner",
+    "featureWorkshopPlannerDesc": "Planbord voor de werkplaats: opdrachten per monteur en tijdstip inplannen, met bezetting, afwezigheden en vergelijking van gepland en werkelijk. Menu-item onder Voertuigen."
 }

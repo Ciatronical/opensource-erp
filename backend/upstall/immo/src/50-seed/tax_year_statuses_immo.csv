@@ -1,0 +1,7 @@
+code,name,sort,is_system
+open,Offen,10,true
+prepared,Vorbereitet,20,true
+locked,Festgeschrieben,30,true
+filed,Eingereicht,40,true
+assessed,Veranlagt,50,true
+objected,Einspruch läuft,60,true

@@ -1,0 +1,14 @@
+code,name,sort,active,is_system,recoverable_default,betrkv_no,legal_ref
+building,"Wohngebäudeversicherung (Feuer, Leitungswasser, Sturm und Hagel)",10,true,true,true,13,§ 2 Nr. 13 BetrKV
+combined_property,Kombinierte Immobilienversicherung (Sach und Haftpflicht),20,true,true,true,13,§ 2 Nr. 13 BetrKV
+landlord_liability,Haus- und Grundbesitzerhaftpflicht,30,true,true,true,13,§ 2 Nr. 13 BetrKV
+glass,Glasversicherung,40,true,true,true,13,§ 2 Nr. 13 BetrKV
+elementary,Elementarschadenversicherung,50,true,true,true,13,§ 2 Nr. 13 BetrKV
+tank_liability,Gewässerschaden- und Tankhaftpflicht,60,true,true,true,13,§ 2 Nr. 13 BetrKV
+lift_liability,Aufzugshaftpflicht,70,true,true,true,13,§ 2 Nr. 13 BetrKV
+photovoltaic,Photovoltaikversicherung,80,true,true,,13,
+rent_loss,Mietausfall- oder Mietverlustversicherung,90,true,true,false,,
+legal_protection,Vermieterrechtsschutz,100,true,true,false,,
+construction_works,Bauleistungsversicherung,110,true,true,false,,
+builders_liability,Bauherrenhaftpflicht,120,true,true,false,,
+other,Sonstige Versicherung,130,true,true,,,

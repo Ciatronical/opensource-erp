@@ -41,6 +41,7 @@
         "anschlagtafel": "/ilmoitustaulu",
         "editCv": "/asiakas-toimittaja/muokkaa",
         "lxcarsReports": "/kayttaja/raportit",
+        "lxcarsPlanner": "/korjaamon-suunnittelu",
         "camera": "/kamerat",
         "hr": "/henkilosto",
         "hrPayroll": "/henkilosto/palkat",

@@ -1,0 +1,10 @@
+code,name,sort,is_system
+residential,Wohnen,10,true
+commercial,Gewerbe,20,true
+ancillary,Nebenobjekt,30,true
+owner_occupied,Eigennutzung des Eigentümers,40,true
+common_area,Gemeinschaftsfläche,50,true
+land,Freifläche,60,true
+recreational,Erholung,70,true
+mixed,Gemischt,80,true
+commercial_land_unbuilt,Gewerblich genutztes unbebautes Grundstück,95,true

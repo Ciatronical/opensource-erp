@@ -1,0 +1,7 @@
+code,name,sort,is_system
+rent_mismatch_objective,Miete nicht tragbar (objektive Kennzahl),10,true
+incomplete_documents,Unterlagen unvollständig,20,true
+other_applicant_chosen,Anderer Bewerber gewählt,30,true
+withdrawn,Bewerber zieht zurück,40,true
+unit_withdrawn,Wohnung nicht mehr verfügbar,50,true
+other,Sonstige,60,true

@@ -1,0 +1,8 @@
+code,name,sort,is_system,legal_ref,description
+market_value,Verkehrswert,10,true,§ 194 BauGB,"Wert, der im gewöhnlichen Geschäftsverkehr zu erzielen wäre"
+mortgage_lending_value,Beleihungswert der Bank,20,true,,Von der finanzierenden Bank angesetzter nachhaltiger Wert
+land_standard_value,Bodenrichtwert,30,true,§ 196 BauGB,Durchschnittlicher Lagewert je Quadratmeter laut Gutachterausschuss
+insurance_value,Versicherungswert (Neuwert),40,true,,Wiederherstellungskosten für die Gebäudeversicherung
+purchase_price_allocation,Kaufpreisaufteilung,50,true,,"Aufteilung des Kaufpreises auf Grund und Boden, Gebäude, Außenanlagen"
+inheritance_value,Wert für Erbschaft oder Schenkung,60,true,,Grundbesitzwert für die Erbschaft- und Schenkungsteuer
+estimate,Eigene Schätzung,70,true,,

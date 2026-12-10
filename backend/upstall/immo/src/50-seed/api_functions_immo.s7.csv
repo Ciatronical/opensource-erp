@@ -1,0 +1,28 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_suggest_settlement_period,suggestSettlementPeriod,readonly,false,7500,true,true,Zeitraumvorschlag für die Abrechnung eines Kreises
+immo_api_get_cost_overview,getCostOverview,readonly,false,7501,true,true,"Kostenübersicht je Kreis mit Vorjahresvergleich, Ausreißern und fehlenden Kostenarten"
+immo_api_get_settlement_precheck,getSettlementPrecheck,readonly,false,7502,true,true,Vollständigkeitsprüfung vor der Berechnung
+immo_api_get_settlement,getSettlement,readonly,false,7503,true,true,"Abrechnung mit Kopf, Summen und Mieterzeilen lesen"
+immo_api_get_settlement_cockpit,getSettlementCockpit,readonly,false,7504,true,true,Übersicht je Eigentümer und Jahr mit Status und Fristampel
+immo_api_get_settlement_sheet,getSettlementSheet,readonly,false,7505,true,true,Mieterblatt mit allen Pflichtbestandteilen für den Ausdruck
+immo_api_get_settlement_form_check,getSettlementFormCheck,readonly,false,7506,true,true,Formprüfung der Mieterabrechnung
+immo_api_get_settlement_evidence,getSettlementEvidence,readonly,false,7507,true,true,Belegeinsicht je Kostenart mit Schwärzungskennzeichen
+immo_api_get_settlement_deadlines,getSettlementDeadlines,readonly,false,7508,true,true,"Fristampel je Mieter (Abrechnungsfrist, Zugang, Einwendung, Verjährung)"
+immo_api_compare_settlements,compareSettlements,readonly,false,7509,true,true,Vergleich zweier Abrechnungen oder Fassungen
+immo_api_create_settlement,createSettlement,clerk,true,7510,true,true,Abrechnung für einen Kreis und Zeitraum anlegen
+immo_api_create_settlement_year,createSettlementYear,clerk,true,7511,true,true,Jahreslauf: Abrechnungen für alle Kreise eines Eigentümers anlegen
+immo_api_save_cost_item,saveCostItem,clerk,true,7512,true,true,Kostenposition speichern
+immo_api_delete_cost_item,deleteCostItem,clerk,true,7513,true,true,Kostenposition löschen
+immo_api_cost_item_from_ap,costItemFromAp,clerk,true,7514,true,true,Kostenposition aus einer Eingangsrechnung übernehmen
+immo_api_cost_item_from_proposal,costItemFromProposal,clerk,true,7515,true,true,Kostenposition aus einem Belegvorschlag übernehmen
+immo_api_get_prepayment_proposal,getPrepaymentProposal,clerk,true,7516,true,true,Vorschlag neue Vorauszahlung nach § 560 Abs. 4 BGB; mit apply wird er auf die Mieterzeilen geschrieben
+immo_api_review_settlement,reviewSettlement,clerk,true,7517,true,true,Berechnete Abrechnung als geprüft markieren
+immo_api_forecast_settlement,forecastSettlement,clerk,true,7518,true,true,Vorschau der Abrechnung mitten im Jahr; mit save wird sie gespeichert
+immo_api_finalize_settlement,finalizeSettlement,manager,true,7519,true,true,"Abrechnung festschreiben (Tor, Momentaufnahme, Sollstellung, Fristen)"
+immo_api_new_settlement_version,newSettlementVersion,manager,true,7520,true,true,Neue Fassung einer festgeschriebenen Abrechnung mit Begründung
+immo_api_cancel_settlement,cancelSettlement,manager,true,7521,true,true,Abrechnung stornieren
+immo_api_record_settlement_delivery,recordSettlementDelivery,manager,true,7522,true,true,Zustellung an den Mieter erfassen und Frist prüfen
+immo_api_excuse_settlement_deadline,excuseSettlementDeadline,manager,true,7523,true,true,Verspätung als nicht zu vertreten bestätigen
+immo_api_save_settlement_objection,saveSettlementObjection,manager,true,7524,true,true,Einwendung des Mieters erfassen
+immo_api_set_settlement_objection_status,setSettlementObjectionStatus,manager,true,7525,true,true,Status einer Einwendung führen
+immo_api_close_settlement,closeSettlement,manager,true,7526,true,true,Abrechnung abschließen

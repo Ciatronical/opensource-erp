@@ -1,0 +1,17 @@
+{
+    "immo": {
+        "wizard": {
+            "owner": {
+                "new_title": "Create a new owner",
+                "new_text": "The name is enough. Address, bank details and more can be added later in the person record.",
+                "new_name": "Betegnelse",
+                "new_name_hint": "As the owner appears in the land register, for example \"Erika Mustermann\" or \"Muster Immobilien GmbH\".",
+                "new_type": "Type",
+                "new_short": "Short name",
+                "new_short_hint": "Shown in lists and selection fields. Leave empty to use the name.",
+                "new_management": "Type of management",
+                "new_save": "Create owner"
+            }
+        }
+    }
+}

@@ -1,0 +1,29 @@
+code,name,sort,active,is_system,direction_code,is_revenue,is_credit,default_account_role_code,pl_category_code,include_in_settlement,counts_for_arrears,interest_bearing,allocation_rank
+rent,Kaltmiete,10,true,true,income,true,false,income_rent,rent_income,false,true,true,20
+ancillary_rent,"Nebenmiete (Stellplatz, Garage, Schuppen, Lager, Garten)",20,true,true,income,true,false,income_other,ancillary_income,false,true,true,25
+land_lease_income,Pachteinnahme,30,true,true,income,true,false,income_ground_rent,land_lease_income,false,true,true,26
+nk_advance,Vorauszahlung Betriebskosten,40,true,true,income,true,false,income_nk_advance,service_charge_income,true,true,true,30
+hk_advance,Vorauszahlung Heiz- und Warmwasserkosten,50,true,true,income,true,false,income_nk_advance,service_charge_income,true,true,true,31
+utility_advance,Vorauszahlung Strom oder Wasser (Weiterberechnung),60,true,true,income,true,false,income_nk_advance,service_charge_income,true,true,true,32
+flat_rate,Pauschale ohne Abrechnung,70,true,true,income,true,false,income_nk_advance,service_charge_income,false,true,true,33
+settlement_result,"Abrechnungsergebnis (Nachzahlung, Guthaben)",80,true,true,income,true,false,income_nk_advance,settlement_income,false,true,true,35
+rent_reduction,Mietminderung (Gutschrift),90,true,true,income,true,true,income_rent,rent_income,false,true,false,15
+credit_note,Gutschrift oder Korrektur,100,true,true,income,true,true,income_rent,rent_income,false,true,false,16
+deposit,Mietkaution (Einzahlung),110,true,true,income,false,false,deposit_liability,deposit_flow,false,false,false,90
+deposit_refund,Kautionsrückzahlung,120,true,true,expense,false,false,deposit_liability,deposit_flow,false,false,false,91
+dunning_fee,Mahngebühr,130,true,true,income,true,false,dunning_fee_income,fees_income,false,false,false,5
+late_interest,Verzugszinsen,140,true,true,income,true,false,late_interest_income,fees_income,false,false,false,10
+management_fee_income,Verwaltervergütung (Fremdverwaltung),150,true,true,income,true,false,income_management_fee,management_fee_income,false,false,true,40
+one_time,Einmalentgelt,160,true,true,income,true,false,income_other,other_income,false,true,true,60
+opening_balance,Eröffnungssaldo oder Altforderung,170,true,true,income,false,false,receivable,,false,true,true,70
+other,Sonstige Forderung,180,true,true,income,true,false,income_other,other_income,false,true,true,80
+land_lease_expense,Pachtzahlung (wir sind Pächter),190,true,true,expense,true,false,expense_lease,ground_rent_expense,false,false,true,40
+lease_expense,Mietzahlung (wir sind Mieter),200,true,true,expense,true,false,expense_lease,rent_paid_expense,false,false,true,41
+lease_prepayment_expense,Nebenkostenvorauszahlung an Verpächter oder Vermieter,210,true,true,expense,true,false,expense_lease,ground_rent_expense,false,false,true,42
+loan_installment,Darlehensrate (Zins und Tilgung),220,true,true,expense,false,false,loan_interest,interest_expense,false,false,false,50
+management_fee_expense,Verwaltungsentgelt an Dritte,230,true,true,expense,true,false,expense_other,management_fee,false,false,true,51
+insurance_premium,Versicherungsprämie,240,true,true,expense,true,false,expense_other,insurance_expense,false,false,true,52
+supplier_prepayment,Abschlag an Versorger,250,true,true,expense,true,false,expense_other,utilities_expense,false,false,true,53
+maintenance_fee,Wartungsentgelt,260,true,true,expense,true,false,expense_other,maintenance_expense,false,false,true,54
+service_fee,Dienstleistungsentgelt,270,true,true,expense,true,false,expense_other,service_expense,false,false,true,55
+purchase_payment,Kaufpreiszahlung,280,true,true,expense,false,false,expense_other,acquisition_flow,false,false,false,56

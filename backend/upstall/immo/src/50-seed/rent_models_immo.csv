@@ -1,0 +1,9 @@
+code,name,sort,is_system,usage_class_code,legal_basis,allows_sec_558,is_automatic,needs_declaration,has_schedule,has_index_clause
+free,Freie Miete (Anpassung an die ortsübliche Vergleichsmiete),10,true,residential,§§ 558 bis 558e BGB,true,false,true,false,false
+step,Staffelmiete,20,true,,§ 557a BGB (Wohnraum); Gewerbe frei vereinbar,false,true,false,true,false
+index,Indexmiete,30,true,,§ 557b BGB (Wohnraum); § 3 PrKG und AGB-Kontrolle (Gewerbe),false,false,true,false,true
+turnover,Umsatzmiete (Gewerbe),40,true,commercial,"Vertragsfreiheit, § 535 BGB",false,true,false,false,false
+fixed,Feste Miete ohne Anpassungsklausel (nur durch Vereinbarung änderbar),50,true,,§ 557 Abs. 1 BGB (Vereinbarung),false,false,false,false,false
+review_clause,Leistungsvorbehalt (Neufestsetzung nach vereinbartem Verfahren),60,true,commercial,Vertrag; Abgrenzung zur Indexklausel nach PrKG prüfen,false,false,true,false,false
+price_bound,Preisgebundener Wohnraum,70,true,residential,§ 558 Abs. 2 Satz 2 BGB; Wohnraumförderungsrecht prüfen,false,false,true,false,false
+free_of_charge,"Unentgeltlich (Leihe, Wohnungsrecht, kein Mietzins)",80,true,,"§§ 598 ff. BGB, § 1093 BGB",false,false,false,false,false

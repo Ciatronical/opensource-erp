@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_final
+planned,Geplant,10,true,false
+filed,Eingereicht,20,true,false
+hearing,Termin,30,true,false
+judgment,Urteil,40,true,false
+appeal,Berufung,50,true,false
+final,Rechtskräftig,60,true,false
+enforcement,Vollstreckung,70,true,false
+settled,Verglichen,80,true,true
+closed,Abgeschlossen,90,true,true

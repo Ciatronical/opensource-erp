@@ -1,0 +1,7 @@
+code,name,sort,is_system,legal_basis,note
+none,Formfrei,10,true,,
+text_form,Textform,20,true,§ 126b BGB,"Lesbare Erklärung auf dauerhaftem Datenträger, Person des Erklärenden erkennbar; E-Mail genügt"
+written_form,Schriftform,30,true,§ 126 BGB,"Eigenhändige Unterschrift auf Papier; E-Mail und Hybridbrief des Anbieters genügen nicht, Rechtsstand prüfen"
+electronic_form,Elektronische Form,40,true,§ 126a BGB,Qualifizierte elektronische Signatur
+notarial,Notarielle Beurkundung,50,true,§ 128 BGB,
+official_form,Amtlicher Vordruck,60,true,,Vom Amt vorgegebenes Formular

@@ -1,0 +1,5 @@
+code,name,sort,is_system,uses_differences,needs_device,description
+cumulative,Zählwerk (Verbrauch als Differenz der Stände),10,true,true,true,"Stand steigt, Verbrauch = Stand am Ende minus Stand am Anfang; Überlauf und Tausch werden aufgelöst"
+increment,Ereigniszähler (Ablesung ist der Verbrauch),20,true,false,true,"Ablesung gilt für period_from bis reading_date, z. B. Leerungen oder Schleusungen"
+stock,"Bestandsmessung (Tank, Lager)",30,true,false,false,Verbrauch = Anfangsbestand plus Lieferungen minus Endbestand; Lieferungen in fuel_deliveries_immo
+manual_total,"Summenwert je Zeitraum (Fremdabrechnung, Messdienst)",40,true,false,false,"Verbrauch je Zeitraum direkt erfasst, z. B. Ergebnis eines Messdienstes oder Gesamtverbrauch laut Rechnung"

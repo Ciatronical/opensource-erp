@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Plėtiniai",
         "intro": "Savarankiški moduliai su nuosava duomenų bazės schema. Perjungiant vykdomas duomenų bazės atnaujinimas ir programa įkeliama iš naujo.",
-        "none": "Plėtinių nėra."
+        "none": "Plėtinių nėra.",
+        "blocked_by": "Negalima įjungti, kol aktyvus {names}."
     },
     "extensionChange": {
         "confirm_title": "Keisti plėtinius?",
@@ -400,7 +401,8 @@
         "data_hint": "Išjungto plėtinio duomenys išsaugomi.",
         "confirm_button": "Taip, keisti plėtinius",
         "schema_update_required": "Plėtinių nepavyko išsaugoti. Pirmiausia atlikite duomenų bazės atnaujinimą (Kūrėjo įrankiai > Schemos atnaujinimas).",
-        "save_failed": "Plėtinių nepavyko išsaugoti."
+        "save_failed": "Plėtinių nepavyko išsaugoti.",
+        "conflict": "Šie plėtiniai negali būti aktyvūs vienu metu. Pirmiausia išjunkite kitą plėtinį."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Kableliais atskirti pertraukų laikai, formatas: HH:MM-HH:MM (pvz. 09:00-09:30, 12:00-12:30). Laikmatis automatiškai pristabdo pertraukų metu.",
         "lxcarsWerkstattleitungGroup": "Dirbtuvių vadovybė (grupė)",
         "lxcarsWerkstattleitungGroup_help": "Vartotojų grupė dirbtuvių vadovams. Šios grupės nariai mato komandos ataskaitą su visų mechanikų palyginimu.",
+        "lxcarsPlannerGroup": "Dirbtuvių planuoklis (grupė)",
+        "lxcarsPlannerGroup_help": "Vartotojų grupė dirbtuvių planuokliui. Šios grupės nariai gali planuoti dirbtuvių planuoklyje bei tvarkyti darbo laiką ir nebuvimus. Dirbtuvių vadovybė ir administratoriai gali visada. Jei grupė nepasirinkta, planuoti gali visi.",
         "lxcarsZeiterfassung": "Darbo laiko apskaita",
         "whatsappProfilePicture": {
             "errFormat": "Leidžiami tik JPEG ir PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Automatinis uždarymas po",
         "typeBarrier": "Užtvara",
         "typeGate": "Vartai",
-        "typeLight": "Šviesoforas / Šviesa"
+        "typeLight": "Šviesoforas / Šviesa",
+        "openOrderSkip": "Pranešti tik apie atvykimus",
+        "openOrderSkip_help": "Kai aktyvu: apie transporto priemonę su atviru serviso užsakymu informacijos juostoje pranešama vieną kartą užsakymui (spustelėjus atidaromas užsakymas), apie transporto priemonę be atviro užsakymo — kartą per dieną. Apie kitus įvažiavimus – perstatymą, bandomuosius važiavimus – nepranešama. Uždarius užsakymą, apie kitą įvažiavimą pranešama vėl. Vartai neatidaromi transporto priemonėms su atviru užsakymu. Kai išjungta: pranešama apie kiekvieną įvažiavimą.",
+        "complaintDays": "Reklamacijų langas (dienos)",
+        "complaintDays_help": "Jei transporto priemonė grįžta per šį dienų skaičių po užsakymo uždarymo, ji informacijos juostoje paryškinama kaip galima reklamacija. Numatyta: 2.",
+        "absenceDays": "Pranešti vėl po nebuvimo (dienos)",
+        "absenceDays_help": "Apie transporto priemonę su atviru užsakymu pranešama vėl, jei kamera jos visai nematė tiek dienų (pakartotinis vizitas). 0 = išjungta. Numatyta: 3.",
+        "regularDays": "Slėpti nuolatinius svečius nuo (dienų)",
+        "regularDays_help": "Apie transporto priemonę be užsakymo, matytą bent tiek iš paskutinių 7 dienų (darbuotojas, kaimynas, tiekėjas), nebepranešama. 0 = išjungta. Numatyta: 3."
     },
     "einvoice": {
         "tab_title": "Elektroninė sąskaita",
@@ -1687,5 +1699,7 @@
         "finish": "Baigti",
         "close": "Uždaryti",
         "stepOf": "{step} žingsnis iš {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Dirbtuvių planuoklis",
+    "featureWorkshopPlannerDesc": "Dirbtuvių planavimo lenta: užsakymų planavimas pagal mechaniką ir laiką, su apkrova, nebuvimais ir plano bei faktinio laiko palyginimu. Meniu punktas skiltyje Transporto priemonės."
 }

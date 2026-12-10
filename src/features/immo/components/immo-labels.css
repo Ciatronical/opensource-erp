@@ -1,0 +1,12 @@
+/*
+ * Beschriftung der Knöpfe und Reiter bleibt auch unter 1280 px sichtbar.
+ * Die globale Regel in src/style.css blendet bei Knöpfen mit Symbol sonst den Text aus (Tablet-Modus); ein Hausverwalter am Handy
+ * sähe dann nur unbeschriftete Symbole ("Alle sicheren buchen", "Rückgängig"). Wirkt nur innerhalb von Ansichten mit der Klasse immo-lbl.
+ */
+.v-main .immo-lbl .v-btn:has(.v-btn__prepend) > .v-btn__content,
+.v-main .immo-lbl .v-tab:has(.v-btn__prepend) > .v-btn__content { display: inline; }
+.v-main .immo-lbl .v-btn:has(.v-btn__prepend) > .v-btn__prepend { margin-inline-end: var(--oserp-gap-xs, 4px); }
+@media (max-width: 600px) {
+    .v-main .immo-lbl .v-tab { min-width: 0; padding-inline: var(--oserp-gap-sm, 8px); }
+    .v-main .immo-lbl .oserp-page-header__actions { flex-wrap: wrap; }
+}

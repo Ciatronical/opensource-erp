@@ -1,0 +1,7 @@
+code,name,sort,is_system
+document_delivery,Unterlagen einreichen,10,true
+insurance_proof,Versicherungsnachweis,20,true
+rent_assignment,Mietabtretung,30,true
+covenant,"Kennzahlen (DSCR, LTV)",40,true
+use_of_funds,Verwendungsnachweis (Förderdarlehen),50,true
+reporting,Regelmäßige Berichte,60,true

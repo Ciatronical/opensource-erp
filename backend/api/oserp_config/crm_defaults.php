@@ -1,6 +1,19 @@
 <?php
+require_once __DIR__.'/../lib/license.php';  // serviceLicenseStripKeys()
+
 function saveCrmDefaults($data) {
     $mandant = DbhCompany::begin();
+
+    // Lizenzschlüssel und Testzeitraum schreibt nur saveServiceLicense()
+    $data['config'] = serviceLicenseStripKeys($data['config'] ?? []);
+    if (!$data['config']) {
+        resultInfo(true);
+        return;
+    }
+
+    if (rightsGroupChangeDenied($mandant, $data['config'])) {
+        return;
+    }
 
     //Alternative mit with:
     $keys = array_keys($data['config']);

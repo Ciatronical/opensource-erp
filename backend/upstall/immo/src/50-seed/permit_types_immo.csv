@@ -1,0 +1,13 @@
+code,name,sort,active,is_system,document_type_code,is_decision,changes_usage,hint
+preliminary_inquiry,Bauvoranfrage,10,true,true,,false,false,
+building_application,Bauantrag,20,true,true,building_application,false,false,
+building_permit,Baugenehmigung mit Auflagen und Stellplätzen,30,true,true,building_permit,true,false,Geltungsdauer nach Landesbauordnung prüfen
+use_change,Nutzungsänderung oder Umnutzung,40,true,true,use_change,false,true,"Genehmigungs- oder anzeigepflichtig, wenn andere öffentlich-rechtliche Anforderungen möglich sind"
+use_change_permit,Genehmigung der Nutzungsänderung,50,true,true,use_change,true,true,
+completion_notice,Fertigstellungsanzeige oder Schlussabnahme,60,true,true,completion_notice,false,false,
+structural_proof,Standsicherheitsnachweis oder Prüfstatik,70,true,true,structural_analysis,false,false,
+monument_permit,Denkmalrechtliche Genehmigung,80,true,true,,true,false,
+parking_waiver,Stellplatzablöse,90,true,true,,true,false,Satzung der Gemeinde
+exemption,Befreiung oder Abweichung,100,true,true,,true,false,
+demolition,Abbruch,110,true,true,,true,false,
+other,Sonstiger Vorgang,120,true,true,,false,false,

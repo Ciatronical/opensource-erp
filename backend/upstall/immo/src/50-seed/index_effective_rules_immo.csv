@@ -1,0 +1,6 @@
+code,name,sort,is_system,legal_basis,month_offset,counts_from_receipt,is_retroactive
+second_month_after_receipt,Beginn des übernächsten Monats nach Zugang der Erklärung,10,true,§ 557b Abs. 3 S. 3 BGB,2,true,false
+next_month_after_receipt,Beginn des Folgemonats nach Zugang der Erklärung,20,true,Vertrag,1,true,false
+months_after_receipt,Frei vereinbarte Monate nach Zugang (effective_months),30,true,Vertrag,,true,false
+month_after_threshold,Automatisch ab dem Folgemonat nach Erreichen der Schwelle,40,true,"Vertrag, Gewerbe",1,false,false
+retroactive_to_threshold,Rückwirkend ab Erreichen der Schwelle,50,true,"Vertrag, Gewerbe; Wirksamkeit prüfen",,false,true

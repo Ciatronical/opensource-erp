@@ -1,0 +1,64 @@
+code,name,sort,active,is_system,area,is_sensitive,description
+masterdata.read,Stammdaten lesen,10,true,true,masterdata,false,"Eigentümer, Grundstücke, Häuser, Einheiten, Personen"
+masterdata.write,Stammdaten ändern,20,true,true,masterdata,false,
+masterdata.delete,Stammdaten löschen,30,true,true,masterdata,true,
+party.read_sensitive,Sensible Personendaten lesen,40,true,true,masterdata,true,"Bankverbindungen, Geburtsdatum, Steuernummern"
+contract.read,Verträge lesen,50,true,true,contracts,false,
+contract.write,Verträge ändern,60,true,true,contracts,false,
+contract.terminate,Verträge kündigen oder beenden,70,true,true,contracts,true,
+rent_increase.write,Mieterhöhung vorbereiten,80,true,true,contracts,false,
+rent_increase.send,Mieterhöhung versenden,90,true,true,contracts,true,
+meter.read,Zähler und Ablesungen lesen,100,true,true,meters,false,
+meter.write,Zähler und Topologie ändern,110,true,true,meters,false,
+reading.write,Ablesungen erfassen,120,true,true,meters,false,
+reading.confirm,"Ablesevorschläge (Foto, KI) bestätigen",130,true,true,meters,false,
+cost.write,Kosten erfassen und zuordnen,140,true,true,settlement,false,
+settlement.read,Abrechnungen lesen,150,true,true,settlement,false,
+settlement.calculate,Abrechnung berechnen (Entwurf),160,true,true,settlement,false,
+settlement.finalize,Abrechnung finalisieren,170,true,true,settlement,true,
+settlement.send,Abrechnung versenden,180,true,true,settlement,true,
+settlement.reopen,Abrechnung neu fassen oder entsperren,190,true,true,settlement,true,
+payment.read,Zahlungen und Sollstellungen lesen,200,true,true,finance,false,
+payment.book,Bankabgleich und Buchen,210,true,true,finance,true,
+charge.write,Sollstellungen erzeugen,220,true,true,finance,false,
+dunning.write,Mahnwesen,230,true,true,finance,true,
+ledger.view_profit,Ergebnisanzeige (Gewinn) sehen,240,true,true,finance,false,
+owner_statement.write,Eigentümerabrechnung erstellen,250,true,true,finance,false,
+document.read,Dokumente lesen,260,true,true,documents,false,
+document.write,Dokumente hochladen und zuordnen,270,true,true,documents,false,
+document.read_sensitive,Vertrauliche Dokumente lesen,280,true,true,documents,true,"Kauf-, Notar- und Kreditverträge, Selbstauskünfte"
+ai.use,KI-Auslesung auslösen,290,true,true,ai,true,
+ai.apply,KI-Vorschlag in die Daten übernehmen,300,true,true,ai,false,
+letter.write,Schreiben verfassen,310,true,true,letters,false,
+letter.send,Schreiben versenden,320,true,true,letters,true,
+clarification.answer,Klärungspunkte beantworten,330,true,true,letters,false,
+compliance.view,Prüfergebnisse sehen,340,true,true,compliance,false,
+compliance.confirm_deviation,Abweichung vom gesetzlichen Weg bestätigen,350,true,true,compliance,true,
+legal_params.manage,Rechtsparameter überschreiben und pflegen,360,true,true,platform,true,
+settings.manage,Einstellungen ändern,370,true,true,platform,false,
+roles.manage,Rollen und Objektzuordnung verwalten,380,true,true,platform,true,
+numbers.manage,Nummernkreise verwalten,390,true,true,platform,false,
+templates.manage,Assistentenvorlagen verwalten,400,true,true,platform,false,
+import.run,Importe durchführen,410,true,true,platform,false,
+wizard.use,Haus-Assistent nutzen,420,true,true,platform,false,
+audit.read,Änderungsprotokoll einsehen,430,true,true,platform,true,
+privacy.process,Betroffenenanfragen bearbeiten,440,true,true,platform,true,
+demo.manage,Beispieldaten anlegen und entfernen,450,true,true,platform,false,
+process.read,Vorgänge lesen,460,true,true,process,false,"Vorgangs-Cockpit, Heute zu tun, Schritte"
+process.work,Vorgangsschritte erledigen,470,true,true,process,false,"Schritte erledigen, überspringen mit Begründung, Ereignisse melden"
+process.manage,Vorgänge steuern,480,true,true,process,true,"Vorgänge starten und abbrechen, Schritte zurücksetzen, neue Runde, Vorlagen pflegen"
+prospect.read,Kaufkandidaten lesen,490,true,true,acquisition,false,"Kandidaten, Kalkulation, Objektprüfung"
+prospect.write,Kaufkandidaten bearbeiten,500,true,true,acquisition,false,"Kandidaten, Kalkulation, Prüfpunkte, Finanzierungsangebote, Umwandlung in den Bestand"
+acquisition.close,Vollzug von Kauf und Verkauf bearbeiten,510,true,true,acquisition,true,"Vollzugsbedingungen, Zahlungsplan, Abgrenzung, Mieterübernahme"
+claim.read,Forderungen und Verfahren lesen,520,true,true,claims,false,"Forderungen mit Verjährung, Verfahren, Abschreibungen"
+claim.write,Forderungen und Verfahren bearbeiten,530,true,true,claims,true,"Forderungen, Verjährungsvorschlag, Verfahren, Abschreibung"
+period.close,Periodenabschluss festschreiben,540,true,true,closing,true,"Zeiträume festschreiben, Integritätsläufe, Löschsperren"
+period.reopen,Periodenabschluss wiedereröffnen,550,true,true,closing,true,Wiedereröffnung nur mit Begründung
+tax_year.write,Steuerjahr bearbeiten,560,true,true,tax,false,"Formularlauf, Ergebnis je Formularzeile, Bescheide"
+tax_year.finalize,Steuerjahr abschließen,570,true,true,tax,true,Steuerjahr festschreiben und freigeben
+authority.write,Behördenvorgänge bearbeiten,580,true,true,tax,false,"Behördenvorgänge, Steuerbescheide, Freistellungsbescheinigungen"
+tenant_request.write,Mieteranträge und Abmahnungen bearbeiten,590,true,true,contracts,false,"Anträge, Betretung, Vorfälle, Abmahnung, Einwendungen"
+data_room.share,Datenraum freigeben,600,true,true,platform,true,"Datenräume für Bank, Käufer, Berater"
+export.run,Exportpakete erzeugen,610,true,true,platform,true,"DATEV, Übergabe, Art. 20 DSGVO, Gesamtexport"
+disposal.write,Verkaufsprojekte bearbeiten,620,true,true,acquisition,true,"Verkaufsprojekt, Interessenten, Vorkaufsrecht, Maklervertrag"
+consent.manage,Einwilligungen und Datenschutzverzeichnis pflegen,630,true,true,platform,true,"Einwilligungen, Verarbeitungsverzeichnis, Datenpannen"

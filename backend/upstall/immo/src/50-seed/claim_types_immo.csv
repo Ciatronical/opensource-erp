@@ -1,0 +1,19 @@
+code,name,sort,is_system
+rent_arrears,Mietrückstand,10,true
+ancillary_arrears,Nebenkostenrückstand,20,true
+damage,Schadensersatz,30,true
+renovation,"Renovierung, Schönheitsreparaturen",40,true
+key_loss,Schlüsselverlust,50,true
+cleaning,"Reinigung, Räumung",60,true
+usage_compensation,Nutzungsentschädigung,70,true
+interest,Zinsen,80,true
+costs_proceeding,Verfahrenskosten,90,true
+rent_cap_refund,Rückzahlung wegen Mietpreisbremse (§ 556g BGB),100,true
+deposit_claim,Anspruch auf Kautionsrückzahlung,110,true
+insolvency_claim,Insolvenzforderung,120,true
+seller_defect,Sachmangel gegenüber Verkäufer (§ 437 BGB),130,true
+seller_concealed_defect,Arglistig verschwiegener Mangel,140,true
+seller_guarantee,Garantie des Verkäufers,150,true
+price_adjustment,Kaufpreisanpassung,160,true
+rent_shortfall,Mietminderertrag bei Mietgarantie,170,true
+other,Sonstige,180,true

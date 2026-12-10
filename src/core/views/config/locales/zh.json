@@ -391,7 +391,8 @@
     "extensions": {
         "title": "扩展",
         "intro": "拥有独立数据库结构的独立模块。切换时会执行数据库更新并重新加载应用。",
-        "none": "没有可用的扩展。"
+        "none": "没有可用的扩展。",
+        "blocked_by": "{names} 处于启用状态时无法开启。"
     },
     "extensionChange": {
         "confirm_title": "更改扩展？",
@@ -400,7 +401,8 @@
         "data_hint": "已停用扩展的数据会保留。",
         "confirm_button": "是的，更改扩展",
         "schema_update_required": "无法保存扩展。请先执行数据库更新（开发者工具 > 结构更新）。",
-        "save_failed": "无法保存扩展。"
+        "save_failed": "无法保存扩展。",
+        "conflict": "这些扩展不能同时启用。请先停用另一个扩展。"
     },
     "configLoadError": "配置错误",
     "syntaxErrorInConfigFile": "配置文件语法错误",
@@ -758,6 +760,8 @@
         "lxcarsPausen_help": "以逗号分隔的休息时间，格式：HH:MM-HH:MM（例如 09:00-09:30, 12:00-12:30）。计时器在休息期间自动暂停。",
         "lxcarsWerkstattleitungGroup": "车间管理（组）",
         "lxcarsWerkstattleitungGroup_help": "车间主管的用户组。此组成员可以看到所有技师的团队比较报告。",
+        "lxcarsPlannerGroup": "车间计划（组）",
+        "lxcarsPlannerGroup_help": "车间计划的用户组。此组成员可以在车间计划中安排任务，并维护工作时间和缺勤。车间管理人员和管理员始终拥有此权限。未选择任何组时，所有人都可以安排。",
         "lxcarsZeiterfassung": "工时记录",
         "whatsappProfilePicture": {
             "errFormat": "仅允许 JPEG 和 PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "自动关闭于",
         "typeBarrier": "闸",
         "typeGate": "门",
-        "typeLight": "信号灯/灯光"
+        "typeLight": "信号灯/灯光",
+        "openOrderSkip": "仅报告到达",
+        "openOrderSkip_help": "启用时:有未结维修工单的车辆在信息栏中每个工单只报告一次(点击打开工单),没有未结工单的车辆每天报告一次。其余驶入(挪车、试驾)不再提示。工单结清后,下一次驶入会再次报告。有未结工单的车辆不会开门。停用时:每次驶入都会报告。",
+        "complaintDays": "投诉窗口(天)",
+        "complaintDays_help": "车辆在工单结清后的这些天内返回时,会在信息栏中突出显示为可能的投诉。默认:2。",
+        "absenceDays": "离开后再次报告(天)",
+        "absenceDays_help": "有未结工单的车辆,如果摄像头连续这么多天完全没有看到它,则会再次报告(后续预约)。0 = 关闭。默认:3。",
+        "regularDays": "隐藏常客的天数",
+        "regularDays_help": "没有工单的车辆,如果在最近 7 天中至少这么多天被看到(员工、邻居、供应商),则不再报告。0 = 关闭。默认:3。"
     },
     "einvoice": {
         "tab_title": "电子发票",
@@ -1687,5 +1699,7 @@
         "finish": "完成",
         "close": "关闭",
         "stepOf": "第 {step} 步，共 {total} 步"
-    }
+    },
+    "featureWorkshopPlanner": "车间排程器",
+    "featureWorkshopPlannerDesc": "车间排程看板：按技师和时间安排工单，包含负荷、缺勤以及计划与实际对比。菜单项位于“车辆”下。"
 }

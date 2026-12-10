@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,is_tabular,needs_ai
+csv,CSV-Datei,10,true,true,true,false
+xlsx,Excel-Arbeitsmappe,20,true,true,true,false
+ods,OpenDocument-Tabelle,30,true,true,true,false
+json,JSON-Datei,40,true,true,false,false
+ai_document,Dokument mit KI-Auslesung,50,true,true,false,true

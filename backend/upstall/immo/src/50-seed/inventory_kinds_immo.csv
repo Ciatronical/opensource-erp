@@ -1,0 +1,4 @@
+code,name,sort,is_system
+handover,Übergabe,10,true
+return,Rückgabe,20,true
+annual,Jahresinventur,30,true

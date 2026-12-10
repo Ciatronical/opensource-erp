@@ -1,0 +1,12 @@
+code,name,sort,is_system,repeat_per_medium,change_dialog,payload_key,description
+plot,Grundstück und Besitzart,10,true,false,false,plot,"Eigentum, gepachtet, Erbbau; Flurstücke; mehrere Häuser auf dem Grundstück?"
+master,Haus und Stammdaten,20,true,false,false,building,"Bezeichnung, Anschrift, Baujahr, Eigentümer, Abrechnungszeitraum, Abrechnungskreis, HeizkostenV anwendbar"
+units,Einheiten,30,true,false,true,units,"Name, Art, Etage, Flächen, beheizte Fläche, Miteigentumsanteil, Personen, Heizkörper, Leerstand, Eigennutzung"
+heating,Heizung,40,true,false,true,heating,"Art, zentral oder dezentral, mehrere Häuser an einer Heizung, Verbrauchserfassung, Wärmepumpe"
+hot_water,Warmwasser,50,true,false,true,hot_water,"Zentral über die Heizung, separat oder dezentral; Warmwasserzähler; Trennmethode"
+media,"Je Medium: Versorger, Zähler, Unterzähler, Rest",60,true,true,true,media,"Versorgervertrag bei Vermieter oder Mieter, Hauptzähler, Unterzähler, wer trägt den Rest, Einheiten ohne Zähler, Grundpreisverteilung"
+more_meters,Weitere Zähler,70,true,false,true,more_meters,"Gartenwasser, Ladepunkt, Photovoltaik, Mieterstrom, Öltank, Müllschleusen"
+cost_types,Kostenarten und Schlüssel,80,true,false,true,cost_types,"Kostenarten aus dem Katalog mit Haken, Schlüsselvorschlag, Vorwegabzug und Teilnahme je Einheit"
+prepayments,Vorauszahlungen (Verweis auf die Mietverträge),90,true,false,false,prepayments,Prüfliste: je Mietverhältnis Vorauszahlungen nach Abrechnungskreis
+start_readings,Anfangsstände,100,true,false,false,start_readings,"Pflichtliste: Zählerstand zum Startstichtag je Gerät und Register, Eichdaten, Foto"
+summary,Zusammenfassung mit Rechtsprüfung und Testrechnung,110,true,false,false,summary,"Baumvorschau, Prüfbefunde, Testrechnung mit Beispielwerten, erst dann Speichern"

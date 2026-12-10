@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,adds_flat_rate,flat_rate_energy_source_code
+central_with_heating,"Zentral über die Heizung, im Verbrauch enthalten",10,true,true,false,
+central_separate,"Zentral, getrennt erfasst",20,true,true,false,
+decentral_electric,Dezentral elektrisch,30,true,true,true,electricity
+decentral_other,Dezentral mit anderem Energieträger,40,true,true,true,
+none,Keine Warmwasserbereitung,50,true,true,false,

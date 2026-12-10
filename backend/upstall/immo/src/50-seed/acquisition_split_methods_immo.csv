@@ -1,0 +1,6 @@
+code,name,sort,is_system,description
+contract_stated,Im Kaufvertrag ausgewiesen,10,true,"Vertragliche Aufteilung, steuerlich nur bei wirtschaftlich nachvollziehbarer Aufteilung maßgeblich"
+bmf_tool,Arbeitshilfe zur Kaufpreisaufteilung (BMF),20,true,"Berechnung nach der Arbeitshilfe der Finanzverwaltung aus Bodenrichtwert, Grundstücksfläche, Wohnfläche, Baujahr und Restnutzungsdauer"
+sachwert_ratio,Anteilig nach Sachwert und Bodenrichtwert,30,true,Eigene Näherung aus Bodenwert und Gebäudesachwert
+appraisal,Gutachten,40,true,Aufteilung laut Wertgutachten
+manual,Eigenschätzung oder Vorgabe des Steuerberaters,50,true,Vom Benutzer vorgegebene Anteile

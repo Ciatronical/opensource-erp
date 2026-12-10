@@ -1,0 +1,7 @@
+code,name,sort,is_system,months
+monthly,Monatlich,10,true,1
+quarterly,Vierteljährlich,20,true,3
+half_yearly,Halbjährlich,30,true,6
+yearly,Jährlich,40,true,12
+once,Einmalig,50,true,
+per_use,Nach Inanspruchnahme (z. B. je Nacht),60,true,

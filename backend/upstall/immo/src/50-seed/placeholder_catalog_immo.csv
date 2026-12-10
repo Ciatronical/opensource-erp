@@ -1,0 +1,58 @@
+code,name,sort,is_system,group_name,data_type_code,entity_type_code,source_path,example,is_required_default
+tenant_name,Name des Mieters,10,true,Mieter,text,party,tenant.name,Familie Beispiel,true
+tenant_salutation,Anrede des Mieters,20,true,Mieter,text,party,tenant.salutation,Sehr geehrte Familie Beispiel,true
+tenant_address,Anschrift des Mieters,30,true,Mieter,address,party,tenant.address,"Beispielweg 1, 12345 Beispielstadt",true
+tenant_names_all,Alle Mieter des Vertrags,40,true,Mieter,text,contract,tenants.names,Beispiel / Muster,false
+property_address,Anschrift des Mietobjekts,50,true,Objekt,address,building,building.address,"Musterstraße 5, 12345 Musterstadt",true
+unit_label,Bezeichnung der Einheit,60,true,Objekt,text,unit,unit.label,Obergeschoss links,false
+living_area,Wohnfläche in Quadratmetern,70,true,Objekt,area,unit,unit.living_area,"65,66",false
+contract_start,Mietbeginn,80,true,Vertrag,date,contract,contract.valid_from,01.06.2024,false
+contract_signed_on,Datum des Vertragsabschlusses,90,true,Vertrag,date,contract,contract.signed_on,15.05.2024,false
+cold_rent,Aktuelle Nettokaltmiete,100,true,Miete,money,contract,rent.net_cold_current,"660,00",false
+bk_advance,Betriebskostenvorauszahlung,110,true,Miete,money,contract,rent.prepayment_operating,"230,00",false
+heating_advance,Heizkostenvorauszahlung,120,true,Miete,money,contract,rent.prepayment_heating,"90,00",false
+total_rent,Gesamtmiete,130,true,Miete,money,contract,rent.total_current,"890,00",false
+new_cold_rent,Neue Nettokaltmiete,140,true,Mieterhöhung,money,rent_increase,increase.new_net_cold,"750,00",true
+increase_amount,Erhöhungsbetrag,150,true,Mieterhöhung,money,rent_increase,increase.amount,"90,00",true
+increase_percent,Erhöhung in Prozent,160,true,Mieterhöhung,percent,rent_increase,increase.percent,"13,64",false
+new_total_rent,Neue Gesamtmiete,170,true,Mieterhöhung,money,rent_increase,increase.new_total,"980,00",false
+price_per_sqm,Quadratmeterpreis der neuen Miete,180,true,Mieterhöhung,money,rent_increase,increase.price_per_sqm,"11,42",false
+valid_from,Wirksam ab,190,true,Mieterhöhung,date,rent_increase,increase.valid_from,01.03.2027,true
+consent_deadline,Zustimmungsfrist bis,200,true,Mieterhöhung,date,rent_increase,increase.consent_deadline,28.02.2027,true
+justification_text,Begründung und Begründungsmittel,210,true,Mieterhöhung,longtext,rent_increase,increase.justification,Mietspiegel der Gemeinde,true
+legal_basis,Rechtsgrundlage,220,true,Mieterhöhung,text,rent_increase,increase.legal_basis,§ 558 BGB,false
+index_base_value,Indexstand zum Basismonat,230,true,Mieterhöhung,decimal,rent_increase,index.base_value,"119,3",false
+index_base_month,Basismonat des Index,240,true,Mieterhöhung,text,rent_increase,index.base_month,Januar 2024,false
+index_new_value,Aktueller Indexstand,250,true,Mieterhöhung,decimal,rent_increase,index.new_value,"123,4",false
+index_new_month,Monat des aktuellen Index,260,true,Mieterhöhung,text,rent_increase,index.new_month,Januar 2026,false
+index_change_pct,Indexänderung in Prozent,270,true,Mieterhöhung,percent,rent_increase,index.change_pct,"3,44",false
+settlement_year,Abrechnungsjahr,280,true,Abrechnung,text,settlement,settlement.year,2025,true
+settlement_period,Abrechnungszeitraum,290,true,Abrechnung,text,settlement,settlement.period,01.01.2025 bis 31.12.2025,true
+balance,Ergebnis der Abrechnung als Betrag,300,true,Abrechnung,money,settlement,settlement.balance_abs,"47,48",true
+balance_is_due,Nachzahlung,310,true,Abrechnung,bool,settlement,settlement.balance_is_due,true,false
+payment_deadline,Zahlungsfrist,320,true,Abrechnung,date,settlement,settlement.payment_deadline,15.03.2027,false
+new_prepayment,Neue monatliche Vorauszahlung,330,true,Abrechnung,money,settlement,settlement.new_prepayment,"451,00",false
+prepayment_valid_from,Neue Vorauszahlung gilt ab,340,true,Abrechnung,date,settlement,settlement.prepayment_valid_from,01.02.2027,false
+amount_open,Offener Betrag,350,true,Zahlung,money,contract,payment.amount_open,"890,00",false
+period_label,Zeitraum des offenen Betrags,360,true,Zahlung,text,contract,payment.period_label,Januar 2027,false
+payment_new_deadline,Neue Zahlungsfrist,370,true,Zahlung,date,contract,payment.new_deadline,20.01.2027,false
+bank_account_holder,Kontoinhaber für Zahlungen,380,true,Absender,text,owner,sender.account_holder,Beispiel Immobilien,false
+bank_iban,"IBAN für Zahlungen (aus den Stammdaten des Eigentümers, Zweck Miete)",390,true,Absender,text,owner,sender.iban,(aus den Stammdaten des Eigentümers),false
+sender_name,Name des Absenders,400,true,Absender,text,owner,sender.name,Beispiel Immobilien,true
+sender_address,Anschrift des Absenders,410,true,Absender,address,owner,sender.address,"Beispielweg 1, 12345 Beispielstadt",false
+sender_signature,Unterschrift des Absenders,420,true,Absender,text,owner,sender.signature,Max Beispiel,false
+letter_date,Datum des Schreibens,430,true,Schreiben,date,,letter.date,04.12.2026,true
+letter_place,Ort des Schreibens,440,true,Schreiben,text,,letter.place,Beispielstadt,false
+our_reference,Unser Zeichen,450,true,Schreiben,text,contract,letter.reference,V-2026-017,false
+termination_date,Beendigungstermin,460,true,Kündigung,date,contract,termination.end_date,31.03.2027,false
+termination_reason,Kündigungsgrund,470,true,Kündigung,longtext,contract,termination.reason,Eigenbedarf,false
+move_date,Ein- oder Auszugsdatum,480,true,Wohnungsgeber,date,contract,registration.move_date,01.07.2026,false
+move_kind,Einzug oder Auszug,490,true,Wohnungsgeber,text,contract,registration.move_kind,Einzug,false
+persons_list,Meldepflichtige Personen,500,true,Wohnungsgeber,longtext,contract,registration.persons,"Beispiel, Anna; Beispiel, Max",false
+owner_is_landlord,Wohnungsgeber ist Eigentümer,510,true,Wohnungsgeber,bool,owner,registration.owner_is_landlord,true,false
+owner_name,Name des Eigentümers,520,true,Wohnungsgeber,text,owner,owner.name,Beispiel Immobilien,false
+owner_address,Anschrift des Eigentümers,530,true,Wohnungsgeber,address,owner,owner.address,"Beispielweg 1, 12345 Beispielstadt",false
+evidence_inspection_notice,Hinweis auf Belegeinsicht,540,true,Abrechnung,longtext,settlement,settlement.evidence_notice,Die Belege können eingesehen werden,false
+entry_date,Termin des Betretens,550,true,Objekt,date,unit,visit.date,15.01.2027,false
+entry_reason,Anlass des Betretens,560,true,Objekt,text,unit,visit.reason,Ablesung der Zähler,false
+reading_date,Termin der Ablesung,570,true,Objekt,date,unit,reading.date,31.12.2026,false

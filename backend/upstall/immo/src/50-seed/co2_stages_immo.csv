@@ -1,0 +1,11 @@
+model_code,from_kg,to_kg,tenant_pct,landlord_pct,legal_ref,source,verified_on,valid_from,note
+residential_stages,0,12,100,0,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,"Auf eine Nachkommastelle gerundet; Evaluierung 2025 (BT-Drs. 21/5350), aktuelle Fassung prüfen"
+residential_stages,12,17,90,10,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,17,22,80,20,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,22,27,70,30,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,27,32,60,40,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,32,37,50,50,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,37,42,40,60,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,42,47,30,70,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,47,52,20,80,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,
+residential_stages,52,,5,95,Anlage zu den §§ 5 bis 7 CO2KostAufG,https://www.gesetze-im-internet.de/co2kostaufg/anlage.html,2026-12-08,2023-01-01,

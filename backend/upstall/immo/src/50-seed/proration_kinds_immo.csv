@@ -1,0 +1,10 @@
+code,name,sort,is_system
+rent,Mieten,10,true
+service_charge_prepayment,Betriebskostenvorauszahlungen,20,true
+deposit,Kautionen,30,true
+arrears,Rückstände,40,true
+property_tax,Grundsteuer,50,true
+insurance,Versicherungsprämien,60,true
+utility_prepay,Versorger-Abschläge,70,true
+reserve,Rücklage / Instandhaltung,80,true
+other,Sonstiges,90,true

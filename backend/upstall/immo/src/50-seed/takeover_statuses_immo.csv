@@ -1,0 +1,5 @@
+code,name,sort,is_system
+to_review,Zu prüfen,10,true
+taken_over,Übernommen,20,true
+disputed,Strittig,30,true
+ended_before,Vor Übergang beendet,40,true

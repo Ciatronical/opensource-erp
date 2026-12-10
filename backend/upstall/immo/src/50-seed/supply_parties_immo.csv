@@ -1,0 +1,5 @@
+code,name,sort,is_system,creates_cost_flow
+landlord,Vermieter hält den Vertrag,10,true,true
+tenant,Mieter hält den Vertrag,20,true,false
+third,"Dritter (Messdienst, Mieterstrom)",30,true,false
+unknown,Unbekannt,40,true,false

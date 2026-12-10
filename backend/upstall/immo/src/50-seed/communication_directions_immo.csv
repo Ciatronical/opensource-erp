@@ -1,0 +1,4 @@
+code,name,sort,is_system
+out,Ausgehend,10,true
+in,Eingehend,20,true
+internal,Intern,30,true

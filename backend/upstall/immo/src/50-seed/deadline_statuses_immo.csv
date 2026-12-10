@@ -1,0 +1,5 @@
+code,name,sort,is_system,is_open
+open,Offen,10,true,true
+done,Erledigt,20,true,false
+cancelled,Entfallen,30,true,false
+lapsed,Verstrichen,40,true,false

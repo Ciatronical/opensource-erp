@@ -1,0 +1,7 @@
+code,name,sort,is_system
+day,Tag,10,true
+week,Woche,20,true
+month,Kalendermonat,30,true
+year,Jahr,40,true
+workday,Werktag (Montag bis Freitag),50,true
+workday_sat,Werktag (Montag bis Samstag),60,true

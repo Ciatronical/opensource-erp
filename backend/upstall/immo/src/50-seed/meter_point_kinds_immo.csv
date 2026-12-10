@@ -1,0 +1,3 @@
+code,name,sort,is_system,has_devices,has_terms
+physical,Physisch (hat Geräte),10,true,true,false
+virtual,Virtuell (Summe oder Differenz),20,true,false,true

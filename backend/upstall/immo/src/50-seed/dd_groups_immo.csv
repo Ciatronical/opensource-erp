@@ -1,0 +1,8 @@
+code,name,sort,is_system
+legal,"Recht (Grundbuch, Lasten, Genehmigungen)",10,true
+technical,Technik und Bausubstanz,20,true
+rental,Vermietung und Mieter,30,true
+financial,Finanzen,40,true
+tax,Steuer,50,true
+weg,Wohnungseigentümergemeinschaft,60,true
+environment,"Umwelt (Altlasten, Energie)",70,true

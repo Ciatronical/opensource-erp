@@ -1,0 +1,5 @@
+code,name,sort,is_system
+rule,Regel,10,true
+ai,KI-Analyse,20,true
+manual,Manuell,30,true
+import,Import,40,true

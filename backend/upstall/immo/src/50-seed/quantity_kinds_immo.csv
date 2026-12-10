@@ -1,0 +1,13 @@
+code,name,sort,is_system
+area,Fläche,10,true
+volume,Volumen,20,true
+energy,Energie,30,true
+power,Leistung,40,true
+mass,Masse,50,true
+length,Länge,60,true
+count,Anzahl,70,true
+ratio,Verhältnis oder Anteil,80,true
+time,Zeit,90,true
+dimensionless,Dimensionslos (Zählwerk ohne Einheit),100,true
+temperature,Temperatur,110,true
+flow,Durchfluss,120,true

@@ -18,7 +18,17 @@
                         </div>
                     </div>
                 </div>
-                <v-btn icon variant="text" size="small" class="ced-close-btn" @click="closeAndSave">
+                <!-- Das X verwirft: ein neuer Termin wird nicht angelegt, Änderungen an einem
+                     bestehenden werden nicht gespeichert. Gespeichert wird nur mit „Fertig". -->
+                <v-btn
+                    icon
+                    variant="text"
+                    size="small"
+                    class="ced-close-btn"
+                    :title="t('CalendarEventDialog.discard')"
+                    :aria-label="t('CalendarEventDialog.discard')"
+                    @click="close"
+                >
                     <v-icon color="white">mdi-close</v-icon>
                 </v-btn>
             </div>
@@ -285,11 +295,22 @@
                 </v-form>
             </v-card-text>
 
-            <!-- Fertig: speichert und schließt (wie das X im Kopf) -->
+            <!-- Fertig: speichert und schließt. Löschen gibt es nur am bestehenden
+                 Termin — die Rückfrage dazu stellt die Kalenderansicht. -->
             <v-divider />
             <v-card-actions class="ced-actions">
+                <v-btn
+                    v-if="isEdit"
+                    color="error"
+                    variant="text"
+                    prepend-icon="mdi-delete-outline"
+                    :disabled="saving"
+                    @click="$emit('delete', event)"
+                >
+                    {{ t('CalendarEventDetail.delete') }}
+                </v-btn>
                 <v-spacer />
-                <v-btn color="primary" variant="flat" prepend-icon="mdi-check" @click="closeAndSave">
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-check" :loading="saving" @click="saveAndClose">
                     {{ t('CalendarEventDialog.done') }}
                 </v-btn>
             </v-card-actions>
@@ -310,10 +331,12 @@ const props = defineProps({
     modelValue: { type: Boolean, default: false },
     event: { type: Object, default: null },
     categories: { type: Array, default: () => [] },
-    currentCustomer: { type: Object, default: null }
+    currentCustomer: { type: Object, default: null },
+    /** true, solange die Kalenderansicht speichert — sperrt „Fertig" gegen Doppelklick */
+    saving: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:modelValue', 'save'])
+const emit = defineEmits(['update:modelValue', 'save', 'delete'])
 
 const { t } = useI18n()
 const oserp = oserpStore()
@@ -438,6 +461,10 @@ function toInput(d, allDay) {
 
 const HALF_HOUR = 30 * 60 * 1000
 
+function nextHalfHour() {
+    return new Date(Math.ceil(Date.now() / HALF_HOUR) * HALF_HOUR)
+}
+
 // Das Ende liegt nie vor dem Beginn. Bei Uhrzeitterminen auch nicht gleich:
 // dann endet der Termin eine halbe Stunde nach dem Beginn.
 function ensureEnd() {
@@ -532,7 +559,9 @@ watch(() => props.modelValue, (open) => {
                 cvpResults.value  = []
             }
         } else {
-            form.value    = defaultForm()
+            // „Neuer Termin" ohne Klick in den Kalender: Beginn ist die nächste volle
+            // halbe Stunde, das Ende setzt ensureEnd() eine halbe Stunde dahinter
+            form.value    = { ...defaultForm(), dtstart: toInput(nextHalfHour(), false) }
             selectedCvp.value = null
             cvpResults.value  = []
         }
@@ -611,24 +640,24 @@ function calcCountFromDate(dtstart, freq, interval, repeatEndDate) {
     return Math.max(1, count)
 }
 
+/** Das X: schließen, ohne etwas zu speichern */
 function close() {
     emit('update:modelValue', false)
 }
 
-async function closeAndSave() {
-    if (!form.value.title || !form.value.dtstart) {
-        close()
-        return
-    }
-    if (formRef.value) {
-        const { valid } = await formRef.value.validate()
-        if (!valid) { close(); return }
-    }
+/**
+ * Fertig: speichern und schließen. Fehlt eine Pflichtangabe, bleibt der Dialog
+ * offen und zeigt sie an — verworfen wird nur über das X. Geschlossen wird der
+ * Dialog von der Kalenderansicht, sobald der Server gespeichert hat.
+ */
+async function saveAndClose() {
+    if (props.saving) return
+    const valid = formRef.value ? (await formRef.value.validate()).valid : formValid.value
+    if (!valid || !form.value.title || !form.value.dtstart) return
     save()
 }
 
 function save() {
-    if (!formValid.value) return
     const f = form.value
     emit('save', {
         id:          f.id,

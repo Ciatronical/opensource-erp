@@ -1,0 +1,11 @@
+code,name,sort,is_system,legal_basis
+energy_envelope,"Energetische Sanierung der Gebäudehülle (Dämmung, Fenster)",10,true,"§ 555b BGB, Nummer prüfen"
+heating_system,Austausch der Heizungsanlage,20,true,"§ 555b BGB, § 559e BGB, Nummer prüfen"
+renewable_energy,"Erneuerbare Energien (Wärmepumpe, Solarthermie, Photovoltaik)",30,true,"§ 555b BGB, Nummer prüfen"
+water_saving,Einsparung von Wasser,40,true,"§ 555b BGB, Nummer prüfen"
+living_value,"Erhöhung des Gebrauchswerts (Bad, Balkon, Aufzug)",50,true,"§ 555b BGB, Nummer prüfen"
+communications,Telekommunikation (Glasfaser),60,true,"§ 555b BGB, Nummer prüfen"
+living_conditions,Verbesserung der allgemeinen Wohnverhältnisse,70,true,"§ 555b BGB, Nummer prüfen"
+new_space,Neuschaffung von Wohnraum,80,true,"§ 555b BGB, Nummer prüfen"
+statutory_duty,Maßnahme aufgrund gesetzlicher Pflicht,90,true,"§ 555b BGB, Nummer prüfen"
+other,Sonstige Maßnahme,100,true,

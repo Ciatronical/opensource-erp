@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_open,note
+open,Offen,10,true,true,Geltend gemacht oder berechnet; Entscheidung des Vermieters steht aus
+accepted,Anerkannt,20,true,true,Der Vermieter erkennt den Anspruch an; Verrechnung oder Zahlung steht aus
+offset,Mit der Abrechnung verrechnet,30,true,false,Mit der jährlichen Betriebskostenabrechnung verrechnet
+paid,Erstattet,40,true,false,Ausgezahlt
+rejected,Abgelehnt,50,true,false,Vom Vermieter abgelehnt
+expired,Frist versäumt,60,true,false,Die Frist von zwölf Monaten ist abgelaufen

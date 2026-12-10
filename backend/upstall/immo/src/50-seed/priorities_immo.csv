@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+emergency,Notfall (Gefahr für Personen oder Gebäude),10,true,true
+urgent,Dringend,20,true,true
+normal,Normal,30,true,true
+low,"Niedrig, bei Gelegenheit",40,true,true

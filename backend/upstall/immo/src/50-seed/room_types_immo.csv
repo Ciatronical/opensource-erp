@@ -1,0 +1,17 @@
+code,name,sort,is_system
+living,Wohnzimmer,10,true
+bedroom,Schlafzimmer,20,true
+children,Kinderzimmer,30,true
+kitchen,Küche,40,true
+bathroom,Bad,50,true
+wc,WC,60,true
+hall,Flur,70,true
+storage,Abstellraum,80,true
+cellar,Keller,90,true
+balcony,Balkon,100,true
+terrace,Terrasse,110,true
+office,Büro,120,true
+sales,Gastraum oder Verkaufsraum,130,true
+workshop,Werkstatt,140,true
+boiler,Heizraum,150,true
+other,Sonstiger Raum,160,true

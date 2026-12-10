@@ -1,0 +1,10 @@
+code,name,sort,is_system
+completed,Vollständig durchgeführt,10,true
+completed_with_findings,"Durchgeführt, Befunde offen",20,true
+rejected,Abgelehnt oder verworfen,30,true
+not_needed,Nicht erforderlich,40,true
+superseded,Durch anderen Vorgang ersetzt,50,true
+expired,Verfallen,60,true
+handed_over,An Dritte übergeben,70,true
+accepted,Anerkannt (z. B. Härteeinwand),80,true
+partially_accepted,Teilweise anerkannt,90,true

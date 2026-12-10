@@ -17,6 +17,8 @@
       <router-view v-else :key="route.name === 'login' ? 'login' : `${oserp.session.client}:${route.path}`" />
     </v-main>
     <ToastStack />
+    <!-- Hinweis nach dem Anmelden, wenn eine Funktion des Servicevertrags ohne Lizenzschlüssel läuft -->
+    <ServiceContractLoginDialog />
   </v-app>
 </template>
 
@@ -26,6 +28,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserPrefs } from '@/core/composables/useUserPrefs.js'
 import ToastStack from '@/core/components/toast-stack.vue'
+import ServiceContractLoginDialog from '@/core/components/license/service-contract-login-dialog.vue'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 
 const { t } = useI18n()

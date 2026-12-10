@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_warning
+ok,In Ordnung,10,true,false
+expensive,Zu teuer gegenüber Referenz,20,true,true
+basic_supply,Grund- oder Ersatzversorgung,30,true,true
+guarantee_expired,Preisgarantie abgelaufen,40,true,true
+notice_soon,Kündigungstermin naht,50,true,true
+no_reference,Kein Referenzpreis gepflegt,60,true,false
+no_data,Zu wenig Daten,70,true,false

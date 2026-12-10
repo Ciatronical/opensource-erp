@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_final
+queued,Wartet,10,true,false
+awaiting_consent,Wartet auf Einwilligung,20,true,false
+running,Läuft,30,true,false
+done,Fertig,40,true,true
+error,Fehler,50,true,true
+cancelled,Abgebrochen,60,true,true
+blocked,Gesperrt (Budget oder Schalter),70,true,true

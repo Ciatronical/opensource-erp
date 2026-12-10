@@ -1,0 +1,5 @@
+code,name,sort,is_system,is_in_force
+active,Eingetragen,10,true,true
+requested,"Beantragt, noch nicht eingetragen",20,true,false
+dormant,"Nicht mehr valutiert, aber nicht gelöscht (Rückgewähranspruch)",30,true,true
+deleted,Gelöscht,40,true,false

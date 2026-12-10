@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Utvidelser",
         "intro": "Selvstendige moduler med eget databaseskjema. Ved bytte kjøres en databaseoppdatering og applikasjonen lastes inn på nytt.",
-        "none": "Ingen utvidelser tilgjengelig."
+        "none": "Ingen utvidelser tilgjengelig.",
+        "blocked_by": "Kan ikke slås på så lenge {names} er aktiv."
     },
     "extensionChange": {
         "confirm_title": "Endre utvidelser?",
@@ -400,7 +401,8 @@
         "data_hint": "Data fra en deaktivert utvidelse bevares.",
         "confirm_button": "Ja, endre utvidelser",
         "schema_update_required": "Utvidelsene kunne ikke lagres. Kjør databaseoppdateringen først (Utviklerverktøy > Skjemaoppdatering).",
-        "save_failed": "Utvidelsene kunne ikke lagres."
+        "save_failed": "Utvidelsene kunne ikke lagres.",
+        "conflict": "Disse utvidelsene kan ikke være aktive samtidig. Deaktiver den andre utvidelsen først."
     },
     "configLoadError": "Konfigurasjonsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurasjonsdatei",
@@ -758,6 +760,8 @@
         "lxcarsPausen_help": "Kommaseparerte pausetider, format: HH:MM-HH:MM (f.eks. 09:00-09:30, 12:00-12:30). Tidtakeren pauser automatisk under pauser.",
         "lxcarsWerkstattleitungGroup": "Verkstedledelse (gruppe)",
         "lxcarsWerkstattleitungGroup_help": "Brukergruppe for verkstedledere. Medlemmer av denne gruppen ser teamrapporten med sammenligning av alle mekanikere.",
+        "lxcarsPlannerGroup": "Verkstedplanlegger (gruppe)",
+        "lxcarsPlannerGroup_help": "Brukergruppe for verkstedplanleggeren. Medlemmer av denne gruppen kan planlegge i verkstedplanleggeren og vedlikeholde arbeidstider og fravær. Verkstedledelsen og administratorer kan alltid. Hvis ingen gruppe er valgt, kan alle planlegge.",
         "lxcarsZeiterfassung": "Tidsregistrering",
         "whatsappProfilePicture": {
             "errFormat": "Kun JPEG og PNG er tillatt",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Auto-lukk etter",
         "typeBarrier": "Bom",
         "typeGate": "Port",
-        "typeLight": "Trafikklys / Lys"
+        "typeLight": "Trafikklys / Lys",
+        "openOrderSkip": "Meld kun ankomster",
+        "openOrderSkip_help": "Når aktiv: et kjøretøy med en åpen verkstedordre meldes én gang per ordre i infolinjen (et klikk åpner ordren), et kjøretøy uten åpen ordre én gang om dagen. Videre innkjøringer – rangering, prøvekjøring – forblir stille. Når en ordre er avsluttet, meldes neste innkjøring igjen. Porten åpnes ikke for kjøretøy med åpen ordre. Når deaktivert: hver innkjøring meldes.",
+        "complaintDays": "Reklamasjonsvindu (dager)",
+        "complaintDays_help": "Kommer et kjøretøy tilbake innen dette antallet dager etter at ordren ble avsluttet, fremheves det i infolinjen som mulig reklamasjon. Standard: 2.",
+        "absenceDays": "Meld igjen etter fravær (dager)",
+        "absenceDays_help": "Et kjøretøy med åpen ordre meldes igjen hvis kameraet ikke har sett det i det hele tatt på så mange dager (oppfølgingstime). 0 = av. Standard: 3.",
+        "regularDays": "Skjul faste gjester fra (dager)",
+        "regularDays_help": "Et kjøretøy uten ordre som er sett på minst så mange av de siste 7 dagene (ansatt, nabo, leverandør), meldes ikke lenger. 0 = av. Standard: 3."
     },
     "einvoice": {
         "tab_title": "E-faktura",
@@ -1687,5 +1699,7 @@
         "finish": "Fullfør",
         "close": "Lukk",
         "stepOf": "Trinn {step} av {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Verkstedplanlegger",
+    "featureWorkshopPlannerDesc": "Planleggingstavle for verkstedet: planlegg ordrer per mekaniker og tidspunkt, med utnyttelse, fravær og sammenligning av plan og faktisk tid. Menypunkt under Kjoeretoeyer."
 }

@@ -1,0 +1,6 @@
+code,name,sort,is_system
+letter,Brief,10,true
+email,E-Mail,20,true
+text_block,Textbaustein,30,true
+legal_notice,Rechtsbelehrung,40,true
+attachment_sheet,Anlageblatt (zum Beispiel Zustimmungserklärung),50,true

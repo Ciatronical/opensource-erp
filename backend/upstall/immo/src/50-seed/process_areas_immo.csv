@@ -1,0 +1,20 @@
+code,name,sort,is_system
+acquisition,Ankauf und Erwerb,10,true
+financing,Finanzierung,20,true
+disposal,Verkauf und Exit,30,true
+letting,Vermietung,40,true
+tenancy,Mietverhältnis,50,true
+rent,Miete und Mieterhöhung,60,true
+billing,Abrechnung,70,true
+payments,Zahlung und Bank,80,true
+dunning,Mahnen und Rechtsverfolgung,90,true
+metering,Zähler und Ablesung,100,true
+energy,Energie und Versorgung,110,true
+operations,Betreiberpflichten und Betrieb,120,true
+defects,"Mängel, Schäden, Versicherung",130,true
+modernization,Modernisierung und Bau,140,true
+tax,Steuer,150,true
+authority,Behörden,160,true
+privacy,Datenschutz und Revisionssicherheit,170,true
+setup,Einrichtung und Übernahme,180,true
+portfolio,Bestand und Auswertung,190,true

@@ -1,0 +1,8 @@
+code,name,sort,is_system
+legal,Recht,10,true
+technical,Technik,20,true
+environmental,Umwelt,30,true
+tenant,Mieter,40,true
+financial,Finanzen,50,true
+tax,Steuer,60,true
+market,Markt,70,true

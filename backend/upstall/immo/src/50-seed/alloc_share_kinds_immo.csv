@@ -1,0 +1,5 @@
+code,name,sort,is_system
+pct_of_original,Prozent vom Originalbetrag,10,true
+pct_of_remaining,Prozent vom verbleibenden Rest,20,true
+fixed_amount,"Festbetrag je Jahr, zeitanteilig",30,true
+remainder,Rest,40,true

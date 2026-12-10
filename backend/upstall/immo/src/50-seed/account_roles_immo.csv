@@ -1,0 +1,22 @@
+code,name,sort,active,is_system,is_income_account
+income_rent,Erlöskonto Kaltmiete,10,true,true,true
+income_nk_advance,Erlöskonto Betriebs- und Heizkostenvorauszahlung,20,true,true,true
+income_other,Erlöskonto Nebenmieten und Pauschalen,30,true,true,true
+income_ground_rent,Erlöskonto Pachteinnahmen,40,true,true,true
+income_management_fee,Erlöskonto Verwaltervergütung,50,true,true,true
+dunning_fee_income,Erlöskonto Mahngebühren,60,true,true,true
+late_interest_income,Erlöskonto Verzugszinsen,70,true,true,true
+receivable,Forderungskonto Mieter,80,true,true,false
+bank,Bankkonto,90,true,true,false
+tenant_credit,Verbindlichkeit Mieterguthaben und Überzahlungen,100,true,true,false
+deposit_liability,Erhaltene Kautionen (Verbindlichkeit),110,true,true,false
+deposit_asset,Geleistete Kautionen (Forderung),120,true,true,false
+expense_lease,Aufwandskonto Pacht und Miete,130,true,true,false
+expense_other,Aufwandskonto sonstige,140,true,true,false
+loan_interest,Zinsaufwand,150,true,true,false
+loan_principal,Darlehensverbindlichkeit (Tilgung),160,true,true,false
+depreciation,Abschreibung auf Gebäude,170,true,true,false
+transit,Durchlaufende Posten,180,true,true,false
+vat_output,Umsatzsteuer,190,true,true,false
+vat_input,Vorsteuer,200,true,true,false
+bad_debt,Forderungsverlust,210,true,true,false

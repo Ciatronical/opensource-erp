@@ -1,0 +1,10 @@
+code,name,sort,active,is_system,uses_year_end,description
+document_date,Datum des Belegs,10,true,true,true,"Frist beginnt mit Ablauf des Kalenderjahres, in dem der Beleg entstand (§ 147 Abs. 4 AO)"
+contract_end,Ende des Vertrags,20,true,true,true,"Frist beginnt mit Ablauf des Kalenderjahres der Vertragsbeendigung (§ 199 BGB Verjährungsbeginn, § 147 Abs. 4 AO)"
+settlement_delivered,Zugang der Abrechnung,30,true,true,true,Frist beginnt mit Ablauf des Kalenderjahres des Zugangs
+loan_repaid,Darlehen vollständig getilgt,40,true,true,false,Tag der letzten Zahlung
+building_disposal,Verkauf oder Abgang des Objekts,50,true,true,false,Tag des Besitzübergangs
+application_rejected,Absage an einen Interessenten,60,true,true,false,Tag der Absage
+case_closed,Vorgang erledigt,70,true,true,false,"Mangel behoben, Anfrage beantwortet"
+valid_until,Ablauf der Gültigkeit,80,true,true,false,z. B. Ablauf des Energieausweises
+lifetime,Kein Fristbeginn (dauerhaft),90,true,true,false,"Unterlage bleibt, solange das Objekt besteht"

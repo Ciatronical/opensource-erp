@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_locked,is_final,allows_recalc,is_active_version
+draft,Entwurf,10,true,false,false,true,true
+calculated,Berechnet,20,true,false,false,true,true
+confirmed,Prüfung bestätigt,30,true,false,false,true,true
+final,Finalisiert,40,true,true,true,false,true
+sent,Versendet,50,true,true,true,false,true
+delivered,Zugegangen,60,true,true,true,false,true
+superseded,Ersetzt durch spätere Fassung,70,true,true,true,false,false
+cancelled,Storniert,80,true,true,false,false,false

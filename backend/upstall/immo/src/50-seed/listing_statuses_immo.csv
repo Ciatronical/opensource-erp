@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,is_final
+draft,Entwurf,10,true,true,false
+published,Veröffentlicht,20,true,true,false
+paused,Pausiert,30,true,true,false
+reserved,Reserviert,40,true,true,false
+rented,Vermietet,50,true,true,true
+withdrawn,Zurückgezogen,60,true,true,true

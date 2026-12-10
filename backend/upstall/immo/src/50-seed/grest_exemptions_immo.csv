@@ -1,0 +1,7 @@
+code,name,sort,is_system,legal_ref,description,note
+threshold,Freigrenze (Gegenleistung bis 2.500 EUR),10,true,§ 3 Nr. 1 GrEStG,"Erwerb eines Grundstücks, dessen Gegenleistung die Freigrenze nicht übersteigt",prüfen
+inheritance_gift,Erwerb von Todes wegen oder Schenkung unter Lebenden,20,true,§ 3 Nr. 2 GrEStG,Unterliegt der Erbschaft- und Schenkungsteuer,prüfen
+heirs_partition,Erwerb durch Miterben zur Teilung des Nachlasses,30,true,§ 3 Nr. 3 GrEStG,,prüfen
+spouse,Ehegatten und eingetragene Lebenspartner,40,true,§ 3 Nr. 4 GrEStG,,prüfen
+former_spouse,Auseinandersetzung nach Scheidung,50,true,§ 3 Nr. 5 GrEStG,,prüfen
+direct_line,Verwandte in gerader Linie und weitere Angehörige,60,true,§ 3 Nr. 6 GrEStG,"Eltern, Kinder, Enkel und deren Ehegatten, Stiefkinder",prüfen: Nr. 6 und 7

@@ -1,0 +1,12 @@
+code,name,sort,is_system,medium_code,is_heat_pump,is_decentral
+gas_boiler,Gasheizung,10,true,gas,false,false
+oil_boiler,Ölheizung,20,true,oil,false,false
+pellet_boiler,Pelletheizung,30,true,pellets,false,false
+wood_boiler,Holz- oder Hackschnitzelheizung,40,true,wood_chips,false,false
+district_heat,Fernwärme,50,true,district_heat,false,false
+heat_pump,Wärmepumpe,60,true,electricity,true,false
+electric_direct,Stromdirektheizung,70,true,electricity,false,false
+floor_unit,Etagenheizung,80,true,gas,false,true
+solar_thermal,Solarthermie,90,true,,false,false
+chp,Blockheizkraftwerk,100,true,gas,false,false
+other,Sonstige,110,true,,false,false

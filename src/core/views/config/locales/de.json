@@ -486,7 +486,8 @@
     "extensions": {
         "title": "Erweiterungen",
         "intro": "Eigenständige Module mit eigenem Datenbankschema. Beim Umschalten wird ein Datenbank-Update ausgeführt und die Anwendung neu geladen.",
-        "none": "Keine Erweiterungen verfügbar."
+        "none": "Keine Erweiterungen verfügbar.",
+        "blocked_by": "Nicht einschaltbar, solange {names} aktiv ist."
     },
     "extensionChange": {
         "confirm_title": "Erweiterungen ändern?",
@@ -495,7 +496,8 @@
         "data_hint": "Die Daten einer deaktivierten Erweiterung bleiben erhalten.",
         "confirm_button": "Ja, Erweiterungen ändern",
         "schema_update_required": "Die Erweiterungen konnten nicht gespeichert werden. Bitte zuerst das Datenbank-Update ausführen (Entwickler-Werkzeuge > Schema-Update).",
-        "save_failed": "Die Erweiterungen konnten nicht gespeichert werden."
+        "save_failed": "Die Erweiterungen konnten nicht gespeichert werden.",
+        "conflict": "Diese Erweiterungen können nicht gleichzeitig aktiv sein. Bitte zuerst die andere Erweiterung deaktivieren."
     },
     "featureService": {
         "enable_title": "{name} aktivieren",
@@ -516,6 +518,8 @@
     "featureGutmann": "Gutmann-Diagnose",
     "featureGutmannDesc": "Hella Gutmann mega macs als Seite in LxCars, in den Farben von OSERP. Menüpunkt unter Fahrzeuge und Knopf in der Fahrzeugmaske.",
     "featureGutmannHint": "Braucht einmalig die Weiterleitung zum Gerät auf dem Server:",
+    "featureWorkshopPlanner": "Werkstattplaner",
+    "featureWorkshopPlannerDesc": "Planungstafel für die Werkstatt: Aufträge je Mechaniker und Uhrzeit einplanen, mit Auslastung, Abwesenheiten und Soll-Ist-Vergleich. Menüpunkt unter Fahrzeuge.",
     "cameraAndSurveillance": "Kamera & Überwachung",
     "featureAnprDesc": "Kennzeichenerkennung per Kamera (ANPR-Dienst)",
     "featureNvrDesc": "Live-Streams & Objekterkennung (go2rtc + camera-monitor)",
@@ -901,6 +905,8 @@
         "lxcarsZeiterfassung": "Zeiterfassung",
         "lxcarsWerkstattleitungGroup": "Werkstattleitung (Gruppe)",
         "lxcarsWerkstattleitungGroup_help": "Benutzergruppe für die Werkstattleitung. Mitglieder dieser Gruppe sehen die Team-Auswertung mit Vergleich aller Mechaniker.",
+        "lxcarsPlannerGroup": "Werkstattplaner (Gruppe)",
+        "lxcarsPlannerGroup_help": "Benutzergruppe für den Werkstattplaner. Mitglieder dieser Gruppe dürfen im Werkstattplaner planen sowie Arbeitszeiten und Abwesenheiten pflegen. Die Werkstattleitung und Administratoren dürfen es immer. Ist keine Gruppe gewählt, dürfen alle planen.",
         "lxcarsArbeitsbeginn": "Arbeitsbeginn",
         "lxcarsArbeitsbeginn_help": "Beginn der Arbeitszeit (z.B. 08:00). Der Timer stoppt automatisch außerhalb der Arbeitszeit.",
         "lxcarsArbeitsende": "Arbeitsende",
@@ -1965,8 +1971,14 @@
         "phaseStop": "Service stoppen",
         "phaseStart": "Service starten",
         "phaseWait": "Bereit",
-        "openOrderSkip": "Fahrzeuge mit offenem Auftrag überspringen",
-        "openOrderSkip_help": "Wenn aktiv: Fahrzeuge mit laufendem Werkstattauftrag werden nur bei der ersten Einfahrt seit Anlage des Auftrags in der Infoleiste angezeigt (ein Klick öffnet den Auftrag); weitere Einfahrten werden nicht mehr gemeldet. Das Tor wird für sie nicht geöffnet. Standard: deaktiviert (alle Fahrzeuge werden angezeigt).",
+        "openOrderSkip": "Nur Ankünfte melden",
+        "openOrderSkip_help": "Wenn aktiv: Ein Fahrzeug mit offenem Werkstattauftrag wird einmal je Auftrag in der Infoleiste gemeldet (ein Klick öffnet den Auftrag), ein Fahrzeug ohne offenen Auftrag einmal am Tag. Weitere Einfahrten – Rangieren, Probefahrt – bleiben still. Nach dem Abschluss eines Auftrags wird die nächste Einfahrt wieder gemeldet. Das Tor wird für Fahrzeuge mit offenem Auftrag nicht geöffnet. Wenn deaktiviert: jede Einfahrt wird gemeldet.",
+        "complaintDays": "Reklamationsfenster (Tage)",
+        "complaintDays_help": "Kommt ein Fahrzeug innerhalb dieser Zahl von Tagen nach Abschluss seines Auftrags wieder, wird es in der Infoleiste als mögliche Reklamation hervorgehoben. Standard: 2.",
+        "absenceDays": "Wiedermelden nach Abwesenheit (Tage)",
+        "absenceDays_help": "Ein Fahrzeug mit offenem Auftrag wird erneut gemeldet, wenn die Kamera es so viele Tage lang gar nicht gesehen hat (Folgetermin). 0 = aus. Standard: 3.",
+        "regularDays": "Dauergäste ausblenden ab (Tagen)",
+        "regularDays_help": "Ein Fahrzeug ohne Auftrag, das an mindestens so vielen der letzten 7 Tage gesehen wurde (Mitarbeiter, Nachbar, Lieferant), wird nicht mehr gemeldet. 0 = aus. Standard: 3.",
         "health": "Dienst-Diagnose",
         "healthRefresh": "Aktualisieren",
         "healthNoData": "Noch keine Daten — der Dienst schreibt nach dem ersten Start Heartbeats",

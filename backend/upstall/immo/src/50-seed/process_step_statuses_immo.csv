@@ -1,0 +1,10 @@
+code,name,sort,is_system,is_done
+open,Offen,10,true,false
+in_progress,In Bearbeitung,20,true,false
+waiting,Wartet auf Dritte,30,true,false
+blocked,Blockiert,40,true,false
+done,Erledigt,50,true,true
+skipped,Übersprungen (mit Begründung),60,true,true
+not_applicable,Nicht anwendbar (Bedingung nicht erfüllt),70,true,true
+failed,Fehlgeschlagen,80,true,false
+cancelled,Abgebrochen (Vorgang beendet oder abgebrochen),90,true,true

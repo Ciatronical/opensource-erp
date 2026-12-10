@@ -1,0 +1,7 @@
+code,name,sort,is_system,legal_basis,is_settled,is_prepaid,is_flat
+prepayment_settled,Vorauszahlung mit jährlicher Abrechnung,10,true,§ 556 Abs. 2 S. 2 und Abs. 3 BGB,true,true,false
+flat_rate,Betriebskostenpauschale ohne Abrechnung,20,true,"§ 556 Abs. 2 S. 1 BGB, § 560 Abs. 1 bis 3 BGB",false,false,true
+inclusive_rent,Inklusivmiete oder Warmmiete (alles in einem Betrag),30,true,Vertragsfreiheit; bei Wohnraum mit Heizung Vorrang der Heizkostenverordnung beachten,false,false,true
+direct_billing,Mieter bezieht und zahlt direkt beim Versorger,40,true,Vertrag,false,false,false
+mixed,"Gemischt (Teil abgerechnet, Teil pauschal oder direkt)",50,true,Vertrag,true,true,false
+none,Keine Nebenkosten vereinbart,60,true,,false,false,false

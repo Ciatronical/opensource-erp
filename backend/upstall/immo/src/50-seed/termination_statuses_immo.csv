@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_final
+draft,Entwurf,10,true,false
+sent,Versandt,20,true,false
+received,Zugegangen,30,true,false
+accepted,Bestätigt oder anerkannt,40,true,false
+disputed,Streitig,50,true,false
+withdrawn,Zurückgenommen,60,true,true
+effective,"Wirksam, Vertrag beendet",70,true,true
+void,Unwirksam,80,true,true

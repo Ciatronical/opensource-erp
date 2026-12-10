@@ -1,0 +1,40 @@
+-- Indizes 86-tax-authorities: Steuer, Behörden, Datenschutz (Umsatzsteuer-Option, E-Rechnung, Einwilligungen, Rechtsstand)
+
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_status_code_due_on ON authority_cases_immo (status_code, due_on) WHERE status_code IN ('open','answered');
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_owner_id_invoice_no ON einvoices_immo (owner_id, invoice_no);
+-- Fremdschlüssel auf große Tabellen (Gegenprüfung): Index für Löschprüfung und Verknüpfungssuche
+CREATE INDEX IF NOT EXISTS idx_vat_options_immo_unit_id ON vat_options_immo (unit_id);
+CREATE INDEX IF NOT EXISTS idx_vat_options_immo_contract_id ON vat_options_immo (contract_id);
+CREATE INDEX IF NOT EXISTS idx_vat_options_immo_owner_id ON vat_options_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_vat_options_immo_tenant_is_entrepreneur_proof_document_id ON vat_options_immo (tenant_is_entrepreneur_proof_document_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_adjustment_objects_immo_owner_id ON input_tax_adjustment_objects_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_adjustment_objects_immo_building_id ON input_tax_adjustment_objects_immo (building_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_adjustment_objects_immo_unit_id ON input_tax_adjustment_objects_immo (unit_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_adjustment_objects_immo_capex_id ON input_tax_adjustment_objects_immo (capex_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_allocations_immo_owner_id ON input_tax_allocations_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_allocations_immo_cost_item_id ON input_tax_allocations_immo (cost_item_id);
+CREATE INDEX IF NOT EXISTS idx_input_tax_allocations_immo_document_id ON input_tax_allocations_immo (document_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_owner_id ON authority_cases_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_building_id ON authority_cases_immo (building_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_unit_id ON authority_cases_immo (unit_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_authority_party_id ON authority_cases_immo (authority_party_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_document_id ON authority_cases_immo (document_id);
+CREATE INDEX IF NOT EXISTS idx_authority_cases_immo_ai_extraction_id ON authority_cases_immo (ai_extraction_id);
+CREATE INDEX IF NOT EXISTS idx_einvoice_profiles_immo_owner_id ON einvoice_profiles_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_profile_id ON einvoices_immo (profile_id);
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_charge_id ON einvoices_immo (charge_id);
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_contract_id ON einvoices_immo (contract_id);
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_dispatch_id ON einvoices_immo (dispatch_id);
+CREATE INDEX IF NOT EXISTS idx_einvoices_immo_document_id ON einvoices_immo (document_id);
+CREATE INDEX IF NOT EXISTS idx_withholding_certificates_immo_party_id ON withholding_certificates_immo (party_id);
+CREATE INDEX IF NOT EXISTS idx_withholding_certificates_immo_document_id ON withholding_certificates_immo (document_id);
+CREATE INDEX IF NOT EXISTS idx_construction_tax_deductions_immo_work_order_id ON construction_tax_deductions_immo (work_order_id);
+CREATE INDEX IF NOT EXISTS idx_construction_tax_deductions_immo_owner_id ON construction_tax_deductions_immo (owner_id);
+CREATE INDEX IF NOT EXISTS idx_construction_tax_deductions_immo_party_id ON construction_tax_deductions_immo (party_id);
+CREATE INDEX IF NOT EXISTS idx_construction_tax_deductions_immo_certificate_id ON construction_tax_deductions_immo (certificate_id);
+CREATE INDEX IF NOT EXISTS idx_party_consents_immo_party_id ON party_consents_immo (party_id);
+CREATE INDEX IF NOT EXISTS idx_party_consents_immo_evidence_document_id ON party_consents_immo (evidence_document_id);
+CREATE INDEX IF NOT EXISTS idx_processors_immo_party_id ON processors_immo (party_id);
+CREATE INDEX IF NOT EXISTS idx_processors_immo_avv_document_id ON processors_immo (avv_document_id);
+CREATE INDEX IF NOT EXISTS idx_data_breaches_immo_document_id ON data_breaches_immo (document_id);
+CREATE INDEX IF NOT EXISTS idx_legal_update_changes_immo_batch_id ON legal_update_changes_immo (batch_id);

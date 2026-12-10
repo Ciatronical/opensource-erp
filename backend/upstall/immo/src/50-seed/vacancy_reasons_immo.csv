@@ -1,0 +1,8 @@
+code,name,sort,is_system
+tenant_change,Mieterwechsel,10,true
+renovation,Sanierung oder Umbau,20,true
+no_tenant,Kein Mieter gefunden,30,true
+bad_condition,Zustand,40,true
+planned_sale,Verkauf geplant,50,true
+legal,Rechtsstreit oder Räumung,60,true
+other,Sonstiger Grund,70,true

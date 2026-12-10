@@ -5,6 +5,18 @@ import axios from 'axios'
 
 const API_URL = '/api/banking/'
 
+// TAN-Verfahren der FinTS-Einrichtung (Sicherheitsfunktion laut FinTS, Bezeichnung der Kreditwirtschaft)
+export const FINTS_TAN_MODES = [
+    { value: '900', title: '900 — iTAN' },
+    { value: '910', title: '910 — chipTAN manuell' },
+    { value: '911', title: '911 — chipTAN optisch' },
+    { value: '912', title: '912 — chipTAN USB' },
+    { value: '913', title: '913 — chipTAN QR' },
+    { value: '920', title: '920 — smsTAN' },
+    { value: '921', title: '921 — pushTAN' },
+    { value: '942', title: '942 — mobileTAN' },
+]
+
 // ── Globaler Trust-Anker Keep-Alive (Modul-Level-Singleton) ──────────────────
 // Läuft unabhängig vom Lebenszyklus einzelner Komponenten für die gesamte
 // Browser-Session. Wird beim ersten Aufruf von startGlobalKeepAlive() gestartet.

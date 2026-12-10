@@ -1,0 +1,5 @@
+code,name,sort,is_system
+tenant_577,Mieter (§ 577 BGB),10,true
+municipal,Gemeinde (BauGB),20,true
+other_statutory,Sonstige gesetzliche,30,true
+contractual,Vertraglich,40,true

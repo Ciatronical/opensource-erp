@@ -1,0 +1,15 @@
+code,name,sort,is_system
+subject,Gegenstand,10,true
+evidence,Beleg oder Nachweis,20,true
+attachment,Anlage,30,true
+photo,Foto,40,true
+invoice,Rechnung oder Kostenbeleg,50,true
+contract_original,Vertragsoriginal,60,true
+amendment,Nachtrag,70,true
+certificate,Bescheinigung,80,true
+reading_photo,Ablesefoto,90,true
+calibration_proof,Eichnachweis,100,true
+proof_of_delivery,Zugangsnachweis,110,true
+correspondence,Schriftverkehr,120,true
+data_source,Quelle ausgelesener Daten,130,true
+plan_drawing,Plan oder Zeichnung,140,true

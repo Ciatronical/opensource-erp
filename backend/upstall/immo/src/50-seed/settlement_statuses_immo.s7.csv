@@ -1,0 +1,2 @@
+code,name,sort,is_system,is_locked,is_final,allows_recalc,is_active_version
+closed,Abgeschlossen,65,true,true,true,false,true

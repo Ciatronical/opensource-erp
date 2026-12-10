@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Werkplaatsplanning",
+        "showPlannerBlocksHint": "Blokken van de werkplaatsplanner in de kalender tonen of verbergen",
         "title": "Kalender",
         "actions": {
             "create": "Nieuwe afspraak",
@@ -20,6 +22,7 @@
             "saveError": "Fout bij het opslaan",
             "deleted": "Afspraak verwijderd",
             "error": "Er is een fout opgetreden",
+            "plannerBlock": "Deze afspraak hoort bij de werkplaatsplanner. Wijzig hem daar.",
             "categoryDeleted": "Categorie verwijderd",
             "categorySaved": "Categorie opgeslagen"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Nieuwe afspraak",
         "titleEdit": "Afspraak bewerken",
         "done": "Klaar",
+        "discard": "Sluiten zonder op te slaan",
         "title": "Titel",
         "allDay": "Hele dag",
         "start": "Begin",

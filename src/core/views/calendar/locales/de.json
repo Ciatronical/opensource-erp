@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Werkstattplanung",
+        "showPlannerBlocksHint": "Blöcke des Werkstattplaners im Kalender ein- oder ausblenden",
         "title": "Kalender",
         "actions": {
             "create": "Neuer Termin",
@@ -21,6 +23,7 @@
             "saveError": "Fehler beim Speichern",
             "deleted": "Termin gelöscht",
             "error": "Ein Fehler ist aufgetreten",
+            "plannerBlock": "Dieser Termin gehört zum Werkstattplaner. Bitte dort ändern.",
             "categoryDeleted": "Kategorie gelöscht",
             "categorySaved": "Kategorie gespeichert",
             "imported": "{n} Termine importiert"
@@ -42,6 +45,7 @@
         "titleCreate": "Neuer Termin",
         "titleEdit": "Termin bearbeiten",
         "done": "Fertig",
+        "discard": "Schließen ohne zu speichern",
         "title": "Titel",
         "allDay": "Ganztägig",
         "start": "Beginn",

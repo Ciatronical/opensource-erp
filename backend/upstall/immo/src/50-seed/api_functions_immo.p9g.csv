@@ -1,0 +1,5 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_api_visual_portfolio,getImmoVisualPortfolio,readonly,false,9701,true,true,Bildansicht: Häuser als Karten mit Belegung
+immo_api_visual_building,getImmoVisualBuilding,readonly,false,9702,true,true,"Bildansicht: Haus im Schnitt mit Einheiten, Mietern, Zählern und Prüfliste"
+immo_api_visual_tenant,getImmoVisualTenant,readonly,false,9703,true,true,Bildansicht: Mietverhältnis auf einen Blick
+immo_api_visual_units_save,saveImmoVisualUnits,manager,true,9704,true,true,Haus-Assistent: Etage und Lage der Einheiten speichern

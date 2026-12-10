@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_income_related,description
+acquisition,Kauf,10,true,true,Finanzierung des Kaufpreises und der Anschaffungsnebenkosten
+construction,Neubau oder Herstellung,20,true,true,
+modernization,Modernisierung oder Instandhaltung,30,true,true,
+energy_efficiency,Energetische Sanierung,40,true,true,Typisch für Förderdarlehen
+refinancing,Umschuldung oder Anschlussfinanzierung,50,true,true,Zinsabzug richtet sich nach dem abgelösten Darlehen
+liquidity,Liquidität oder Rücklage,60,true,true,
+private,Privater Zweck,70,true,false,Zinsen sind nicht abziehbar
+other,Sonstiges,80,true,true,

@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_legal
+legal,Rechtlicher Name,10,true,true
+birth,Geburtsname,20,true,false
+former,Früherer Name,30,true,false
+trade,Handels- oder Firmenname,40,true,false
+alias,Kurzname oder Rufname,50,true,false
+joint,Sammelname (z. B. Mustermann/Beispiel),60,true,false

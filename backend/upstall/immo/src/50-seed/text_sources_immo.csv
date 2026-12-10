@@ -1,0 +1,6 @@
+code,name,sort,is_system
+pdftotext,Textebene des PDFs,10,true
+ocr,Texterkennung (OCR),20,true
+ai_transcription,Transkription durch KI,30,true
+xml,Aus strukturierten Daten,40,true
+manual,Von Hand erfasst,50,true

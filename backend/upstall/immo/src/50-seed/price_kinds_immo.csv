@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_per_quantity,is_per_period
+work_price,Arbeitspreis,10,true,true,false
+base_price,Grundpreis,20,true,false,true
+meter_fee,Messentgelt,30,true,false,true
+power_price,Leistungspreis,40,true,false,true
+grid_fee,Netzentgelt,50,true,true,false
+feed_in_tariff,Einspeisevergütung,60,true,true,false
+dynamic_markup,Aufschlag bei dynamischem Tarif,70,true,true,false

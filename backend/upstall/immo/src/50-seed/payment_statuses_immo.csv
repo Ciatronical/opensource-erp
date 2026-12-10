@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+recorded,"Erfasst, noch nicht gebucht",10,true,true
+booked,Gebucht,20,true,true
+reversed,Rückgängig gemacht,30,true,true

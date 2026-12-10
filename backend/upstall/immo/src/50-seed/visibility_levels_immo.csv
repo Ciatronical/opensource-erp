@@ -1,0 +1,5 @@
+code,name,sort,is_system
+internal,"Intern, nur Verwaltung",10,true
+owner,Eigentümer einsehbar,20,true
+tenant_shareable,Mieter einsehbar (zum Beispiel Belegeinsicht nach § 259 BGB),30,true
+author_only,Nur Verfasser,40,true

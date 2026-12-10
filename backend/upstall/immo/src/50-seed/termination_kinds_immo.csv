@@ -1,0 +1,6 @@
+code,name,sort,is_system,legal_basis,is_unilateral,is_immediate
+ordinary,Ordentliche Kündigung,10,true,"§§ 573 bis 573c, 580a, 584 BGB",true,false
+extraordinary_notice,Außerordentliche Kündigung mit gesetzlicher Frist,20,true,"§ 573d, § 561, § 555e BGB",true,false
+extraordinary_immediate,Außerordentliche fristlose Kündigung,30,true,"§§ 543, 569 BGB",true,true
+mutual,Aufhebungsvertrag,40,true,§ 311 BGB,false,false
+expiry,Ablauf der Befristung,50,true,§ 542 Abs. 2 BGB,false,false

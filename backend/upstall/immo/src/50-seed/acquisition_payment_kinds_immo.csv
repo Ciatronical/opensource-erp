@@ -1,0 +1,12 @@
+code,name,sort,is_system
+deposit,Anzahlung oder Reservierungsgebühr,10,true
+purchase_price,Kaufpreis,20,true
+lien_payoff,Ablösung Gläubiger,30,true
+seller_account,Zahlung auf Verkäuferkonto,40,true
+notary_escrow,Zahlung auf Notaranderkonto,50,true
+installment_mabv,Rate nach MaBV (Bauträger),60,true
+notary_costs,Notarkosten,70,true
+register_costs,Grundbuchkosten,80,true
+grest,Grunderwerbsteuer,90,true
+broker_fee,Maklerprovision,100,true
+retention,"Einbehalt (Gewährleistung, Räumung)",110,true

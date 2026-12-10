@@ -1,0 +1,11 @@
+code,name,sort,is_system
+manual,Benutzer startet den Vorgang,10,true
+deadline,Frist wird fällig (deadlines_immo),20,true
+recommendation,Empfehlung wird angenommen (recommendations_immo),30,true
+event,"Ereignis im System (z. B. Vertragsende, Leerstand, Rücklastschrift)",40,true
+ai_finding,KI erkennt Dokument oder Fund (Vorschlag mit Bestätigung),50,true
+payment_event,"Zahlungsereignis (Eingang, Rückgabe, Rückstand)",60,true
+schedule,Jahres- oder Monatsrad (Zeitplan),70,true
+parent_process,Unter-Vorgang eines anderen Vorgangs,80,true
+import,Import oder Einrichtungsassistent,90,true
+compliance_finding,Prüfbefund verlangt einen Ablauf,100,true

@@ -1,0 +1,17 @@
+code,name,sort,is_system,json_type,sql_type
+text,Text,10,true,string,text
+longtext,Langtext,20,true,string,text
+int,Ganzzahl,30,true,integer,integer
+decimal,Dezimalzahl,40,true,number,numeric
+money,Geldbetrag,50,true,number,numeric
+percent,Prozentwert,60,true,number,numeric
+area,Fläche,70,true,number,numeric
+quantity,Menge mit Einheit,80,true,number,numeric
+date,Datum,90,true,string,date
+bool,Ja oder Nein,100,true,boolean,boolean
+enum,Auswahl,110,true,string,text
+duration_months,Dauer in Monaten,120,true,integer,integer
+address,Anschrift,130,true,object,jsonb
+party,Person oder Organisation,140,true,string,integer
+record_ref,Verweis auf Datensatz,150,true,integer,integer
+json,Strukturierter Wert,160,true,object,jsonb

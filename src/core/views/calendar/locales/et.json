@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Töökoja planeerimine",
+        "showPlannerBlocksHint": "Näita või peida töökoja planeerija plokid kalendris",
         "title": "Kalender",
         "actions": {
             "create": "Uus sündmus",
@@ -20,6 +22,7 @@
             "saveError": "Viga salvestamisel",
             "deleted": "Sündmus kustutatud",
             "error": "Ilmnes viga",
+            "plannerBlock": "See kohtumine kuulub töökoja planeerijasse. Palun muutke seda seal.",
             "categoryDeleted": "Kategooria kustutatud",
             "categorySaved": "Kategooria salvestatud"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Uus sündmus",
         "titleEdit": "Sündmuse muutmine",
         "done": "Valmis",
+        "discard": "Sulge salvestamata",
         "title": "Pealkiri",
         "allDay": "Kogu päev",
         "start": "Algus",

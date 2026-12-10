@@ -1,0 +1,8 @@
+code,name,sort,is_system,is_active,is_final
+planned,Geplant (noch nicht begonnen),10,true,false,false
+open,Offen,20,true,true,false
+waiting,Wartet auf Dritte oder Frist,30,true,true,false
+blocked,"Blockiert (Pflichtangabe, Prüfbefund)",40,true,true,false
+paused,Zurückgestellt,50,true,true,false
+done,Erledigt,60,true,false,true
+cancelled,Abgebrochen,70,true,false,true

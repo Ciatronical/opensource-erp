@@ -1,0 +1,7 @@
+code,name,sort,is_system
+noise,Lärm,10,true
+house_rules,Hausordnung,20,true
+unauthorized_sublet,Unerlaubte Untervermietung,30,true
+unauthorized_use,Vertragswidriger Gebrauch,40,true
+damage,Beschädigung,50,true
+other,Sonstige,60,true

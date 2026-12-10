@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+set,Wert setzen,10,true,true
+set_if_empty,"Nur setzen, wenn das Feld leer ist",20,true,true
+new_row,Neue Zeile anlegen,30,true,true

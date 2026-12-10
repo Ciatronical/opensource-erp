@@ -1,0 +1,35 @@
+code,name,sort,is_system,default_scope_entity_type,is_contract_role,prefers_customer,prefers_vendor,receives_mail,is_liable
+owner,Eigentümer,10,true,plot,false,false,false,false,false
+landlord,Vermieter,20,true,contract,true,false,false,false,false
+tenant,Mieter,30,true,contract,true,true,false,true,true
+co_tenant,Mitmieter,40,true,contract,true,true,false,true,true
+subtenant,Untermieter,50,true,contract,true,true,false,true,false
+occupant,Nutzungsberechtigter ohne Miete,60,true,contract,true,true,false,true,false
+lessor,Verpächter,70,true,contract,true,false,false,false,false
+lessee,Pächter,80,true,contract,true,true,false,true,true
+guarantor,Bürge,90,true,contract,true,true,false,false,true
+payer,Zahlungspflichtiger oder Kostenträger,100,true,contract,true,true,false,false,false
+authorized_representative,Bevollmächtigter,110,true,contract,true,false,false,true,false
+legal_representative,Gesetzlicher Vertreter oder Betreuer,120,true,contract,true,false,false,true,false
+seller,Verkäufer,130,true,contract,true,false,true,false,false
+buyer,Käufer,140,true,contract,true,false,false,false,false
+notary,Notar,150,true,contract,true,false,true,false,false
+lender,Darlehensgeber,160,true,contract,true,false,true,false,false
+borrower,Darlehensnehmer,170,true,contract,true,false,false,false,true
+insurer,Versicherer,180,true,contract,true,false,true,false,false
+policy_holder,Versicherungsnehmer,190,true,contract,true,false,false,false,false
+supplier,Versorger oder Lieferant,200,true,contract,true,false,true,false,false
+client,Auftraggeber oder Besteller,210,true,contract,true,false,false,false,false
+contractor,Auftragnehmer oder Dienstleister,220,true,contract,true,false,true,false,false
+property_manager,Verwalter,230,true,contract,true,false,false,false,false
+principal,Eigentümer im Verwaltervertrag (Auftraggeber),240,true,contract,true,true,false,false,false
+craftsman,Handwerker,250,true,building,false,false,true,false,false
+caretaker,Hausmeister,260,true,building,false,false,true,false,false
+contact_person,Ansprechpartner,270,true,,false,false,false,false,false
+tax_advisor,Steuerberater,280,true,owner,false,false,true,false,false
+lawyer,Rechtsanwalt,290,true,,false,false,true,false,false
+authority,Behörde,300,true,,false,false,false,false,false
+bank,Bank,310,true,,false,false,true,false,false
+appraiser,Gutachter oder Energieberater,320,true,building,false,false,true,false,false
+applicant,Interessent,330,true,unit,false,true,false,false,false
+heir,Erbe oder Rechtsnachfolger,340,true,,false,false,false,false,false

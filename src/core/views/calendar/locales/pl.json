@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Planowanie warsztatu",
+        "showPlannerBlocksHint": "Pokaż lub ukryj bloki planera warsztatu w kalendarzu",
         "title": "Kalendarz",
         "actions": {
             "create": "Nowe wydarzenie",
@@ -21,6 +23,7 @@
             "saveError": "Błąd podczas zapisywania",
             "deleted": "Wydarzenie usunięte",
             "error": "Wystąpił błąd",
+            "plannerBlock": "Ten termin należy do planera warsztatu. Zmień go tam.",
             "categoryDeleted": "Kategoria usunięta",
             "categorySaved": "Kategoria zapisana",
             "imported": "Zaimportowano terminy: {n}"
@@ -42,6 +45,7 @@
         "titleCreate": "Nowe wydarzenie",
         "titleEdit": "Edytuj wydarzenie",
         "done": "Gotowe",
+        "discard": "Zamknij bez zapisywania",
         "title": "Tytuł",
         "allDay": "Cały dzień",
         "start": "Początek",

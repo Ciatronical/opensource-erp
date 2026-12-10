@@ -1,0 +1,9 @@
+code,name,sort,is_system
+pipe_burst,Rohrbruch,10,true
+heating_failure,Heizungsausfall,20,true
+gas_smell,Gasgeruch,30,true
+burglary,Einbruch,40,true
+fire,Brand,50,true
+storm,Sturmschaden,60,true
+flood,Wasserschaden,70,true
+other,Sonstige,80,true

@@ -1,0 +1,4 @@
+code,name,sort,is_system
+exact,Gleicher Tag des Zielmonats (§ 188 Abs. 2 BGB),10,true
+month_end,Ende des Kalendermonats,20,true
+month_start,Beginn des Kalendermonats,30,true

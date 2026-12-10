@@ -1,0 +1,8 @@
+code,name,sort,is_system,creates_row,touches_history
+insert,Neuen Datensatz anlegen,10,true,true,false
+update,Bestehenden Datensatz ändern,20,true,false,false
+new_period,"Neue Zeile der Zeitreihe, alte schließen",30,true,true,true
+link_existing,Mit bestehendem Datensatz verknüpfen,40,true,false,false
+suggest_only,"Nur anzeigen, keine Übernahme",50,true,false,false
+clarify,Als Klärungspunkt anlegen,60,true,false,false
+handover,An Fachfunktion übergeben,70,true,false,false

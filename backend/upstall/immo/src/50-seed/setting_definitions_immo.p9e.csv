@@ -1,0 +1,2 @@
+code,name,sort,active,is_system,group_code,data_type_code,default_value,allowed_values,allow_owner_scope,allow_building_scope,is_secret,is_legal_relevant,description,seed_revision
+letter_signature,Unterschrift in Schreiben,311,true,true,letters,text,,,true,true,false,false,"Text für den Platzhalter sender_signature (z. B. Name der Verwaltung oder des Geschäftsführers); leer = Name des Eigentümers",1

@@ -1,0 +1,11 @@
+code,name,sort,is_system
+lease_contracts,Mietverträge,10,true
+deposits,Kautionen,20,true
+open_items,Offene Posten,30,true
+meter_readings,Zählerstände,40,true
+settlements,Abrechnungen,50,true
+keys,Schlüssel,60,true
+service_contracts,Wartungsverträge,70,true
+policies,Policen,80,true
+documents,Dokumente,90,true
+access_data,Zugangsdaten,100,true

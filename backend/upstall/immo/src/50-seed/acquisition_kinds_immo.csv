@@ -1,0 +1,9 @@
+code,name,sort,is_system,is_onerous,is_disposal,takes_over_predecessor_values,grest_applicable,legal_ref,note
+purchase,Kauf,10,true,true,false,false,true,"§ 433 BGB, § 311b BGB",
+auction,Zuschlag in der Zwangsversteigerung,20,true,true,false,false,true,ZVG,
+exchange,Tausch,30,true,true,false,false,true,§ 480 BGB,
+inheritance,Erbfall (Erwerb von Todes wegen),40,true,false,false,true,false,"§ 1922 BGB, § 11d EStDV, § 23 Abs. 1 Satz 3 EStG",prüfen
+gift,Schenkung unter Lebenden,50,true,false,false,true,false,"§ 516 BGB, § 11d EStDV, § 23 Abs. 1 Satz 3 EStG",prüfen
+part_gift,"Teilentgeltlicher Erwerb (Übergabevertrag, gemischte Schenkung)",60,true,true,false,true,true,§ 11d EStDV,Aufteilung in entgeltlichen und unentgeltlichen Teil prüfen
+construction,"Herstellung (Neubau, Anbau)",70,true,true,false,false,false,"§ 255 Abs. 2 HGB, § 6 EStG",
+sale,Verkauf (Veräußerung),80,true,true,true,false,true,"§ 433 BGB, § 23 EStG",

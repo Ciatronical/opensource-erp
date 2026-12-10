@@ -41,6 +41,7 @@
         "anschlagtafel": "/bulletin-board",
         "editCv": "/customer-vendor/edit",
         "lxcarsReports": "/user/reports",
+        "lxcarsPlanner": "/workshop-planner",
         "camera": "/cameras",
         "hr": "/hr",
         "hrPayroll": "/hr/payroll",

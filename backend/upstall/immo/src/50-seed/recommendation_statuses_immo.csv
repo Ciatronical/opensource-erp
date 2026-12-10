@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_open
+open,Offen,10,true,true
+accepted,In Bearbeitung,20,true,true
+snoozed,Zurückgestellt,30,true,false
+done,Erledigt,40,true,false
+dismissed,Abgelehnt,50,true,false
+superseded,Ersetzt,60,true,false

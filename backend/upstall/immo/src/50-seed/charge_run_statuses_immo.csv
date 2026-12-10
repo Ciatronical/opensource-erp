@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+planned,Geplant,10,true,true
+running,Läuft,20,true,true
+done,Abgeschlossen,30,true,true
+failed,Fehlgeschlagen,40,true,true
+reverted,Zurückgenommen,50,true,true

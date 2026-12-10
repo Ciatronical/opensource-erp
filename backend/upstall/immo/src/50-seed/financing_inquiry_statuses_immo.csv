@@ -1,0 +1,6 @@
+code,name,sort,is_system
+draft,Entwurf,10,true
+sent,Versendet,20,true
+offers_received,Angebote liegen vor,30,true
+decided,Entschieden,40,true
+closed,Abgeschlossen,50,true

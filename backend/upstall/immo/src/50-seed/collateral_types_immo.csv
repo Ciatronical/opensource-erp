@@ -1,0 +1,12 @@
+code,name,sort,is_system,needs_land_register_entry,needs_counterparty,refers_to_contract
+land_charge,Grundschuld,10,true,true,false,false
+mortgage,Hypothek,20,true,true,false,false
+assignment_of_rents,Abtretung der Mietforderungen,30,true,false,false,true
+life_insurance,Abtretung einer Lebensversicherung,40,true,false,true,true
+building_society_assignment,Abtretung eines Bausparvertrags,50,true,false,true,true
+insurance_assignment,Abtretung von Ansprüchen aus der Gebäudeversicherung,60,true,false,true,true
+guarantee,Bürgschaft,70,true,false,true,false
+joint_liability,Mithaftung oder Schuldbeitritt,80,true,false,true,false
+account_pledge,Verpfändung von Konto oder Depot,90,true,false,false,false
+claim_assignment,Abtretung sonstiger Forderungen,100,true,false,true,false
+unsecured,Ohne Sicherheit,110,true,false,false,false

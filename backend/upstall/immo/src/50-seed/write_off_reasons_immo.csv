@@ -1,0 +1,8 @@
+code,name,sort,is_system
+insolvency,Insolvenz,10,true
+fruitless_enforcement,Fruchtlose Vollstreckung,20,true
+limitation,Verjährung,30,true
+deceased,Schuldner verstorben,40,true
+waiver_agreement,Erlassvereinbarung,50,true
+small_amount,Bagatellbetrag,60,true
+other,Sonstige,70,true

@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,is_final
+running,Frist läuft,10,true,true,false
+defect_notified,Mangel gerügt,20,true,true,false
+extended,Frist verlängert oder gehemmt,30,true,true,false
+expired,Abgelaufen,40,true,true,true
+claim_settled,Anspruch erledigt,50,true,true,true
+closed,Abgeschlossen,60,true,true,true

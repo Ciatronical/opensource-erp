@@ -1,0 +1,12 @@
+function_name,name,min_role_code,writes,sort,active,is_system
+immo_api_boot,boot,readonly,false,8001,true,true
+immo_api_meta_entities,metaEntities,readonly,false,8002,true,true
+immo_api_meta_entity,metaEntity,readonly,false,8003,true,true
+immo_api_entity_list,entityList,readonly,false,8004,true,true
+immo_api_entity_get,entityGet,readonly,false,8005,true,true
+immo_api_entity_lookup,entityLookup,readonly,false,8006,true,true
+immo_api_search,search,readonly,false,8007,true,true
+immo_api_entity_save,entitySave,clerk,true,8008,true,true
+immo_api_entity_delete,entityDelete,clerk,true,8009,true,true
+immo_api_entity_change_from,entityChangeFrom,clerk,true,8010,true,true
+immo_api_document_file,immoDocumentFile,readonly,false,8011,true,true

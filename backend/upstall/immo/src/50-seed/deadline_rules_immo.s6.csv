@@ -1,0 +1,2 @@
+code,name,sort,is_system,unit_code,amount,end_mode_code,anchor_offset_days,shift_to_workday,legal_basis,anchor_note,verified_on
+co2kostaufg_6_2_claim,Geltendmachung des CO2-Erstattungsanspruchs bei Selbstversorgung (zwölf Monate),300,true,month,12,exact,0,true,"§ 6 Abs. 2 und § 8 Abs. 2 CO2KostAufG, § 188 Abs. 2 BGB",Datum der Abrechnung des Lieferanten,

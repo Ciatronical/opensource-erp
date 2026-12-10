@@ -1,0 +1,7 @@
+code,name,sort,is_system,needs_metric,needs_meter_class,needs_weights,is_consumption_based,legal_ref,description
+metric,"Kennzahl (Fläche, Personen, Einheiten, Miteigentumsanteile)",10,true,true,false,false,false,§ 556a Abs. 1 S. 1 BGB (Wohnfläche als gesetzlicher Auffangschlüssel),Schlüsselwert aus unit_metrics_immo zum Stichtag
+consumption,Verbrauch nach Zähler,20,true,false,true,false,true,§ 556a Abs. 1 S. 2 BGB; HeizkostenV,"Verbrauch der Messstellen einer Verbrauchsgruppe, einschließlich Restmessstellen"
+equal,Gleiche Teile je teilnehmender Einheit,30,true,false,false,false,false,,Jede Einheit mit Gewicht 1 mal Zeitanteil
+direct,Direktzuordnung an eine Einheit,40,true,false,false,false,false,,100 Prozent an direct_unit_id
+fixed_weights,Feste Gewichte,50,true,false,false,true,false,,"Gewichte aus alloc_rule_part_weights_immo (z. B. 0,487)"
+flat_per_unit,Festbetrag je Teilnehmer,60,true,false,false,false,false,,"flat_amount je Einheit und Jahr, zeitanteilig"

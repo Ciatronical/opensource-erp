@@ -1,0 +1,4 @@
+code,name,sort,is_system,legal_ref
+grundsteuer_a,Grundsteuer A (land- und forstwirtschaftliches Vermögen),10,true,GrStG
+grundsteuer_b,Grundsteuer B (Grundstücke),20,true,GrStG
+grundsteuer_c,Grundsteuer C (unbebaute baureife Grundstücke),30,true,§ 25 Abs. 5 GrStG

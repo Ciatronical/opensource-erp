@@ -1,0 +1,3 @@
+code,name,sort,is_system,is_external,supports_documents
+anthropic,Anthropic (Cloud),10,true,true,true
+local,Lokales Modell,20,true,false,false

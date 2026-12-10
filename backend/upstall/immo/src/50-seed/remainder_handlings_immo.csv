@@ -1,0 +1,4 @@
+code,name,sort,active,is_system
+credit,Als Guthaben führen und mit der nächsten Forderung verrechnen,10,true,true
+open,Offen lassen (nicht zugeordnet),20,true,true
+refuse,Zahlung nicht annehmen und zurückweisen,30,true,true

@@ -1,0 +1,23 @@
+code,name,sort,is_system,unit_code,amount,end_mode_code,anchor_offset_days,shift_to_workday,legal_basis,anchor_note,verified_on
+bgb_548_6m,Verjährung der Ersatzansprüche des Vermieters (sechs Monate),10,true,month,6,exact,0,true,"§ 548 Abs. 1, § 188 Abs. 2 BGB",Rückgabe der Mietsache (Besitzerlangung des Vermieters),2026-12-08
+bgb_558b_consent,Zustimmungsfrist zur Mieterhöhung (Ablauf des zweiten Kalendermonats),20,true,month,2,month_end,0,true,§ 558b Abs. 2 Satz 1 BGB,Zugang des Erhöhungsverlangens,2026-12-08
+bgb_558b_suit,Klagefrist auf Zustimmung (drei weitere Monate),30,true,month,3,exact,0,true,§ 558b Abs. 2 Satz 2 BGB,Ende der Zustimmungsfrist,2026-12-08
+bgb_558b_effective,Erhöhte Miete geschuldet ab (Beginn des dritten Kalendermonats),40,true,month,3,month_start,0,false,§ 558b Abs. 1 BGB,Zugang des Erhöhungsverlangens,2026-12-08
+bgb_559b_effective,Mieterhöhung nach Modernisierung geschuldet ab (Beginn des dritten Monats),50,true,month,3,month_start,0,false,§ 559b Abs. 2 BGB (prüfen),Zugang der Erklärung,
+bgb_555d_hardship,Härteeinwand: Mitteilung bis Ablauf des Folgemonats,60,true,month,1,month_end,0,true,§ 555d Abs. 3 BGB,Zugang der Modernisierungsankündigung (Frist läuft nur bei formgerechter Ankündigung mit Hinweis nach § 555c Abs. 2; § 555d Abs. 5),2026-12-08
+bgb_555e_notice,Sonderkündigung bei Modernisierung: Erklärung bis Ablauf des Folgemonats,70,true,month,1,month_end,0,true,§ 555e Abs. 1 BGB,Zugang der Modernisierungsankündigung (Mietverhältnis endet zum Ablauf des übernächsten Monats),2026-12-08
+bgb_555c_lead,Spätester Zugang der Ankündigung (drei Monate vor Beginn),80,true,month,-3,exact,0,false,§ 555c Abs. 1 BGB,Beginn der Maßnahme,2026-12-08
+bgb_557b_effective,Indexanpassung geschuldet ab (Beginn des übernächsten Monats),90,true,month,2,month_start,0,false,§ 557b Abs. 3 BGB,Zugang der Erklärung in Textform,2026-12-08
+bgb_556_3_settlement,Abrechnung muss zugehen bis (zwölf Monate nach Ende des Zeitraums),100,true,month,12,month_end,0,false,§ 556 Abs. 3 Satz 2 BGB (Wohnraum; Gewerbe nur bei Vereinbarung prüfen),Ende des Abrechnungszeitraums,2026-12-08
+bgb_556_3_objection,Einwendungsfrist des Mieters gegen die Abrechnung,110,true,month,12,exact,0,true,§ 556 Abs. 3 Satz 5 BGB,Zugang der Abrechnung,2026-12-08
+bgb_577_preemption,Vorkaufsrecht des Mieters: Ausübung,120,true,month,2,exact,0,true,"§ 577 Abs. 1 Satz 3, § 469 Abs. 2 BGB (prüfen)",Zugang der Mitteilung des Vorkaufsfalls,
+baugb_28_2_preemption,Vorkaufsrecht der Gemeinde: Frist,130,true,month,2,exact,0,true,§ 28 Abs. 2 BauGB (prüfen),Zugang der Mitteilung des Kaufvertrags,
+beurkg_17_2a,Regelfrist: Entwurf mindestens zwei Wochen vor Beurkundung (Verbraucher),140,true,day,14,exact,0,false,§ 17 Abs. 2a Satz 2 Nr. 2 BeurkG,Zugang des Entwurfs beim Verbraucher,2026-12-08
+ao_355_appeal,Einspruchsfrist gegen Bescheid (ein Monat nach Bekanntgabe),150,true,month,1,exact,4,true,"§ 355 Abs. 1, § 122 Abs. 2 AO",Tag der Aufgabe zur Post (vierter Tag danach gilt als Bekanntgabe),2026-12-08
+ao_grest_due,Grunderwerbsteuer fällig (ein Monat nach Bekanntgabe),160,true,month,1,exact,4,true,§ 15 Abs. 1 GrEStG (prüfen),Tag der Aufgabe zur Post,
+bgb_569_3_2_grace,Schonfristzahlung (zwei Monate nach Rechtshängigkeit),170,true,month,2,exact,0,true,§ 569 Abs. 3 Nr. 2 BGB,Rechtshängigkeit der Räumungsklage,2026-12-08
+bmg_19_confirmation,Wohnungsgeberbestätigung (zwei Wochen nach Einzug),180,true,day,14,exact,0,true,§ 19 Abs. 1 BMG (prüfen),Einzug des Mieters,
+bgb_563_4_landlord,Kündigung des Vermieters nach Eintritt Dritter (ein Monat ab Kenntnis),190,true,month,1,exact,0,true,§ 563 Abs. 4 BGB (prüfen),Kenntnis vom endgültigen Eintritt,
+bgb_1944_refusal,Ausschlagung der Erbschaft (sechs Wochen),200,true,week,6,exact,0,true,§ 1944 Abs. 1 und 2 BGB (prüfen),Kenntnis vom Anfall und Grund der Berufung,
+erbstg_30_notice,Anzeige des Erwerbs von Todes wegen (drei Monate),210,true,month,3,exact,0,true,§ 30 Abs. 1 ErbStG (prüfen),Kenntnis vom Erwerb,
+meter_calibration_6y,Eichfrist Kaltwasser- und Warmwasserzähler (sechs Jahre),220,true,year,6,exact,0,false,MessEV Anlage 7 (prüfen),Einbau bzw. Eichjahr,

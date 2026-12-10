@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "Verkstedplanlegging",
+        "showPlannerBlocksHint": "Vis eller skjul verkstedplanleggerens blokker i kalenderen",
         "title": "Kalender",
         "actions": {
             "create": "Ny avtale",
@@ -20,6 +22,7 @@
             "saveError": "Feil ved lagring",
             "deleted": "Avtale slettet",
             "error": "Det oppstod en feil",
+            "plannerBlock": "Denne avtalen horer til verkstedplanleggeren. Endre den der.",
             "categoryDeleted": "Kategori slettet",
             "categorySaved": "Kategori lagret"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "Ny avtale",
         "titleEdit": "Rediger avtale",
         "done": "Ferdig",
+        "discard": "Lukk uten å lagre",
         "title": "Tittel",
         "allDay": "Hele dagen",
         "start": "Start",

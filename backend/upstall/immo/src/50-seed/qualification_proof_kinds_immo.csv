@@ -1,0 +1,6 @@
+code,name,sort,is_system
+trade_licence_34c,Erlaubnis § 34c GewO (prüfen),10,true
+liability_insurance,Vermögensschaden-Haftpflicht,20,true
+training_hours,Weiterbildung,30,true
+certified_manager,Zertifizierter Verwalter,40,true
+trust_insurance,Vertrauensschadenversicherung,50,true

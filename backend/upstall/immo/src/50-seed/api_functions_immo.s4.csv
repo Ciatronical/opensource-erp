@@ -1,0 +1,5 @@
+function_name,name,min_role_code,writes,sort,active,is_system,note
+immo_process_start_sub,Teilvorgang starten,clerk,true,7100,true,true,Startet den Teilvorgang eines Schritts der Vorgangsmaschine
+immo_disposal_valuation,Verkauf: Wertermittlung,readonly,false,7110,true,true,Ertragswert Vergleichswert Spekulationsfrist Vorfälligkeitsentschädigung
+immo_disposal_final_settlement,Verkauf: Schlussabrechnung,clerk,true,7120,true,true,Vorschau oder Anwendung der Schlussabrechnung zum Übergabestichtag
+immo_api_profit_badge_all,getImmoProfitBadge,readonly,false,3235,true,true,Gewinnanzeige über alle sichtbaren Eigentümer mit Aufschlüsselung

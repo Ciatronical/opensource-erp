@@ -1,0 +1,5 @@
+code,name,sort,is_system
+invalid,Unwirksam,10,true
+doubtful,Zweifelhaft,20,true
+valid,Wirksam,30,true
+info,Hinweis,40,true

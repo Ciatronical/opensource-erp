@@ -1,0 +1,19 @@
+code,name,sort,is_system,section_code,is_lien,is_encumbrance,needs_amount,legal_ref
+owner,Eigentümer,10,true,abt1,false,false,false,§ 873 BGB
+easement,"Grunddienstbarkeit (Wegerecht, Leitungsrecht u. a.)",20,true,abt2,false,true,false,§ 1018 BGB
+personal_easement,Beschränkte persönliche Dienstbarkeit,30,true,abt2,false,true,false,§ 1090 BGB
+usufruct,Nießbrauch,40,true,abt2,false,true,false,§ 1030 BGB
+residential_right,Wohnungsrecht,50,true,abt2,false,true,false,§ 1093 BGB
+preemption,Vorkaufsrecht,60,true,abt2,false,true,false,§ 1094 BGB
+reallast,Reallast,70,true,abt2,false,true,false,§ 1105 BGB
+heritable_building_right,Erbbaurecht (Belastung des Grundstücks),80,true,abt2,false,true,false,ErbbauRG
+priority_notice,Auflassungsvormerkung,90,true,abt2,false,false,false,§ 883 BGB
+objection,Widerspruch,100,true,abt2,false,false,false,§ 899 BGB
+foreclosure_notice,Zwangsversteigerungsvermerk,110,true,abt2,false,true,false,§ 19 ZVG
+insolvency_notice,Insolvenzvermerk,120,true,abt2,false,true,false,§ 32 InsO
+redevelopment_notice,Sanierungsvermerk,130,true,abt2,false,true,false,§ 143 BauGB
+executor_notice,Testamentsvollstreckervermerk,140,true,abt2,false,false,false,§ 52 GBO
+other_burden,Sonstige Belastung oder Vermerk,150,true,abt2,false,true,false,
+land_charge,Grundschuld,160,true,abt3,true,true,true,§ 1191 BGB
+mortgage,Hypothek,170,true,abt3,true,true,true,§ 1113 BGB
+annuity_land_charge,Rentenschuld,180,true,abt3,true,true,true,§ 1199 BGB

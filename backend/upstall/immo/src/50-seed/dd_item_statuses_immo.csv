@@ -1,0 +1,8 @@
+code,name,sort,is_system
+open,Offen,10,true
+requested,Angefordert,20,true
+received,Eingegangen,30,true
+checked,Geprüft,40,true
+risk,Risiko festgestellt,50,true
+not_applicable,Nicht anwendbar,60,true
+refused,Verweigert,70,true

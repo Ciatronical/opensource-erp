@@ -1,0 +1,6 @@
+code,name,sort,is_system
+allowed,Erlaubt,10,true
+consent_required,Nur mit Zustimmung des Vermieters oder Verpächters,20,true
+forbidden,Verboten,30,true
+not_regulated,Nicht geregelt,40,true
+unknown,"Unbekannt, zu klären",50,true

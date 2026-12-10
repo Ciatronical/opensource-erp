@@ -1,0 +1,12 @@
+code,name,sort,is_system
+filed,Eingereicht,10,true
+served,Zugestellt,20,true
+objection,Widerspruch,30,true
+hearing,Termin,40,true
+judgment,Urteil,50,true
+appeal_deadline,Rechtsmittelfrist,60,true
+cost_decision,Kostenentscheidung,70,true
+bailiff_order,Auftrag Gerichtsvollzieher,80,true
+eviction,Räumung,90,true
+settlement,Vergleich,100,true
+payment,Zahlung,110,true

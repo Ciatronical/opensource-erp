@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,requires_acknowledgement
+activation,Beim Aktivieren der Erweiterung,10,true,true,true
+ai_output,Hinweis an KI-Vorschlägen,30,true,true,false
+letter_footer,Fuß von Schreiben und Vorlagen,40,true,true,false
+calculation_report,Berechnungs- und Prüfprotokoll,50,true,true,false
+send_dialog,Im Versanddialog,60,true,true,false
+import_dialog,Im Importdialog,70,true,true,false
+demo_banner,Banner bei Beispieldaten,80,true,true,false

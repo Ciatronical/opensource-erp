@@ -1,0 +1,5 @@
+norm_type_code,age_from_years,age_to_years,amount_per_m2_year,factor,period_years,index_note,legal_ref,source,verified_on,valid_from,valid_to,note
+ii_bv_28,0,22,7.1,,,"Werte von 2002, seither nicht gesetzlich fortgeschrieben, indexierte Praxiswerte liegen etwa 25 bis 30 Prozent höher",§ 28 II. BV,Befund 12-finanzierung-steuer (Recherche 2026-12-08),2026-12-08,2002-01-01,,prüfen: aktuelle Werte
+ii_bv_28,22,32,9.0,,,"Werte von 2002, seither nicht gesetzlich fortgeschrieben, indexierte Praxiswerte liegen etwa 25 bis 30 Prozent höher",§ 28 II. BV,Befund 12-finanzierung-steuer (Recherche 2026-12-08),2026-12-08,2002-01-01,,prüfen: aktuelle Werte
+ii_bv_28,32,,11.5,,,"Werte von 2002, seither nicht gesetzlich fortgeschrieben, indexierte Praxiswerte liegen etwa 25 bis 30 Prozent höher",§ 28 II. BV,Befund 12-finanzierung-steuer (Recherche 2026-12-08),2026-12-08,2002-01-01,,prüfen: aktuelle Werte
+petersen,,,,1.5,80,Gebäudeherstellungskosten je Quadratmeter mal Faktor geteilt durch Nutzungsjahre,,Befund 12-finanzierung-steuer (Recherche 2026-12-08),2026-12-08,1900-01-01,,"Rechenverfahren aus der Praxis, kein Gesetz"

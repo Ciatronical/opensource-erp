@@ -1,0 +1,11 @@
+code,name,sort,is_system
+death,Tod,10,true
+insolvency_filed,Insolvenzantrag,20,true
+insolvency_opened,Insolvenzverfahren eröffnet,30,true
+insolvency_closed,Insolvenzverfahren beendet,40,true
+residual_debt_relief,Restschuldbefreiung,50,true
+guardianship,Betreuung,60,true
+power_of_attorney,Vollmacht,70,true
+estate_administration,Nachlassverwaltung,80,true
+garnishment,Pfändung,90,true
+name_change_restricted,Auskunftssperre,100,true

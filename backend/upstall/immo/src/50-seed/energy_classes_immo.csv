@@ -1,0 +1,10 @@
+scale_code,class_code,sort,upper_limit_kwh_m2,note
+GEG_2020,A+,10,30,
+GEG_2020,A,20,50,
+GEG_2020,B,30,75,
+GEG_2020,C,40,100,
+GEG_2020,D,50,130,
+GEG_2020,E,60,160,
+GEG_2020,F,70,200,
+GEG_2020,G,80,250,
+GEG_2020,H,90,,

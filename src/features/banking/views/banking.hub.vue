@@ -1565,12 +1565,13 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PasswordField from '@/core/components/password-field.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useBanking, startGlobalKeepAlive } from '../composables/useBanking.js'
+import { useBanking, startGlobalKeepAlive, FINTS_TAN_MODES } from '../composables/useBanking.js'
 import { useTransfers } from '../composables/useTransfers.js'
 import { useMatching } from '../composables/useMatching.js'
 import { useStandingOrders } from '../composables/useStandingOrders.js'
 import { useTransferTemplates, resolvePurpose } from '../composables/useTransferTemplates.js'
 import { useBankingUtils, lookupBicFromIban } from '../composables/useBankingUtils.js'
+import { parseSearchAmount, amountMatcher } from '../composables/useTxSearch.js'
 import { useAccounting } from '@/features/accounting/composables/useAccounting.js'
 import { Line as LineChart } from 'vue-chartjs'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from 'chart.js'
@@ -2301,47 +2302,6 @@ function txHaystack(tx) {
         parts.push(a.invnumber, a.customer_name, a.vendor_name)
     }
     return parts.filter(Boolean).join(' ').toLowerCase()
-}
-
-/**
- * Zahl aus deutscher oder englischer Schreibweise lesen — letzter Trenner ist
- * der Dezimaltrenner. Spiegelt _bt_parseAmount() im Backend.
- */
-function parseSearchAmount(raw) {
-    if (!/^[0-9.,]+$/.test(raw)) return null
-    const lastSep = Math.max(raw.lastIndexOf(','), raw.lastIndexOf('.'))
-    if (lastSep < 0) return parseFloat(raw)
-    const decimals = raw.length - lastSep - 1
-    if (decimals >= 1 && decimals <= 2) {
-        return parseFloat(raw.slice(0, lastSep).replace(/[.,]/g, '') + '.' + raw.slice(lastSep + 1))
-    }
-    return parseFloat(raw.replace(/[.,]/g, ''))
-}
-
-/**
- * Betrags-Token auswerten: "159,03", ">500", "<=50", "100-200". Liefert eine
- * Prüffunktion auf den Absolutbetrag oder null, wenn das Wort kein Betrag ist.
- * Spiegelt _bt_amountSearchCondition() im Backend.
- */
-function amountMatcher(tok) {
-    const m = tok.match(/^(>=|<=|>|<)?\s*([0-9][0-9.,]*)\s*(?:-\s*([0-9][0-9.,]*))?$/)
-    if (!m) return null
-    const op = m[1] || ''
-    const from = parseSearchAmount(m[2])
-    const to = m[3] ? parseSearchAmount(m[3]) : null
-    if (from === null || Number.isNaN(from)) return null
-    if (to !== null && !Number.isNaN(to)) {
-        const lo = Math.min(from, to), hi = Math.max(from, to)
-        return v => v >= lo && v <= hi
-    }
-    switch (op) {
-        case '>':  return v => v > from
-        case '>=': return v => v >= from
-        case '<':  return v => v < from
-        case '<=': return v => v <= from
-        // Reine Zahl: Betrag ODER Textreffer (z. B. Rechnungsnummer im Zweck)
-        default:   return null
-    }
 }
 
 // Klickbare Beispiele für die Suchhilfe. Die Beschreibungen kommen aus i18n,
@@ -3444,16 +3404,7 @@ async function submitTanAction() {
 const showFintsDialog = ref(false)
 const fintsForm = reactive({ bank_account_id: null, fints_url: '', fints_bank_code: '', fints_username: '', fints_tan_mode: '', sync_from_date: '', existing: false })
 const fintsBankName = ref('')
-const tanModeOptions = [
-    { value: '900', title: '900 — iTAN' },
-    { value: '910', title: '910 — chipTAN manuell' },
-    { value: '911', title: '911 — chipTAN optisch' },
-    { value: '912', title: '912 — chipTAN USB' },
-    { value: '913', title: '913 — chipTAN QR' },
-    { value: '920', title: '920 — smsTAN' },
-    { value: '921', title: '921 — pushTAN' },
-    { value: '942', title: '942 — mobileTAN' },
-]
+const tanModeOptions = FINTS_TAN_MODES
 
 async function openFintsSetup(account) {
     fintsForm.bank_account_id = account.id

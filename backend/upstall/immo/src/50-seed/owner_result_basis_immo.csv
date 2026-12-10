@@ -1,0 +1,5 @@
+code,name,sort,is_system
+quota,Eigentumsquote,10,true
+capital,Kapitalanteil,20,true
+heir,Erbquote,30,true
+contract,Vertrag,40,true

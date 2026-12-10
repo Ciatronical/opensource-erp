@@ -1,0 +1,3 @@
+code,name,sort,active,is_system,legal_ref
+accrual,Sollversteuerung (nach vereinbarten Entgelten),10,true,true,§ 16 Abs. 1 UStG
+cash,Istversteuerung (nach vereinnahmten Entgelten),20,true,true,§ 20 UStG

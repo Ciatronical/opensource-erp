@@ -1,0 +1,7 @@
+code,name,sort,is_system,years,months,start_rule,legal_ref,source_status_code,verified_on
+regular_195,"Regelverjährung (3 Jahre ab Jahresende, § 195, § 199 BGB)",10,true,3,0,year_end,"§§ 195, 199 BGB",,
+lease_548_landlord,Ersatzansprüche des Vermieters (6 Monate ab Rückgabe),20,true,0,6,event,§ 548 Abs. 1 BGB,,
+lease_548_tenant,Ansprüche des Mieters auf Aufwendungsersatz (6 Monate ab Beendigung),30,true,0,6,event,§ 548 Abs. 2 BGB,,
+sale_defect_438,"Sachmangel beim Kauf (2 Jahre ab Übergabe; Bauwerke 5 Jahre, Arglist: Regelverjährung)",40,true,2,0,handover,§ 438 BGB (prüfen),,
+titled_197,Rechtskräftig festgestellter Anspruch (30 Jahre),50,true,30,0,event,§ 197 Abs. 1 Nr. 3 BGB,,
+settlement_556,Nachforderung Betriebskosten: Ausschlussfrist 12 Monate nach Ende der Abrechnungsperiode,60,true,0,12,event,§ 556 Abs. 3 BGB,,

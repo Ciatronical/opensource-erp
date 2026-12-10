@@ -1,0 +1,6 @@
+medium_code,variant,kg_per_kwh,legal_ref,source,verified_on,valid_from,valid_to,note
+gas,,0.2016,BEHG Anlage 1 und BEHV (56 t CO2/TJ),Emissionsfaktoren der Brennstoffe nach BEHG/BEHV (UBA); Umrechnung 56 kg/GJ mal 3600 s/h,,2021-01-01,,prüfen: Wert gegen die aktuelle Fassung der BEHV abgleichen; Bezug Heizwert
+oil,,0.2664,BEHG Anlage 1 und BEHV (74 t CO2/TJ),Emissionsfaktoren der Brennstoffe nach BEHG/BEHV (UBA); Umrechnung 74 kg/GJ mal 3600 s/h,,2021-01-01,,prüfen: Wert gegen die aktuelle Fassung der BEHV abgleichen; Bezug Heizwert
+lpg,,0.2362,BEHG Anlage 1 und BEHV (65.6 t CO2/TJ),Emissionsfaktoren der Brennstoffe nach BEHG/BEHV (UBA); Umrechnung 65.6 kg/GJ mal 3600 s/h,,2021-01-01,,prüfen: Wert gegen die aktuelle Fassung der BEHV abgleichen; Bezug Heizwert
+pellets,,0,BEHG,Biogener Brennstoff: kein CO2-Preis nach BEHG,,2021-01-01,,
+wood_chips,,0,BEHG,Biogener Brennstoff: kein CO2-Preis nach BEHG,,2021-01-01,,

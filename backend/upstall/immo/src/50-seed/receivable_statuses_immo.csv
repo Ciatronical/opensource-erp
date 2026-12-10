@@ -1,0 +1,11 @@
+code,name,sort,is_system,is_final
+identified,Festgestellt,10,true,false
+asserted,Geltend gemacht,20,true,false
+acknowledged,Anerkannt,30,true,false
+disputed,Bestritten,40,true,false
+offset,"Aufgerechnet (Kaution, Gegenforderung)",50,true,true
+partly_paid,Teilweise bezahlt,60,true,false
+paid,Bezahlt,70,true,true
+titled,Titel erwirkt,80,true,false
+written_off,Abgeschrieben,90,true,true
+time_barred,Verjährt,100,true,true

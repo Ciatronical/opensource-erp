@@ -1,0 +1,5 @@
+code,name,sort,active,is_system,usable,needs_review
+verified,Belegt und geprüft,10,true,true,true,false
+to_verify,Prüfen (Quelle nicht abschließend bestätigt),20,true,true,true,true
+draft,Entwurf (noch nicht in Kraft),30,true,true,false,true
+outdated,Überholt,40,true,true,false,false

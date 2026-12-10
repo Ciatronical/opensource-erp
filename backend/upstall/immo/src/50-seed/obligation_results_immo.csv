@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,is_ok,requires_follow_up
+passed,Bestanden ohne Beanstandung,10,true,true,true,false
+passed_with_findings,Bestanden mit Hinweisen oder Mängeln,20,true,true,true,true
+failed,Nicht bestanden,30,true,true,false,true
+rescheduled,Verschoben,40,true,true,false,false
+skipped,"Entfallen, begründet",50,true,true,true,false

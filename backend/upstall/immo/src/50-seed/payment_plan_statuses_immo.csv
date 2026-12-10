@@ -1,0 +1,6 @@
+code,name,sort,active,is_system
+draft,Entwurf oder Angebot,10,true,true
+active,Laufend,20,true,true
+completed,Erfüllt,30,true,true
+defaulted,Verfallen (Raten versäumt),40,true,true
+cancelled,Aufgehoben,50,true,true

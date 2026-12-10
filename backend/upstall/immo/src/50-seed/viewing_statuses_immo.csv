@@ -1,0 +1,7 @@
+code,name,sort,active,is_system,is_final
+planned,Geplant,10,true,true,false
+confirmed,Bestätigt,20,true,true,false
+held,Durchgeführt,30,true,true,true
+no_show,Nicht erschienen,40,true,true,true
+cancelled_by_applicant,Vom Interessenten abgesagt,50,true,true,true
+cancelled_by_us,Von uns abgesagt,60,true,true,true

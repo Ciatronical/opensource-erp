@@ -1,0 +1,6 @@
+code,name,sort,is_system
+lessee,Mieter oder Pächter trägt,10,true
+lessor,Vermieter oder Verpächter trägt,20,true
+shared,Geteilt (Anteil in Prozent),30,true
+pass_through,Durchlaufposten (Verpächter rechnet gegenüber dem Pächter ab),40,true
+unknown,Nicht geregelt oder unbekannt,50,true

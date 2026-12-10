@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+rate,Zinsreihe (market_rates_immo),10,true,true
+cpi,Verbraucherpreisindex,20,true,true
+reference_price,Referenzpreis (Energie),30,true,true
+comparative_rent,Ortsübliche Vergleichsmiete,40,true,true

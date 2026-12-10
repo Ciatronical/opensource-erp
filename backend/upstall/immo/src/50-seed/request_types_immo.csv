@@ -1,0 +1,11 @@
+code,name,sort,is_system
+sublet,Untervermietung,10,true
+pet,Tierhaltung,20,true
+structural,Bauliche Veränderung,30,true
+accessibility,Barrierefreiheit,40,true
+ev_charger,Ladestation,50,true
+balcony_pv,Balkonkraftwerk,60,true
+home_office,Gewerbliche Nutzung (Homeoffice),70,true
+satellite,Satellitenempfang,80,true
+key_copy,Schlüsselkopie,90,true
+other,Sonstige,100,true

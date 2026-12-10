@@ -1,0 +1,9 @@
+code,name,sort,active,is_system
+old_amount,Alter Betrag nach Mieterhöhung (Dauerauftrag anpassen),10,true,true
+partial,Teilzahlung,20,true,true
+multi_month,Sammelzahlung für mehrere Monate,30,true,true
+third_party,Zahlung durch Dritte,40,true,true
+overpaid,Überzahlung,50,true,true
+reversal,Rücklastschrift oder Rückbuchung,60,true,true
+refund,Auszahlung an Mieter,70,true,true
+review_plan,"Plan prüfen (Sondertilgung, Zinsanpassung)",80,true,true

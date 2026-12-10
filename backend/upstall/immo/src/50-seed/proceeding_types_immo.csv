@@ -1,0 +1,10 @@
+code,name,sort,is_system
+payment_order,Mahnbescheid,10,true
+payment_suit,Zahlungsklage,20,true
+eviction_suit,Räumungsklage,30,true
+consent_suit_558b,Zustimmungsklage (§ 558b BGB),40,true
+injunction,Einstweilige Verfügung,50,true
+enforcement,Zwangsvollstreckung,60,true
+insolvency_claim,Forderungsanmeldung Insolvenz,70,true
+deposit_suit,Klage auf/um Kaution,80,true
+other,Sonstiges,90,true

@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+serial_exact,Zählernummer exakt,10,true,true
+serial_fuzzy,Zählernummer unscharf (Ziffernähnlichkeit),20,true,true
+context,Aufruf-Kontext (Gerät beim Fotografieren gewählt),30,true,true
+manual,Manuell zugeordnet,40,true,true

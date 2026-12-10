@@ -1,0 +1,2 @@
+param_type_code,region_code,param_key,value_numeric,value_text,value_bool,value_date,value_json,valid_from,valid_to,legal_ref,source_name,source_url,verified_on,status_code,is_system,seed_revision,note
+tax.15a_years,DE,,10,,,,,2000-01-01,,§ 15a Abs. 1 Satz 2 UStG,Stufe 2b (Gesetzestext vor Auslieferung prüfen),,2026-12-09,to_verify,true,1,zehn Jahre bei Grundstücken einschließlich wesentlicher Bestandteile; rechtliche Prüfung offen

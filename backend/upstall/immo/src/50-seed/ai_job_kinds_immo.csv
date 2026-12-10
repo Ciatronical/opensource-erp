@@ -1,0 +1,10 @@
+code,name,sort,is_system,default_assistant,uses_document,is_background
+classify,Dokumenttyp bestimmen,10,true,immo_extract,true,false
+extract,Dokument auslesen,20,true,immo_extract,true,true
+meter_photo,Zählerfoto auslesen,30,true,immo_extract,true,true
+e_invoice_parse,E-Rechnung lesen,40,true,,true,false
+form_fill,Formular vorbefüllen,50,true,immo_form_fill,true,true
+advice,Empfehlungen analysieren,60,true,immo_advice,false,true
+letter_draft,Schreiben entwerfen,70,true,immo_advice,false,false
+summarize,Dokument zusammenfassen,80,true,immo_advice,true,true
+transcribe,Text erkennen (Scan),90,true,immo_extract,true,true

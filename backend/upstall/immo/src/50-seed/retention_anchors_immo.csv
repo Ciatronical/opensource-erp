@@ -1,0 +1,8 @@
+code,name,sort,is_system,needs_years
+forever,"Dauer des Objekts, unbegrenzt",10,true,false
+doc_year_end,Ab Ende des Kalenderjahres der Erstellung,20,true,true
+doc_date,Ab Dokumentdatum,30,true,true
+contract_end,Ab Ende des Vertrags,40,true,true
+content_to,Ab Ende der Gültigkeit des Inhalts,50,true,true
+until_done,Bis zur Erledigung,60,true,false
+none,Keine Vorgabe,70,true,false

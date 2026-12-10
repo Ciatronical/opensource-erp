@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,is_final
+draft,Entwurf,10,true,true,false
+reported,Dem Versicherer gemeldet,20,true,true,false
+in_review,In Prüfung beim Versicherer,30,true,true,false
+partially_settled,Teilweise reguliert,40,true,true,false
+settled,Reguliert,50,true,true,true
+rejected,Abgelehnt,60,true,true,true
+closed,Abgeschlossen,70,true,true,true

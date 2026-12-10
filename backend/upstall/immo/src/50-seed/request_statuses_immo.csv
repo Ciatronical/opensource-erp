@@ -1,0 +1,7 @@
+code,name,sort,is_system,is_final
+received,Eingegangen,10,true,false
+in_review,In Prüfung,20,true,false
+approved,Genehmigt,30,true,true
+approved_with_conditions,Genehmigt mit Auflagen,40,true,true
+denied,Abgelehnt,50,true,true
+withdrawn,Zurückgezogen,60,true,true

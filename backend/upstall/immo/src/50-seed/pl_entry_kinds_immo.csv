@@ -1,0 +1,7 @@
+code,name,sort,active,is_system
+manual,Manueller Posten,10,true,true
+ground_rent,Pachtzins aus Vertrag,20,true,true
+depreciation,Übernahme der Abschreibung,30,true,true
+interest,Zinsen aus dem Tilgungsplan,40,true,true
+adjustment,Korrektur,50,true,true
+opening,Eröffnungsposten,60,true,true

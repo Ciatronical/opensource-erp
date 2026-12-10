@@ -1,0 +1,5 @@
+code,name,sort,is_system,legal_basis,needs_written_notice
+own_use,"Eigennutzung durch den Vermieter, Familien- oder Haushaltsangehörige",10,true,§ 575 Abs. 1 Nr. 1 BGB,true
+construction,"Beseitigung, wesentliche Veränderung oder Instandsetzung der Räume",20,true,§ 575 Abs. 1 Nr. 2 BGB,true
+service_housing,Vermietung an einen zur Dienstleistung Verpflichteten,30,true,§ 575 Abs. 1 Nr. 3 BGB,true
+not_required,"Kein Grund erforderlich (Gewerbe, Pacht, Stellplatz)",40,true,§ 575 BGB gilt nur für Wohnraum,false

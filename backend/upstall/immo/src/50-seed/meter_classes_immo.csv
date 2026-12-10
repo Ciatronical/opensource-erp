@@ -1,0 +1,17 @@
+code,name,sort,is_system,medium_code,is_heating_related
+electricity_main,Strom Hauptzähler,10,true,electricity,false
+electricity_unit,Strom je Einheit,20,true,electricity,false
+electricity_common,Allgemeinstrom,30,true,electricity,false
+heat_pump_power,Strom Wärmepumpe,40,true,electricity,true
+generation_pv,Erzeugung Photovoltaik,50,true,electricity,false
+feed_in,Einspeisung,60,true,electricity,false
+wallbox,Ladepunkt,70,true,electricity,false
+gas_main,Gas Hauptzähler,80,true,gas,true
+district_heat_main,Fernwärme Hausanschluss,90,true,district_heat,true
+fuel_stock,"Brennstofflager (Öl, Pellets)",100,true,oil,true
+heat_energy,Wärmemenge,110,true,heat,true
+heat_allocator,Heizkostenverteiler,120,true,heat,true
+water_cold,Kaltwasser,130,true,water_cold,false
+water_hot,Warmwasser (Volumen),140,true,water_hot,true
+water_garden,Gartenwasser (Abzugszähler),150,true,water_cold,false
+waste_count,Müll (Leerungen),160,true,waste,false

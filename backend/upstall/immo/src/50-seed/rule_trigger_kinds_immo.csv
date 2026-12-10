@@ -1,0 +1,5 @@
+code,name,sort,is_system
+date,Datum erreicht,10,true
+threshold,Schwellwert überschritten,20,true
+event,Ereignis eingetreten,30,true
+state,Zustand oder Lücke,40,true

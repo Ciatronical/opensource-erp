@@ -1,0 +1,5 @@
+code,name,sort,active,is_system,is_final
+open,Offen,10,true,true,false
+done,Erledigt,20,true,true,true
+not_applicable,Nicht zutreffend,30,true,true,true
+blocked,"Blockiert, Rückfrage nötig",40,true,true,false

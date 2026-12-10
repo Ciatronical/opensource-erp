@@ -1,0 +1,11 @@
+code,name,sort,is_system
+text,Freitext,10,true
+yes_no,Ja oder Nein,20,true
+choice,Auswahl,30,true
+multi_choice,Mehrfachauswahl,40,true
+number,Zahl,50,true
+amount,Geldbetrag,60,true
+date,Datum,70,true
+record_ref,Verweis auf Datensatz,80,true
+party_ref,Verweis auf Person,90,true
+document_upload,Dokument nachreichen,100,true

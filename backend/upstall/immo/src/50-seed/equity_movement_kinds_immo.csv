@@ -1,0 +1,5 @@
+code,name,sort,is_system
+withdrawal,Privatentnahme,10,true
+contribution,Privateinlage,20,true
+shareholder_loan_in,Gesellschafterdarlehen an die Gesellschaft,30,true
+shareholder_loan_out,Rückzahlung Gesellschafterdarlehen,40,true

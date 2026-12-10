@@ -19,6 +19,19 @@
             >
                 {{ t('FakturaView.faktura.openVehicle') }}
             </v-btn>
+            <!-- Werkstattplaner (Schalter feature_werkstattplaner): gespeicherten Auftrag einplanen bzw. seinen Termin zeigen -->
+            <v-btn
+                v-if="plannerAvailable"
+                variant="tonal"
+                color="primary"
+                size="small"
+                prepend-icon="mdi-calendar-clock"
+                class="mr-2"
+                :title="t('PlannerView.title')"
+                :to="{ name: 'lxcars-planner', query: { order: plannerOrderId } }"
+            >
+                {{ t('PlannerView.block.schedule') }}
+            </v-btn>
             <!-- Werkstatt-Portale (AAG-Online, HGS-Data, Gutmann): dieselben Knöpfe wie in der Fahrzeugmaske -->
             <diag-portal-buttons
                 class="mr-2"
@@ -325,7 +338,9 @@ export default defineComponent({
         aagAvailable: { type: Boolean, default: false },
         aagLoading: { type: Boolean, default: false },
         hgsAvailable: { type: Boolean, default: false },
-        hgsLoading: { type: Boolean, default: false }
+        hgsLoading: { type: Boolean, default: false },
+        /** oe.id des gespeicherten Verkaufsauftrags — nur dann gibt es den Sprung in den Werkstattplaner */
+        plannerOrderId: { type: [Number, null], default: null }
     },
     emits: [
         'toggle-intern', 'blur-km-stand', 'car-change', 'car-create',
@@ -337,6 +352,7 @@ export default defineComponent({
         const oserp = oserpStore()
         // Gutmann-Diagnose (docs/features/gutmann.md): Schalter feature_gutmann und gewähltes Fahrzeug
         const gutmannAvailable = computed(() => oserp.isGutmannEnabled() && !!props.selectedCarId)
+        const plannerAvailable = computed(() => oserp.isWorkshopPlannerEnabled() && !!props.plannerOrderId)
 
         // Kennzeichen-Schnellanlage: Enter auf einen unbekannten Suchtext legt das Fahrzeug an
         const carSearch = ref('')
@@ -419,7 +435,7 @@ export default defineComponent({
             if (props.oeExtData.reparaturzeit_minuten) emit('repair-time-change', null)
         }
 
-        return { t, localShowBringetermin, localShowFertigstellung, carAutocomplete, carSearch, carNoDataText, onCarEnter, gutmannAvailable,
+        return { t, localShowBringetermin, localShowFertigstellung, carAutocomplete, carSearch, carNoDataText, onCarEnter, gutmannAvailable, plannerAvailable,
                  repairTimeInput, repairTimeRunning, repairTimePlaceholder, repairTimeIcon, repairTimeHint, commitRepairTime, clearRepairTime }
     }
 })

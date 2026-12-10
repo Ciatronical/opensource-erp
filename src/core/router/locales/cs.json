@@ -41,6 +41,7 @@
         "anschlagtafel": "/nastenka",
         "editCv": "/zakaznik-dodavatel/upravit",
         "lxcarsReports": "/uzivatel/reporty",
+        "lxcarsPlanner": "/planovac-dilny",
         "camera": "/kamery",
         "hr": "/personal",
         "hrPayroll": "/personal/mzdy",

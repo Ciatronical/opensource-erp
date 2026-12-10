@@ -56,6 +56,7 @@ const lxcarsDefaultsConfig = [
 
     { name: "lxcars_zeiterfassung", type: "headline", label: "crm_fields.lxcarsZeiterfassung" },
     { name: "lxcars_werkstattleitung_group", type: "dynamic-select", source: "auth_groups", itemTitle: "name", itemValue: "id", fieldstyle: "max-width: 60ch", label: "crm_fields.lxcarsWerkstattleitungGroup", tooltip: "crm_fields.lxcarsWerkstattleitungGroup_help" },
+    { name: "lxcars_planner_group", type: "dynamic-select", source: "auth_groups", itemTitle: "name", itemValue: "id", fieldstyle: "max-width: 60ch", label: "crm_fields.lxcarsPlannerGroup", tooltip: "crm_fields.lxcarsPlannerGroup_help" },
     { name: "lxcars_arbeitsbeginn", type: "input", inputType: "time", size: 10, fieldstyle: "max-width: 15ch", label: "crm_fields.lxcarsArbeitsbeginn", tooltip: "crm_fields.lxcarsArbeitsbeginn_help" },
     { name: "lxcars_arbeitsende", type: "input", inputType: "time", size: 10, fieldstyle: "max-width: 15ch", label: "crm_fields.lxcarsArbeitsende", tooltip: "crm_fields.lxcarsArbeitsende_help" },
     { name: "lxcars_pausen", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.lxcarsPausen", tooltip: "crm_fields.lxcarsPausen_help" },

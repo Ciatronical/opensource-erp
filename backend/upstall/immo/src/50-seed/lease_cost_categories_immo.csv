@@ -1,0 +1,26 @@
+code,name,sort,is_system,betrkv_no,is_allocable_residential,legal_ref
+property_tax,Laufende öffentliche Lasten (Grundsteuer),10,true,1,true,§ 2 Nr. 1 BetrKV
+water,Wasserversorgung,20,true,2,true,§ 2 Nr. 2 BetrKV
+sewage,Entwässerung,30,true,3,true,§ 2 Nr. 3 BetrKV
+heating,Zentrale Heizungsanlage,40,true,4,true,"§ 2 Nr. 4 BetrKV, Heizkostenverordnung"
+hot_water,Zentrale Warmwasserversorgung,50,true,5,true,"§ 2 Nr. 5 BetrKV, Heizkostenverordnung"
+heating_hot_water,Verbundene Heizungs- und Warmwasserversorgungsanlagen,60,true,6,true,"§ 2 Nr. 6 BetrKV, Heizkostenverordnung"
+elevator,Personen- oder Lastenaufzug,70,true,7,true,§ 2 Nr. 7 BetrKV
+street_cleaning_waste,Straßenreinigung und Müllbeseitigung,80,true,8,true,§ 2 Nr. 8 BetrKV
+building_cleaning,Gebäudereinigung und Ungezieferbekämpfung,90,true,9,true,§ 2 Nr. 9 BetrKV
+garden,Gartenpflege,100,true,10,true,§ 2 Nr. 10 BetrKV
+lighting,Beleuchtung (Allgemeinstrom),110,true,11,true,§ 2 Nr. 11 BetrKV
+chimney_sweep,Schornsteinreinigung,120,true,12,true,§ 2 Nr. 12 BetrKV
+insurance,Sach- und Haftpflichtversicherung,130,true,13,true,§ 2 Nr. 13 BetrKV
+caretaker,Hauswart,140,true,14,true,§ 2 Nr. 14 BetrKV
+antenna_cable,Gemeinschaftsantenne oder Breitbandkabel,150,true,15,true,§ 2 Nr. 15 BetrKV
+laundry,Einrichtungen für die Wäschepflege,160,true,16,true,§ 2 Nr. 16 BetrKV
+other_betrkv,Sonstige Betriebskosten (nur bei ausdrücklicher Vereinbarung),170,true,17,true,§ 2 Nr. 17 BetrKV
+electricity_supply,Haushalts- oder Betriebsstrom (Weiterberechnung),180,true,,false,kein Katalogeintrag der BetrKV; Weiterberechnung vertraglich vereinbaren
+administration,Verwaltungskosten,190,true,,false,§ 1 Abs. 2 Nr. 1 BetrKV (bei Wohnraum nicht umlagefähig)
+maintenance_repair,Instandhaltung und Instandsetzung,200,true,,false,§ 1 Abs. 2 Nr. 2 BetrKV (bei Wohnraum nicht umlagefähig)
+roof_and_structure,Dach und Fach (Instandhaltung der Gebäudesubstanz),210,true,,false,"Pachtvertrag, nicht Gegenstand der BetrKV"
+traffic_safety,Verkehrssicherungspflicht und Streupflicht,220,true,,false,Pachtvertrag oder Satzung
+public_charges,Öffentliche Abgaben und Erschließungsbeiträge,230,true,,false,Pachtvertrag oder Satzung
+internet_service,Internet oder Servicepauschale,240,true,,false,Vertrag
+other,Sonstige Kosten,250,true,,false,

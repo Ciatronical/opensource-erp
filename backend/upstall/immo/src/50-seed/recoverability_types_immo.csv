@@ -1,0 +1,5 @@
+code,name,sort,active,is_system
+yes,Umlagefähig,10,true,true
+no,Nicht umlagefähig,20,true,true
+partial,Teilweise umlagefähig,30,true,true
+na,Nicht zutreffend,40,true,true

@@ -1,0 +1,11 @@
+month_from,month_to,permille,legal_ref,source,verified_on,valid_from,note
+9,9,30,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+10,10,80,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+11,11,120,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+12,12,160,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+1,1,170,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+2,2,150,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+3,3,130,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+4,4,80,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+5,5,40,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,
+6,8,40,§ 9b Abs. 2 HeizkostenV,"ista Gradtagszahlentabelle (VDI 2067, DIN 4713), https://www.ista.com/de/kontakt-service/fachwissen/gradtagszahlentabelle/",2026-12-08,2008-01-01,"Juni bis August nur als Summe belegt; zu gleichen Teilen auf die drei Monate, innerhalb des Monats je Tag verteilt (Rechenweg in immo_p1_degree_weight)"

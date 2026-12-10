@@ -391,7 +391,8 @@
     "extensions": {
         "title": "Extensii",
         "intro": "Module de sine stătătoare cu schemă proprie de bază de date. Comutarea execută o actualizare a bazei de date și reîncarcă aplicația.",
-        "none": "Nicio extensie disponibilă."
+        "none": "Nicio extensie disponibilă.",
+        "blocked_by": "Nu poate fi activată cât timp {names} este activ."
     },
     "extensionChange": {
         "confirm_title": "Modificați extensiile?",
@@ -400,7 +401,8 @@
         "data_hint": "Datele unei extensii dezactivate se păstrează.",
         "confirm_button": "Da, modifică extensiile",
         "schema_update_required": "Extensiile nu au putut fi salvate. Executați mai întâi actualizarea bazei de date (Instrumente pentru dezvoltatori > Actualizare schemă).",
-        "save_failed": "Extensiile nu au putut fi salvate."
+        "save_failed": "Extensiile nu au putut fi salvate.",
+        "conflict": "Aceste extensii nu pot fi active simultan. Dezactivați mai întâi cealaltă extensie."
     },
     "configLoadError": "Konfigurationsfehler",
     "syntaxErrorInConfigFile": "Syntaxfehler in der Konfigurationsdatei",
@@ -760,6 +762,8 @@
         "lxcarsPausen_help": "Timpuri de pauză separate prin virgulă, format: HH:MM-HH:MM (ex. 09:00-09:30, 12:00-12:30). Cronometrul se pune automat pe pauză în timpul pauzelor.",
         "lxcarsWerkstattleitungGroup": "Conducere atelier (grup)",
         "lxcarsWerkstattleitungGroup_help": "Grup de utilizatori pentru conducătorii de atelier. Membrii acestui grup văd raportul de echipă cu compararea tuturor mecanicilor.",
+        "lxcarsPlannerGroup": "Planificator atelier (grup)",
+        "lxcarsPlannerGroup_help": "Grup de utilizatori pentru planificatorul atelierului. Membrii acestui grup pot planifica în planificatorul atelierului și pot gestiona programul de lucru și absențele. Conducerea atelierului și administratorii pot oricând. Dacă nu este selectat niciun grup, toți pot planifica.",
         "lxcarsZeiterfassung": "Pontaj",
         "whatsappProfilePicture": {
             "errFormat": "Sunt permise doar JPEG și PNG",
@@ -1628,7 +1632,15 @@
         "timeoutSeconds": "Închidere automată după",
         "typeBarrier": "Barieră",
         "typeGate": "Poartă",
-        "typeLight": "Semafor / Lumină"
+        "typeLight": "Semafor / Lumină",
+        "openOrderSkip": "Raportează doar sosirile",
+        "openOrderSkip_help": "Când este activ: un vehicul cu o comandă de service deschisă este raportat o dată pe comandă în bara de informații (un clic deschide comanda), un vehicul fără comandă deschisă o dată pe zi. Celelalte intrări – manevre, probe de drum – nu sunt raportate. După închiderea unei comenzi, următoarea intrare este raportată din nou. Poarta nu se deschide pentru vehiculele cu comandă deschisă. Când este dezactivat: fiecare intrare este raportată.",
+        "complaintDays": "Fereastră de reclamații (zile)",
+        "complaintDays_help": "Dacă un vehicul revine în acest număr de zile după închiderea comenzii sale, este evidențiat în bara de informații ca posibilă reclamație. Implicit: 2.",
+        "absenceDays": "Raportează din nou după absență (zile)",
+        "absenceDays_help": "Un vehicul cu comandă deschisă este raportat din nou dacă camera nu l-a văzut deloc atâtea zile (programare ulterioară). 0 = oprit. Implicit: 3.",
+        "regularDays": "Ascunde obișnuiții de la (zile)",
+        "regularDays_help": "Un vehicul fără comandă văzut în cel puțin atâtea din ultimele 7 zile (angajat, vecin, furnizor) nu mai este raportat. 0 = oprit. Implicit: 3."
     },
     "einvoice": {
         "tab_title": "Factură electronică",
@@ -1687,5 +1699,7 @@
         "finish": "Finalizare",
         "close": "Închide",
         "stepOf": "Pasul {step} din {total}"
-    }
+    },
+    "featureWorkshopPlanner": "Planificator atelier",
+    "featureWorkshopPlannerDesc": "Tablă de planificare pentru atelier: planificarea comenzilor pe mecanic și oră, cu grad de ocupare, absențe și comparație între planificat și real. Element de meniu sub Vehicule."
 }

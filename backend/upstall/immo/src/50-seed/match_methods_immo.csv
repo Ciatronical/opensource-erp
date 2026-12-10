@@ -1,0 +1,10 @@
+code,name,sort,active,is_system,base_confidence
+reference,Zahlungsreferenz des Vertrags oder End-to-End-Id,10,true,true,0.98
+payer_account,Zahlerkonto (auch Dritte wie Amt oder Jobcenter),20,true,true,0.95
+customer_iban,IBAN im Kundenstamm,30,true,true,0.9
+history_iban,Frühere bestätigte Zahlung derselben IBAN,40,true,true,0.85
+history_name,Früherer Gegenname,50,true,true,0.8
+name_fuzzy,"Name unscharf, inklusive Namenshistorie und Gemeinschaftsnamen",60,true,true,0.65
+amount_only,"Betrag allein (nur Hinweis, nie automatisch)",70,true,true,0.3
+rule,Gelernte Erkennungsregel,80,true,true,0.9
+manual,Manuell zugeordnet,90,true,true,1.0

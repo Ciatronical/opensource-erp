@@ -1,0 +1,4 @@
+code,name,sort,is_system,legal_ref,note
+auto,Nach überwiegender Nutzung,10,true,§ 8 Abs. 1 CO2KostAufG,Die Nutzungsart folgt dem Wohnanteil an der Fläche
+residential,Wohngebäude,20,true,§ 5 CO2KostAufG,Stufenmodell
+non_residential,Nichtwohngebäude,30,true,§ 8 CO2KostAufG,Hälftige Aufteilung

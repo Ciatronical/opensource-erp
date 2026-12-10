@@ -1,5 +1,7 @@
 {
     "CalendarView": {
+        "showPlannerBlocks": "车间计划",
+        "showPlannerBlocksHint": "在日历中显示或隐藏车间计划器的区块",
         "title": "日历",
         "actions": {
             "create": "新建日程",
@@ -20,6 +22,7 @@
             "saveError": "保存时出错",
             "deleted": "日程已删除",
             "error": "发生错误",
+            "plannerBlock": "此日程属于车间计划器，请在那里修改。",
             "categoryDeleted": "类别已删除",
             "categorySaved": "类别已保存"
         },
@@ -40,6 +43,7 @@
         "titleCreate": "新建日程",
         "titleEdit": "编辑日程",
         "done": "完成",
+        "discard": "关闭且不保存",
         "title": "标题",
         "allDay": "全天",
         "start": "开始",

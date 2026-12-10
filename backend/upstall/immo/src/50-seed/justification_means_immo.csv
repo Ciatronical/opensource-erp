@@ -1,0 +1,12 @@
+code,name,sort,is_system,legal_basis,min_items,usage_class_code,is_comparison_based
+rent_index_simple,Mietspiegel,10,true,"§ 558a Abs. 2 Nr. 1, § 558c BGB",,residential,true
+rent_index_qualified,Qualifizierter Mietspiegel,20,true,"§ 558a Abs. 2 Nr. 1 und Abs. 3, § 558d BGB",,residential,true
+rent_database,Auskunft aus einer Mietdatenbank,30,true,"§ 558a Abs. 2 Nr. 2, § 558e BGB",,residential,true
+expert_opinion,Gutachten eines öffentlich bestellten und vereidigten Sachverständigen,40,true,§ 558a Abs. 2 Nr. 3 BGB,,residential,true
+comparables,Mindestens drei Vergleichswohnungen,50,true,§ 558a Abs. 2 Nr. 4 BGB,3,residential,true
+neighbor_rent_index,Mietspiegel einer vergleichbaren Gemeinde,60,true,§ 558a Abs. 4 BGB,,residential,true
+index_clause,Indexklausel im Vertrag (Berechnung),70,true,§ 557b Abs. 3 BGB,,,false
+step_clause,Staffelvereinbarung im Vertrag,80,true,§ 557a BGB,,,false
+calculation,Berechnung der Kosten und der Umlage,90,true,§ 559b Abs. 1 BGB,,,false
+settlement_reference,Bezug auf die Betriebskostenabrechnung,100,true,§ 560 BGB,,,false
+none,Keine Begründung (Vereinbarung),110,true,,,,false

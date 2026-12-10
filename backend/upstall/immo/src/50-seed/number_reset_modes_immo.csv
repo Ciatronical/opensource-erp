@@ -1,0 +1,8 @@
+code,name,sort,active,is_system,period_code,per_owner,per_building
+never,Nie zurücksetzen,10,true,true,none,false,false
+yearly,Jährlich,20,true,true,year,false,false
+monthly,Monatlich,30,true,true,month,false,false
+per_owner,Je Eigentümer fortlaufend,40,true,true,none,true,false
+per_owner_yearly,Je Eigentümer und Jahr,50,true,true,year,true,false
+per_building,Je Haus fortlaufend,60,true,true,none,false,true
+per_building_yearly,Je Haus und Jahr,70,true,true,year,false,true

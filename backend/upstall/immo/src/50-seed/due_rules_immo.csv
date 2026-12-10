@@ -1,0 +1,8 @@
+code,name,sort,is_system,in_advance,uses_working_days,uses_day_number
+in_advance_first,Zum Ersten der Periode im Voraus,10,true,true,false,false
+in_advance_working_day,Bis zum n-ten Werktag der Periode im Voraus,20,true,true,true,true
+in_advance_day,Zum n-ten Kalendertag der Periode im Voraus,30,true,true,false,true
+arrears_last_day,Nachträglich zum Periodenende,40,true,false,false,false
+arrears_day,Nachträglich zum n-ten Tag nach Periodenende,50,true,false,false,true
+fixed_date,Fester Kalendertag im Jahr (Tag und Monat der ersten Fälligkeit),60,true,true,false,true
+on_demand,Nach Rechnungsstellung oder Abruf,70,true,false,false,false
