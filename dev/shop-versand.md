@@ -1015,3 +1015,67 @@ Lieferung in das Land und sobald die Grenze erreicht ist.
 eine eigene Versandart, „Freigrenze gilt“ nur bei der fürs Inland. Beispiel:
 „Paket Deutschland“ (Preisstufe nur Zone Inland, Freigrenze gilt) und „Paket
 Europa“ (Preisstufe Zone Europa, Freigrenze gilt nicht).
+
+## Postleitzahlgebiete (2026-12-10)
+
+Anlass: Der Lieferant TKM Systemtechnik liefert nur in bestimmte
+Postleitzahlen. Die Lösung ist allgemein: Eine Zone kann ein Land auf
+Postleitzahlen begrenzen; eine Versandart, die nur für eine solche Zone eine
+Preisstufe hat, liefert nur dorthin.
+
+- **Tabelle `shipping_zone_zipcode_shop`** (Zone, Land, `prefix`): je Zeile ein
+  Anfangsstück. „15378“ trifft genau diese Postleitzahl, „153“ alle, die so
+  beginnen. Keine Zeile zu Zone und Land = das ganze Land, wie bisher. Die
+  Zeilen hängen am Land der Zone (Fremdschlüssel auf
+  `shipping_zone_country_shop`): verlässt es die Zone, gehen sie mit.
+- **Keine Bereiche in der Datenbank.** Die Zonenmaske nimmt Bereiche an
+  („15230-15378“) und zerlegt sie beim Verlassen des Felds in Anfangsstücke
+  (`src/features/shop/utils/zipcode-prefixes.js`). Ein Bereich gilt nur bei
+  gleich langen Ziffernfolgen — „00-001“ (Polen) bleibt eine Postleitzahl.
+- **Vergleichsform `shop_zipcode_clean()`:** Großbuchstaben, ohne
+  vorangestelltes Länderkürzel („D-“, „LV-“), ohne Leerzeichen und
+  Bindestriche. So gilt eine Regel für alle Länder, auch für Postleitzahlen mit
+  Buchstaben; dort ersetzt das Anfangsstück den Bereich.
+- **Zonen eines Lieferziels:** `shop_destination_zones(land, plz)` —
+  Postleitzahlgebiete vor Zonen für das ganze Land, unter mehreren Gebieten das
+  mit dem längsten zutreffenden Anfangsstück, dann wie bisher die Zone mit den
+  wenigsten Ländern. `shop_country_zones(land)` liefert nur noch Zonen, die das
+  Land ganz enthalten.
+- **Warenkorb:** `shop_cart_shipping` und `shop_cart_shipping_options` haben
+  den vierten Parameter `p_zipcode`. Scheitert der Versand nur an der
+  Postleitzahl, lautet der Status `zipcode_missing` (keine angegeben) oder
+  `zipcode_not_delivered` (außerhalb des Gebiets); dieselben Gründe stehen an
+  der Versandart in der Versandwahl.
+- **Woher die Postleitzahl kommt** — immer aus derselben Quelle wie das Land
+  (`shopShippingDestination`, `cartShippingDestination`): Adresse aus der
+  Kasse, sonst das im Warenkorb gewählte Land mit der dazu angegebenen
+  Postleitzahl (`carts_hugoshop.shipping_zipcode`), sonst Standard-Lieferadresse
+  bzw. Rechnungsadresse des Kontos. Zahlung (auch PayPal Express nach der
+  Rückkehr) und Rechnung rechnen mit der Lieferadresse der Bestellung.
+- **Shop-Oberfläche:** Der Warenkorb zeigt unter dem Lieferland das Feld
+  „Postleitzahl des Lieferorts“, wenn das Lieferland Postleitzahlgebiete hat
+  (`shippingZipcodeAsked`). Übernommen wird mit Knopf oder Eingabetaste über
+  `chooseShippingCountry` (Parameter `zipcode`). In der Kasse gilt die
+  Postleitzahl der Adresse.
+- **Artikelkarte** (`shop_part_shipping_prices`): je Postleitzahlgebiet eine
+  weitere Zeile, benannt nach Zone, Land und den ersten Anfangsstücken.
+- **Sammelzuweisung:** Eine Versandart mit Anbieter lässt sich in der Ansicht
+  „Versandarten“ allen Artikeln dieses Lieferanten zuordnen oder wieder nehmen
+  (`assignShopShippingVendorParts`, `shop_shipping_vendor_parts`). Zugeordnete
+  Artikel lassen nur noch ihre zugeordneten Versandarten zu.
+
+Grenzen:
+
+- Die Produktseite ist statisch und kennt die Postleitzahl des Besuchers nicht;
+  ob geliefert wird, zeigt erst der Warenkorb.
+- Für die Veröffentlichung genügt weiterhin eine Preisstufe in irgendeiner
+  Zone: Ein Artikel mit nur einer gebietsbeschränkten Versandart wird
+  veröffentlicht, ist außerhalb des Gebiets aber nicht bestellbar.
+- eBay kennt keine Positivliste von Postleitzahlen; dort bleibt die
+  Versandrichtlinie maßgeblich.
+
+| Lieferziel | Versandart nur mit Preisstufe im Gebiet | Versandart mit Preisstufe „Inland“ |
+|---|---|---|
+| Postleitzahl im Gebiet | wählbar, Preis des Gebiets | wählbar |
+| Postleitzahl außerhalb | „Nicht für diese Postleitzahl“ | wählbar |
+| keine Postleitzahl | „Bitte Postleitzahl angeben“ | wählbar |

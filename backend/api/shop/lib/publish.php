@@ -351,7 +351,8 @@ function shopStagingFollowGrants($db, int $kanal, array $freigaben): array {
  * @param int $kanal HugoShop — Preis, Texte, Angebot und Adressen des Kanals
  * @param int $partsId Artikel
  * @return array artikel, shop (darin taxonomy, categories_url, categories_title,
- *               category_url aus der Kanalkarte; images, image_urls, image_sizes
+ *               category_url aus der Kanalkarte; contact_url = Kontaktseite der
+ *               Webseite; images, image_urls, image_sizes
  *               gleich lang und gleich geordnet), betrieb, versand
  *               (shop_part_shipping_check: passt eine Versandart in diesem HugoShop)
  * @throws ApiError PART_NOT_FOUND
@@ -465,6 +466,15 @@ function shopPageData($db, int $kanal, int $partsId): array {
     // Taxonomie und Adressen der Kategorien aus der Kanalkarte — die Vorlage
     // trägt keinen festen Pfad (shopChannelCategoryPaths)
     $kategoriePfade = shopChannelCategoryPaths($db, $kanal);
+
+    // Kontaktseite der Webseite (contact_page, relativ zum Verzeichnis des
+    // Kundenportals) — Ziel des Anfrage-Knopfs. Je Kanal einmal gelesen: ein
+    // Lauf ruft diese Funktion für jeden Artikel auf.
+    static $kontaktSeiten = [];
+    if (!isset($kontaktSeiten[$kanal])) {
+        $webseite = shopWebsiteOfChannel($db, $kanal);
+        $kontaktSeiten[$kanal] = $webseite > 0 ? websitePagePath($db, $webseite, 'contact_page', 'kontakt/') : '';
+    }
     $kategorie      = trim((string)($zeile['hugoshop_category'] ?? ''));
     // Adressteil der Kategorie nach der Regel des Vorlagensatzes (shopCategoryPath)
     $kategorieRegeln = shopCategoryRules(shopSiteValue($db, $kanal, 'template_set', 'standard'));
@@ -522,6 +532,8 @@ function shopPageData($db, int $kanal, int $partsId): array {
             'categories_url' => $kategoriePfade['index'],
             'categories_title' => $kategoriePfade['title'],
             'category_url'   => '' === $kategorie ? '' : shopChannelCategoryUrl($kategoriePfade, shopCategoryPath($kategorieRegeln, $kategorie)),
+            // Kontaktseite der Webseite, leer ohne Webseite
+            'contact_url'    => $kontaktSeiten[$kanal],
             'hyperlink'      => (string)($zeile['hugoshop_hyperlink'] ?? ''),
             'breadcrumbs'    => $liste($zeile['hugoshop_breadcrumbs']),
             'images'         => $bilder,

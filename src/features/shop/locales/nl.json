@@ -445,7 +445,22 @@
             "saved": "Opgeslagen.",
             "deleted": "Verwijderd.",
             "cancel": "Annuleren",
-            "delete": "Verwijderen"
+            "delete": "Verwijderen",
+            "zipcodes": "Postcodes",
+            "zipcodesChip": "{country}: {count} items",
+            "zipcodesHint": "Beperkt een land van deze zone tot postcodes, bijvoorbeeld tot het leveringsgebied van een leverancier. Scheid items met komma's of regeleinden. „15378” geldt voor precies deze postcode, „153” voor alle postcodes die zo beginnen. Een bereik zoals „15230-15378” wordt bij het verlaten van het veld opgesplitst. Zonder items geldt het hele land.",
+            "zipcodesCountry": "Land",
+            "zipcodesList": "Postcodes, beginstukken of bereiken",
+            "zipcodesWholeCountry": "Hele land",
+            "zipcodesInvalid": "Niet herkend: {entries}",
+            "vendorParts": "{assigned} van {count} artikelen van de leverancier toegewezen",
+            "vendorPartsAssign": "Aan alle artikelen van de leverancier toewijzen",
+            "vendorPartsRemove": "Toewijzing bij de artikelen van de leverancier verwijderen",
+            "vendorPartsAssignConfirm": "De verzendmethode „{name}” wordt aan {count} artikelen van de leverancier toegewezen. Deze artikelen staan daarna alleen nog hun toegewezen verzendmethoden toe.",
+            "vendorPartsRemoveConfirm": "De verzendmethode „{name}” wordt bij {count} artikelen van de leverancier verwijderd. Artikelen zonder toewijzing staan weer alle verzendmethoden toe.",
+            "vendorPartsAssigned": "{count} artikelen toegewezen.",
+            "vendorPartsRemoved": "Toewijzing bij {count} artikelen verwijderd.",
+            "confirm": "Uitvoeren"
         },
         "deliveryTerm": {
             "edit": "Leveringsvoorwaarde bewerken",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Het artikel heeft al een door OSERP geplaatste eBay-aanbieding.",
             "EBAY_PART_NOT_IN_CHANNEL": "Het artikel staat niet in het eBay-kanaal.",
             "EBAY_ACCOUNT_IN_USE": "Dit eBay-account is al in een ander kanaal ingericht.",
-            "EBAY_DISABLED": "Het eBay-kanaal is uitgeschakeld."
+            "EBAY_DISABLED": "Het eBay-kanaal is uitgeschakeld.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Deze verzendmethode heeft geen leverancier."
         },
         "orderStatus": {
             "open": "Open",

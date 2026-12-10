@@ -445,7 +445,22 @@
             "saved": "已保存。",
             "deleted": "已删除。",
             "cancel": "取消",
-            "delete": "删除"
+            "delete": "删除",
+            "zipcodes": "邮政编码",
+            "zipcodesChip": "{country}：{count} 条",
+            "zipcodesHint": "将此区域中的某个国家限定为若干邮政编码，例如供应商的配送范围。条目之间用逗号或换行分隔。“15378”仅匹配该邮政编码，“153”匹配所有以此开头的邮政编码。类似“15230-15378”的区间会在离开输入框时自动拆分。没有条目时适用于整个国家。",
+            "zipcodesCountry": "国家",
+            "zipcodesList": "邮政编码、开头部分或区间",
+            "zipcodesWholeCountry": "整个国家",
+            "zipcodesInvalid": "无法识别：{entries}",
+            "vendorParts": "供应商的 {count} 件商品中已分配 {assigned} 件",
+            "vendorPartsAssign": "分配给该供应商的全部商品",
+            "vendorPartsRemove": "取消该供应商商品的分配",
+            "vendorPartsAssignConfirm": "配送方式“{name}”将分配给该供应商的 {count} 件商品。此后这些商品只允许其已分配的配送方式。",
+            "vendorPartsRemoveConfirm": "配送方式“{name}”将从该供应商的 {count} 件商品中移除。未分配的商品重新允许所有配送方式。",
+            "vendorPartsAssigned": "已分配 {count} 件商品。",
+            "vendorPartsRemoved": "已取消 {count} 件商品的分配。",
+            "confirm": "执行"
         },
         "deliveryTerm": {
             "edit": "编辑交货条件",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "该商品已有由 OSERP 创建的 eBay 刊登。",
             "EBAY_PART_NOT_IN_CHANNEL": "该商品不在 eBay 渠道中。",
             "EBAY_ACCOUNT_IN_USE": "此 eBay 账户已在另一个渠道中设置。",
-            "EBAY_DISABLED": "eBay 渠道已关闭。"
+            "EBAY_DISABLED": "eBay 渠道已关闭。",
+            "SHIPPING_METHOD_VENDOR_MISSING": "此配送方式没有供应商。"
         },
         "orderStatus": {
             "open": "未处理",

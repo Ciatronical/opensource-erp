@@ -445,7 +445,22 @@
             "saved": "Tallennettu.",
             "deleted": "Poistettu.",
             "cancel": "Peruuta",
-            "delete": "Poista"
+            "delete": "Poista",
+            "zipcodes": "Postinumerot",
+            "zipcodesChip": "{country}: {count} merkintää",
+            "zipcodesHint": "Rajaa tämän vyöhykkeen maan postinumeroihin, esimerkiksi toimittajan jakelualueeseen. Erota merkinnät pilkulla tai rivinvaihdolla. ”15378” koskee täsmälleen tätä postinumeroa, ”153” kaikkia näin alkavia. Väli kuten ”15230-15378” puretaan, kun kentästä poistutaan. Ilman merkintöjä koko maa on voimassa.",
+            "zipcodesCountry": "Maa",
+            "zipcodesList": "Postinumerot, alkuosat tai välit",
+            "zipcodesWholeCountry": "Koko maa",
+            "zipcodesInvalid": "Ei tunnistettu: {entries}",
+            "vendorParts": "{assigned} / {count} toimittajan nimikkeestä liitetty",
+            "vendorPartsAssign": "Liitä kaikkiin toimittajan nimikkeisiin",
+            "vendorPartsRemove": "Poista liitos toimittajan nimikkeistä",
+            "vendorPartsAssignConfirm": "Toimitustapa ”{name}” liitetään {count} toimittajan nimikkeeseen. Nämä nimikkeet sallivat sen jälkeen vain niihin liitetyt toimitustavat.",
+            "vendorPartsRemoveConfirm": "Toimitustapa ”{name}” poistetaan {count} toimittajan nimikkeestä. Nimikkeet ilman liitosta sallivat jälleen kaikki toimitustavat.",
+            "vendorPartsAssigned": "{count} nimikettä liitetty.",
+            "vendorPartsRemoved": "Liitos poistettu {count} nimikkeestä.",
+            "confirm": "Suorita"
         },
         "deliveryTerm": {
             "edit": "Muokkaa toimitusehtoa",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Tuotteella on jo OSERPin luoma eBay-ilmoitus.",
             "EBAY_PART_NOT_IN_CHANNEL": "Tuote ei ole eBay-kanavassa.",
             "EBAY_ACCOUNT_IN_USE": "Tämä eBay-tili on jo määritetty toiseen kanavaan.",
-            "EBAY_DISABLED": "eBay-kanava on pois päältä."
+            "EBAY_DISABLED": "eBay-kanava on pois päältä.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Tällä toimitustavalla ei ole toimittajaa."
         },
         "orderStatus": {
             "open": "Avoin",

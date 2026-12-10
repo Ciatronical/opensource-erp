@@ -445,7 +445,22 @@
             "saved": "Enregistré.",
             "deleted": "Supprimé.",
             "cancel": "Annuler",
-            "delete": "Supprimer"
+            "delete": "Supprimer",
+            "zipcodes": "Codes postaux",
+            "zipcodesChip": "{country} : {count} entrées",
+            "zipcodesHint": "Limite un pays de cette zone à des codes postaux, par exemple à la zone de livraison d'un fournisseur. Séparez les entrées par des virgules ou des retours à la ligne. « 15378 » correspond exactement à ce code postal, « 153 » à tous ceux qui commencent ainsi. Une plage telle que « 15230-15378 » est décomposée lorsque vous quittez le champ. Sans entrée, le pays entier s'applique.",
+            "zipcodesCountry": "Pays",
+            "zipcodesList": "Codes postaux, débuts de code ou plages",
+            "zipcodesWholeCountry": "Pays entier",
+            "zipcodesInvalid": "Non reconnu : {entries}",
+            "vendorParts": "{assigned} articles du fournisseur sur {count} affectés",
+            "vendorPartsAssign": "Affecter à tous les articles du fournisseur",
+            "vendorPartsRemove": "Retirer l'affectation des articles du fournisseur",
+            "vendorPartsAssignConfirm": "Le mode de livraison « {name} » sera affecté à {count} articles du fournisseur. Ces articles n'autoriseront ensuite que leurs modes de livraison affectés.",
+            "vendorPartsRemoveConfirm": "Le mode de livraison « {name} » sera retiré de {count} articles du fournisseur. Les articles sans affectation autorisent de nouveau tous les modes de livraison.",
+            "vendorPartsAssigned": "{count} articles affectés.",
+            "vendorPartsRemoved": "Affectation retirée de {count} articles.",
+            "confirm": "Exécuter"
         },
         "deliveryTerm": {
             "edit": "Modifier la condition de livraison",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "L'article a déjà une annonce eBay créée par OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "L'article n'est pas dans le canal eBay.",
             "EBAY_ACCOUNT_IN_USE": "Ce compte eBay est déjà configuré dans un autre canal.",
-            "EBAY_DISABLED": "Le canal eBay est désactivé."
+            "EBAY_DISABLED": "Le canal eBay est désactivé.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Ce mode de livraison n'a pas de fournisseur."
         },
         "orderStatus": {
             "open": "Ouvert",

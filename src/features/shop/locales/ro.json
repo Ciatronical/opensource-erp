@@ -445,7 +445,22 @@
             "saved": "Salvat.",
             "deleted": "Șters.",
             "cancel": "Anulează",
-            "delete": "Șterge"
+            "delete": "Șterge",
+            "zipcodes": "Coduri poștale",
+            "zipcodesChip": "{country}: {count} intrări",
+            "zipcodesHint": "Limitează o țară din această zonă la coduri poștale, de exemplu la zona de livrare a unui furnizor. Separați intrările prin virgule sau rânduri noi. „15378” corespunde exact acestui cod poștal, „153” tuturor celor care încep astfel. Un interval precum „15230-15378” este descompus la părăsirea câmpului. Fără intrări se aplică întreaga țară.",
+            "zipcodesCountry": "Țară",
+            "zipcodesList": "Coduri poștale, prefixe sau intervale",
+            "zipcodesWholeCountry": "Întreaga țară",
+            "zipcodesInvalid": "Nerecunoscut: {entries}",
+            "vendorParts": "{assigned} din {count} articole ale furnizorului atribuite",
+            "vendorPartsAssign": "Atribuie tuturor articolelor furnizorului",
+            "vendorPartsRemove": "Elimină atribuirea de la articolele furnizorului",
+            "vendorPartsAssignConfirm": "Metoda de livrare „{name}” va fi atribuită la {count} articole ale furnizorului. Aceste articole vor permite apoi doar metodele de livrare atribuite.",
+            "vendorPartsRemoveConfirm": "Metoda de livrare „{name}” va fi eliminată de la {count} articole ale furnizorului. Articolele fără atribuire permit din nou toate metodele de livrare.",
+            "vendorPartsAssigned": "Articole atribuite: {count}.",
+            "vendorPartsRemoved": "Atribuire eliminată de la articole: {count}.",
+            "confirm": "Execută"
         },
         "deliveryTerm": {
             "edit": "Editează condiția de livrare",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Articolul are deja un anunț eBay publicat de OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "Articolul nu este în canalul eBay.",
             "EBAY_ACCOUNT_IN_USE": "Acest cont eBay este deja configurat în alt canal.",
-            "EBAY_DISABLED": "Canalul eBay este oprit."
+            "EBAY_DISABLED": "Canalul eBay este oprit.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Această metodă de livrare nu are furnizor."
         },
         "orderStatus": {
             "open": "Deschisă",

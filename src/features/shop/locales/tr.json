@@ -445,7 +445,22 @@
             "saved": "Kaydedildi.",
             "deleted": "Silindi.",
             "cancel": "İptal",
-            "delete": "Sil"
+            "delete": "Sil",
+            "zipcodes": "Posta kodları",
+            "zipcodesChip": "{country}: {count} kayıt",
+            "zipcodesHint": "Bu bölgedeki bir ülkeyi posta kodlarıyla sınırlar; örneğin bir tedarikçinin teslimat alanıyla. Kayıtları virgül veya satır sonu ile ayırın. “15378” tam olarak bu posta kodunu, “153” böyle başlayanların tümünü kapsar. “15230-15378” gibi bir aralık, alandan çıkıldığında parçalara ayrılır. Kayıt yoksa ülkenin tamamı geçerlidir.",
+            "zipcodesCountry": "Ülke",
+            "zipcodesList": "Posta kodları, başlangıçlar veya aralıklar",
+            "zipcodesWholeCountry": "Ülkenin tamamı",
+            "zipcodesInvalid": "Tanınmadı: {entries}",
+            "vendorParts": "Tedarikçinin {count} ürününden {assigned} tanesi atandı",
+            "vendorPartsAssign": "Tedarikçinin tüm ürünlerine ata",
+            "vendorPartsRemove": "Tedarikçinin ürünlerinden atamayı kaldır",
+            "vendorPartsAssignConfirm": "“{name}” gönderim yöntemi tedarikçinin {count} ürününe atanacak. Bu ürünler bundan sonra yalnızca atanmış gönderim yöntemlerine izin verir.",
+            "vendorPartsRemoveConfirm": "“{name}” gönderim yöntemi tedarikçinin {count} ürününden kaldırılacak. Ataması olmayan ürünler yeniden tüm gönderim yöntemlerine izin verir.",
+            "vendorPartsAssigned": "{count} ürün atandı.",
+            "vendorPartsRemoved": "{count} üründen atama kaldırıldı.",
+            "confirm": "Uygula"
         },
         "deliveryTerm": {
             "edit": "Teslimat koşulunu düzenle",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Ürünün zaten OSERP tarafından yayınlanmış bir eBay ilanı var.",
             "EBAY_PART_NOT_IN_CHANNEL": "Ürün eBay kanalında değil.",
             "EBAY_ACCOUNT_IN_USE": "Bu eBay hesabı zaten başka bir kanalda tanımlı.",
-            "EBAY_DISABLED": "eBay kanalı kapalı."
+            "EBAY_DISABLED": "eBay kanalı kapalı.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Bu gönderim yönteminin tedarikçisi yok."
         },
         "orderStatus": {
             "open": "Açık",

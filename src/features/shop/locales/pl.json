@@ -445,7 +445,22 @@
             "saved": "Zapisano.",
             "deleted": "Usunięto.",
             "cancel": "Anuluj",
-            "delete": "Usuń"
+            "delete": "Usuń",
+            "zipcodes": "Kody pocztowe",
+            "zipcodesChip": "{country}: {count} wpisów",
+            "zipcodesHint": "Ogranicza kraj tej strefy do kodów pocztowych, na przykład do obszaru dostaw dostawcy. Wpisy oddzielaj przecinkami lub znakami nowej linii. „15378” oznacza dokładnie ten kod pocztowy, „153” wszystkie zaczynające się w ten sposób. Zakres taki jak „15230-15378” zostanie rozłożony po opuszczeniu pola. Bez wpisów obowiązuje cały kraj.",
+            "zipcodesCountry": "Kraj",
+            "zipcodesList": "Kody pocztowe, początki kodów lub zakresy",
+            "zipcodesWholeCountry": "Cały kraj",
+            "zipcodesInvalid": "Nie rozpoznano: {entries}",
+            "vendorParts": "Przypisano {assigned} z {count} artykułów dostawcy",
+            "vendorPartsAssign": "Przypisz do wszystkich artykułów dostawcy",
+            "vendorPartsRemove": "Usuń przypisanie z artykułów dostawcy",
+            "vendorPartsAssignConfirm": "Sposób wysyłki „{name}” zostanie przypisany do {count} artykułów dostawcy. Artykuły te będą potem dopuszczać tylko przypisane sposoby wysyłki.",
+            "vendorPartsRemoveConfirm": "Sposób wysyłki „{name}” zostanie usunięty z {count} artykułów dostawcy. Artykuły bez przypisania ponownie dopuszczają wszystkie sposoby wysyłki.",
+            "vendorPartsAssigned": "Przypisano artykuły: {count}.",
+            "vendorPartsRemoved": "Usunięto przypisanie z artykułów: {count}.",
+            "confirm": "Wykonaj"
         },
         "deliveryTerm": {
             "edit": "Edytuj warunek dostawy",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Artykuł ma już ofertę eBay wystawioną przez OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "Artykuł nie jest w kanale eBay.",
             "EBAY_ACCOUNT_IN_USE": "To konto eBay jest już skonfigurowane w innym kanale.",
-            "EBAY_DISABLED": "Kanał eBay jest wyłączony."
+            "EBAY_DISABLED": "Kanał eBay jest wyłączony.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Ten sposób wysyłki nie ma dostawcy."
         },
         "orderStatus": {
             "open": "Otwarte",

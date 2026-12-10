@@ -12,6 +12,12 @@
     ranghöchste), Grenzen für Gewicht und Abmessungen und Preisstufen je
     Kanal, Zone, Gewicht und Stückzahl.
 
+    Postleitzahlgebiete (dev/shop-versand.md, 2026-12-10): Eine Zone kann ein
+    Land auf Postleitzahlen begrenzen — je Land eine Liste von Anfangsstücken;
+    eingegebene Bereiche zerlegt die Maske (utils/zipcode-prefixes.js). Eine
+    Versandart mit Anbieter lässt sich allen seinen Artikeln auf einmal
+    zuordnen (Sammelzuweisung).
+
     Gespeichert wird verzögert nach jeder Änderung, wie in den übrigen Karten.
     Versandarten und Zonen liegen in eigenen Tabellen; die Karte lädt und
     speichert deshalb selbst über die Shop-API.
@@ -84,6 +90,65 @@
                             />
                         </v-col>
                     </v-row>
+
+                    <!-- Postleitzahlgebiete: je Land der Zone eine Liste von Anfangsstücken -->
+                    <div class="d-flex align-center flex-wrap ga-2">
+                        <v-btn
+                            size="small"
+                            variant="text"
+                            :prepend-icon="zone.plzOffen ? 'mdi-chevron-up' : 'mdi-map-marker-radius-outline'"
+                            :disabled="!zone.countries.length"
+                            @click="plzUmschalten(zone)"
+                        >
+                            {{ t('ShopView.shippingConfig.zipcodes') }}
+                        </v-btn>
+                        <v-chip
+                            v-for="land in plzLaender(zone)"
+                            :key="land"
+                            size="x-small"
+                            variant="tonal"
+                            @click="plzOeffnen(zone, land)"
+                        >
+                            {{ t('ShopView.shippingConfig.zipcodesChip', { country: land, count: zone.zipcodes[land].length }) }}
+                        </v-chip>
+                    </div>
+                    <v-expand-transition>
+                        <div v-if="zone.plzOffen && zone.countries.length">
+                            <div class="text-caption text-medium-emphasis mb-2">{{ t('ShopView.shippingConfig.zipcodesHint') }}</div>
+                            <v-row dense>
+                                <v-col cols="12" sm="4" class="py-1">
+                                    <v-select
+                                        v-model="zone.plzLand"
+                                        :items="landAuswahl.filter(l => zone.countries.includes(l.value))"
+                                        :label="t('ShopView.shippingConfig.zipcodesCountry')"
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details
+                                        @update:model-value="plzTextSetzen(zone)"
+                                    />
+                                </v-col>
+                                <v-col cols="12" sm="8" class="py-1">
+                                    <v-textarea
+                                        v-model="zone.plzText"
+                                        :label="t('ShopView.shippingConfig.zipcodesList')"
+                                        :placeholder="t('ShopView.shippingConfig.zipcodesWholeCountry')"
+                                        persistent-placeholder
+                                        :error-messages="zone.plzUngueltig.length
+                                            ? [t('ShopView.shippingConfig.zipcodesInvalid', { entries: zone.plzUngueltig.join(', ') })]
+                                            : []"
+                                        :disabled="!zone.plzLand"
+                                        rows="2"
+                                        auto-grow
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details="auto"
+                                        autocomplete="off"
+                                        @blur="plzUebernehmen(zone)"
+                                    />
+                                </v-col>
+                            </v-row>
+                        </div>
+                    </v-expand-transition>
                 </v-card-text>
             </v-card>
             <div v-if="!zonen.length" class="text-caption text-medium-emphasis mb-2">{{ t('ShopView.shippingConfig.noZones') }}</div>
@@ -291,6 +356,32 @@
                                 hide-details="auto"
                                 autocomplete="off"
                             />
+                        </v-col>
+
+                        <!-- Sammelzuweisung: die Versandart allen Artikeln ihres Anbieters zuordnen -->
+                        <v-col v-if="methode.id && methode.vendor_id && methode.vendor_parts" cols="12" class="py-1 d-flex align-center flex-wrap ga-2">
+                            <span class="text-body-2">
+                                {{ t('ShopView.shippingConfig.vendorParts', { assigned: methode.vendor_parts_assigned, count: methode.vendor_parts }) }}
+                            </span>
+                            <v-btn
+                                size="small"
+                                variant="tonal"
+                                prepend-icon="mdi-playlist-plus"
+                                :loading="methode.zuweist"
+                                :disabled="methode.vendor_parts_assigned >= methode.vendor_parts"
+                                @click="zuweisenFragen(methode, true)"
+                            >
+                                {{ t('ShopView.shippingConfig.vendorPartsAssign') }}
+                            </v-btn>
+                            <v-btn
+                                size="small"
+                                variant="text"
+                                prepend-icon="mdi-playlist-remove"
+                                :disabled="!methode.vendor_parts_assigned || methode.zuweist"
+                                @click="zuweisenFragen(methode, false)"
+                            >
+                                {{ t('ShopView.shippingConfig.vendorPartsRemove') }}
+                            </v-btn>
                         </v-col>
                     </v-row>
 
@@ -501,6 +592,31 @@
                 </v-card-actions>
             </v-card>
         </v-dialog>
+
+        <!-- Rückfrage vor der Sammelzuweisung -->
+        <v-dialog v-model="zuweisDialog" max-width="520">
+            <v-card>
+                <v-card-title>
+                    {{ zuweisZiel?.zuordnen ? t('ShopView.shippingConfig.vendorPartsAssign') : t('ShopView.shippingConfig.vendorPartsRemove') }}
+                </v-card-title>
+                <v-card-text>
+                    {{ zuweisZiel?.zuordnen
+                        ? t('ShopView.shippingConfig.vendorPartsAssignConfirm', {
+                            name: zuweisZiel?.methode.description,
+                            count: zuweisZiel?.methode.vendor_parts - zuweisZiel?.methode.vendor_parts_assigned,
+                        })
+                        : t('ShopView.shippingConfig.vendorPartsRemoveConfirm', {
+                            name: zuweisZiel?.methode.description,
+                            count: zuweisZiel?.methode.vendor_parts_assigned,
+                        }) }}
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer />
+                    <v-btn variant="text" @click="zuweisDialog = false">{{ t('ShopView.shippingConfig.cancel') }}</v-btn>
+                    <v-btn color="primary" variant="flat" @click="zuweisen">{{ t('ShopView.shippingConfig.confirm') }}</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
     </div>
 </template>
 
@@ -509,6 +625,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import { shopFehler } from '../composables/useShop.js'
+import { parseZipcodeList } from '../utils/zipcode-prefixes.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toasts from '@/core/utils/toasts.js'
 
@@ -653,6 +770,10 @@ function alsMethode(m) {
         selectable: m.selectable === undefined || m.selectable === null ? true : WAHR.includes(m.selectable),
         active: WAHR.includes(m.active),
         parts: Number(m.parts) || 0,
+        // Sammelzuweisung: Artikel des Anbieters und wie viele die Versandart schon tragen
+        vendor_parts: Number(m.vendor_parts) || 0,
+        vendor_parts_assigned: Number(m.vendor_parts_assigned) || 0,
+        zuweist: false,
         rates: (m.rates || []).map(s => ({
             channel_id: s.channel_id ? Number(s.channel_id) : null,
             zone_id: s.zone_id ? Number(s.zone_id) : null,
@@ -672,8 +793,56 @@ function alsZone(z) {
         description: z.description || '',
         sortkey: Number(z.sortkey) || 0,
         countries: z.countries || [],
+        // Postleitzahlgebiete: je Land die Anfangsstücke, kein Eintrag = ganzes Land
+        zipcodes: { ...(z.zipcodes || {}) },
+        // Eingabe: aufgeklappt, gewähltes Land, Text der Liste, nicht erkannte Einträge
+        plzOffen: false,
+        plzLand: null,
+        plzText: '',
+        plzUngueltig: [],
         speichert: false,
     }
+}
+
+// ── Postleitzahlgebiete ──
+
+/** Länder der Zone, die auf Postleitzahlen begrenzt sind */
+const plzLaender = zone => zone.countries.filter(land => zone.zipcodes[land]?.length).sort()
+
+/** Text des Eingabefelds aus der Liste des gewählten Lands */
+function plzTextSetzen(zone) {
+    zone.plzText = (zone.zipcodes[zone.plzLand] || []).join(', ')
+    zone.plzUngueltig = []
+}
+
+function plzOeffnen(zone, land) {
+    zone.plzLand = land
+    plzTextSetzen(zone)
+    zone.plzOffen = true
+}
+
+function plzUmschalten(zone) {
+    if (zone.plzOffen) {
+        zone.plzOffen = false
+        return
+    }
+    // zuerst ein Land mit Postleitzahlen, sonst das erste der Zone
+    plzOeffnen(zone, zone.countries.includes(zone.plzLand) ? zone.plzLand : (plzLaender(zone)[0] || zone.countries[0] || null))
+}
+
+/**
+ * Eingabe übernehmen: Liste lesen, Bereiche zerlegen, in Vergleichsform
+ * zurückschreiben. Gespeichert wird danach wie jede Änderung der Zone.
+ */
+function plzUebernehmen(zone) {
+    if (!zone.plzLand) return
+    const { prefixes, invalid } = parseZipcodeList(zone.plzText)
+    const neu = { ...zone.zipcodes }
+    if (prefixes.length) neu[zone.plzLand] = prefixes
+    else delete neu[zone.plzLand]
+    zone.zipcodes = neu
+    zone.plzText = prefixes.join(', ')
+    zone.plzUngueltig = invalid
 }
 
 async function laden() {
@@ -751,7 +920,13 @@ function methodeNutzdaten(m) {
     }
 }
 function zoneNutzdaten(z) {
-    return { id: z.id || 0, description: z.description.trim(), sortkey: z.sortkey, countries: [...z.countries].sort() }
+    const countries = [...z.countries].sort()
+    // Postleitzahlen nur für Länder der Zone; ein Land ohne Liste gilt ganz
+    const zipcodes = {}
+    countries.forEach(land => {
+        if (z.zipcodes[land]?.length) zipcodes[land] = z.zipcodes[land]
+    })
+    return { id: z.id || 0, description: z.description.trim(), sortkey: z.sortkey, countries, zipcodes }
 }
 
 async function speichern(eintrag, art) {
@@ -769,6 +944,8 @@ async function speichern(eintrag, art) {
 
     inArbeit[eintrag.schluessel] = true
     eintrag.speichert = true
+    // Stand vor dem Speichern — für den Vergleich des Anbieters
+    const vorher = zuletzt[eintrag.schluessel] ? JSON.parse(zuletzt[eintrag.schluessel]) : null
     try {
         const antwort = await axios.post('/api/shop/', {
             action: art === 'zone' ? 'saveShopShippingZone' : 'saveShopShippingMethod', ...daten,
@@ -788,6 +965,8 @@ async function speichern(eintrag, art) {
             } else if (antwortDaten.partnumber === naechsteNummer.value) {
                 naechsteNummer.value = ''
             }
+            // Anderer Anbieter: seine Artikel neu zählen (Sammelzuweisung)
+            if ((vorher?.vendor_id ?? null) !== (daten.vendor_id ?? null)) zaehlerLaden()
         }
         zuletzt[eintrag.schluessel] = JSON.stringify(art === 'zone' ? zoneNutzdaten(eintrag) : methodeNutzdaten(eintrag))
         toasts.success(t('ShopView.shippingConfig.saved'))
@@ -861,6 +1040,56 @@ function stufeNeu(methode) {
         price: '',
         cost: '',
     })
+}
+
+// ── Sammelzuweisung ──
+
+/** Zähler der Versandarten (zugeordnete Artikel, Artikel des Anbieters) neu lesen, ohne die Eingaben anzufassen */
+async function zaehlerLaden() {
+    try {
+        const antwort = await axios.post('/api/shop/', { action: 'getShopShipping' })
+        if (!antwort.data?.success) return
+        ;(antwort.data.payload?.methods || []).forEach(neu => {
+            const methode = methoden.value.find(m => m.id === Number(neu.id))
+            if (!methode) return
+            methode.parts = Number(neu.parts) || 0
+            methode.vendor_parts = Number(neu.vendor_parts) || 0
+            methode.vendor_parts_assigned = Number(neu.vendor_parts_assigned) || 0
+        })
+    } catch {
+        // Die Zähler sind nur Anzeige — der nächste Aufruf der Ansicht liest sie neu
+    }
+}
+
+const zuweisDialog = ref(false)
+const zuweisZiel = ref(null)
+function zuweisenFragen(methode, zuordnen) {
+    zuweisZiel.value = { methode, zuordnen }
+    zuweisDialog.value = true
+}
+
+async function zuweisen() {
+    const { methode, zuordnen } = zuweisZiel.value
+    zuweisDialog.value = false
+    methode.zuweist = true
+    try {
+        const antwort = await axios.post('/api/shop/', {
+            action: 'assignShopShippingVendorParts', id: methode.id, assign: zuordnen,
+        })
+        if (!antwort.data?.success) {
+            toasts.error(shopFehler(antwort.data, i18n, 'ShopView.shippingConfig.saveError').text)
+            return
+        }
+        const daten = antwort.data.payload || {}
+        toasts.success(zuordnen
+            ? t('ShopView.shippingConfig.vendorPartsAssigned', { count: Number(daten.assigned) || 0 })
+            : t('ShopView.shippingConfig.vendorPartsRemoved', { count: Number(daten.removed) || 0 }))
+        await zaehlerLaden()
+    } catch (e) {
+        toasts.error(shopFehler(e?.response?.data, i18n, 'ShopView.shippingConfig.saveError').text)
+    } finally {
+        methode.zuweist = false
+    }
 }
 
 const loeschDialog = ref(false)

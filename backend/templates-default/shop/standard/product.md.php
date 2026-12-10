@@ -27,12 +27,14 @@ $artikel = $seite['artikel'];
 $shop    = $seite['shop'];
 $betrieb = $seite['betrieb'];
 
-// Seite der Webseite, auf die der Anfrage-Knopf verweist. Taxonomie,
-// Bezeichnung und Adressen der Kategorien kommen dagegen aus der Kanalkarte
+// Seite der Webseite, auf die der Anfrage-Knopf verweist: die Kontaktseite
+// aus den Einstellungen der Webseite („Seiten der Webseite“, contact_page);
+// /kontakt/ nur als Rückfall für einen Kanal ohne Webseite. Taxonomie,
+// Bezeichnung und Adressen der Kategorien kommen aus der Kanalkarte
 // (shop.taxonomy, shop.categories_title, shop.categories_url,
 // shop.category_url) — eine Webseite mit eigener Themen-Taxonomie legt den
 // Shop so unter shopkategorien und etwa /shop/sortiment/ mit „Sortiment“.
-$kontaktpfad = '/kontakt/';
+$kontaktpfad = ($shop['contact_url'] ?? '') ?: '/kontakt/';
 
 $titel = $artikel['description'];
 

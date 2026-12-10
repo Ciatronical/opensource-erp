@@ -54,9 +54,10 @@ function createShopInvoice($db, string $uuid, array $lieferadresse = [], ?array 
     $website = (int)$context['website_id'];
     $kanal   = shopChannelOfWebsite($db, $website);
 
-    // Versand nach dem Land der Lieferadresse (dev/shop-versand.md, Schritt 6)
-    $korb = cartRead($db, $cartUuid, $customerId, false,
-                     shopShippingCountry($db, $customerId, $lieferadresse));
+    // Versand nach Land und Postleitzahl der Lieferadresse (dev/shop-versand.md,
+    // Schritt 6 und Postleitzahlgebiete)
+    $ziel = shopShippingDestination($db, $customerId, $lieferadresse);
+    $korb = cartRead($db, $cartUuid, $customerId, false, $ziel['land'], $ziel['plz']);
     if (empty($korb['positions'])) {
         throw new ApiError("CART_EMPTY", 'Der Warenkorb ist leer');
     }

@@ -445,7 +445,22 @@
             "saved": "Gemt.",
             "deleted": "Slettet.",
             "cancel": "Annuller",
-            "delete": "Slet"
+            "delete": "Slet",
+            "zipcodes": "Postnumre",
+            "zipcodesChip": "{country}: {count} poster",
+            "zipcodesHint": "Begrænser et land i denne zone til postnumre, for eksempel til en leverandørs leveringsområde. Adskil poster med komma eller linjeskift. „15378“ gælder præcis dette postnummer, „153“ alle, der begynder sådan. Et interval som „15230-15378“ opdeles, når feltet forlades. Uden poster gælder hele landet.",
+            "zipcodesCountry": "Land",
+            "zipcodesList": "Postnumre, begyndelser eller intervaller",
+            "zipcodesWholeCountry": "Hele landet",
+            "zipcodesInvalid": "Ikke genkendt: {entries}",
+            "vendorParts": "{assigned} af {count} af leverandørens varer tildelt",
+            "vendorPartsAssign": "Tildel alle leverandørens varer",
+            "vendorPartsRemove": "Fjern tildelingen fra leverandørens varer",
+            "vendorPartsAssignConfirm": "Forsendelsesmåden „{name}“ tildeles {count} af leverandørens varer. Disse varer tillader derefter kun deres tildelte forsendelsesmåder.",
+            "vendorPartsRemoveConfirm": "Forsendelsesmåden „{name}“ fjernes fra {count} af leverandørens varer. Varer uden tildeling tillader igen alle forsendelsesmåder.",
+            "vendorPartsAssigned": "{count} varer tildelt.",
+            "vendorPartsRemoved": "Tildeling fjernet fra {count} varer.",
+            "confirm": "Udfør"
         },
         "deliveryTerm": {
             "edit": "Rediger leveringsbetingelse",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Varen har allerede en eBay-annonce oprettet af OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "Varen er ikke i eBay-kanalen.",
             "EBAY_ACCOUNT_IN_USE": "Denne eBay-konto er allerede sat op i en anden kanal.",
-            "EBAY_DISABLED": "eBay-kanalen er slået fra."
+            "EBAY_DISABLED": "eBay-kanalen er slået fra.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Denne forsendelsesmåde har ingen leverandør."
         },
         "orderStatus": {
             "open": "Åben",

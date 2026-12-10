@@ -445,7 +445,22 @@
             "saved": "Uloženo.",
             "deleted": "Smazáno.",
             "cancel": "Zrušit",
-            "delete": "Smazat"
+            "delete": "Smazat",
+            "zipcodes": "PSČ",
+            "zipcodesChip": "{country}: {count} položek",
+            "zipcodesHint": "Omezuje zemi této zóny na PSČ, například na oblast rozvozu dodavatele. Položky oddělujte čárkou nebo novým řádkem. „15378“ platí přesně pro toto PSČ, „153“ pro všechna, která tak začínají. Rozsah jako „15230-15378“ se po opuštění pole rozloží. Bez položek platí celá země.",
+            "zipcodesCountry": "Země",
+            "zipcodesList": "PSČ, začátky PSČ nebo rozsahy",
+            "zipcodesWholeCountry": "Celá země",
+            "zipcodesInvalid": "Nerozpoznáno: {entries}",
+            "vendorParts": "Přiřazeno {assigned} z {count} položek dodavatele",
+            "vendorPartsAssign": "Přiřadit všem položkám dodavatele",
+            "vendorPartsRemove": "Odebrat přiřazení u položek dodavatele",
+            "vendorPartsAssignConfirm": "Způsob dopravy „{name}“ bude přiřazen {count} položkám dodavatele. Tyto položky pak připouštějí jen své přiřazené způsoby dopravy.",
+            "vendorPartsRemoveConfirm": "Způsob dopravy „{name}“ bude odebrán u {count} položek dodavatele. Položky bez přiřazení opět připouštějí všechny způsoby dopravy.",
+            "vendorPartsAssigned": "Přiřazeno položek: {count}.",
+            "vendorPartsRemoved": "Přiřazení odebráno u položek: {count}.",
+            "confirm": "Provést"
         },
         "deliveryTerm": {
             "edit": "Upravit dodací podmínku",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Položka již má nabídku eBay vystavenou přes OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "Položka není v kanálu eBay.",
             "EBAY_ACCOUNT_IN_USE": "Tento účet eBay je již nastaven v jiném kanálu.",
-            "EBAY_DISABLED": "Kanál eBay je vypnutý."
+            "EBAY_DISABLED": "Kanál eBay je vypnutý.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Tento způsob dopravy nemá dodavatele."
         },
         "orderStatus": {
             "open": "Otevřeno",

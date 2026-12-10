@@ -445,7 +445,22 @@
             "saved": "Saved.",
             "deleted": "Deleted.",
             "cancel": "Cancel",
-            "delete": "Delete"
+            "delete": "Delete",
+            "zipcodes": "Postcodes",
+            "zipcodesChip": "{country}: {count} entries",
+            "zipcodesHint": "Limits a country of this zone to postcodes, for example to a supplier's delivery area. Separate entries with commas or line breaks. \"15378\" matches exactly this postcode, \"153\" all postcodes starting with it. A range such as \"15230-15378\" is split up when you leave the field. Without entries the whole country applies.",
+            "zipcodesCountry": "Country",
+            "zipcodesList": "Postcodes, prefixes or ranges",
+            "zipcodesWholeCountry": "Whole country",
+            "zipcodesInvalid": "Not recognised: {entries}",
+            "vendorParts": "{assigned} of {count} items of the supplier assigned",
+            "vendorPartsAssign": "Assign to all items of the supplier",
+            "vendorPartsRemove": "Remove assignment from the supplier's items",
+            "vendorPartsAssignConfirm": "The shipping method \"{name}\" will be assigned to {count} items of the supplier. These items will then only allow their assigned shipping methods.",
+            "vendorPartsRemoveConfirm": "The shipping method \"{name}\" will be removed from {count} items of the supplier. Items without an assignment allow all shipping methods again.",
+            "vendorPartsAssigned": "{count} items assigned.",
+            "vendorPartsRemoved": "Assignment removed from {count} items.",
+            "confirm": "Run"
         },
         "deliveryTerm": {
             "edit": "Edit delivery term",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "The article already has an eBay listing created by OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "The article is not in the eBay channel.",
             "EBAY_ACCOUNT_IN_USE": "This eBay account is already set up in another channel.",
-            "EBAY_DISABLED": "The eBay channel is switched off."
+            "EBAY_DISABLED": "The eBay channel is switched off.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "This shipping method has no supplier."
         },
         "orderStatus": {
             "open": "Open",

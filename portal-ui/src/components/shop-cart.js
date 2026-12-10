@@ -274,6 +274,24 @@ export class ShopCart extends PortalElement {
   }
 
   /**
+   * Postleitzahl des Lieferorts nennen (dev/shop-versand.md,
+   * „Postleitzahlgebiete“): sie bleibt mit dem Lieferland am Warenkorb, und
+   * Versandarten, die nur in bestimmte Gebiete liefern, rechnen damit.
+   */
+  async #chooseZipcode(zipcode) {
+    const country = this._cart.totals.shippingCountry;
+    if (this._shippingBusy || !country) return;
+    this._shippingBusy = true;
+    try {
+      this.apply(await apiRequest('chooseShippingCountry', { country, zipcode }));
+    } catch (error) {
+      this._error = t(error.code || 'PORTAL_API_ERROR');
+    } finally {
+      this._shippingBusy = false;
+    }
+  }
+
+  /**
    * Versandart im Warenkorb waehlen (dev/shop-versand.md, „Versandwahl in
    * der Kasse“): dieselbe Liste wie in der Kasse, die Wahl bleibt am
    * Warenkorb und gilt dort weiter. Gerechnet wird mit dem oben gewaehlten
@@ -554,6 +572,9 @@ export class ShopCart extends PortalElement {
                   busy: this._shippingBusy,
                   onChoose: (code) => this.#chooseCountry(code),
                   id: 'shipping-country-cart',
+                  zipcodeAsked: this._cart.totals.shippingZipcodeAsked,
+                  zipcode: this._cart.totals.shippingZipcode,
+                  onZipcode: (zipcode) => this.#chooseZipcode(zipcode),
                 })}
                 ${this._cart.totals.shippingOptions.length ? html`<p class="line-label">${t('checkout.shipping')}</p>` : nothing}
                 ${renderShippingOptions({

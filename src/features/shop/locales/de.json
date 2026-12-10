@@ -445,7 +445,22 @@
             "saved": "Gespeichert.",
             "deleted": "Gelöscht.",
             "cancel": "Abbrechen",
-            "delete": "Löschen"
+            "delete": "Löschen",
+            "zipcodes": "Postleitzahlen",
+            "zipcodesChip": "{country}: {count} Einträge",
+            "zipcodesHint": "Begrenzt ein Land dieser Zone auf Postleitzahlen, etwa auf das Liefergebiet eines Lieferanten. Einträge mit Komma oder Zeilenumbruch trennen. „15378“ gilt für genau diese Postleitzahl, „153“ für alle, die so beginnen. Ein Bereich wie „15230-15378“ wird beim Verlassen des Felds zerlegt. Ohne Einträge gilt das ganze Land.",
+            "zipcodesCountry": "Land",
+            "zipcodesList": "Postleitzahlen, Anfangsstücke oder Bereiche",
+            "zipcodesWholeCountry": "Ganzes Land",
+            "zipcodesInvalid": "Nicht erkannt: {entries}",
+            "vendorParts": "{assigned} von {count} Artikeln des Anbieters zugeordnet",
+            "vendorPartsAssign": "Allen Artikeln des Anbieters zuordnen",
+            "vendorPartsRemove": "Zuordnung bei den Artikeln des Anbieters entfernen",
+            "vendorPartsAssignConfirm": "Die Versandart „{name}“ wird {count} Artikeln des Anbieters zugeordnet. Diese Artikel lassen danach nur noch ihre zugeordneten Versandarten zu.",
+            "vendorPartsRemoveConfirm": "Die Versandart „{name}“ wird bei {count} Artikeln des Anbieters entfernt. Artikel ohne Zuordnung lassen wieder alle Versandarten zu.",
+            "vendorPartsAssigned": "{count} Artikel zugeordnet.",
+            "vendorPartsRemoved": "Zuordnung bei {count} Artikeln entfernt.",
+            "confirm": "Ausführen"
         },
         "deliveryTerm": {
             "edit": "Lieferbedingung bearbeiten",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Der Artikel hat schon ein von OSERP eingestelltes eBay-Angebot.",
             "EBAY_PART_NOT_IN_CHANNEL": "Der Artikel ist nicht im eBay-Kanal.",
             "EBAY_ACCOUNT_IN_USE": "Dieses eBay-Konto ist schon in einem anderen Kanal eingerichtet.",
-            "EBAY_DISABLED": "Der eBay-Kanal ist abgeschaltet."
+            "EBAY_DISABLED": "Der eBay-Kanal ist abgeschaltet.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Diese Versandart hat keinen Anbieter."
         },
         "orderStatus": {
             "open": "Offen",

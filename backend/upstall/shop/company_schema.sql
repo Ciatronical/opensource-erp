@@ -1564,16 +1564,80 @@ END $$;
 CREATE INDEX IF NOT EXISTS shipping_zone_country_shop_zone_idx
     ON shipping_zone_country_shop (zone_id);
 
+-- Postleitzahlgebiete (dev/shop-versand.md, 2026-12-10): Eine Zone kann ein
+-- Land auf Postleitzahlen begrenzen — etwa das Gebiet, in das ein Lieferant
+-- selbst ausliefert. Je Zeile ein Anfangsstück: „15378“ trifft genau diese
+-- Postleitzahl, „153“ alle, die so beginnen. Bereiche zerlegt die Maske beim
+-- Speichern in Anfangsstücke. Steht zu Zone und Land keine Zeile, gilt wie
+-- bisher das ganze Land. Die Zeilen hängen am Land der Zone: verlässt es die
+-- Zone, gehen sie mit.
+--
+-- Vergleichsform (shop_zipcode_clean): Großbuchstaben, ohne vorangestelltes
+-- Länderkürzel („D-15378“, „LV-1010“), ohne Leerzeichen und Bindestriche —
+-- so lassen sich die Schreibweisen aller Länder mit einer Regel vergleichen.
+CREATE OR REPLACE FUNCTION shop_zipcode_clean(p_zipcode text) RETURNS text
+    LANGUAGE sql IMMUTABLE AS $$
+    SELECT regexp_replace(
+               regexp_replace(upper(btrim(COALESCE(p_zipcode, ''))), '^[A-Z]{1,3}-', ''),
+               '[^A-Z0-9]', '', 'g')
+$$;
+
+CREATE TABLE IF NOT EXISTS shipping_zone_zipcode_shop
+(
+    zone_id  integer NOT NULL,
+    iso_code text NOT NULL,
+    prefix   text NOT NULL,
+    PRIMARY KEY (zone_id, iso_code, prefix),
+    CONSTRAINT shipping_zone_zipcode_shop_country_fk FOREIGN KEY (iso_code, zone_id)
+        REFERENCES shipping_zone_country_shop (iso_code, zone_id) ON DELETE CASCADE,
+    -- Vergleichsform: nur Großbuchstaben und Ziffern. Als Muster statt über
+    -- shop_zipcode_clean: der Upstall legt Tabellen vor Funktionen an.
+    CONSTRAINT shipping_zone_zipcode_shop_prefix_check
+        CHECK (prefix ~ '^[A-Z0-9]+$')
+);
+
+COMMENT ON TABLE  shipping_zone_zipcode_shop        IS 'Shop: Postleitzahlgebiet einer Versandzone je Land; keine Zeile = das ganze Land';
+COMMENT ON COLUMN shipping_zone_zipcode_shop.prefix IS 'Anfangsstück der Postleitzahl in Vergleichsform (shop_zipcode_clean)';
+
 -- Zonen eines Lands, die engste zuerst (wenigste Länder, bei Gleichstand die
 -- ältere Zone); leer = das Land steht in keiner Zone („alle übrigen Länder“).
 -- Die Reihenfolge ist der Vorrang der Preisstufen (shop_shipping_candidates).
+-- Zonen, die das Land auf Postleitzahlen begrenzen, zählen hier nicht: sie
+-- gelten nur für ein Lieferziel mit Postleitzahl (shop_destination_zones).
 CREATE OR REPLACE FUNCTION shop_country_zones(p_iso_code text) RETURNS integer[]
     LANGUAGE sql STABLE AS $$
     SELECT COALESCE(array_agg(z.zone_id ORDER BY z.laender, z.zone_id), '{}'::integer[])
       FROM (SELECT zc.zone_id,
                    (SELECT count(*) FROM shipping_zone_country_shop x WHERE x.zone_id = zc.zone_id) AS laender
               FROM shipping_zone_country_shop zc
+             WHERE zc.iso_code = p_iso_code
+               AND NOT EXISTS (SELECT 1 FROM shipping_zone_zipcode_shop zp
+                                WHERE zp.zone_id = zc.zone_id AND zp.iso_code = zc.iso_code)) z
+$$;
+
+-- Zonen eines Lieferziels aus Land und Postleitzahl, die engste zuerst:
+-- Postleitzahlgebiete vor Zonen für das ganze Land, unter mehreren Gebieten
+-- das mit dem längsten zutreffenden Anfangsstück, dann wie
+-- shop_country_zones. Ein Gebiet trifft zu, wenn die Postleitzahl mit einem
+-- seiner Anfangsstücke beginnt; ohne Postleitzahl trifft keines zu.
+-- p_alle = true: alle Zonen des Lands, auch Gebiete, die nicht zutreffen —
+-- für die Frage, ob eine andere Postleitzahl beliefert würde.
+CREATE OR REPLACE FUNCTION shop_destination_zones(p_iso_code text, p_zipcode text, p_alle boolean DEFAULT false)
+RETURNS integer[]
+    LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(array_agg(z.zone_id ORDER BY z.begrenzt DESC, z.treffer DESC NULLS LAST, z.laender, z.zone_id),
+                    '{}'::integer[])
+      FROM (SELECT zc.zone_id,
+                   (SELECT count(*) FROM shipping_zone_country_shop x WHERE x.zone_id = zc.zone_id) AS laender,
+                   EXISTS (SELECT 1 FROM shipping_zone_zipcode_shop zp
+                            WHERE zp.zone_id = zc.zone_id AND zp.iso_code = zc.iso_code) AS begrenzt,
+                   (SELECT max(length(zp.prefix)) FROM shipping_zone_zipcode_shop zp
+                     WHERE zp.zone_id = zc.zone_id AND zp.iso_code = zc.iso_code
+                       AND shop_zipcode_clean(p_zipcode) <> ''
+                       AND starts_with(shop_zipcode_clean(p_zipcode), zp.prefix)) AS treffer
+              FROM shipping_zone_country_shop zc
              WHERE zc.iso_code = p_iso_code) z
+     WHERE NOT z.begrenzt OR z.treffer IS NOT NULL OR p_alle
 $$;
 
 -- Preisstufen. Es gilt die Zeile mit dem genauesten Treffer: eigener Kanal vor
@@ -1826,6 +1890,22 @@ DO $$ BEGIN
         ALTER TABLE parts_shipping_shop DROP COLUMN shipping_method_id;
     END IF;
 END $$;
+
+-- Sammelzuweisung (dev/shop-versand.md, Postleitzahlgebiete 2026-12-10): die
+-- Artikel des Anbieters einer Versandart — alle, die ihn als Lieferanten
+-- führen (makemodel), ohne ungültige und ohne Versandartikel. Ohne Anbieter
+-- an der Versandart keine Zeile.
+CREATE OR REPLACE FUNCTION shop_shipping_vendor_parts(p_shipping_method_id integer)
+RETURNS TABLE (parts_id integer)
+    LANGUAGE sql STABLE AS $$
+    SELECT DISTINCT p.id
+      FROM shipping_method_shop m
+      JOIN makemodel mm ON mm.make = m.vendor_id
+      JOIN parts p ON p.id = mm.parts_id
+     WHERE m.id = p_shipping_method_id
+       AND NOT COALESCE(p.obsolete, false)
+       AND NOT EXISTS (SELECT 1 FROM shipping_method_shop v WHERE v.parts_id = p.id)
+$$;
 
 -- Nur im Verbund (2026-11-13): Der Artikel erlaubt die Versandart, der Kunde
 -- kann sie aber für ihn allein nicht wählen. Sie steht erst zur Wahl, wenn ein
@@ -2229,17 +2309,27 @@ $$;
 --     Versandart sie gelten lässt (W6, W13).
 --   - Lieferländer des Kanals: ist das Land nicht darunter, keine Lieferung.
 --
+--   - Postleitzahlgebiete (2026-12-10): Zonen, die das Lieferland auf
+--     Postleitzahlen begrenzen, gelten nur, wenn p_zipcode in ihrem Gebiet
+--     liegt (shop_destination_zones). Fände sich allein deshalb keine
+--     Versandart, nennt der status das: zipcode_missing (keine Postleitzahl
+--     angegeben) oder zipcode_not_delivered (außerhalb des Gebiets).
+--
 -- status: ok, no_goods, country_unknown, country_not_delivered,
--- weight_missing (Versand auf Anfrage), assigned_unfit, no_method.
-CREATE OR REPLACE FUNCTION shop_cart_shipping(p_cart_uuid text, p_country text, p_goods_value numeric)
+-- weight_missing (Versand auf Anfrage), assigned_unfit, no_method,
+-- zipcode_missing, zipcode_not_delivered.
+-- p_zipcode kam hinzu (2026-12-10): die Fassung ohne ihn weg
+DROP FUNCTION IF EXISTS shop_cart_shipping(text, text, numeric);
+CREATE OR REPLACE FUNCTION shop_cart_shipping(p_cart_uuid text, p_country text, p_goods_value numeric,
+                                              p_zipcode text DEFAULT NULL)
 RETURNS TABLE (status text, shipping_method_id integer, description text, parts_id integer,
                price numeric, free boolean)
 LANGUAGE plpgsql STABLE AS $$
 #variable_conflict use_column
 DECLARE
     k    record;
+    v    record;
     land text := shop_country_code(p_country);
-    zonen integer[];
 BEGIN
     SELECT * INTO k FROM shop_cart_shipping_metrics(p_cart_uuid);
 
@@ -2257,14 +2347,30 @@ BEGIN
         RETURN QUERY SELECT 'country_not_delivered'::text, NULL::integer, NULL::text, NULL::integer, 0::numeric, false;
         RETURN;
     END IF;
-    zonen := shop_country_zones(land);
 
     -- Versandart und Preis: dieselbe Regel wie für die Anzeige je Artikel
-    RETURN QUERY
-    SELECT v.status, v.shipping_method_id, v.description, v.parts_id, v.price, v.free
-      FROM shop_shipping_select(k.kanal, zonen, k.menge, k.gewicht, k.ohne_gewicht,
+    SELECT s.* INTO v
+      FROM shop_shipping_select(k.kanal, shop_destination_zones(land, p_zipcode), k.menge, k.gewicht, k.ohne_gewicht,
                                 k.kante, k.breite, k.hoehe, k.groesse, k.gurt, k.erlaubt, p_goods_value,
-                                k.gewaehlt, k.nur_verbund) v;
+                                k.gewaehlt, k.nur_verbund) s;
+
+    -- Scheitert es nur an der Postleitzahl? Dann fände sich mit allen
+    -- Gebieten des Lands eine Versandart.
+    IF v.status IN ('no_method', 'assigned_unfit')
+       AND EXISTS (SELECT 1 FROM shipping_zone_zipcode_shop zp WHERE zp.iso_code = land)
+       AND EXISTS (SELECT 1
+                     FROM shop_shipping_select(k.kanal, shop_destination_zones(land, p_zipcode, true),
+                                               k.menge, k.gewicht, k.ohne_gewicht,
+                                               k.kante, k.breite, k.hoehe, k.groesse, k.gurt, k.erlaubt,
+                                               p_goods_value, k.gewaehlt, k.nur_verbund) a
+                    WHERE a.status = 'ok') THEN
+        RETURN QUERY SELECT CASE WHEN shop_zipcode_clean(p_zipcode) = '' THEN 'zipcode_missing'
+                                 ELSE 'zipcode_not_delivered' END::text,
+                            NULL::integer, NULL::text, NULL::integer, 0::numeric, false;
+        RETURN;
+    END IF;
+
+    RETURN QUERY SELECT v.status, v.shipping_method_id, v.description, v.parts_id, v.price, v.free;
 END;
 $$;
 
@@ -2280,7 +2386,14 @@ $$;
 -- leer. Versandarten ohne Preisstufe für das Lieferland erscheinen nicht. Ohne eingerichtete Versandart gibt es nichts zu wählen: leer.
 -- Reihenfolge: verfügbare zuerst, kostenpflichtige vor kostenlosen, dann
 -- günstigste oben, bei gleichem Preis die ranghöchste.
-CREATE OR REPLACE FUNCTION shop_cart_shipping_options(p_cart_uuid text, p_country text, p_goods_value numeric)
+-- Postleitzahlgebiete (2026-12-10): Versandarten, die das Lieferland nur in
+-- einem Postleitzahlgebiet bedienen, bleiben stehen, wenn die Postleitzahl
+-- fehlt (zipcode_missing) oder außerhalb liegt (zipcode_not_delivered) — der
+-- Kunde sieht, woran es liegt.
+-- p_zipcode kam hinzu (2026-12-10): die Fassung ohne ihn weg
+DROP FUNCTION IF EXISTS shop_cart_shipping_options(text, text, numeric);
+CREATE OR REPLACE FUNCTION shop_cart_shipping_options(p_cart_uuid text, p_country text, p_goods_value numeric,
+                                                      p_zipcode text DEFAULT NULL)
 RETURNS TABLE (shipping_method_id integer, description text, customer_note text,
                price numeric, free boolean, available boolean, reason text, selected boolean,
                forced boolean, required_by text)
@@ -2290,8 +2403,11 @@ DECLARE
     k        record;
     land     text := shop_country_code(p_country);
     zonen    integer[];
+    alle     integer[];
     sperre   text;
     gewaehlt integer;
+    plz      text := CASE WHEN shop_zipcode_clean(p_zipcode) = '' THEN 'zipcode_missing'
+                          ELSE 'zipcode_not_delivered' END;
 BEGIN
     IF NOT shop_shipping_configured() THEN
         RETURN;
@@ -2308,7 +2424,8 @@ BEGIN
                            WHERE cc.channel_id = k.kanal AND cc.iso_code = land) THEN
         sperre := 'country_not_delivered';
     END IF;
-    zonen := shop_country_zones(land);
+    zonen := shop_destination_zones(land, p_zipcode);
+    alle  := shop_destination_zones(land, p_zipcode, true);
 
     IF sperre IS NULL THEN
         SELECT v.shipping_method_id INTO gewaehlt
@@ -2322,13 +2439,25 @@ BEGIN
            CASE WHEN sperre IS NULL THEN c.price END,
            c.free,
            sperre IS NULL AND c.available,
-           COALESCE(sperre, c.reason),
+           COALESCE(sperre, g.grund),
            COALESCE(c.shipping_method_id = gewaehlt, false),
            c.forced,
            CASE WHEN c.forced THEN k.restricted_by END
       FROM shop_shipping_candidates(k.kanal, zonen, k.menge, k.gewicht, k.ohne_gewicht,
                                     k.kante, k.breite, k.hoehe, k.groesse, k.gurt, k.erlaubt, p_goods_value,
                                     k.nur_verbund) c
+      -- dieselbe Versandart mit allen Postleitzahlgebieten des Lands: hat sie
+      -- dort eine Preisstufe, fehlt nur die passende Postleitzahl
+      LEFT JOIN shop_shipping_candidates(k.kanal, alle, k.menge, k.gewicht, k.ohne_gewicht,
+                                         k.kante, k.breite, k.hoehe, k.groesse, k.gurt, k.erlaubt, p_goods_value,
+                                         k.nur_verbund) a
+             ON a.shipping_method_id = c.shipping_method_id
+            AND zonen IS DISTINCT FROM alle
+      CROSS JOIN LATERAL (
+           SELECT CASE WHEN c.reason = 'no_rate' AND a.reason IS DISTINCT FROM 'no_rate'
+                            AND a.shipping_method_id IS NOT NULL THEN plz
+                       ELSE c.reason END AS grund
+      ) g
      WHERE (c.selectable OR c.forced)
        -- nur im Verbund erlaubt und von keinem Artikel getragen: der Kunde
        -- sieht sie gar nicht
@@ -2337,7 +2466,7 @@ BEGIN
        -- Kunde wählt erst das Land, dann unter den Versandarten dorthin
        -- (2026-11-13). Ist das Land selbst gesperrt oder unbekannt, bleiben
        -- alle mit diesem Grund stehen.
-       AND (sperre IS NOT NULL OR c.reason IS DISTINCT FROM 'no_rate')
+       AND (sperre IS NOT NULL OR g.grund IS DISTINCT FROM 'no_rate')
      ORDER BY (sperre IS NULL AND c.available) DESC,
               (COALESCE(c.rate_price, 0) > 0) DESC, c.price, c.rank DESC, c.shipping_method_id;
 END;
@@ -2613,6 +2742,38 @@ BEGIN
                                     shop_part_together_only_methods(p_parts_id)) v;
     END LOOP;
 
+    -- Postleitzahlgebiete (2026-12-10): je Zone und Land mit Postleitzahlen
+    -- eine weitere Zeile — was gilt, wenn das Lieferziel im Gebiet liegt. Die
+    -- Zeile nennt das Land und die ersten Anfangsstücke.
+    FOR z IN
+        SELECT zs.id, zs.sortkey, zs.description, g.iso_code,
+               ARRAY[zs.id] || shop_country_zones(g.iso_code) AS zonen,
+               zs.description || ' (' || g.iso_code || ': '
+                   || array_to_string(g.prefixe[1:5], ', ')
+                   || CASE WHEN cardinality(g.prefixe) > 5 THEN ', …' ELSE '' END || ')' AS name
+          FROM (SELECT zp.zone_id, zp.iso_code, array_agg(zp.prefix ORDER BY zp.prefix) AS prefixe
+                  FROM shipping_zone_zipcode_shop zp
+                 GROUP BY zp.zone_id, zp.iso_code) g
+          JOIN shipping_zone_shop zs ON zs.id = g.zone_id
+         WHERE NOT begrenzt
+            OR EXISTS (SELECT 1 FROM sales_channel_country_shop cc
+                        WHERE cc.channel_id = p_channel_id AND cc.iso_code = g.iso_code)
+         ORDER BY zs.sortkey, zs.description, g.iso_code
+    LOOP
+        RETURN QUERY
+        SELECT z.id, z.name::text, v.status, v.description, v.price, v.free, grenze,
+               COALESCE((SELECT m.free_shipping_applies FROM shipping_method_shop m
+                          WHERE m.id = v.shipping_method_id), false),
+               CASE WHEN v.status <> 'ok' THEN NULL
+                    WHEN brutto THEN v.price / (1 + shop_tax_rate((SELECT vp.buchungsgruppen_id FROM parts vp
+                                                                     WHERE vp.id = v.parts_id), steuerzone))
+                    ELSE v.price END,
+               v.cost
+          FROM shop_shipping_select(p_channel_id, z.zonen, menge, gewicht, ohne_gewicht,
+                                    kante, breite, hoehe, groesse, gurt, erlaubt, warenwert, NULL,
+                                    shop_part_together_only_methods(p_parts_id)) v;
+    END LOOP;
+
     -- Lieferländer des Kanals: Zonen, in deren Länder er gar nicht liefert
     IF begrenzt THEN
         RETURN QUERY
@@ -2666,6 +2827,13 @@ COMMENT ON COLUMN carts_hugoshop.shipping_method_id IS 'In der Kasse gewählte V
 ALTER TABLE carts_hugoshop ADD COLUMN IF NOT EXISTS shipping_country text
     REFERENCES country_shop (iso_code) ON DELETE SET NULL;
 COMMENT ON COLUMN carts_hugoshop.shipping_country IS 'Vom Kunden gewähltes Lieferland (ISO-Code), NULL = keine Wahl';
+
+-- Postleitzahlgebiete (dev/shop-versand.md, 2026-12-10): die Postleitzahl, die
+-- der Kunde zum gewählten Lieferland angegeben hat — für Versandarten, die
+-- nur in ein Postleitzahlgebiet liefern. Gehört zum gewählten Land: ohne
+-- shipping_country zählt sie nicht. Die Adresse der Bestellung geht ihr vor.
+ALTER TABLE carts_hugoshop ADD COLUMN IF NOT EXISTS shipping_zipcode text;
+COMMENT ON COLUMN carts_hugoshop.shipping_zipcode IS 'Vom Kunden angegebene Postleitzahl zum gewählten Lieferland, NULL = keine';
 
 CREATE TABLE IF NOT EXISTS cart_parts_hugoshop
 (

@@ -1481,6 +1481,12 @@ function getShopShipping($data) {
                          'ebay_fulfillment_policy_id', m.ebay_fulfillment_policy_id, 'active', m.active,
                          'customer_note', m.customer_note, 'selectable', m.selectable,
                          'parts', (SELECT count(*) FROM parts_shipping_method_shop pm WHERE pm.shipping_method_id = m.id),
+                         -- Artikel des Anbieters und wie viele davon die Versandart
+                         -- schon tragen — für die Sammelzuweisung (assignShopShippingVendorParts)
+                         'vendor_parts', (SELECT count(*) FROM shop_shipping_vendor_parts(m.id)),
+                         'vendor_parts_assigned', (SELECT count(*) FROM shop_shipping_vendor_parts(m.id) vp
+                                                    JOIN parts_shipping_method_shop pm
+                                                      ON pm.parts_id = vp.parts_id AND pm.shipping_method_id = m.id),
                          'rates', (SELECT COALESCE(json_agg(json_build_object(
                                           'channel_id', r.channel_id, 'zone_id', r.zone_id,
                                           'weight_from', r.weight_from, 'qty_from', r.qty_from, 'price', r.price,
@@ -1494,7 +1500,13 @@ function getShopShipping($data) {
              (SELECT COALESCE(json_agg(json_build_object(
                          'id', z.id, 'description', z.description, 'sortkey', z.sortkey,
                          'countries', (SELECT COALESCE(json_agg(zc.iso_code ORDER BY zc.iso_code), '[]')
-                                         FROM shipping_zone_country_shop zc WHERE zc.zone_id = z.id)
+                                         FROM shipping_zone_country_shop zc WHERE zc.zone_id = z.id),
+                         -- Postleitzahlgebiete (2026-12-10): je Land die Anfangsstücke, leer = ganzes Land
+                         'zipcodes', (SELECT COALESCE(json_object_agg(g.iso_code, g.prefixe), '{}')
+                                        FROM (SELECT zp.iso_code, json_agg(zp.prefix ORDER BY zp.prefix) AS prefixe
+                                                FROM shipping_zone_zipcode_shop zp
+                                               WHERE zp.zone_id = z.id
+                                               GROUP BY zp.iso_code) g)
                      ) ORDER BY z.sortkey, z.description), '[]')
                 FROM shipping_zone_shop z) AS zonen,
              (SELECT COALESCE(json_agg(json_build_object('channel_id', c.id, 'type', c.type, 'name', c.name, 'active', c.active)
@@ -1917,11 +1929,19 @@ function deleteShopShippingMethod($data) {
  * Zone (shop_country_zones). Länder, die nicht mehr genannt sind, verlassen
  * die Zone.
  *
+ * Postleitzahlgebiete (2026-12-10): zipcodes begrenzt ein Land der Zone auf
+ * Postleitzahlen, je Eintrag ein Anfangsstück („15378“ oder „153“ für alle,
+ * die so beginnen). Ohne Eintrag gilt das ganze Land. Die Liste ersetzt die
+ * bisherige; Einträge werden in die Vergleichsform gebracht
+ * (shop_zipcode_clean), und ein Eintrag, den ein kürzerer derselben Liste
+ * schon abdeckt, entfällt.
+ *
  * @param int $data['id'] Zone, 0 = neu
  * @param string $data['description'] Bezeichnung
  * @param int $data['sortkey'] Reihenfolge
  * @param array $data['countries'] ISO-Codes
- * @testdata {"id": 0, "description": "EU", "sortkey": 1, "countries": ["AT", "FR", "NL"]}
+ * @param array $data['zipcodes'] je ISO-Code die Liste der Anfangsstücke
+ * @testdata {"id": 0, "description": "Liefergebiet", "sortkey": 1, "countries": ["DE"], "zipcodes": {"DE": ["15", "16", "10115"]}}
  */
 function saveShopShippingZone($data) {
     permit(['edit_shop_config'], false);
@@ -1941,6 +1961,16 @@ function saveShopShippingZone($data) {
         // Text in der Oberfläche (ShopView.errors.SHIPPING_ZONE_COUNTRIES_MISSING)
         resultInfo(false, 'SHIPPING_ZONE_COUNTRIES_MISSING', null, null);
         return;
+    }
+
+    // Postleitzahlen je Land: nur Länder der Zone, nur Zeichenketten
+    $plz = [];
+    foreach ((array)($data['zipcodes'] ?? []) as $code => $liste) {
+        $code = strtoupper(trim((string)$code));
+        if (in_array($code, $laender, true) && is_array($liste)) {
+            $plz[$code] = array_values(array_filter(array_map(fn($eintrag) => trim((string)$eintrag), $liste),
+                                                    fn($eintrag) => '' !== $eintrag));
+        }
     }
 
     $zeile = $db->getOne(
@@ -1966,8 +1996,33 @@ function saveShopShippingZone($data) {
              -- ein Land kann in mehreren Zonen stehen (2026-11-13): andere Zonen bleiben
              ON CONFLICT (iso_code, zone_id) DO NOTHING
              RETURNING 1
+         ), plz_roh AS (
+             -- Postleitzahlgebiete: Anfangsstücke in Vergleichsform, nur für Länder der Zone
+             SELECT DISTINCT l.key AS code, shop_zipcode_clean(e.value) AS prefix
+               FROM jsonb_each(CAST(:plz AS jsonb)) l
+               CROSS JOIN LATERAL jsonb_array_elements_text(l.value) e(value)
+              WHERE l.key IN (SELECT code FROM neu)
+                AND shop_zipcode_clean(e.value) <> ''
+         ), plz_neu AS (
+             -- was ein kürzeres Anfangsstück desselben Lands abdeckt, entfällt
+             SELECT r.code, r.prefix
+               FROM plz_roh r
+              WHERE NOT EXISTS (SELECT 1 FROM plz_roh k
+                                 WHERE k.code = r.code AND k.prefix <> r.prefix
+                                   AND starts_with(r.prefix, k.prefix))
+         ), plz_weg AS (
+             DELETE FROM shipping_zone_zipcode_shop zp
+              USING zone
+              WHERE zp.zone_id = zone.id
+                AND NOT EXISTS (SELECT 1 FROM plz_neu n WHERE n.code = zp.iso_code AND n.prefix = zp.prefix)
+         ), plz_gesetzt AS (
+             INSERT INTO shipping_zone_zipcode_shop (zone_id, iso_code, prefix)
+             SELECT zone.id, n.code, n.prefix FROM plz_neu n CROSS JOIN zone
+             ON CONFLICT (zone_id, iso_code, prefix) DO NOTHING
+             RETURNING 1
          )
-         SELECT (SELECT id FROM zone) AS id, (SELECT count(*) FROM gesetzt) AS laender",
+         SELECT (SELECT id FROM zone) AS id, (SELECT count(*) FROM gesetzt) AS laender,
+                (SELECT count(*) FROM plz_neu) AS plz",
         [
             ':id'           => (int)($data['id'] ?? 0),
             ':id_neu'       => (int)($data['id'] ?? 0),
@@ -1975,6 +2030,7 @@ function saveShopShippingZone($data) {
             ':description'  => $bezeichnung,
             ':sortkey'      => (int)($data['sortkey'] ?? 0),
             ':laender'      => '{'.implode(',', $laender).'}',
+            ':plz'          => json_encode((object)$plz, JSON_UNESCAPED_UNICODE),
         ]
     );
 
@@ -1982,7 +2038,63 @@ function saveShopShippingZone($data) {
         resultInfo(false, 'SHIPPING_ZONE_NOT_FOUND', null, 'Diese Zone gibt es nicht');
         return;
     }
-    resultInfo(true, '', ['id' => (int)$zeile['id'], 'countries' => (int)$zeile['laender']]);
+    resultInfo(true, '', ['id' => (int)$zeile['id'], 'countries' => (int)$zeile['laender'],
+                          'zipcodes' => (int)$zeile['plz']]);
+}
+
+/**
+ * Ordnet eine Versandart allen Artikeln ihres Anbieters zu oder nimmt sie ihnen
+ *
+ * Sammelzuweisung (dev/shop-versand.md, Postleitzahlgebiete 2026-12-10): Die
+ * Versandart nennt einen Anbieter (Lieferant); seine Artikel sind die, die ihn
+ * als Lieferanten führen (shop_shipping_vendor_parts). Zugeordnete Artikel
+ * erlauben nur noch ihre zugeordneten Versandarten. Die Zuordnung einzelner
+ * Artikel bleibt in der Artikelkarte.
+ *
+ * @param int $data['id'] Versandart
+ * @param bool $data['assign'] true = zuordnen, false = Zuordnung entfernen
+ * @testdata {"id": 1, "assign": true}
+ */
+function assignShopShippingVendorParts($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+
+    $zeile = $db->getOne(
+        "WITH methode AS (
+             SELECT m.id FROM shipping_method_shop m WHERE m.id = :id AND m.vendor_id IS NOT NULL
+         ), neu AS (
+             INSERT INTO parts_shipping_method_shop (parts_id, shipping_method_id)
+             SELECT vp.parts_id, methode.id
+               FROM methode
+               CROSS JOIN LATERAL shop_shipping_vendor_parts(methode.id) vp
+              WHERE :zuordnen = 1
+             ON CONFLICT (parts_id, shipping_method_id) DO NOTHING
+             RETURNING 1
+         ), weg AS (
+             DELETE FROM parts_shipping_method_shop pm
+              USING methode
+              WHERE :entfernen = 1
+                AND pm.shipping_method_id = methode.id
+                AND pm.parts_id IN (SELECT vp.parts_id FROM shop_shipping_vendor_parts(methode.id) vp)
+             RETURNING 1
+         )
+         SELECT (SELECT id FROM methode) AS id,
+                (SELECT count(*) FROM neu) AS zugeordnet,
+                (SELECT count(*) FROM weg) AS entfernt",
+        [
+            ':id'        => (int)($data['id'] ?? 0),
+            ':zuordnen'  => empty($data['assign']) ? 0 : 1,
+            ':entfernen' => empty($data['assign']) ? 1 : 0,
+        ]
+    );
+
+    if (empty($zeile['id'])) {
+        // Text in der Oberfläche (ShopView.errors.SHIPPING_METHOD_VENDOR_MISSING)
+        resultInfo(false, 'SHIPPING_METHOD_VENDOR_MISSING', null, null);
+        return;
+    }
+    resultInfo(true, '', ['id' => (int)$zeile['id'], 'assigned' => (int)$zeile['zugeordnet'],
+                          'removed' => (int)$zeile['entfernt']]);
 }
 
 /**

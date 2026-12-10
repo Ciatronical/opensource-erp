@@ -445,7 +445,22 @@
             "saved": "Saglabāts.",
             "deleted": "Dzēsts.",
             "cancel": "Atcelt",
-            "delete": "Dzēst"
+            "delete": "Dzēst",
+            "zipcodes": "Pasta indeksi",
+            "zipcodesChip": "{country}: {count} ieraksti",
+            "zipcodesHint": "Ierobežo šīs zonas valsti līdz pasta indeksiem, piemēram, līdz piegādātāja piegādes apgabalam. Ierakstus atdaliet ar komatu vai jaunu rindu. „15378” attiecas tieši uz šo pasta indeksu, „153” — uz visiem, kas tā sākas. Diapazons, piemēram, „15230-15378”, tiek sadalīts, izejot no lauka. Bez ierakstiem ir spēkā visa valsts.",
+            "zipcodesCountry": "Valsts",
+            "zipcodesList": "Pasta indeksi, sākumdaļas vai diapazoni",
+            "zipcodesWholeCountry": "Visa valsts",
+            "zipcodesInvalid": "Nav atpazīts: {entries}",
+            "vendorParts": "Piešķirti {assigned} no {count} piegādātāja artikuliem",
+            "vendorPartsAssign": "Piešķirt visiem piegādātāja artikuliem",
+            "vendorPartsRemove": "Noņemt piešķīrumu piegādātāja artikuliem",
+            "vendorPartsAssignConfirm": "Piegādes veids „{name}” tiks piešķirts {count} piegādātāja artikuliem. Pēc tam šie artikuli pieļaus tikai tiem piešķirtos piegādes veidus.",
+            "vendorPartsRemoveConfirm": "Piegādes veids „{name}” tiks noņemts {count} piegādātāja artikuliem. Artikuli bez piešķīruma atkal pieļauj visus piegādes veidus.",
+            "vendorPartsAssigned": "Piešķirti artikuli: {count}.",
+            "vendorPartsRemoved": "Piešķīrums noņemts artikuliem: {count}.",
+            "confirm": "Izpildīt"
         },
         "deliveryTerm": {
             "edit": "Rediģēt piegādes nosacījumu",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Artikulam jau ir OSERP ievietots eBay sludinājums.",
             "EBAY_PART_NOT_IN_CHANNEL": "Artikuls nav eBay kanālā.",
             "EBAY_ACCOUNT_IN_USE": "Šis eBay konts jau ir iestatīts citā kanālā.",
-            "EBAY_DISABLED": "eBay kanāls ir izslēgts."
+            "EBAY_DISABLED": "eBay kanāls ir izslēgts.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Šim piegādes veidam nav piegādātāja."
         },
         "orderStatus": {
             "open": "Atvērts",

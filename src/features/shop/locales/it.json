@@ -445,7 +445,22 @@
             "saved": "Salvato.",
             "deleted": "Eliminato.",
             "cancel": "Annulla",
-            "delete": "Elimina"
+            "delete": "Elimina",
+            "zipcodes": "CAP",
+            "zipcodesChip": "{country}: {count} voci",
+            "zipcodesHint": "Limita un paese di questa zona a determinati CAP, ad esempio all'area di consegna di un fornitore. Separare le voci con virgole o a capo. «15378» corrisponde esattamente a questo CAP, «153» a tutti quelli che iniziano così. Un intervallo come «15230-15378» viene scomposto all'uscita dal campo. Senza voci vale l'intero paese.",
+            "zipcodesCountry": "Paese",
+            "zipcodesList": "CAP, prefissi o intervalli",
+            "zipcodesWholeCountry": "Intero paese",
+            "zipcodesInvalid": "Non riconosciuto: {entries}",
+            "vendorParts": "{assigned} di {count} articoli del fornitore assegnati",
+            "vendorPartsAssign": "Assegna a tutti gli articoli del fornitore",
+            "vendorPartsRemove": "Rimuovi l'assegnazione dagli articoli del fornitore",
+            "vendorPartsAssignConfirm": "Il metodo di spedizione «{name}» verrà assegnato a {count} articoli del fornitore. Questi articoli ammetteranno poi solo i metodi di spedizione assegnati.",
+            "vendorPartsRemoveConfirm": "Il metodo di spedizione «{name}» verrà rimosso da {count} articoli del fornitore. Gli articoli senza assegnazione ammettono di nuovo tutti i metodi di spedizione.",
+            "vendorPartsAssigned": "{count} articoli assegnati.",
+            "vendorPartsRemoved": "Assegnazione rimossa da {count} articoli.",
+            "confirm": "Esegui"
         },
         "deliveryTerm": {
             "edit": "Modifica condizione di consegna",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "L'articolo ha già un'inserzione eBay creata da OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "L'articolo non è nel canale eBay.",
             "EBAY_ACCOUNT_IN_USE": "Questo account eBay è già configurato in un altro canale.",
-            "EBAY_DISABLED": "Il canale eBay è disattivato."
+            "EBAY_DISABLED": "Il canale eBay è disattivato.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Questo metodo di spedizione non ha un fornitore."
         },
         "orderStatus": {
             "open": "Aperto",

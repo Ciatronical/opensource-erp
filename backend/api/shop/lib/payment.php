@@ -298,7 +298,8 @@ function paymentBegin($db, string $uuid, string $erfolgSeite, string $abbruchSei
     // Kunden gilt die Lieferadresse aus der Kasse, ohne Kunden das im
     // Warenkorb gewählte Lieferland (cartShippingCountry).
     $adresse = null === $customerId ? null : paymentDeliveryAddress($db, $customerId, $lieferadresse);
-    $korb = cartRead($db, $context['cart_uuid'], $customerId, true, null === $adresse ? null : $adresse['land']);
+    $korb = cartRead($db, $context['cart_uuid'], $customerId, true,
+                     null === $adresse ? null : $adresse['land'], null === $adresse ? null : $adresse['plz']);
     $betrag = paymentCartAmount($korb);
 
     // Ohne Betrag gibt es nichts zu bezahlen. Die Bridge schickte hier eine
@@ -642,8 +643,8 @@ function paymentExpressTotals($db, string $uuid, array $bestellung, array $liefe
         throw new ApiError('CART_NOT_FOUND', 'Zu dieser Sitzung gibt es keinen Warenkorb');
     }
 
-    $korb = cartRead($db, $context['cart_uuid'], $customerId, true,
-                     shopShippingCountry($db, $customerId, $lieferadresse));
+    $ziel = shopShippingDestination($db, $customerId, $lieferadresse);
+    $korb = cartRead($db, $context['cart_uuid'], $customerId, true, $ziel['land'], $ziel['plz']);
     $betrag = paymentCartAmount($korb);
     if (empty($korb['positions']) || 0 >= $betrag) {
         throw new ApiError('CART_EMPTY', 'Der Warenkorb ist leer');
@@ -847,7 +848,7 @@ function paymentLogError(string $wo, ApiError $fehler): void {
  * @param object $db Company-Datenbankverbindung
  * @param int $customerId Kunde
  * @param array $lieferadresse ['shipto_id' => …] oder []
- * @return array{shipto_id: ?int, land: string, paypal: array}
+ * @return array{shipto_id: ?int, land: string, plz: string, paypal: array}
  * @throws ApiError ADDRESS_NOT_FOUND
  */
 function paymentDeliveryAddress($db, int $customerId, array $lieferadresse): array {
@@ -874,6 +875,8 @@ function paymentDeliveryAddress($db, int $customerId, array $lieferadresse): arr
     return [
         'shipto_id' => $shiptoId ?: null,
         'land'      => $land,
+        // Postleitzahl für Versandarten mit Postleitzahlgebiet (2026-12-10)
+        'plz'       => trim((string)($adresse['zipcode'] ?? '')),
         'paypal'    => [
             'name'    => ['full_name' => mb_substr((string)($adresse['name'] ?? ''), 0, 300)],
             'address' => [

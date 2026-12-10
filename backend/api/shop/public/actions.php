@@ -80,9 +80,11 @@ function getCart($db, string $uuid, array $daten) {
     // (adresses.shipping wie bei invoicing); ohne Angabe die
     // Standard-Lieferadresse des Kontos (dev/shop-versand.md, Schritt 6).
     $adressen = portalVar($daten, 'adresses', null);
-    $land = is_array($adressen) && isset($adressen['shipping'])
-        ? shopShippingCountry($db, $customerId, shopDeliveryAddress($adressen['shipping']))
+    $ziel = is_array($adressen) && isset($adressen['shipping'])
+        ? shopShippingDestination($db, $customerId, shopDeliveryAddress($adressen['shipping']))
         : null;
+    // Land und Postleitzahl aus derselben Adresse (Postleitzahlgebiete, 2026-12-10)
+    $land = null === $ziel ? null : $ziel['land'];
     // Nennt die Adresse (noch) kein Land — ein Gast hat das Formular erst
     // begonnen —, gilt das im Warenkorb gewählte Lieferland, nicht stillschweigend
     // das Land des Mandanten (cartShippingCountry, 2026-11-13)
@@ -92,7 +94,7 @@ function getCart($db, string $uuid, array $daten) {
 
     // customer: Kunde (Konto oder Gast) in der Sitzung. Den PayPal-Knopf zeigt
     // der Warenkorb seit PayPal Express auch ohne (beginPayment).
-    resultInfo(true, '', ['customer' => null !== $customerId] + cartRead($db, $context['cart_uuid'], $customerId, true, $land));
+    resultInfo(true, '', ['customer' => null !== $customerId] + cartRead($db, $context['cart_uuid'], $customerId, true, $land, null === $land ? null : $ziel['plz']));
 }
 
 /** Legt einen Artikel in den Warenkorb */
@@ -186,13 +188,19 @@ function chooseShipping($db, string $uuid, array $daten) {
  * country = ISO-Code des Lieferlands, leer = keine Wahl. Der Versand rechnet
  * damit, solange keine Lieferadresse vorliegt; die Antwort ist wie bei
  * checkout der neu gerechnete Warenkorb mit den Versandarten für dieses Land.
+ *
+ * zipcode (Postleitzahlgebiete, 2026-12-10) = Postleitzahl zum Land, leer =
+ * keine. Fehlt die Angabe, bleibt die gemerkte stehen, solange das Land
+ * dasselbe bleibt.
  */
 function chooseShippingCountry($db, string $uuid, array $daten) {
     $context = portalContextRequire($db, $uuid);
     if (empty($context['cart_uuid'])) {
         throw new ApiError('CART_NOT_FOUND', 'Zu dieser Sitzung gibt es keinen Warenkorb');
     }
-    cartChooseCountry($db, $context['cart_uuid'], trim((string)portalVar($daten, 'country', '')));
+    $plz = portalVar($daten, 'zipcode', null);
+    cartChooseCountry($db, $context['cart_uuid'], trim((string)portalVar($daten, 'country', '')),
+                      null === $plz ? null : trim((string)$plz));
     getCart($db, $uuid, $daten);
 }
 

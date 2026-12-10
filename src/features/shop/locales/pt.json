@@ -445,7 +445,22 @@
             "saved": "Guardado.",
             "deleted": "Eliminado.",
             "cancel": "Cancelar",
-            "delete": "Eliminar"
+            "delete": "Eliminar",
+            "zipcodes": "Códigos postais",
+            "zipcodesChip": "{country}: {count} entradas",
+            "zipcodesHint": "Limita um país desta zona a códigos postais, por exemplo à área de entrega de um fornecedor. Separe as entradas com vírgulas ou quebras de linha. «15378» corresponde exatamente a este código postal, «153» a todos os que começam assim. Um intervalo como «15230-15378» é decomposto ao sair do campo. Sem entradas aplica-se o país inteiro.",
+            "zipcodesCountry": "País",
+            "zipcodesList": "Códigos postais, prefixos ou intervalos",
+            "zipcodesWholeCountry": "País inteiro",
+            "zipcodesInvalid": "Não reconhecido: {entries}",
+            "vendorParts": "{assigned} de {count} artigos do fornecedor atribuídos",
+            "vendorPartsAssign": "Atribuir a todos os artigos do fornecedor",
+            "vendorPartsRemove": "Remover a atribuição dos artigos do fornecedor",
+            "vendorPartsAssignConfirm": "O método de envio «{name}» será atribuído a {count} artigos do fornecedor. Depois, estes artigos só permitem os métodos de envio atribuídos.",
+            "vendorPartsRemoveConfirm": "O método de envio «{name}» será removido de {count} artigos do fornecedor. Os artigos sem atribuição voltam a permitir todos os métodos de envio.",
+            "vendorPartsAssigned": "{count} artigos atribuídos.",
+            "vendorPartsRemoved": "Atribuição removida de {count} artigos.",
+            "confirm": "Executar"
         },
         "deliveryTerm": {
             "edit": "Editar condição de entrega",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "O artigo já tem um anúncio eBay publicado pelo OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "O artigo não está no canal eBay.",
             "EBAY_ACCOUNT_IN_USE": "Esta conta eBay já está configurada noutro canal.",
-            "EBAY_DISABLED": "O canal eBay está desligado."
+            "EBAY_DISABLED": "O canal eBay está desligado.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Este método de envio não tem fornecedor."
         },
         "orderStatus": {
             "open": "Em aberto",

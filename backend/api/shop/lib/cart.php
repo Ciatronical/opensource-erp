@@ -77,18 +77,22 @@ function cartOfContext($db, string $uuid): string {
  * @param float $precision Rundungsschritt aus den Mandanten-Vorgaben
  * @param int $taxzoneId Steuerzone des Kunden
  * @param string $land Land der Lieferadresse (Freitext oder Code), leer = Mandantenland
+ * @param string|null $plz Postleitzahl des Lieferziels (Postleitzahlgebiete, 2026-12-10), null oder leer = unbekannt
  * @return array{total_sum: float, netto_total_sum: float, shipping_costs: float,
  *               inc_shipping_costs: bool, total_sum_inc_shipping: float,
  *               netto_total_sum_inc_shipping: float, shipping_status: string,
  *               shipping_method_id: ?int, shipping_method: string, shipping_parts_id: ?int,
  *               shipping_free: bool, shipping_account: bool, shipping_options: array,
  *               shipping_country: string, shipping_countries: string[],
+ *               shipping_zipcode: string, shipping_zipcode_asked: bool,
  *               free_shipping_missing: ?float}
+ *               shipping_zipcode_asked = das Lieferland hat Postleitzahlgebiete,
+ *               die Oberfläche fragt nach der Postleitzahl
  *               free_shipping_missing = Warenwert, der bis zur Freigrenze des
  *               Kanals noch fehlt; null, wenn die Freigrenze für diese
  *               Bestellung nicht gilt oder schon erreicht ist
  */
-function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, string $land = ''): array {
+function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, string $land = '', ?string $plz = null): array {
     // Gerundet wird je Position, danach summiert. Sonst weicht die Summe von
     // der Addition der angezeigten Positionsbetraege ab.
     //
@@ -132,7 +136,7 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
          ), versand AS (
              SELECT v.*
                FROM summen s
-               CROSS JOIN LATERAL shop_cart_shipping(:cart_uuid, :land, s.total_sum) v
+               CROSS JOIN LATERAL shop_cart_shipping(:cart_uuid, :land, s.total_sum, :plz) v
          ), satz AS (
              -- Steuer und Erloeskonto des Versandartikels in der Steuerzone
              SELECT COALESCE(t.rate, 0) AS rate, tc.income_accno_id
@@ -158,7 +162,7 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
                         'reason', o.reason, 'selected', o.selected,
                         'forced', o.forced, 'required_by', o.required_by)), '[]'::json) AS liste
                FROM summen s
-               CROSS JOIN LATERAL shop_cart_shipping_options(:cart_uuid, :land, s.total_sum) o
+               CROSS JOIN LATERAL shop_cart_shipping_options(:cart_uuid, :land, s.total_sum, :plz) o
          )
          SELECT s.total_sum,
                 s.netto_total_sum,
@@ -176,6 +180,12 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
                 -- Land, mit dem gerechnet wurde (Code): Standard-Lieferadresse, Rechnungsadresse
                 -- oder Mandantenland — der Warenkorb nennt es dem Kunden
                 , shop_country_code(:land) AS shipping_country
+                -- Postleitzahlgebiete (2026-12-10): die Postleitzahl, mit der
+                -- gerechnet wurde, und ob das Lieferland Gebiete kennt — nur
+                -- dann fragt die Oberfläche nach ihr
+                , btrim(COALESCE(:plz, '')) AS shipping_zipcode
+                , EXISTS (SELECT 1 FROM shipping_zone_zipcode_shop zp
+                           WHERE zp.iso_code = shop_country_code(:land)) AS shipping_zipcode_asked
                 -- Länder zur Wahl (Lieferland vor der Versandart, 2026-11-13):
                 -- die Lieferländer des Kanals, ohne Einschränkung alle
                 , (SELECT COALESCE(json_agg(l.iso_code ORDER BY l.iso_code), '[]'::json)
@@ -204,6 +214,7 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
         [
             ':cart_uuid'  => $cartUuid,
             ':land'       => $land,
+            ':plz'        => trim((string)$plz),
             ':precision'  => $precision,
             ':taxzone_id' => $taxzoneId,
             ':brutto'     => shopConfigBool($db, 'shop_tax_included') ? 1 : 0,
@@ -227,6 +238,8 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
         'shipping_options'             => json_decode((string)($zeile['shipping_options'] ?? '[]'), true) ?: [],
         'shipping_country'             => (string)($zeile['shipping_country'] ?? ''),
         'shipping_countries'           => json_decode((string)($zeile['shipping_countries'] ?? '[]'), true) ?: [],
+        'shipping_zipcode'             => (string)($zeile['shipping_zipcode'] ?? ''),
+        'shipping_zipcode_asked'       => $wahr($zeile['shipping_zipcode_asked'] ?? 'f'),
         'free_shipping_missing'        => isset($zeile['free_shipping_missing']) ? (float)$zeile['free_shipping_missing'] : null,
     ];
 }
@@ -244,10 +257,12 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
  * @param bool $simple true => schlanke Auspraegung
  * @param string|null $land Land der Lieferadresse (Freitext oder Code); null =
  *                          das im Warenkorb gewählte Land, sonst die
- *                          Standard-Lieferadresse des Kunden (cartShippingCountry)
+ *                          Standard-Lieferadresse des Kunden (cartShippingDestination)
+ * @param string|null $plz Postleitzahl zu $land (Postleitzahlgebiete, 2026-12-10);
+ *                         ohne $land gilt die des Warenkorbs oder der Standard-Lieferadresse
  * @return array{positions: array, totalSum: float, ...}
  */
-function cartRead($db, string $cartUuid, ?int $customerId, bool $simple = true, ?string $land = null): array {
+function cartRead($db, string $cartUuid, ?int $customerId, bool $simple = true, ?string $land = null, ?string $plz = null): array {
     $stammdaten = customerInvoicingData($db, $customerId);
     $precision  = (float)$stammdaten['precision'];
     $taxzoneId  = (int)$stammdaten['taxzone_id'];
@@ -329,8 +344,9 @@ function cartRead($db, string $cartUuid, ?int $customerId, bool $simple = true, 
         );
     }
 
-    $summen = cartTotals($db, $cartUuid, $precision, $taxzoneId,
-                         $land ?? cartShippingCountry($db, $cartUuid, $customerId));
+    // Lieferziel: die Adresse des Aufrufers, sonst Wahl im Warenkorb oder Konto
+    $ziel = null === $land ? cartShippingDestination($db, $cartUuid, $customerId) : ['land' => $land, 'plz' => (string)$plz];
+    $summen = cartTotals($db, $cartUuid, $precision, $taxzoneId, $ziel['land'], $ziel['plz']);
 
     // Adressen auf der Webseite aus den Mustern des HugoShops, zu dem der
     // Warenkorb gehört — die Widgets kennen selbst keine Pfade
@@ -588,8 +604,9 @@ function cartSetQuantity($db, string $cartUuid, ?int $customerId, int $posId, in
  */
 function cartSummary($db, string $cartUuid, ?int $customerId): array {
     $stammdaten = customerInvoicingData($db, $customerId);
+    $ziel = cartShippingDestination($db, $cartUuid, $customerId);
     $summen = cartTotals($db, $cartUuid, (float)$stammdaten['precision'], (int)$stammdaten['taxzone_id'],
-                         cartShippingCountry($db, $cartUuid, $customerId));
+                         $ziel['land'], $ziel['plz']);
 
     $anzahl = $db->getOne(
         "SELECT COUNT(*) AS anzahl
@@ -635,6 +652,10 @@ function cartShippingShape(array $summen): array {
         'shippingCountry'  => $summen['shipping_country'] ?? '',
         // Länder, unter denen der Kunde das Lieferland wählt (ISO-Codes)
         'shippingCountries' => $summen['shipping_countries'] ?? [],
+        // Postleitzahl, mit der gerechnet wurde, und ob danach gefragt wird
+        // (das Lieferland hat Postleitzahlgebiete, 2026-12-10)
+        'shippingZipcode'      => $summen['shipping_zipcode'] ?? '',
+        'shippingZipcodeAsked' => !empty($summen['shipping_zipcode_asked']),
         'shippingFree'     => $summen['shipping_free'],
         // Warenwert, der bis zur Freigrenze noch fehlt; null = kein Hinweis
         'freeShippingMissing' => $summen['free_shipping_missing'] ?? null,
@@ -692,16 +713,26 @@ function cartChooseShipping($db, string $cartUuid, int $methodId): void {
  * keine Lieferadresse vorliegt, rechnet der Versand mit diesem Land. Leer hebt
  * die Wahl auf. Angenommen wird nur ein Land, in das der Kanal liefert.
  *
+ * Postleitzahlgebiete (2026-12-10): Die Postleitzahl gehoert zum gewaehlten
+ * Land. Ohne Angabe ($plz null) bleibt sie stehen, solange das Land dasselbe
+ * bleibt; wechselt das Land oder wird die Wahl aufgehoben, entfaellt sie.
+ *
  * @param object $db Company-Datenbankverbindung
  * @param string $cartUuid Warenkorb-Kennung
  * @param string $land ISO-Code oder Freitext, leer = keine Wahl
+ * @param string|null $plz Postleitzahl, leer = keine, null = unveraendert
  * @return void
  * @throws ApiError SHIPPING_COUNTRY_NOT_DELIVERED
  */
-function cartChooseCountry($db, string $cartUuid, string $land): void {
+function cartChooseCountry($db, string $cartUuid, string $land, ?string $plz = null): void {
     $zeile = $db->getOne(
         "UPDATE carts_hugoshop k
-            SET shipping_country = w.code, active = now()
+            SET shipping_country = w.code,
+                shipping_zipcode = CASE WHEN w.code IS NULL THEN NULL
+                                        WHEN :plz_gesetzt = 1 THEN NULLIF(left(btrim(:plz), 20), '')
+                                        WHEN w.code IS NOT DISTINCT FROM k.shipping_country THEN k.shipping_zipcode
+                                   END,
+                active = now()
            FROM (SELECT CASE WHEN btrim(:land) = '' THEN NULL ELSE shop_country_code(:land_code) END AS code) w
           WHERE k.uuid = :cart_uuid
             AND (btrim(:land_leer) = ''
@@ -710,7 +741,8 @@ function cartChooseCountry($db, string $cartUuid, string $land): void {
                           OR EXISTS (SELECT 1 FROM sales_channel_country_shop cc
                                       WHERE cc.channel_id = k.channel_id AND cc.iso_code = w.code))))
       RETURNING k.uuid",
-        [':land' => $land, ':land_code' => $land, ':land_leer' => $land, ':cart_uuid' => $cartUuid]
+        [':land' => $land, ':land_code' => $land, ':land_leer' => $land, ':cart_uuid' => $cartUuid,
+         ':plz_gesetzt' => null === $plz ? 0 : 1, ':plz' => (string)$plz]
     );
     if (!$zeile) {
         throw new ApiError('SHIPPING_COUNTRY_NOT_DELIVERED', 'In dieses Land wird nicht geliefert');
@@ -718,11 +750,32 @@ function cartChooseCountry($db, string $cartUuid, string $land): void {
 }
 
 /**
- * Lieferland, mit dem der Warenkorb rechnet, solange die Kasse keine Adresse nennt
+ * Lieferziel, mit dem der Warenkorb rechnet, solange die Kasse keine Adresse nennt
  *
- * Das vom Kunden gewaehlte Land (cartChooseCountry) geht vor; sonst wie
- * bisher die Standard-Lieferadresse des Kontos, die Rechnungsadresse oder —
- * leer — das Land des Mandanten (shopShippingCountry).
+ * Das vom Kunden gewaehlte Land (cartChooseCountry) geht vor, mit der dazu
+ * angegebenen Postleitzahl; sonst die Standard-Lieferadresse des Kontos, die
+ * Rechnungsadresse oder — leer — das Land des Mandanten
+ * (shopShippingDestination).
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param string $cartUuid Warenkorb-Kennung
+ * @param int|null $customerId Kunde
+ * @return array{land: string, plz: string} land = ISO-Code oder Freitext, leer = Mandantenland
+ */
+function cartShippingDestination($db, string $cartUuid, ?int $customerId): array {
+    $zeile = $db->getOne(
+        "SELECT COALESCE(shipping_country, '') AS land, COALESCE(shipping_zipcode, '') AS plz
+           FROM carts_hugoshop WHERE uuid = :cart_uuid",
+        [':cart_uuid' => $cartUuid]
+    );
+    $gewaehlt = trim((string)($zeile['land'] ?? ''));
+    return '' !== $gewaehlt
+        ? ['land' => $gewaehlt, 'plz' => trim((string)($zeile['plz'] ?? ''))]
+        : shopShippingDestination($db, $customerId, [], true);
+}
+
+/**
+ * Lieferland, mit dem der Warenkorb rechnet, solange die Kasse keine Adresse nennt
  *
  * @param object $db Company-Datenbankverbindung
  * @param string $cartUuid Warenkorb-Kennung
@@ -730,12 +783,7 @@ function cartChooseCountry($db, string $cartUuid, string $land): void {
  * @return string ISO-Code oder Freitext, leer = Mandantenland
  */
 function cartShippingCountry($db, string $cartUuid, ?int $customerId): string {
-    $zeile = $db->getOne(
-        "SELECT COALESCE(shipping_country, '') AS land FROM carts_hugoshop WHERE uuid = :cart_uuid",
-        [':cart_uuid' => $cartUuid]
-    );
-    $gewaehlt = trim((string)($zeile['land'] ?? ''));
-    return '' !== $gewaehlt ? $gewaehlt : shopShippingCountry($db, $customerId, [], true);
+    return cartShippingDestination($db, $cartUuid, $customerId)['land'];
 }
 
 /**
@@ -767,40 +815,48 @@ function shopDeliveryAddress($adresse): array {
 }
 
 /**
- * Land der Lieferadresse als Freitext
+ * Lieferziel einer Lieferadresse: Land als Freitext und Postleitzahl
  *
  * Gespeicherte Lieferadresse (nur eine des Kunden), neue Adresse oder — ohne
  * Angabe — die Rechnungsadresse des Kunden. Mit $standard gilt ohne Angabe
  * zuerst die Standard-Lieferadresse des Kontos: so rechnet der Warenkorb, bevor
  * in der Kasse gewaehlt wird. Ohne Kunden (Gast) bleibt es leer, das heisst
- * Mandantenland.
+ * Mandantenland. Land und Postleitzahl stammen immer aus derselben Adresse
+ * (Postleitzahlgebiete, 2026-12-10).
  *
  * @param object $db Company-Datenbankverbindung
  * @param int|null $customerId Kunde
  * @param array $lieferadresse Ergebnis von shopDeliveryAddress()
  * @param bool $standard ohne Angabe die Standard-Lieferadresse verwenden
- * @return string Freitext, leer = Mandantenland
+ * @return array{land: string, plz: string} land leer = Mandantenland
  */
-function shopShippingCountry($db, ?int $customerId, array $lieferadresse = [], bool $standard = false): string {
+function shopShippingDestination($db, ?int $customerId, array $lieferadresse = [], bool $standard = false): array {
     if (!isset($lieferadresse['shipto_id']) && (!empty($lieferadresse['name']) || !empty($lieferadresse['street']))) {
-        return trim((string)($lieferadresse['country'] ?? ''));
+        return ['land' => trim((string)($lieferadresse['country'] ?? '')),
+                'plz'  => trim((string)($lieferadresse['zipcode'] ?? ''))];
     }
     if (!$customerId) {
-        return '';
+        return ['land' => '', 'plz' => ''];
     }
+    // die erste Adresse mit Land: gewaehlte Lieferadresse, Standard-Lieferadresse, Rechnungsadresse
     $zeile = $db->getOne(
-        "SELECT COALESCE(
-                    (SELECT s.shiptocountry FROM shipto s
-                      WHERE s.shipto_id = :shipto_id AND s.trans_id = :kunde_a
-                        AND COALESCE(s.module, 'CT') = 'CT'),
-                    CASE WHEN :standard = 1 THEN
-                        (SELECT s.shiptocountry FROM shipto s
-                           JOIN customer_ext ce ON ce.portal_shipto_id = s.shipto_id
-                          WHERE ce.customer_id = :kunde_b AND s.trans_id = :kunde_c
-                            AND COALESCE(s.module, 'CT') = 'CT')
-                    END,
-                    (SELECT c.country FROM customer c WHERE c.id = :kunde_d),
-                    '') AS land",
+        "SELECT a.land, a.plz
+           FROM (SELECT 1 AS rang, s.shiptocountry AS land, s.shiptozipcode AS plz
+                   FROM shipto s
+                  WHERE s.shipto_id = :shipto_id AND s.trans_id = :kunde_a
+                    AND COALESCE(s.module, 'CT') = 'CT'
+                 UNION ALL
+                 SELECT 2, s.shiptocountry, s.shiptozipcode
+                   FROM shipto s
+                   JOIN customer_ext ce ON ce.portal_shipto_id = s.shipto_id
+                  WHERE :standard = 1
+                    AND ce.customer_id = :kunde_b AND s.trans_id = :kunde_c
+                    AND COALESCE(s.module, 'CT') = 'CT'
+                 UNION ALL
+                 SELECT 3, c.country, c.zipcode FROM customer c WHERE c.id = :kunde_d) a
+          WHERE a.land IS NOT NULL
+          ORDER BY a.rang
+          LIMIT 1",
         [
             ':shipto_id' => (int)($lieferadresse['shipto_id'] ?? 0),
             ':kunde_a'   => $customerId,
@@ -810,7 +866,20 @@ function shopShippingCountry($db, ?int $customerId, array $lieferadresse = [], b
             ':standard'  => $standard ? 1 : 0,
         ]
     );
-    return trim((string)($zeile['land'] ?? ''));
+    return ['land' => trim((string)($zeile['land'] ?? '')), 'plz' => trim((string)($zeile['plz'] ?? ''))];
+}
+
+/**
+ * Land der Lieferadresse als Freitext (shopShippingDestination)
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int|null $customerId Kunde
+ * @param array $lieferadresse Ergebnis von shopDeliveryAddress()
+ * @param bool $standard ohne Angabe die Standard-Lieferadresse verwenden
+ * @return string Freitext, leer = Mandantenland
+ */
+function shopShippingCountry($db, ?int $customerId, array $lieferadresse = [], bool $standard = false): string {
+    return shopShippingDestination($db, $customerId, $lieferadresse, $standard)['land'];
 }
 
 /**
@@ -831,6 +900,9 @@ function cartRequireShipping(array $korb): void {
         'weight_missing'        => ['SHIPPING_ON_REQUEST', 'Versand auf Anfrage'],
         'assigned_unfit'        => ['SHIPPING_ASSIGNED_UNFIT', 'Die Versandart dieser Bestellung passt nicht'],
         'no_method'             => ['SHIPPING_NO_METHOD', 'Für diese Bestellung gibt es keine Versandart'],
+        // Postleitzahlgebiete (2026-12-10)
+        'zipcode_missing'       => ['SHIPPING_ZIPCODE_MISSING', 'Für den Versand fehlt die Postleitzahl des Lieferorts'],
+        'zipcode_not_delivered' => ['SHIPPING_ZIPCODE_NOT_DELIVERED', 'An diese Postleitzahl liefern wir diese Bestellung nicht'],
     ];
     $status = (string)($korb['shippingStatus'] ?? 'ok');
     if (isset($gruende[$status])) {

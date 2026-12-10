@@ -445,7 +445,22 @@
             "saved": "Išsaugota.",
             "deleted": "Ištrinta.",
             "cancel": "Atšaukti",
-            "delete": "Ištrinti"
+            "delete": "Ištrinti",
+            "zipcodes": "Pašto kodai",
+            "zipcodesChip": "{country}: {count} įrašų",
+            "zipcodesHint": "Apriboja šios zonos šalį pašto kodais, pavyzdžiui, tiekėjo pristatymo teritorija. Įrašus atskirkite kableliais arba naujomis eilutėmis. „15378“ reiškia būtent šį pašto kodą, „153“ – visus taip prasidedančius. Intervalas, pvz., „15230-15378“, išskaidomas išėjus iš lauko. Be įrašų galioja visa šalis.",
+            "zipcodesCountry": "Šalis",
+            "zipcodesList": "Pašto kodai, pradžios arba intervalai",
+            "zipcodesWholeCountry": "Visa šalis",
+            "zipcodesInvalid": "Neatpažinta: {entries}",
+            "vendorParts": "Priskirta {assigned} iš {count} tiekėjo prekių",
+            "vendorPartsAssign": "Priskirti visoms tiekėjo prekėms",
+            "vendorPartsRemove": "Pašalinti priskyrimą tiekėjo prekėms",
+            "vendorPartsAssignConfirm": "Pristatymo būdas „{name}“ bus priskirtas {count} tiekėjo prekėms. Po to šios prekės leis tik joms priskirtus pristatymo būdus.",
+            "vendorPartsRemoveConfirm": "Pristatymo būdas „{name}“ bus pašalintas iš {count} tiekėjo prekių. Prekės be priskyrimo vėl leidžia visus pristatymo būdus.",
+            "vendorPartsAssigned": "Priskirta prekių: {count}.",
+            "vendorPartsRemoved": "Priskyrimas pašalintas prekėms: {count}.",
+            "confirm": "Vykdyti"
         },
         "deliveryTerm": {
             "edit": "Redaguoti pristatymo sąlygą",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Prekė jau turi OSERP sukurtą eBay skelbimą.",
             "EBAY_PART_NOT_IN_CHANNEL": "Prekės nėra eBay kanale.",
             "EBAY_ACCOUNT_IN_USE": "Ši eBay paskyra jau nustatyta kitame kanale.",
-            "EBAY_DISABLED": "eBay kanalas išjungtas."
+            "EBAY_DISABLED": "eBay kanalas išjungtas.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Šis pristatymo būdas neturi tiekėjo."
         },
         "orderStatus": {
             "open": "Atidaryta",

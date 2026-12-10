@@ -445,7 +445,22 @@
             "saved": "Salvestatud.",
             "deleted": "Kustutatud.",
             "cancel": "Loobu",
-            "delete": "Kustuta"
+            "delete": "Kustuta",
+            "zipcodes": "Sihtnumbrid",
+            "zipcodesChip": "{country}: {count} kirjet",
+            "zipcodesHint": "Piirab selle tsooni riigi sihtnumbritega, näiteks tarnija tarnepiirkonnaga. Eraldage kirjed koma või reavahetusega. „15378“ kehtib täpselt selle sihtnumbri kohta, „153“ kõigi nii algavate kohta. Vahemik nagu „15230-15378“ jaotatakse väljalt lahkumisel osadeks. Kirjeteta kehtib kogu riik.",
+            "zipcodesCountry": "Riik",
+            "zipcodesList": "Sihtnumbrid, algusosad või vahemikud",
+            "zipcodesWholeCountry": "Kogu riik",
+            "zipcodesInvalid": "Ei tuvastatud: {entries}",
+            "vendorParts": "Tarnija {count} artiklist on määratud {assigned}",
+            "vendorPartsAssign": "Määra kõigile tarnija artiklitele",
+            "vendorPartsRemove": "Eemalda määrang tarnija artiklitelt",
+            "vendorPartsAssignConfirm": "Tarneviis „{name}“ määratakse {count} tarnija artiklile. Need artiklid lubavad seejärel ainult neile määratud tarneviise.",
+            "vendorPartsRemoveConfirm": "Tarneviis „{name}“ eemaldatakse {count} tarnija artiklilt. Määranguta artiklid lubavad taas kõiki tarneviise.",
+            "vendorPartsAssigned": "Määratud artikleid: {count}.",
+            "vendorPartsRemoved": "Määrang eemaldatud artiklitelt: {count}.",
+            "confirm": "Käivita"
         },
         "deliveryTerm": {
             "edit": "Muuda tarnetingimust",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "Tootel on juba OSERP-i kaudu üles pandud eBay pakkumine.",
             "EBAY_PART_NOT_IN_CHANNEL": "Toode ei ole eBay kanalis.",
             "EBAY_ACCOUNT_IN_USE": "See eBay konto on juba teises kanalis seadistatud.",
-            "EBAY_DISABLED": "eBay kanal on välja lülitatud."
+            "EBAY_DISABLED": "eBay kanal on välja lülitatud.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Sellel tarneviisil ei ole tarnijat."
         },
         "orderStatus": {
             "open": "Avatud",

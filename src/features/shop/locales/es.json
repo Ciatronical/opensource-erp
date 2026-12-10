@@ -445,7 +445,22 @@
             "saved": "Guardado.",
             "deleted": "Eliminado.",
             "cancel": "Cancelar",
-            "delete": "Eliminar"
+            "delete": "Eliminar",
+            "zipcodes": "Códigos postales",
+            "zipcodesChip": "{country}: {count} entradas",
+            "zipcodesHint": "Limita un país de esta zona a códigos postales, por ejemplo a la zona de reparto de un proveedor. Separe las entradas con comas o saltos de línea. «15378» corresponde exactamente a ese código postal, «153» a todos los que empiezan así. Un rango como «15230-15378» se descompone al salir del campo. Sin entradas se aplica todo el país.",
+            "zipcodesCountry": "País",
+            "zipcodesList": "Códigos postales, prefijos o rangos",
+            "zipcodesWholeCountry": "Todo el país",
+            "zipcodesInvalid": "No reconocido: {entries}",
+            "vendorParts": "{assigned} de {count} artículos del proveedor asignados",
+            "vendorPartsAssign": "Asignar a todos los artículos del proveedor",
+            "vendorPartsRemove": "Quitar la asignación de los artículos del proveedor",
+            "vendorPartsAssignConfirm": "El método de envío «{name}» se asignará a {count} artículos del proveedor. Después, estos artículos solo admitirán sus métodos de envío asignados.",
+            "vendorPartsRemoveConfirm": "El método de envío «{name}» se quitará de {count} artículos del proveedor. Los artículos sin asignación vuelven a admitir todos los métodos de envío.",
+            "vendorPartsAssigned": "{count} artículos asignados.",
+            "vendorPartsRemoved": "Asignación quitada de {count} artículos.",
+            "confirm": "Ejecutar"
         },
         "deliveryTerm": {
             "edit": "Editar condición de entrega",
@@ -619,7 +634,8 @@
             "EBAY_PART_HAS_OFFER": "El artículo ya tiene un anuncio de eBay publicado por OSERP.",
             "EBAY_PART_NOT_IN_CHANNEL": "El artículo no está en el canal eBay.",
             "EBAY_ACCOUNT_IN_USE": "Esta cuenta de eBay ya está configurada en otro canal.",
-            "EBAY_DISABLED": "El canal eBay está desactivado."
+            "EBAY_DISABLED": "El canal eBay está desactivado.",
+            "SHIPPING_METHOD_VENDOR_MISSING": "Este método de envío no tiene proveedor."
         },
         "orderStatus": {
             "open": "Abierto",

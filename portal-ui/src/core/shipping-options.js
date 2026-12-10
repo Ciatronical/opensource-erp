@@ -66,6 +66,25 @@ export const shippingOptionStyles = css`
   .shipping-country select {
     max-width: 100%;
   }
+  .shipping-zipcode {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0 0 0.75rem;
+  }
+  .shipping-zipcode .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .shipping-zipcode input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: 14rem;
+  }
+  .shipping-zipcode .note {
+    margin: 0;
+    font-size: 0.9em;
+  }
 `;
 
 /** Preis einer Versandart als Text; leer, wenn sie nicht passt */
@@ -100,11 +119,27 @@ export function countryName(code) {
  * @param {boolean} args.busy       Wahl laeuft gerade — Eingabe gesperrt
  * @param {Function} args.onChoose  (code) => void
  * @param {string} args.id          id= des Auswahlfelds (je Element eindeutig)
+ * @param {boolean} [args.zipcodeAsked] das Lieferland hat Versandzonen mit
+ *                                      Postleitzahlen — dann steht darunter das Feld dafuer
+ * @param {string} [args.zipcode]       Postleitzahl, mit der gerechnet wurde
+ * @param {Function} [args.onZipcode]   (postleitzahl) => void; ohne sie kein Feld
  */
-export function renderShippingCountry({ countries, value, cls, busy, onChoose, id = 'shipping-country' }) {
-  if (!countries || !countries.length) return nothing;
+export function renderShippingCountry({
+  countries,
+  value,
+  cls,
+  busy,
+  onChoose,
+  id = 'shipping-country',
+  zipcodeAsked = false,
+  zipcode = '',
+  onZipcode = null,
+}) {
+  const zipcodeField = zipcodeAsked && onZipcode ? renderShippingZipcode({ value: zipcode, cls, busy, onZipcode, id: `${id}-zipcode` }) : nothing;
+  if (!countries || !countries.length) return zipcodeField;
   if (countries.length === 1) {
-    return html`<p class="note ${cls('muted')}">${t('shipping.countryOnly').replace('{country}', countryName(countries[0]))}</p>`;
+    return html`<p class="note ${cls('muted')}">${t('shipping.countryOnly').replace('{country}', countryName(countries[0]))}</p>
+      ${zipcodeField}`;
   }
   const lang = document.documentElement.lang || 'de';
   const sorted = countries
@@ -129,6 +164,41 @@ export function renderShippingCountry({ countries, value, cls, busy, onChoose, i
         )}
       </select>
     </div>
+    ${zipcodeField}
+  `;
+}
+
+/**
+ * Postleitzahl des Lieferorts (dev/shop-versand.md, „Postleitzahlgebiete“):
+ * Manche Versandarten liefern nur in bestimmte Postleitzahlgebiete. Das Feld
+ * steht nur, wenn das Lieferland solche Gebiete hat. Uebernommen wird mit
+ * dem Knopf oder der Eingabetaste — nicht bei jedem Tastendruck, sonst
+ * rechnete der Warenkorb mit halben Postleitzahlen.
+ */
+function renderShippingZipcode({ value, cls, busy, onZipcode, id }) {
+  const submit = (event) => {
+    event.preventDefault();
+    const input = event.currentTarget.querySelector('input');
+    onZipcode(input ? input.value.trim() : '');
+  };
+  return html`
+    <form class="shipping-zipcode" @submit=${submit}>
+      <label class=${cls('label')} for=${id}>${t('shipping.zipcode')}</label>
+      <div class="row">
+        <input
+          class=${cls('input')}
+          id=${id}
+          type="text"
+          inputmode="text"
+          autocomplete="postal-code"
+          maxlength="20"
+          .value=${value || ''}
+          ?disabled=${busy}
+        />
+        <button class=${cls('buttonSecondary')} type="submit" ?disabled=${busy}>${t('shipping.zipcodeApply')}</button>
+      </div>
+      <span class="note ${cls('muted')}">${t('shipping.zipcodeHint')}</span>
+    </form>
   `;
 }
 
@@ -156,6 +226,9 @@ export function renderShippingOptions({ options, currency, cls, busy, onChoose, 
       ${only.note ? html`<p class="note ${cls('muted')}">${only.note}</p>` : nothing}
       ${only.forced && only.requiredBy
         ? html`<p class="note ${cls('muted')}">${t('checkout.shippingForced').replace('{parts}', only.requiredBy)}</p>`
+        : nothing}
+      ${!only.available && only.reason
+        ? html`<p class="note reason">${t(`shipping.reason.${only.reason}`)}</p>`
         : nothing}
     `;
   }
