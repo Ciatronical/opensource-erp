@@ -676,6 +676,10 @@ function dunningLetterData($db, string $mode, array $params): ?array {
                 'customernumber', COALESCE(c.customernumber, ''),
                 'department_1',   COALESCE(c.department_1, ''),
                 'department_2',   COALESCE(c.department_2, ''),
+                -- Ansprechpartner aus dem Stamm (Freitext) für Mahnungen ohne
+                -- Kontaktperson; leer, wenn er nur den Namen wiederholt
+                'contact',        CASE WHEN lower(btrim(COALESCE(c.contact, ''))) = lower(btrim(COALESCE(c.name, '')))
+                                       THEN '' ELSE btrim(COALESCE(c.contact, '')) END,
                 'street',         COALESCE(c.street, ''),
                 'zipcode',        COALESCE(c.zipcode, ''),
                 'city',           COALESCE(c.city, ''),
@@ -817,6 +821,9 @@ function dunningRenderPdf($db, array $letter): array {
         'natural_person'   => !empty($cust['natural_person']) ? '1' : '',
         'customer_email'   => $cust['email'],
 
+        // Ansprechpartner aus dem Stamm; die Vorlagen setzen ihn in die
+        // Anschrift, wenn die Mahnung keine Kontaktperson (cp_name) hat
+        'contact'          => $cust['contact'] ?? '',
         'cp_givenname'     => $cp['cp_givenname'] ?? '',
         'cp_name'          => $cp['cp_name'] ?? '',
         'cp_gender'        => $cp['cp_gender'] ?? '',
