@@ -86,8 +86,8 @@ function cartOfContext($db, string $uuid): string {
  *               shipping_country: string, shipping_countries: string[],
  *               shipping_zipcode: string, shipping_zipcode_asked: bool,
  *               free_shipping_missing: ?float}
- *               shipping_zipcode_asked = das Lieferland hat Postleitzahlgebiete,
- *               die Oberfläche fragt nach der Postleitzahl
+ *               shipping_zipcode_asked = eine Versandart dieses Warenkorbs hängt
+ *               von der Postleitzahl ab, die Oberfläche fragt nach ihr
  *               free_shipping_missing = Warenwert, der bis zur Freigrenze des
  *               Kanals noch fehlt; null, wenn die Freigrenze für diese
  *               Bestellung nicht gilt oder schon erreicht ist
@@ -153,16 +153,19 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
                           / :precision) * :precision AS netto
                FROM versand v
                LEFT JOIN satz st ON true
-         ), optionen AS (
+         ), wahl AS (
              -- Versandwahl in der Kasse (dev/shop-versand.md, 2026-10-30):
              -- alle Versandarten mit Preis, Verfuegbarkeit und Grund
+             SELECT o.*
+               FROM summen s
+               CROSS JOIN LATERAL shop_cart_shipping_options(:cart_uuid, :land, s.total_sum, :plz) o
+         ), optionen AS (
              SELECT COALESCE(json_agg(json_build_object(
                         'id', o.shipping_method_id, 'name', o.description, 'note', o.customer_note,
                         'price', o.price, 'free', o.free, 'available', o.available,
                         'reason', o.reason, 'selected', o.selected,
                         'forced', o.forced, 'required_by', o.required_by)), '[]'::json) AS liste
-               FROM summen s
-               CROSS JOIN LATERAL shop_cart_shipping_options(:cart_uuid, :land, s.total_sum, :plz) o
+               FROM wahl o
          )
          SELECT s.total_sum,
                 s.netto_total_sum,
@@ -181,11 +184,21 @@ function cartTotals($db, string $cartUuid, float $precision, int $taxzoneId, str
                 -- oder Mandantenland — der Warenkorb nennt es dem Kunden
                 , shop_country_code(:land) AS shipping_country
                 -- Postleitzahlgebiete (2026-12-10): die Postleitzahl, mit der
-                -- gerechnet wurde, und ob das Lieferland Gebiete kennt — nur
-                -- dann fragt die Oberfläche nach ihr
+                -- gerechnet wurde, und ob die Oberfläche nach ihr fragt — nur,
+                -- wenn eine Versandart, die dieser Warenkorb zur Wahl hat, im
+                -- Lieferland eine Preisstufe für ein Postleitzahlgebiet führt.
+                -- Ein Warenkorb, den nur Versandarten für das ganze Land
+                -- betreffen, zeigt das Feld nicht.
                 , btrim(COALESCE(:plz, '')) AS shipping_zipcode
-                , EXISTS (SELECT 1 FROM shipping_zone_zipcode_shop zp
-                           WHERE zp.iso_code = shop_country_code(:land)) AS shipping_zipcode_asked
+                , EXISTS (SELECT 1
+                            FROM wahl o
+                            JOIN carts_hugoshop kb ON kb.uuid = :cart_uuid
+                            JOIN shipping_rate_shop r ON r.shipping_method_id = o.shipping_method_id
+                                                     AND (r.channel_id IS NULL OR r.channel_id = kb.channel_id)
+                            JOIN shipping_zone_zipcode_shop zp ON zp.zone_id = r.zone_id
+                                                              AND zp.iso_code = shop_country_code(:land)
+                           -- nicht, wenn ein Artikel diese Versandart ohnehin ausschließt
+                           WHERE o.reason IS DISTINCT FROM 'assigned_other') AS shipping_zipcode_asked
                 -- Länder zur Wahl (Lieferland vor der Versandart, 2026-11-13):
                 -- die Lieferländer des Kanals, ohne Einschränkung alle
                 , (SELECT COALESCE(json_agg(l.iso_code ORDER BY l.iso_code), '[]'::json)
@@ -653,7 +666,7 @@ function cartShippingShape(array $summen): array {
         // Länder, unter denen der Kunde das Lieferland wählt (ISO-Codes)
         'shippingCountries' => $summen['shipping_countries'] ?? [],
         // Postleitzahl, mit der gerechnet wurde, und ob danach gefragt wird
-        // (das Lieferland hat Postleitzahlgebiete, 2026-12-10)
+        // (eine Versandart dieses Warenkorbs hängt von ihr ab, 2026-12-10)
         'shippingZipcode'      => $summen['shipping_zipcode'] ?? '',
         'shippingZipcodeAsked' => !empty($summen['shipping_zipcode_asked']),
         'shippingFree'     => $summen['shipping_free'],

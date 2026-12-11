@@ -1053,8 +1053,10 @@ Preisstufe hat, liefert nur dorthin.
   bzw. Rechnungsadresse des Kontos. Zahlung (auch PayPal Express nach der
   Rückkehr) und Rechnung rechnen mit der Lieferadresse der Bestellung.
 - **Shop-Oberfläche:** Der Warenkorb zeigt unter dem Lieferland das Feld
-  „Postleitzahl des Lieferorts“, wenn das Lieferland Postleitzahlgebiete hat
-  (`shippingZipcodeAsked`). Übernommen wird mit Knopf oder Eingabetaste über
+  „Postleitzahl des Lieferorts“, wenn eine Versandart, die dieser Warenkorb zur
+  Wahl hat, im Lieferland eine Preisstufe für ein Postleitzahlgebiet führt
+  (`shippingZipcodeAsked`). Warenkörbe, die nur Versandarten für das ganze Land
+  betreffen, zeigen das Feld nicht. Übernommen wird mit Knopf oder Eingabetaste über
   `chooseShippingCountry` (Parameter `zipcode`). In der Kasse gilt die
   Postleitzahl der Adresse.
 - **Artikelkarte** (`shop_part_shipping_prices`): je Postleitzahlgebiet eine

@@ -214,10 +214,12 @@ function shopChannelHugoshopRunJob($db, array $auftrag, callable $sagen, callabl
             $gescheitert = 0;
             $entwuerfe = 0;
             $ersterFehler = '';
+            $geschrieben = [];
             foreach (shopListedParts($db, $kanal) as $artikel) {
                 try {
                     shopWriteProductPage($db, $kanal, (int)$artikel['id']);
                     $anzahl++;
+                    $geschrieben[] = (string)$artikel['partnumber'];
                 } catch (ApiError $e) {
                     $gescheitert++;
                     // Zum Entwurf gewordene Seite: der Bau muss sie entfernen
@@ -255,6 +257,32 @@ function shopChannelHugoshopRunJob($db, array $auftrag, callable $sagen, callabl
             shopJobResult($db, $id, $gescheitert > 0
                 ? 'Fehler: '.$stand.' — '.$ersterFehler
                 : 'ok: '.$anzahl.' Seiten');
+            // Ältere Einzelaufträge dieses HugoShops sind damit erledigt: ihre
+            // Seite hat dieser Auftrag eben geschrieben. Ohne das schriebe der
+            // nächste Lauf jede dieser Seiten noch einmal und baute erneut.
+            // Nur Aufträge, die vor diesem angelegt wurden (ein späterer kann
+            // eine Änderung meinen, die hier noch nicht dabei war), und nur
+            // für Artikel, deren Seite geschrieben wurde — gescheiterte
+            // behalten ihren Auftrag. Sie teilen das Ergebnis der Webseite
+            // (Übertragung, Bau) mit diesem Auftrag: shopSiteJobResults().
+            $erledigt = $db->getAll(
+                "UPDATE batchjob_hugoshop b
+                    SET result = 'ok: durch Auftrag ' || CAST(:id AS text) || ' (alle veröffentlichen) erledigt',
+                        run_id = COALESCE(b.run_id, (SELECT a.run_id FROM batchjob_hugoshop a WHERE a.id = :id))
+                  WHERE b.result IS NULL
+                    AND b.function = 'publish_part'
+                    AND b.channel_id = :kanal
+                    AND b.id < :id
+                    AND b.partnumber IN (SELECT jsonb_array_elements_text(CAST(:geschrieben AS jsonb)))
+                 RETURNING b.id",
+                [':id' => $id, ':kanal' => $kanal, ':geschrieben' => json_encode($geschrieben, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
+            );
+            if ($erledigt) {
+                foreach ($erledigt as $zeile) {
+                    $bilanz['webseiten_ids'][$kanal][] = (int)$zeile['id'];
+                }
+                $sagen(sprintf('%d ältere Einzelaufträge damit erledigt', count($erledigt)));
+            }
             break;
 
         case 'remove_part':

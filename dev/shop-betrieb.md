@@ -229,6 +229,15 @@ Je Auftrag stehen höchstens 20 gescheiterte Artikel im Wortlaut in den
 Meldungen, danach folgt eine Zeile mit der Zahl der übrigen; gezählt werden
 alle.
 
+Ein `publish_all` erledigt die älteren Einzelaufträge seines HugoShops mit
+(2026-12-11): offene `publish_part`, die vor ihm angelegt wurden und deren
+Seite er geschrieben hat, enden mit „ok: durch Auftrag <Nr.> (alle
+veröffentlichen) erledigt“ — sonst schriebe der nächste Lauf dieselben Seiten
+noch einmal und baute erneut. Unberührt bleiben später angelegte Aufträge,
+Aufträge gescheiterter Artikel, `remove_part` und die Aufträge anderer Kanäle.
+Scheitern Übertragung oder Bau, gelten die miterledigten Aufträge wie der
+Sammelauftrag als fehlgeschlagen.
+
 Der Läufer meldet dasselbe, nur auf der Kommandozeile. In der Übersicht stehen
 die Meldungen in der gespeicherten Ausgabe des Laufs; Fehlerzeilen erkennt der
 Dialog am Wortlaut („Fehler", „fehlgeschlagen").
