@@ -993,7 +993,12 @@ function shopHugoCmsPublish($db, int $kanal, callable $sagen, callable $fehler, 
     }
 
     $sagen('HugoCMS baut die Webseite …');
-    $bau = shopHugoCmsCall($db, $kanal, 'shopbuild', 'POST', 600);
+    // Über den Kern: er fragt den Baustand ab, wenn ein Proxy die Antwort
+    // eines langen Baus abschneidet (portalHugoCmsBuild)
+    $website = shopWebsiteOfChannel($db, $kanal);
+    $bau = $website > 0
+        ? portalHugoCmsBuild($db, $website)
+        : shopHugoCmsCall($db, $kanal, 'shopbuild', 'POST');
     if (!$bau['ok']) {
         $fehler('Bau in HugoCMS fehlgeschlagen: '.$bau['fehler']);
         return $abschluss(false);

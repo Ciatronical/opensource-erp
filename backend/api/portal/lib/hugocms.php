@@ -423,15 +423,78 @@ function portalHugoCmsTransfer($db, int $website, array $eintraege, callable $le
     ]);
 }
 
+/** Sekunden, die ein Bau in HugoCMS höchstens dauern darf, bevor OSERP aufgibt */
+const PORTAL_HUGOCMS_BUILD_SECONDS = 900;
+
+/** Sekunden zwischen zwei Abfragen des Baustands, wenn die Antwort des Baus ausblieb */
+const PORTAL_HUGOCMS_BUILD_POLL_SECONDS = 5;
+
 /**
  * Lässt HugoCMS die Webseite bauen
  *
+ * HugoCMS antwortet erst, wenn der Bau fertig ist. Steht ein Proxy vor der
+ * Webseite (Cloudflare bricht nach 100 Sekunden mit HTTP 524 ab), bleibt die
+ * Antwort bei einem längeren Bau aus, obwohl HugoCMS weiterbaut. Dann wird
+ * der Baustand abgefragt (shopbuildstatus), bis der Lauf zu Ende ist; sein
+ * dort gespeichertes Ergebnis hat dieselben Felder wie die Antwort des Baus.
+ *
  * @param object $db Company-Datenbankverbindung
  * @param int $website Webseite
- * @return array ok, data (Ergebnis des Baus), fehler
+ * @return array ok, status, data (Ergebnis des Baus), fehler, key
  */
 function portalHugoCmsBuild($db, int $website): array {
-    return portalHugoCmsCall($db, $website, 'shopbuild', 'POST', 600);
+    // Beginn des letzten Laufs VOR dem Aufruf: daran ist der neue Lauf zu
+    // erkennen, ohne die Uhren beider Rechner zu vergleichen
+    $vorher = portalHugoCmsCall($db, $website, 'shopbuildstatus');
+    $beginn = time();
+    $bau = portalHugoCmsCall($db, $website, 'shopbuild', 'POST', PORTAL_HUGOCMS_BUILD_SECONDS);
+    if ($bau['ok'] || !$vorher['ok'] || !portalHugoCmsBuildCutOff($bau, time() - $beginn)) {
+        return $bau;
+    }
+
+    $vorherStart = (string)($vorher['data']['last']['startedAt'] ?? '');
+    $ende = $beginn + PORTAL_HUGOCMS_BUILD_SECONDS;
+    // Abfragen in Folge, die keinen laufenden und keinen neuen Lauf zeigen
+    // oder scheitern — HugoCMS hat dann nie gebaut oder ist nicht erreichbar
+    $ohneLauf = 0;
+    while (time() < $ende && $ohneLauf < 3) {
+        sleep(PORTAL_HUGOCMS_BUILD_POLL_SECONDS);
+        $stand = portalHugoCmsCall($db, $website, 'shopbuildstatus');
+        if (!$stand['ok']) {
+            $ohneLauf++;
+            continue;
+        }
+        if (!empty($stand['data']['running'])) {
+            $ohneLauf = 0;
+            continue;
+        }
+        $letzter = (array)($stand['data']['last'] ?? []);
+        if ('' !== (string)($letzter['finishedAt'] ?? '') && (string)($letzter['startedAt'] ?? '') !== $vorherStart) {
+            return ['ok' => true, 'status' => 200, 'data' => $letzter, 'fehler' => '', 'key' => ''];
+        }
+        $ohneLauf++;
+    }
+
+    $bau['fehler'] .= time() >= $ende
+        ? ' — der Bau läuft in HugoCMS nach '.PORTAL_HUGOCMS_BUILD_SECONDS.' Sekunden noch'
+        : ' — HugoCMS zeigt danach keinen neuen Lauf';
+    return $bau;
+}
+
+/**
+ * Ist die Antwort eines Baus unterwegs ausgeblieben, statt von HugoCMS zu kommen?
+ *
+ * @param array $bau Ergebnis von portalHugoCmsCall für shopbuild
+ * @param int $sekunden Dauer des Aufrufs
+ * @return bool true bei einer Zeitüberschreitung eines Proxys oder des Aufrufs selbst
+ */
+function portalHugoCmsBuildCutOff(array $bau, int $sekunden): bool {
+    // Proxy vor der Webseite: Gateway-Fehler und die Zeitüberschreitungen von Cloudflare
+    if (in_array((int)$bau['status'], [502, 504, 520, 522, 523, 524], true)) {
+        return true;
+    }
+    // Keine Antwort nach langem Warten: Zeitüberschreitung, nicht „nicht erreichbar“
+    return 0 === (int)$bau['status'] && $sekunden >= 30;
 }
 
 // ── Prüfung über die Webseite ──
