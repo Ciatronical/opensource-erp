@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "Über OSERP",
         "subtitle": "OpensourceERP – frei, offen und aus der Praxis für die Praxis",
+        "version": "Version {version}",
         "history": {
             "title": "Wie OSERP entstand",
             "roots": "OSERP ist nicht am Reißbrett entstanden, sondern im Arbeitsalltag echter Betriebe. Über viele Jahre haben wir mit kivitendo gearbeitet und dafür Erweiterungen geschrieben – ein CRM, LxCars für Kfz-Werkstätten, Anbindungen an Telefonie, E-Mail und WhatsApp. Wir haben diese Arbeit gern gemacht, sie offen geteilt und damit vielen Anwendern den Alltag erleichtert – und wir fühlen uns bis heute als Teil dieser Gemeinschaft.",

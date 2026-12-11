@@ -142,7 +142,22 @@ function buildIdPlugin() {
   }
 }
 
+// Versionsnummer aus version.json (Rolling Release, fortlaufende Zahl). Erhöht
+// wird sie beim Push durch tools/version-bump.sh, hier wird nur gelesen.
+// Fehlt die Datei oder ist sie unlesbar, bleibt die Anzeige leer.
+function readOserpVersion() {
+  try {
+    const data = JSON.parse(readFileSync(resolve(import.meta.dirname, 'version.json'), 'utf-8'))
+    return Number.isInteger(data.version) ? data.version : null
+  } catch {
+    return null
+  }
+}
+
 export default defineConfig({
+  define: {
+    __OSERP_VERSION__: JSON.stringify(readOserpVersion()),
+  },
   plugins: [
     vue(),
     // Vuetify Tree-Shaking: importiert nur tatsächlich verwendete Komponenten

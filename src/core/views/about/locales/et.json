@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "OSERP-ist",
         "subtitle": "OpensourceERP – vaba, avatud ning praktikast praktikale",
+        "version": "Versioon {version}",
         "history": {
             "title": "Kuidas OSERP sündis",
             "roots": "OSERP ei sündinud joonestuslaual, vaid päris ettevõtete igapäevatöös. Aastaid töötasime kivitendoga ja kirjutasime sellele laiendusi – CRM-i, LxCarsi autoremonditöökodadele, ühendused telefonisüsteemide, e-posti ja WhatsAppiga. Tegime seda tööd rõõmuga, jagasime seda avalikult ja muutsime nii paljude kasutajate igapäevaelu lihtsamaks – ning tunneme end tänaseni selle kogukonna osana.",

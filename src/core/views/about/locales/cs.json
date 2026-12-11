@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "O OSERP",
         "subtitle": "OpensourceERP – svobodný, otevřený a z praxe pro praxi",
+        "version": "Verze {version}",
         "history": {
             "title": "Jak OSERP vznikl",
             "roots": "OSERP nevznikl na rýsovacím prkně, ale v každodenní práci skutečných firem. Mnoho let jsme pracovali s kivitendo a psali pro něj rozšíření – CRM, LxCars pro autoservisy, napojení na telefonii, e-mail a WhatsApp. Tuto práci jsme dělali rádi, otevřeně ji sdíleli a usnadnili tím každodenní práci mnoha uživatelům – a dodnes se cítíme jako součást této komunity.",

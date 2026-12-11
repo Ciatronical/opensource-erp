@@ -13,7 +13,7 @@ RUN npm ci --no-audit --no-fund
 
 COPY src/ ./src/
 COPY public/ ./public/
-COPY index.html vite.config.js ./
+COPY index.html vite.config.js version.json ./
 RUN npm run build
 
 # ============================================

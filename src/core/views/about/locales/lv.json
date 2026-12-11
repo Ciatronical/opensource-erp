@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "Par OSERP",
         "subtitle": "OpensourceERP – brīvs, atvērts un radīts praksē praksei",
+        "version": "Versija {version}",
         "history": {
             "title": "Kā radās OSERP",
             "roots": "OSERP nav radīts pie rasēšanas dēļa, bet gan īstu uzņēmumu ikdienas darbā. Daudzus gadus mēs strādājām ar kivitendo un rakstījām tam paplašinājumus – CRM, LxCars autoservisiem, savienojumus ar telefoniju, e-pastu un WhatsApp. Mēs šo darbu darījām ar prieku, atklāti ar to dalījāmies un tā atvieglojām ikdienu daudziem lietotājiem – un vēl šodien jūtamies kā daļa no šīs kopienas.",

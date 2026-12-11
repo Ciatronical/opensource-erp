@@ -1,0 +1,70 @@
+#!/bin/bash
+# tools/hooks/pre-push
+# Sichert, dass jeder Push in den Hauptzweig eine höhere Versionsnummer
+# (version.json) mitbringt als das Remote-Repository.
+#
+# Der übliche Weg ist tools/fix-ws.sh: Dort wird die Nummer vor dem Commit
+# erhöht und der Hook hat nichts zu tun. Bei einem Push ohne fix-ws.sh
+# (git push, Schaltfläche in VS Code) holt der Hook das nach: Er erhöht
+# version.json, schreibt nur diese Datei als eigenen Commit fest und bricht
+# den Push ab. Ein Hook kann dem laufenden Push keinen Commit mehr mitgeben,
+# deshalb muss der Push danach wiederholt werden.
+#
+# Einmalig je Clone einschalten (nur auf Entwicklungsrechnern, die pushen):
+#     git config core.hooksPath tools/hooks
+#
+# Einen Push ohne Prüfung durchlassen:
+#     git push --no-verify
+
+set -u
+
+TOP=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+BUMP="$TOP/tools/version-bump.sh"
+[ -f "$TOP/version.json" ] && [ -x "$BUMP" ] || exit 0
+
+ZERO='0000000000000000000000000000000000000000'
+
+read_version() {
+    grep -oE '"version"[[:space:]]*:[[:space:]]*[0-9]+' | grep -oE '[0-9]+$' | head -n1
+}
+
+main_branch=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)
+main_branch="${main_branch#origin/}"
+[ -n "$main_branch" ] || main_branch=main
+
+# Git liefert je zu übertragendem Ref eine Zeile auf der Standardeingabe
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$remote_ref" = "refs/heads/$main_branch" ] || continue
+    # Löschen des Zweigs oder erster Push: nichts zu vergleichen
+    [ "$local_sha" = "$ZERO" ] && continue
+    [ "$remote_sha" = "$ZERO" ] && continue
+
+    remote=$(git show "$remote_sha:version.json" 2>/dev/null | read_version)
+    # Das Remote kennt noch keine version.json: der erste Push bringt den Startwert
+    [ -n "$remote" ] || continue
+
+    pushed=$(git show "$local_sha:version.json" 2>/dev/null | read_version)
+    [ -n "$pushed" ] && [ "$pushed" -gt "$remote" ] && continue
+
+    # Nachholen geht nur, wenn der ausgecheckte Stand übertragen wird
+    if [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
+        echo "pre-push: Versionsnummer nicht erhöht (Remote: $remote, Push: ${pushed:-keine})." >&2
+        echo "          Den Zweig auschecken und erneut pushen, oder tools/fix-ws.sh verwenden." >&2
+        exit 1
+    fi
+
+    next=$("$BUMP" "$remote_sha") || exit 1
+    if [ -z "$next" ]; then
+        # version.json liegt bereits erhöht im Arbeitsverzeichnis, ist aber nicht festgeschrieben
+        next=$(read_version < "$TOP/version.json")
+    fi
+    # Nur diese eine Datei festschreiben, unabhängig vom übrigen Index
+    if ! git -C "$TOP" commit -q -m "Version $next" -- version.json; then
+        echo "pre-push: Commit der Versionsnummer $next ist fehlgeschlagen." >&2
+        exit 1
+    fi
+    echo "pre-push: Version $next festgeschrieben — den Push bitte wiederholen." >&2
+    exit 1
+done
+
+exit 0

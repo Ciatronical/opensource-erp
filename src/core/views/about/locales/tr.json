@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "OSERP Hakkında",
         "subtitle": "OpensourceERP – özgür, açık, uygulamadan doğdu ve uygulama için",
+        "version": "Sürüm {version}",
         "history": {
             "title": "OSERP nasıl doğdu",
             "roots": "OSERP bir çizim masasında değil, gerçek işletmelerin günlük çalışmasında doğdu. Uzun yıllar boyunca kivitendo ile çalıştık ve onun için eklentiler yazdık – bir CRM, oto servisleri için LxCars, telefon, e-posta ve WhatsApp entegrasyonları. Bu işi severek yaptık, açıkça paylaştık ve böylece birçok kullanıcının günlük işini kolaylaştırdık – ve bugün hâlâ kendimizi bu topluluğun bir parçası olarak görüyoruz.",

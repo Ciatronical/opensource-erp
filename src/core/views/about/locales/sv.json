@@ -2,6 +2,7 @@
     "AboutView": {
         "title": "Om OSERP",
         "subtitle": "OpensourceERP – fritt, öppet och från praktiken för praktiken",
+        "version": "Version {version}",
         "history": {
             "title": "Så kom OSERP till",
             "roots": "OSERP växte inte fram vid ritbordet, utan i vardagen hos riktiga företag. Under många år arbetade vi med kivitendo och skrev tillägg till det – ett CRM, LxCars för bilverkstäder, kopplingar till telefoni, e-post och WhatsApp. Vi gjorde det här arbetet med glädje, delade det öppet och gjorde på så sätt vardagen enklare för många användare – och vi känner oss än i dag som en del av den här gemenskapen.",

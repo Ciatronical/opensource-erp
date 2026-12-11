@@ -228,6 +228,16 @@ do
     sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$var" ##Letzte Leerzeile löschen
 done
 
+# --- Versionsnummer erhöhen (nur in Repositories mit tools/version-bump.sh) ---
+# Rolling Release: version.json liegt nach dem Push eine Nummer über dem
+# Remote-Stand. Geschieht hier vor dem Stagen, damit die Nummer im selben
+# Commit landet. Das Skript wird über den Symlink auch in anderen Repositories
+# benutzt — dort fehlt version-bump.sh und es geschieht nichts.
+VERSION_BUMP="$(git rev-parse --show-toplevel 2>/dev/null)/tools/version-bump.sh"
+if [ -x "$VERSION_BUMP" ]; then
+    new_version=$("$VERSION_BUMP") && [ -n "$new_version" ] && echo "Versionsnummer: $new_version"
+fi
+
 # --- Stagen und committen ---
 git add -A
 # Bei -u abgelehnte unversionierte Einträge wieder aus dem Index nehmen

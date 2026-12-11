@@ -3,6 +3,8 @@
     Über OSERP: Entstehung des Projekts, Grundsätze, Dank, Team und die
     Einladung zum Mitmachen. Reine Leseseite in Lesebreite, ohne Datenabruf.
 
+    Neben dem Titel steht die Versionsnummer (version.json, Rolling Release).
+
     Aufbau, Namen und Links stehen in about.data.json, die Texte in locales/.
     Beides geht über den Feature-Katalog auch an die Website
     (backend/api/docs/docs.php, docs/website-schnittstelle.md) — dort ist die
@@ -20,7 +22,11 @@
                 :title="t('AboutView.title')"
                 :subtitle="t('AboutView.subtitle')"
                 :back-to="logged_in ? null : { name: 'login' }"
-            />
+            >
+                <v-chip v-if="oserp_version" size="small" variant="tonal" color="primary">
+                    {{ t('AboutView.version', { version: oserp_version }) }}
+                </v-chip>
+            </page-header>
 
             <section-card :title="t('AboutView.history.title')" icon="mdi-history" quiet>
                 <p v-for="key in about_data.history" :key="key" class="about__text">
@@ -116,6 +122,9 @@ import about_data from './about.data.json'
 
 const { t } = useI18n()
 const oserp = oserpStore()
+
+// Fortlaufende Versionsnummer aus version.json, von Vite beim Bau eingesetzt (vite.config.js)
+const oserp_version = __OSERP_VERSION__
 
 const logged_in = ref(oserp.session.user !== '' && oserp.session.client !== '')
 
