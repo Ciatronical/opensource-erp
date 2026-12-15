@@ -9,7 +9,7 @@
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" @click="reload" />
                 <v-btn v-if="store.can('letter.write')" variant="tonal" size="small" prepend-icon="mdi-email-receive-outline" data-test="receive" @click="receive_open = true">{{ t('immo.documents.receive.title') }}</v-btn>
-                <v-btn v-if="store.can('letter.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-email-plus-outline" data-test="new-letter" :to="{ name: 'immo-letter-new' }">{{ t('immo.documents.letter.new') }}</v-btn>
+                <v-btn v-if="store.can('letter.write')" color="primary" variant="flat" prepend-icon="mdi-email-plus-outline" data-test="new-letter" :to="{ name: 'immo-letter-new' }">{{ t('immo.documents.letter.new') }}</v-btn>
             </template>
         </page-header>
 
@@ -90,7 +90,7 @@ const { t } = useI18n()
 const store = immoStore()
 
 const filters = ['all', 'draft', 'out', 'in']
-const file_types = ['contract', 'unit', 'building', 'party', 'owner']
+const file_types = ['contract', 'unit', 'building', 'party']
 const tab = ref(['all', 'file', 'templates'].includes(route.query.tab) ? route.query.tab : 'all')
 const filter = ref('all')
 const search = ref('')

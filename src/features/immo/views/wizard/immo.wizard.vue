@@ -1,6 +1,6 @@
 <!-- src/features/immo/views/wizard/immo.wizard.vue -->
 <!--
-    Assistent "Haus anlegen": Eigentümer und Vorlage, Grundstück, Haus, Einheiten, Heizung, Zähler, Kostenarten,
+    Assistent "Haus anlegen": Start und Vorlage, Haus, Einheiten, Heizung, Zähler, Kostenarten, Grundstück,
     Mieter (später), Zusammenfassung mit Vorschau. Der Entwurf liegt in der Datenbank; alles ist später änderbar.
 -->
 <template>
@@ -51,7 +51,7 @@
                     <v-chip v-for="d in wz.lookups.drafts" :key="d.id" class="mr-2 mb-2" prepend-icon="mdi-file-edit-outline" @click="resumeDraft(d.id)">{{ d.name }}</v-chip>
                 </div>
                 <v-row density="compact">
-                    <v-col cols="12" md="6">
+                    <v-col v-if="!store.owner_id" cols="12" md="6">
                         <contracts-lookup v-model="owner.owner_id" entity="owners_immo" :label="t('immo.wizard.owner.owner') + ' *'" :error="field_errors.owner_id" :disabled="!!wz.draft.id" />
                         <p v-if="!wz.draft.id" class="wz__hint">
                             {{ t('immo.wizard.owner.none') }}

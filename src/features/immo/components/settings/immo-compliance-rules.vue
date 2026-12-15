@@ -26,7 +26,7 @@
         </v-table>
         <v-dialog v-model="dlg" max-width="460">
             <v-card>
-                <v-card-title>{{ target?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ target?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dlg = false" /></v-card-title>
                 <v-card-text>
                     <p class="mb-3">{{ t(want_active ? 'immo.settings.rule_on' : 'immo.settings.rule_off') }}</p>
                     <v-textarea v-model="reason" rows="2" :label="t('immo.settings.reason') + ' *'" :error-messages="reason_error" />

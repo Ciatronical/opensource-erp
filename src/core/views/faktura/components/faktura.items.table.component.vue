@@ -1162,7 +1162,7 @@ export default defineComponent({
 
                 // Pending Discount (Eingabe in Prozent, gespeichert als Faktor)
                 if (editingDiscount.value[itemId] !== undefined) {
-                    const parsed = parseNumberInput(editingDiscount.value[itemId])
+                    const parsed = parseDiscountInput(editingDiscount.value[itemId])
                     if (parsed !== null && Number.isFinite(parsed)) {
                         item.discount = parsed / 100
                     }
@@ -1358,6 +1358,18 @@ export default defineComponent({
         // === DISCOUNT Feld ===
 
         /**
+         * Liest die Rabatteingabe (Prozent). Ein geleertes Feld bedeutet 0 %,
+         * nicht "alten Rabatt behalten".
+         *
+         * @param {string} text - Der eingegebene Text
+         * @returns {number|null} Rabatt in Prozent oder null bei ungültiger Eingabe
+         */
+        function parseDiscountInput(text) {
+            if (text === null || String(text).trim() === '') return 0
+            return parseNumberInput(text)
+        }
+
+        /**
          * Gibt den formatierten Rabatt zurück
          *
          * @param {Object} item - Das Item
@@ -1393,7 +1405,7 @@ export default defineComponent({
             const rawValue = editingDiscount.value[itemId]
 
             if (rawValue !== undefined) {
-                const parsed = parseNumberInput(rawValue)
+                const parsed = parseDiscountInput(rawValue)
                 if (parsed !== null && Number.isFinite(parsed)) {
                     item.discount = parsed / 100
                     props.calculateItemTotal(item)

@@ -324,14 +324,7 @@
         "total_incl": "{amount} wraz z opłatami eksploatacyjnymi"
       },
       "tab": {
-        "clarifications": "Do wyjaśnienia",
-        "compliance": "Kontrola prawna",
-        "deadlines": "Terminy",
         "deposit": "Kaucja",
-        "documents": "Dokumenty",
-        "history": "Historia",
-        "increases": "Podwyżka czynszu",
-        "letters": "Pisma",
         "overview": "Przegląd",
         "payments": "Konto czynszowe",
         "rent": "Czynsz",

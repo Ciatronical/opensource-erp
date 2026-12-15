@@ -72,7 +72,7 @@
                             </div>
                             <div class="immo-bill__go">
                                 <v-btn v-if="r.settlement_id" variant="tonal" size="small" append-icon="mdi-chevron-right" class="immo-bill-touch" :to="{ name: 'immo-settlement', params: { id: String(r.settlement_id) } }">{{ t('immo.bill.list.open') }}</v-btn>
-                                <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-plus" class="immo-bill-touch" :disabled="!store.can('settlement.calculate')" @click="openCreate({ building_id: r.building_id, billing_group_id: r.billing_group_id, year: yearOf(r) })">{{ t('immo.bill.list.start') }}</v-btn>
+                                <v-btn v-else color="primary" variant="flat" prepend-icon="mdi-plus" class="immo-bill-touch" :disabled="!store.can('settlement.calculate')" @click="openCreate({ building_id: r.building_id, billing_group_id: r.billing_group_id, year: yearOf(r) })">{{ t('immo.bill.list.start') }}</v-btn>
                             </div>
                         </li>
                     </ul>

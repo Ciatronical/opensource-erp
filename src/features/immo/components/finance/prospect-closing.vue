@@ -124,7 +124,7 @@
 
         <v-dialog v-model="confirm_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.finance.close.confirm_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.close.confirm_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.finance.close.confirm_text', { title: prospect.title || prospect.street || '' }) }}</p>
                     <p class="u4-note">{{ t('immo.finance.close.confirm_note') }}</p>

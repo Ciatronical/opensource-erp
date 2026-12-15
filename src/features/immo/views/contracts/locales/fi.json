@@ -324,14 +324,7 @@
         "total_incl": "{amount} vastikkeineen"
       },
       "tab": {
-        "clarifications": "Selvitettävät asiat",
-        "compliance": "Oikeudellinen tarkistus",
-        "deadlines": "Määräajat",
         "deposit": "Vuokravakuus",
-        "documents": "Asiakirjat",
-        "history": "Historia",
-        "increases": "Vuokrankorotus",
-        "letters": "Kirjeet",
         "overview": "Yleiskatsaus",
         "payments": "Vuokratili",
         "rent": "Vuokra",

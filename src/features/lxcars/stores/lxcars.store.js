@@ -1533,6 +1533,93 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
             + (version ? '&v=' + encodeURIComponent(version) : '');
     }
 
+    // ===== Abtretungserklärung (je Fahrzeug) =====
+
+    /**
+     * Alles für den Dialog „Abtretungserklärung“ eines Auftrags: die
+     * Abtretungserklärungen seines Fahrzeugs und der Vorschlag für eine neue
+     *
+     * @param {number} oeId - ID des Auftrags
+     * @return {Promise<Object>} {c_id, kennzeichen, speicherbar, hinweis, vorschlag, car_abtretungen_lxcars}
+     */
+    async function getAbtretungserklaerungen(oeId) {
+        const response = await axios.post('/api/lxcars/', { action: 'getAbtretungserklaerungen', oe_id: oeId });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error loading assignment declarations: ' + response.data.text);
+        }
+        return response.data.payload;
+    }
+
+    /**
+     * Fehler aus createAbtretungserklaerung. Scheitert erst die Ausgabe, sind
+     * die Angaben schon gespeichert — die ID des Eintrags hängt dann als id
+     * am Fehler, damit der nächste Versuch ihn ändert statt neu anzulegen.
+     */
+    function abtretungError(errorData) {
+        const detail = errorData?.payload
+        const error = new ApiError('ApiError', errorData?.text || 'PDF generation failed',
+            (detail && typeof detail === 'object' ? detail.message : detail) || '')
+        error.id = detail && typeof detail === 'object' ? (detail.id ?? null) : null
+        return error
+    }
+
+    /**
+     * Speichert eine Abtretungserklärung am Fahrzeug des Auftrags und erzeugt das Formular
+     *
+     * @param {number} oeId - ID des Auftrags
+     * @param {number|null} id - Eintrag, der geändert wird; null legt einen neuen an
+     * @param {Object} car_abtretungen_lxcars - Unfalldaten aus dem Dialog
+     * @param {number|null} printerId - Drucker: dann wird gedruckt statt ein PDF geliefert
+     * @return {Promise<string|Object>} Blob-URL des PDFs, beim Drucken {id, printer, filename}
+     */
+    async function createAbtretungserklaerung(oeId, id, car_abtretungen_lxcars, printerId = null) {
+        const payload = { action: 'createAbtretungserklaerung', oe_id: oeId, id, car_abtretungen_lxcars };
+
+        if (printerId) {
+            const response = await axios.post('/api/lxcars/', { ...payload, printerId });
+            if (!response.data.success) throw abtretungError(response.data);
+            return response.data.payload;
+        }
+
+        const response = await axios.post('/api/lxcars/', { ...payload, 'content-type': 'application/pdf' }, { responseType: 'blob' });
+
+        // Backend setzt Content-Type auf JSON zurück bei Fehlern
+        if (response.data.type === 'application/json') {
+            throw abtretungError(JSON.parse(await response.data.text()));
+        }
+        return URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    }
+
+    /**
+     * Speichert eine Abtretungserklärung am Fahrzeug des Auftrags, ohne ein Formular zu erzeugen
+     *
+     * @param {number} oeId - ID des Auftrags
+     * @param {number|null} id - Eintrag, der geändert wird; null legt einen neuen an
+     * @param {Object} car_abtretungen_lxcars - Unfalldaten aus dem Dialog
+     * @return {Promise<{id: number}>} ID des gespeicherten Eintrags
+     */
+    async function saveAbtretungserklaerung(oeId, id, car_abtretungen_lxcars) {
+        const response = await axios.post('/api/lxcars/', {
+            action: 'createAbtretungserklaerung', oe_id: oeId, id, car_abtretungen_lxcars, nur_speichern: true
+        });
+        if (!response.data.success) throw abtretungError(response.data);
+        return response.data.payload;
+    }
+
+    /**
+     * Löscht eine Abtretungserklärung des Fahrzeugs, das am Auftrag hängt
+     *
+     * @param {number} oeId - ID des Auftrags
+     * @param {number} id - ID der Abtretungserklärung
+     */
+    async function deleteAbtretungserklaerung(oeId, id) {
+        const response = await axios.post('/api/lxcars/', { action: 'deleteAbtretungserklaerung', oe_id: oeId, id });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error deleting assignment declaration: ' + response.data.text);
+        }
+        return response.data.payload;
+    }
+
     return {
         pendingScanData,
         getScans,
@@ -1644,6 +1731,11 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         getOrderMediaSendOptions,
         sendOrderMedia,
         orderImageUrl,
+        // Abtretungserklärung (je Fahrzeug)
+        getAbtretungserklaerungen,
+        createAbtretungserklaerung,
+        saveAbtretungserklaerung,
+        deleteAbtretungserklaerung,
         data
     };
 });

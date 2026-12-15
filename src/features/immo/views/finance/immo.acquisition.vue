@@ -9,7 +9,7 @@
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" :loading="loading" @click="load" />
                 <v-btn v-if="selected.length >= 2" variant="tonal" size="small" prepend-icon="mdi-scale-balance" @click="compare">{{ t('immo.finance.acq.compare', { n: selected.length }) }}</v-btn>
-                <v-btn class="u4-labelled" v-if="store.can('prospect.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.finance.acq.create') }}</v-btn>
+                <v-btn class="u4-labelled" v-if="store.can('prospect.write')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.finance.acq.create') }}</v-btn>
             </template>
         </page-header>
 
@@ -59,7 +59,7 @@
 
         <v-dialog v-model="compare_open" max-width="1200" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.acq.compare_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.acq.compare_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="compare_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-alert v-if="compare_error" type="error" variant="tonal" density="compact">{{ store.errorText(compare_error) }}</v-alert>
                     <v-progress-linear v-if="comparing" indeterminate />

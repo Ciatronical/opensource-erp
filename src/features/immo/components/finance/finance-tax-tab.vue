@@ -4,7 +4,7 @@
     <div class="u4-stack">
         <div class="u4-note u4-note--legal"><v-icon icon="mdi-scale-balance" size="small" /> {{ t('immo.finance.tax.no_advice') }}</div>
         <div class="u4-row">
-            <v-select v-model="owner" :items="owners" item-title="label" item-value="key" :label="t('immo.finance.tax.owner')" density="compact" hide-details class="u4-tax__owner" />
+            <v-select v-if="!store.owner_id" v-model="owner" :items="owners" item-title="label" item-value="key" :label="t('immo.finance.tax.owner')" density="compact" hide-details class="u4-tax__owner" />
             <v-text-field v-model.number="year" type="number" min="2000" max="2100" :label="t('immo.finance.tax.year')" density="compact" hide-details class="u4-tax__year" />
             <v-btn-toggle v-model="section" mandatory density="comfortable" divided color="primary" class="u4-tax__sections">
                 <v-btn class="u4-labelled" v-for="s in sections" :key="s.key" :value="s.key" :prepend-icon="s.icon" size="small">{{ t(`immo.finance.tax.s.${s.key}`) }}</v-btn>

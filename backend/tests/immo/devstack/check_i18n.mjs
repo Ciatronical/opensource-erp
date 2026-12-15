@@ -37,7 +37,7 @@ for (const f of files) {
     const s = fs.readFileSync(f, 'utf8')
     for (const m of s.matchAll(/(['"`])(immo\.[A-Za-z0-9_.${}\-()'\s+?:]*?)\1/g)) {
         const k = m[2]
-        if (/^immo\.(layout|dashboard|objects|object-detail|parties|party-detail|explorer|entity-list\.view|record\.view|settings|owner_id)$/.test(k) && !/t\(\s*$/.test(s.slice(Math.max(0, m.index - 4), m.index))) continue // Dateinamen der Router-Lader / localStorage
+        if (/^immo\.(layout|dashboard|objects|place|object-detail|parties|party-detail|explorer|entity-list\.view|record\.view|settings|owner_id)$/.test(k) && !/t\(\s*$/.test(s.slice(Math.max(0, m.index - 4), m.index))) continue // Dateinamen der Router-Lader / localStorage
         if (k.includes('${') || /['+]/.test(k)) { dyn.add(k.split(/\$\{|['+]/)[0]); continue }
         if (/\.$/.test(k)) { dyn.add(k); continue }
         if (/_$/.test(k) || /^immo\.\d/.test(k) || k === 'immo.routes.x') { dyn.add(k); continue }   // Präfixe dynamischer Schlüssel, Gesetzesverweise (§ 551), Beispiel im Kommentar

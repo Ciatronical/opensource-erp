@@ -34,7 +34,7 @@
                         <v-textarea v-model="edit_body" :label="t('immo.documents.letter.body')" :hint="t('immo.documents.letter.body_hint')" persistent-hint rows="10" auto-grow />
                         <div class="immo-lt-page__row">
                             <v-btn variant="text" size="small" @click="editing = false">{{ t('immo.cancel') }}</v-btn>
-                            <v-btn color="primary" variant="flat" size="small" :loading="busy" @click="save_text">{{ t('immo.save') }}</v-btn>
+                            <v-btn color="primary" variant="flat" :loading="busy" @click="save_text">{{ t('immo.save') }}</v-btn>
                         </div>
                     </template>
                     <immo-letter-text v-else :html="comm.body || ''" :subject="comm.subject || ''" :labels="placeholder_names" />
@@ -48,7 +48,7 @@
                         </v-col>
                     </v-row>
                     <div class="immo-lt-page__row">
-                        <v-btn color="primary" variant="flat" size="small" :disabled="!filled_values" :loading="busy" data-test="fill-values" @click="fill">{{ t('immo.documents.letter.fill') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :disabled="!filled_values" :loading="busy" data-test="fill-values" @click="fill">{{ t('immo.documents.letter.fill') }}</v-btn>
                     </div>
                 </section-card>
                 <v-alert v-else-if="is_draft" type="success" variant="tonal" density="compact" class="mt-4">{{ t('immo.documents.letter.all_resolved') }}</v-alert>
@@ -88,7 +88,7 @@
 
                     <div class="immo-lt-page__row">
                         <v-btn variant="tonal" size="small" prepend-icon="mdi-scale-balance" data-test="compliance" @click="compliance_open = true">{{ t('immo.documents.letter.check_form') }}</v-btn>
-                        <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-send-outline" :loading="busy" :disabled="!can_send" data-test="send" @click="do_send">{{ t('immo.documents.letter.enqueue') }}</v-btn>
+                        <v-btn color="primary" variant="flat" prepend-icon="mdi-send-outline" :loading="busy" :disabled="!can_send" data-test="send" @click="do_send">{{ t('immo.documents.letter.enqueue') }}</v-btn>
                     </div>
                     <p v-if="unresolved.length" class="immo-lt-page__muted">{{ t('immo.documents.letter.send_blocked_placeholders') }}</p>
                     <p v-if="!store.can('letter.send')" class="immo-lt-page__muted">{{ t('immo.documents.letter.no_send_right') }}</p>
@@ -129,7 +129,7 @@
 
         <v-dialog v-model="compliance_open" max-width="760" scrollable>
             <v-card>
-                <v-card-title>{{ t('immo.documents.letter.check_form') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.letter.check_form') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="compliance_open = false" /></v-card-title>
                 <v-card-text><immo-compliance-panel entity_type="communication" :entity_id="Number(id)" auto_run /></v-card-text>
                 <v-card-actions><v-spacer /><v-btn variant="text" @click="compliance_open = false">{{ t('immo.close') }}</v-btn></v-card-actions>
             </v-card>
@@ -137,7 +137,7 @@
 
         <v-dialog v-model="event_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.documents.letter.add_event') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.letter.add_event') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="event_open = false" /></v-card-title>
                 <v-card-text>
                     <v-select v-model="event.event_code" :items="event_items" item-title="title" item-value="value" :label="t('immo.documents.letter.event')" />
                     <v-text-field v-model="event.event_at" type="datetime-local" :label="t('immo.documents.letter.event_at')" />

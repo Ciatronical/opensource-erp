@@ -357,7 +357,7 @@ BEGIN
         END IF;
         v_name := CASE WHEN r.party_id IS NOT NULL THEN immo_party_name(r.party_id, r.use_from) END;
         SELECT c.contract_no INTO v_cno FROM contracts_immo c WHERE c.id = r.contract_id;
-        SELECT COALESCE(u.unit_no || ' ', '') || u.name INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
+        SELECT COALESCE(immo_short_unit(u.id), COALESCE(u.unit_no || ' ', '') || u.name) INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
         IF v_t IS NULL THEN
             INSERT INTO settlement_tenants_immo (settlement_id, unit_id, contract_id, party_id, recipient_kind_code, use_from, use_to, use_days, period_days,
                     recipient_name, unit_label, contract_no)

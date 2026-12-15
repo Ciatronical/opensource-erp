@@ -39,7 +39,7 @@
 
         <v-dialog v-model="base_open" max-width="560" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.dep.add') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.dep.add') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="base_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <p class="u4-small u4-muted">{{ t('immo.finance.dep.add_hint') }}</p>
                     <v-select v-model="base.acquisition_id" :items="acq_items" :label="t('immo.finance.dep.acquisition')" @update:model-value="pick_acquisition" />
@@ -63,7 +63,7 @@
 
         <v-dialog v-model="lock_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.finance.dep.lock') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.dep.lock') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="lock_open = false" /></v-card-title>
                 <v-card-text>{{ t('immo.finance.dep.lock_text', { year }) }}</v-card-text>
                 <v-card-actions>
                     <v-spacer />

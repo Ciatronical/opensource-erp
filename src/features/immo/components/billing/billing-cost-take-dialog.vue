@@ -6,7 +6,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="600" scrollable @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ mode === 'ap' ? t('immo.bill.take.ap_title') : t('immo.bill.take.proposal_title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ mode === 'ap' ? t('immo.bill.take.ap_title') : t('immo.bill.take.proposal_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="immo-bill-dlg__sub">{{ mode === 'ap' ? t('immo.bill.take.ap_hint') : t('immo.bill.take.proposal_hint') }}</p>
                 <template v-if="mode === 'ap'">

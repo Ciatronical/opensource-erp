@@ -76,7 +76,6 @@
                 "legal_ref": "Podstawa prawna",
                 "needs_review": "Ten tekst jest projektem i powinien zostać poddany przeglądowi prawnemu przed użyciem produkcyjnym.",
                 "read": "Przeczytałem tekst i jestem upoważniony do zezwolenia na przeniesienie.",
-                "tenant_wide": "Dotacja dla całego klienta (nie tylko wybranego właściciela)",
                 "accept": "Udziel zgody",
                 "accepted": "Zgoda udzielona.",
                 "agreement_hint": "Wprowadź umowę o przetwarzaniu danych (art. 28 RODO), którą zawarłeś z dostawcą.",

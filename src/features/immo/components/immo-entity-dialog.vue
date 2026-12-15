@@ -2,14 +2,14 @@
 <!--
     Dialog mit dem generischen Formular (Anlegen, Bearbeiten, zum Stichtag ändern).
 
-    Props: modelValue (offen), entity, id, defaults, mode ('auto'|'change'), title, hide
+    Props: modelValue (offen), entity, id, defaults, mode ('auto'|'change'), title, hide, primary (Felder, die vorn stehen)
     Events: update:modelValue, saved(result)
 -->
 <template>
     <v-dialog
         :model-value="modelValue"
         :fullscreen="display.smAndDown.value"
-        max-width="900"
+        :max-width="primary.length ? 680 : 900"
         scrollable
         @update:model-value="emit('update:modelValue', $event)"
     >
@@ -27,6 +27,7 @@
                     :defaults="defaults"
                     :mode="mode"
                     :hide="hide"
+                    :primary="primary"
                     @saved="onSaved"
                     @cancel="emit('update:modelValue', false)"
                 />
@@ -51,6 +52,7 @@ const props = defineProps({
     mode: { type: String, default: 'auto' },
     title: { type: String, default: '' },
     hide: { type: Array, default: () => [] },
+    primary: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 const { t } = useI18n()

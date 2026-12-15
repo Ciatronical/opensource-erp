@@ -10,7 +10,7 @@
         <div class="mrd__bar">
             <v-select v-if="registers.length > 1" v-model="register_id" :items="register_items" :label="t('immo.meters.read.register')" density="compact" hide-details class="mrd__reg" />
             <v-spacer />
-            <v-btn v-if="store.can('reading.write') && point.point_kind_code !== 'virtual'" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="read_open = true">{{ t('immo.meters.node.read') }}</v-btn>
+            <v-btn v-if="store.can('reading.write') && point.point_kind_code !== 'virtual'" color="primary" variant="flat" prepend-icon="mdi-plus" @click="read_open = true">{{ t('immo.meters.node.read') }}</v-btn>
         </div>
         <v-progress-linear v-if="loading" indeterminate />
         <v-alert v-else-if="error" type="error" variant="tonal" density="compact">{{ store.errorText(error) }}</v-alert>

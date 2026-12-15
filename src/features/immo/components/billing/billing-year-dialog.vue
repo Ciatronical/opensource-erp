@@ -6,7 +6,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="640" scrollable @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.bill.year.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.bill.year.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="immo-bill-dlg__hint">{{ t('immo.bill.year.hint') }}</p>
                 <v-select v-model="year" :items="years" :label="t('immo.bill.create.year')" />

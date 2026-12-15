@@ -13,6 +13,7 @@
         "description": "Aciklama",
         "qty": "Miktar",
         "price": "Fiyat",
+        "discount": "Rabatt",
         "total": "Toplam",
         "grossTotal": "Genel toplam",
         "allDay": "Tum gun",

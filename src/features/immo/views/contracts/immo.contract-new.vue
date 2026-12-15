@@ -26,7 +26,7 @@
                                 <span class="immo-cn__type-dir">{{ ty.direction_code === 'expense' ? t('immo.contracts.wizard.we_pay') : (ty.direction_code === 'income' ? t('immo.contracts.wizard.we_receive') : t('immo.contracts.wizard.neutral')) }}</span>
                             </button>
                         </div>
-                        <contracts-lookup v-model="w.owner_id" entity="owners_immo" :label="t('immo.contracts.wizard.owner')" :error="errs.owner_id" class="immo-cn__gap" @update:model-value="on_owner" />
+                        <contracts-lookup v-if="!store.owner_id" v-model="w.owner_id" entity="owners_immo" :label="t('immo.contracts.wizard.owner')" :error="errs.owner_id" class="immo-cn__gap" @update:model-value="on_owner" />
                     </section-card>
                     <section-card :title="t('immo.contracts.wizard.from_doc')" icon="mdi-file-search-outline" class="immo-cn__gap">
                         <p class="immo-cn__hint">{{ t('immo.contracts.wizard.from_doc_hint') }}</p>
@@ -231,7 +231,7 @@
 
         <v-dialog v-model="new_person_open" max-width="480" :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.contracts.wizard.new_person') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.contracts.wizard.new_person') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="new_person_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="person_error" type="error" variant="tonal" density="compact" class="immo-cn__gap">{{ person_error }}</v-alert>
                     <v-select v-model="person.party_type_code" :items="party_type_items" :label="t('immo.contracts.wizard.person_type')" />
@@ -548,6 +548,15 @@ onMounted(async () => {
     await loadContractTypes()
     if (!w.valid_from) w.valid_from = todayIso()
     if (w.owner_id) on_owner()
+    // Aufruf aus einer leeren Wohnung („Neu vermieten“): Haus und Wohnung sind schon gewählt
+    if (route.query.unit_id) {
+        try {
+            const u = await store.immoCall('entityGet', { entity: 'units_immo', id: Number(route.query.unit_id) })
+            w.building_id = u.values.building_id
+            await load_units()
+            w.main_unit_id = units.value.find(x => Number(x.key) === Number(route.query.unit_id))?.key ?? null
+        } catch { /* ohne Vorbelegung weiter */ }
+    }
     try { cost_types.value = ((await store.immoCall('entityList', { entity: 'cost_types_immo', limit: 200, sort: [{ column: 'sort', dir: 'asc' }], columns: ['name', 'betrkv_no', 'default_key_type_code', 'typical_agreed_key_type_code', 'allocable_residential'] })).rows || []).filter(r => r.values.allocable_residential !== false).map(r => ({ code: r.key, name: r.values.name || r.label, betrkv_no: r.values.betrkv_no, default_key_type_code: r.values.default_key_type_code, typical_agreed_key_type_code: r.values.typical_agreed_key_type_code })) } catch { cost_types.value = [] }
     try { dep_max_months.value = (await store.immoCall('getLegalParam', { key: 'immo.551.max_months' })).param?.value ?? 3 } catch { /* Standard 3 */ }
 })

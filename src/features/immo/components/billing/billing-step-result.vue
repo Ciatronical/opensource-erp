@@ -9,7 +9,7 @@
     <div>
         <section-card :title="t('immo.bill.calc.title')" icon="mdi-calculator">
             <template #actions>
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-calculator-variant" class="immo-bill-touch" data-bill="calculate" :loading="work.busy.value === 'calculate'" :disabled="!can_calc" @click="work.calculateAndReview()">
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-calculator-variant" class="immo-bill-touch" data-bill="calculate" :loading="work.busy.value === 'calculate'" :disabled="!can_calc" @click="work.calculateAndReview()">
                     {{ work.calculated.value ? t('immo.bill.calc.again') : t('immo.bill.calc.go') }}
                 </v-btn>
                 <v-btn variant="tonal" size="small" prepend-icon="mdi-eye-outline" class="immo-bill-touch" :loading="forecast_busy" :disabled="!work.store.can('settlement.read')" data-bill="forecast" @click="runForecast">{{ t('immo.bill.calc.forecast') }}</v-btn>

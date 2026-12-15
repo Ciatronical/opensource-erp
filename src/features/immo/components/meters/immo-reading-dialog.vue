@@ -9,7 +9,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="560" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.meters.read.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.meters.read.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="mr__point">{{ point?.name }}<span v-if="device"> · {{ t('immo.meters.node.serial', { no: device.serial_no || '–' }) }}</span></p>
                 <v-progress-linear v-if="loading" indeterminate />

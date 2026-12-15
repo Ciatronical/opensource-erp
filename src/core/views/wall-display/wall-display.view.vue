@@ -91,6 +91,7 @@
                                 <th class="text-left" style="width: 55%">{{ t('WallDisplay.description') }}</th>
                                 <th class="text-right">{{ t('WallDisplay.qty') }}</th>
                                 <th class="text-right">{{ t('WallDisplay.price') }}</th>
+                                <th class="text-right">{{ t('WallDisplay.discount') }}</th>
                                 <th class="text-right">{{ t('WallDisplay.total') }}</th>
                             </tr>
                         </thead>
@@ -100,12 +101,13 @@
                                 <td>{{ item.description }}</td>
                                 <td class="text-right">{{ formatQty(item.qty) }} {{ item.unit }}</td>
                                 <td class="text-right">{{ formatCurrency(item.sellprice) }}</td>
+                                <td class="text-right">{{ formatDiscount(item.discount) }}</td>
                                 <td class="text-right font-weight-bold">{{ formatCurrency(item.qty * item.sellprice * (1 - (item.discount || 0))) }}</td>
                             </tr>
                         </tbody>
                         <tfoot ref="fakturaTfootRef">
                             <tr class="wall-faktura__total">
-                                <td colspan="4" class="text-right font-weight-bold text-h6">{{ t('WallDisplay.grossTotal') }}</td>
+                                <td colspan="5" class="text-right font-weight-bold text-h6">{{ t('WallDisplay.grossTotal') }}</td>
                                 <td class="text-right font-weight-bold text-h6">{{ formatCurrency(fakturaData.common?.amount || 0) }}</td>
                             </tr>
                         </tfoot>
@@ -650,6 +652,11 @@ export default defineComponent({
             return n % 1 === 0 ? String(n) : n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         }
 
+        function formatDiscount(val) {
+            const percent = Math.round(Number(val || 0) * 10000) / 100
+            return percent.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' %'
+        }
+
         function formatEventTime(event) {
             if (!event?.dtstart) return ''
             if (event.allDay) return t('WallDisplay.allDay')
@@ -699,7 +706,7 @@ export default defineComponent({
             currentTime, dayProgressSVG, calendarCustomButtons, calendarHeaderToolbar, effectiveSize, calendarSlotMinHeight,
             sseConnected,
             onDatesSet, onEventClick, exitWallDisplay,
-            formatDate, formatCurrency, formatQty, formatEventTime
+            formatDate, formatCurrency, formatQty, formatDiscount, formatEventTime
         }
     }
 })

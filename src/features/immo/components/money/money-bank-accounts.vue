@@ -34,10 +34,10 @@
                     </div>
                 </div>
                 <div class="immo-bank-acc__act">
-                    <v-btn v-if="a.fints_id" color="primary" variant="flat" size="small" prepend-icon="mdi-bank-transfer-in" :loading="sync_id === a.id && fints_loading" :disabled="fints_loading" @click="sync(a)">
+                    <v-btn v-if="a.fints_id" color="primary" variant="flat" prepend-icon="mdi-bank-transfer-in" :loading="sync_id === a.id && fints_loading" :disabled="fints_loading" @click="sync(a)">
                         {{ t('immo.money.bank.acc.sync') }}
                     </v-btn>
-                    <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-key-outline" :disabled="!can_manage" @click="fints?.openSetup(a)">
+                    <v-btn v-else color="primary" variant="flat" prepend-icon="mdi-key-outline" :disabled="!can_manage" @click="fints?.openSetup(a)">
                         {{ t('immo.money.bank.acc.setup') }}
                     </v-btn>
                     <v-menu v-if="can_manage">
@@ -73,7 +73,7 @@
                 <v-select v-model="link_form.purpose_code" :items="purpose_items" item-title="title" item-value="value" :label="t('immo.money.bank.acc.purpose')" />
                 <div class="immo-bank-acc__link-act">
                     <v-btn v-if="linked.length" variant="text" size="small" @click="link_open = false">{{ t('immo.cancel') }}</v-btn>
-                    <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-link-variant" :loading="busy" :disabled="!link_form.bank_account_id || !link_form.purpose_code" @click="link">
+                    <v-btn color="primary" variant="flat" prepend-icon="mdi-link-variant" :loading="busy" :disabled="!link_form.bank_account_id || !link_form.purpose_code" @click="link">
                         {{ t('immo.money.bank.acc.link') }}
                     </v-btn>
                 </div>
@@ -85,7 +85,7 @@
 
         <v-dialog v-model="unlink_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.bank.acc.unlink_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.bank.acc.unlink_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="unlink_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.money.bank.acc.unlink_text', { name: unlink_account?.name || unlink_account?.bank }) }}</p>
                 </v-card-text>

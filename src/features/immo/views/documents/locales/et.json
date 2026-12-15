@@ -76,7 +76,6 @@
                 "legal_ref": "Õiguslik alus",
                 "needs_review": "See tekst on eelnõu ja seda tuleks enne tootlikku kasutamist õiguslikult läbi vaadata.",
                 "read": "Ma lugesin teksti läbi ja olen volitatud lubama selle üleandmist.",
-                "tenant_wide": "Toetus kogu kliendile (mitte ainult valitud omanikule)",
                 "accept": "Anna nõusolek",
                 "accepted": "Nõusolek antud.",
                 "agreement_hint": "Sisestage teenuseosutajaga sõlmitud andmetöötlusleping (GDPR artikkel 28).",

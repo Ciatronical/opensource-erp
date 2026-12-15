@@ -4,7 +4,7 @@
     <div class="u4-stack">
         <div class="u4-row u4-row--end">
             <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" :loading="loading" @click="load" />
-            <v-btn class="u4-labelled" v-if="store.can('finance.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.finance.loan.create') }}</v-btn>
+            <v-btn class="u4-labelled" v-if="store.can('finance.write')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.finance.loan.create') }}</v-btn>
         </div>
         <v-progress-linear v-if="loading && !dash" indeterminate />
         <v-alert v-else-if="error" type="error" variant="tonal">

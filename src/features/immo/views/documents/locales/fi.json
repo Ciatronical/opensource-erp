@@ -76,7 +76,6 @@
                 "legal_ref": "Oikeusperusta",
                 "needs_review": "Tämä teksti on luonnos ja sitä olisi tarkistettava ennen tuotannollista käyttöä.",
                 "read": "Olen lukenut tekstin ja olen valtuutettu hyväksymään siirron.",
-                "tenant_wide": "Tukea koko asiakkaalle (ei vain valitulle omistajalle)",
                 "accept": "Anna suostumus",
                 "accepted": "Suostumus annettu.",
                 "agreement_hint": "Kirjoita palveluntarjoajan kanssa tekemäsi tietojenkäsittelysopimus (GDPR:n 28 artikla).",

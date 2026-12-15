@@ -76,7 +76,6 @@
                 "legal_ref": "Fondement juridique",
                 "needs_review": "Ce texte est un projet et doit être examiné juridiquement avant utilisation productive.",
                 "read": "J'ai lu le texte et je suis autorisé à autoriser ce transfert.",
-                "tenant_wide": "Subvention pour l'ensemble du client (pas seulement le propriétaire choisi)",
                 "accept": "Donner le consentement",
                 "accepted": "Le consentement est donné.",
                 "agreement_hint": "Entrez le contrat de traitement des données (art. 28 RGPD) que vous avez conclu avec le fournisseur.",

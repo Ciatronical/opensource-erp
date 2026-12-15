@@ -51,7 +51,7 @@
 
                 <v-dialog v-model="confirm_final" max-width="480">
                     <v-card>
-                        <v-card-title>{{ t('immo.money.owner.final_title') }}</v-card-title>
+                        <v-card-title class="d-flex align-center">{{ t('immo.money.owner.final_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm_final = false" /></v-card-title>
                         <v-card-text>{{ t('immo.money.owner.final_text') }}</v-card-text>
                         <v-card-actions>
                             <v-spacer />

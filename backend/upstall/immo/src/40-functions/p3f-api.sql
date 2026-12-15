@@ -87,7 +87,7 @@ BEGIN
         ELSE
             SELECT jsonb_build_object('bank_transaction_id', bt.id, 'amount', bt.amount, 'transdate', bt.transdate, 'remote_name', bt.remote_name, 'purpose', bt.purpose,
                     'suggestions', COALESCE(jsonb_agg(jsonb_build_object('suggestion_id', s.id, 'contract_id', s.contract_id, 'method', s.match_method_code, 'confidence', s.confidence, 'flags', to_jsonb(s.flags),
-                       'safe', COALESCE((s.score_details ->> 'safe')::boolean, false), 'party', immo_p3_contract_label(s.contract_id, bt.transdate), 'plan', s.plan) ORDER BY s.confidence DESC) FILTER (WHERE s.id IS NOT NULL AND s.status_code = 'open'), '[]'::jsonb))
+                       'safe', COALESCE((s.score_details ->> 'safe')::boolean, false), 'party', immo_p3_contract_label(s.contract_id, bt.transdate), 'place', immo_short_contract(s.contract_id), 'plan', s.plan) ORDER BY s.confidence DESC) FILTER (WHERE s.id IS NOT NULL AND s.status_code = 'open'), '[]'::jsonb))
               INTO v_res FROM bank_transactions bt LEFT JOIN payment_suggestions_immo s ON s.bank_transaction_id = bt.id WHERE bt.id = t.id GROUP BY bt.id;
             v_res := v_res || jsonb_build_object('best', CASE WHEN jsonb_array_length(v_res -> 'suggestions') > 0 THEN v_res -> 'suggestions' -> 0 END);
         END IF;

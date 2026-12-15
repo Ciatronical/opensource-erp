@@ -42,3 +42,44 @@ BEGIN
     IF to_regprocedure('immo_attach_audit_all()') IS NOT NULL THEN PERFORM immo_attach_audit_all(); END IF;
 END
 $$;
+
+-- Klärungspunkte aus der Einrichtung trugen den alten Einheitennamen in Anführungszeichen ("1. OG Links").
+-- Einmalig auf den sprechenden Kurznamen umschreiben; danach passt kein Muster mehr, der Block ändert dann nichts.
+DO $$
+BEGIN
+    IF to_regprocedure('immo_short_unit(integer)') IS NULL THEN RETURN; END IF;
+    UPDATE clarifications_immo c
+       SET question = CASE
+               WHEN c.question = 'Mieterstand der Einheit "' || u.name || '" ungeklärt (vermietet, leer, Eigennutzung?)'
+                   THEN 'Ist ' || immo_short_unit(u.id) || ' vermietet, leer oder selbst genutzt?'
+               WHEN c.question = 'Für die Einheit "' || u.name || '" fehlt jede Flächenangabe (Wohn-, Nutz- oder Abrechnungsfläche)'
+                   THEN 'Für ' || immo_short_unit(u.id) || ' fehlt die Fläche (Wohn-, Nutz- oder Abrechnungsfläche)'
+               WHEN c.question = 'Umsatzsteuer-Option für die Gewerbeeinheit "' || u.name || '" ungeklärt'
+                   THEN 'Wird ' || immo_short_unit(u.id) || ' mit Umsatzsteuer vermietet?'
+               ELSE replace(c.question, '"' || u.name || '"', immo_short_unit(u.id)) END
+      FROM units_immo u
+     WHERE c.entity_type = 'unit' AND c.entity_id = u.id AND NULLIF(u.name, '') IS NOT NULL
+       AND c.question LIKE '%"' || replace(replace(u.name, '%', '\%'), '_', '\_') || '"%' AND immo_short_unit(u.id) IS NOT NULL;
+END
+$$;
+
+-- Offene (noch nicht festgeschriebene) Abrechnungen zeigen die Wohnung mit dem sprechenden Kurznamen; festgeschriebene bleiben unverändert.
+DO $$
+BEGIN
+    IF to_regprocedure('immo_short_unit(integer)') IS NULL THEN RETURN; END IF;
+    UPDATE settlement_tenants_immo t SET unit_label = immo_short_unit(t.unit_id)
+      FROM settlements_immo s
+     WHERE s.id = t.settlement_id AND s.status_code IN ('draft', 'calculated') AND t.unit_id IS NOT NULL
+       AND immo_short_unit(t.unit_id) IS NOT NULL AND t.unit_label IS DISTINCT FROM immo_short_unit(t.unit_id);
+END
+$$;
+
+-- Katalognamen in Alltagssprache: nur Zeilen, die noch den alten Standardtext tragen (eigene Umbenennungen der Firma bleiben).
+UPDATE settlement_statuses_immo SET name = 'Fertiggestellt' WHERE code = 'final' AND name = 'Finalisiert';
+UPDATE cost_principles_immo SET name = 'Nach Leistung: zählt anteilig in dem Jahr, für das geliefert oder gearbeitet wurde' WHERE code = 'accrual_by_period' AND name = 'Leistungsprinzip: Rechnung zeitanteilig dem Zeitraum zugeordnet';
+UPDATE cost_principles_immo SET name = 'Nach Zahlung: zählt in dem Jahr, in dem bezahlt wurde' WHERE code = 'cash_basis' AND name = 'Abflussprinzip: nach Zahlung im Zeitraum';
+UPDATE cost_principles_immo SET name = 'Nach Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand' WHERE code = 'consumption' AND name = 'Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand';
+UPDATE measure_modes_immo SET name = 'Zählerstand (Verbrauch = neuer Stand minus alter Stand)' WHERE code = 'cumulative' AND name = 'Zählwerk (Verbrauch als Differenz der Stände)';
+UPDATE measure_modes_immo SET name = 'Verbrauch direkt (die Ablesung ist der Verbrauch)' WHERE code = 'increment' AND name = 'Ereigniszähler (Ablesung ist der Verbrauch)';
+UPDATE measure_modes_immo SET name = 'Füllstand (Tank, Lager)' WHERE code = 'stock' AND name = 'Bestandsmessung (Tank, Lager)';
+UPDATE measure_modes_immo SET name = 'Summe je Zeitraum (fremde Abrechnung, Messdienst)' WHERE code = 'manual_total' AND name = 'Summenwert je Zeitraum (Fremdabrechnung, Messdienst)';

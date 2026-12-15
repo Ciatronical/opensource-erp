@@ -6,7 +6,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="560" :fullscreen="display.smAndDown.value" @update:model-value="$emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.money.manual.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.money.manual.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="$emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <money-contract-picker v-model="form.contract_id" :initial="initial" :disabled="!!contract_id" />
                 <v-select v-model="form.charge_kind_code" :items="kind_items" :label="t('immo.money.manual.kind')" />

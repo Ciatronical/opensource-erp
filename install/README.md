@@ -352,6 +352,40 @@ Verkaufskanäle das Kleinanzeigen-Konto hinterlegen und die Anmelde-IDs
 aus dem eigenen Browser übernehmen (der Dienst meldet sich nicht selbst an).
 Ausführlich: `backend/services/kleinanzeigen/README.md`.
 
+## 4a-2. Office-Dokumente im Dateimanager bearbeiten (optional)
+
+Word-, Excel- und PowerPoint-Dateien (auch OpenDocument) lassen sich direkt im
+Dateimanager bearbeiten — im Tab „Dokumente" bei Kunden und Lieferanten und bei
+den Fahrzeug-Dateien. Den Editor liefert Collabora Online, derselbe wie in
+OpenCloud und Nextcloud. Mehrere Benutzer können gleichzeitig am selben Dokument
+arbeiten.
+
+Einrichten (einmalig, installiert Collabora und hängt es hinter den Apache):
+
+```bash
+sudo ./install/collabora-setup.sh                 # Name aus dem Zertifikat
+sudo ./install/collabora-setup.sh erp.example.de  # oder Name angeben
+sudo ./install/collabora-setup.sh erp.example.de 192.168.1.10  # weitere Adressen
+```
+
+Der Editor nimmt Dateien nur von den genannten Adressen an. Wird OpensourceERP
+auch unter einem zweiten Namen oder einer IP-Adresse aufgerufen, alle Adressen
+angeben — das Skript kann beliebig oft erneut laufen.
+
+In OpensourceERP ist nichts einzustellen: sobald der Editor antwortet, öffnet ein
+Doppelklick auf ein Office-Dokument den Editor, und unter dem Dateimanager stehen
+Knöpfe für neue Dokumente. Ohne Editor bleibt der Dateimanager wie bisher.
+Abweichende Adressen (Editor auf einem anderen Rechner) und die Dateitypen für
+neue Dokumente stehen in der Firmenkonfiguration unter „Dateimanager".
+
+Neue Dokumente entstehen aus den leeren Vorlagen in
+`backend/templates-default/office/` (A4, Deutsch).
+
+Technik: `backend/api/lib/office.php` (Ablauf, Zugriffsschlüssel),
+`backend/webhook/wopi.php` (hier holt und speichert der Editor die Dateien).
+Die Zugriffsschlüssel werden mit einem Zufallsgeheimnis signiert, das beim
+ersten Öffnen in `backend/data/.office-wopi.key` angelegt wird.
+
 ## 4b. SSE-Server (Echtzeit-Benachrichtigungen)
 
 Der SSE-Server liefert Live-Updates (Anrufliste, Kalender, Faktura, WhatsApp …)

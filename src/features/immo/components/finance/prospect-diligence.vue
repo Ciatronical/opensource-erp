@@ -59,7 +59,7 @@
 
         <v-dialog v-model="finding.open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.finance.dd.finding') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.dd.finding') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="finding.open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-select v-model="finding.severity" :items="severity_items" :label="t('immo.finance.dd.severity')" />
                     <v-textarea v-model="finding.text" rows="3" :label="t('immo.finance.dd.finding_text')" />

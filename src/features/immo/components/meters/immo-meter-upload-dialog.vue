@@ -8,7 +8,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="560" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.meters.docs.upload_title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.meters.docs.upload_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <v-file-input v-model="file" :label="t('immo.upload.file')" prepend-icon="" prepend-inner-icon="mdi-paperclip" accept="application/pdf,image/*,text/plain" show-size :error-messages="errors.file" data-test="meter-doc-file" />
                 <v-select v-model="document_type_code" :items="type_items" :label="t('immo.upload.type')" :error-messages="errors.document_type_code" />

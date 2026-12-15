@@ -13,6 +13,7 @@
         "description": "Kirjeldus",
         "qty": "Kogus",
         "price": "Hind",
+        "discount": "Allahindlus",
         "total": "Kokku",
         "grossTotal": "Kogusumma",
         "allDay": "Kogu päev",

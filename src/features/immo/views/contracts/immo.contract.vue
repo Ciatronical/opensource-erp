@@ -1,7 +1,7 @@
 <!-- src/features/immo/views/contracts/immo.contract.vue -->
 <!--
-    Vertragsakte: Kopf mit Parteien, Objekt, Laufzeit und Status; Reiter für Miete, Mieterhöhung, Kündigung, Kaution,
-    Zahlungen, Dokumente, Schriftverkehr, Fristen, Klärungspunkte, Rechtsprüfung und Verlauf.
+    Vertragsakte: Kopf mit Parteien, Objekt, Laufzeit und Status; sechs Reiter: Übersicht (mit Fristen und Klärfällen),
+    Miete (mit Mieterhöhung), Zahlungen, Kaution, Unterlagen (Dokumente, Schreiben, Verlauf) und Kündigung.
     Alle Daten kommen mit einem Aufruf (getLease); die Reiter laden ihre Zusatzdaten erst beim Öffnen.
 -->
 <template>
@@ -48,49 +48,55 @@
 
             <v-alert v-if="next_step" type="info" variant="tonal" density="compact" class="immo-ak__next" icon="mdi-lightbulb-on-outline">
                 <strong>{{ t('immo.contracts.akte.next') }}</strong> {{ next_step.text }}
-                <template #append><v-btn v-if="next_step.edit && store.can('contract.write')" size="small" variant="text" @click="edit_open = true">{{ t('immo.contracts.akte.edit_head') }}</v-btn><v-btn v-else-if="next_step.tab" size="small" variant="text" @click="tab = next_step.tab">{{ t('immo.contracts.akte.next_go') }}</v-btn></template>
+                <template #append><v-btn v-if="next_step.edit && store.can('contract.write')" size="small" variant="text" @click="edit_open = true">{{ t('immo.contracts.akte.edit_head') }}</v-btn><v-btn v-else-if="next_step.tab" size="small" variant="text" @click="tab = tabOf(next_step.tab)">{{ t('immo.contracts.akte.next_go') }}</v-btn></template>
             </v-alert>
 
-            <v-tabs v-model="tab" class="immo-ak__tabs" show-arrows density="comfortable">
+            <v-tabs v-model="tab" class="immo-ak__tabs" show-arrows color="primary">
                 <v-tab v-for="x in tabs" :key="x.key" :value="x.key" :prepend-icon="x.icon">{{ t(`immo.contracts.tab.${x.key}`) }}</v-tab>
             </v-tabs>
 
             <v-window v-model="tab" :touch="false" class="immo-ak__window">
                 <v-window-item value="overview">
-                    <contract-overview-tab v-if="seen.has('overview')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
+                    <div v-if="seen.has('overview')" class="immo-ak__stack">
+                        <contract-overview-tab :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
+                        <section-card :title="t('immo.contracts.sec.deadlines')" icon="mdi-calendar-clock">
+                            <immo-attachment-tab kind="deadlines" entity_type="contract" :entity_id="contract.id" />
+                        </section-card>
+                        <section-card :title="t('immo.contracts.sec.clarifications')" icon="mdi-help-circle-outline">
+                            <immo-attachment-tab kind="clarifications" entity_type="contract" :entity_id="contract.id" />
+                        </section-card>
+                    </div>
                 </v-window-item>
                 <v-window-item value="rent">
-                    <contract-rent-tab v-if="seen.has('rent')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" @open-increase="go_increase" />
-                </v-window-item>
-                <v-window-item value="increases">
-                    <contract-increases-tab v-if="seen.has('increases')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
-                </v-window-item>
-                <v-window-item value="termination">
-                    <contract-termination-tab v-if="seen.has('termination')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
-                </v-window-item>
-                <v-window-item value="deposit">
-                    <contract-deposit-tab v-if="seen.has('deposit')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
+                    <div v-if="seen.has('rent')" class="immo-ak__stack">
+                        <contract-rent-tab :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" @open-increase="go_increase" />
+                        <contract-increases-tab :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
+                    </div>
                 </v-window-item>
                 <v-window-item value="payments">
                     <contract-payments-tab v-if="seen.has('payments')" :contract_id="contract.id" />
                 </v-window-item>
-                <v-window-item v-for="k in attachment_tabs" :key="k" :value="k">
-                    <section-card v-if="seen.has(k)" :title="t(`immo.contracts.tab.${k}`)" :icon="tabs.find(x => x.key === k)?.icon">
-                        <immo-attachment-tab :kind="k === 'letters' ? 'documents' : k" entity_type="contract" :entity_id="contract.id" />
-                    </section-card>
+                <v-window-item value="deposit">
+                    <contract-deposit-tab v-if="seen.has('deposit')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
                 </v-window-item>
-                <v-window-item value="letters">
-                    <contract-letters-tab v-if="seen.has('letters')" :contract_id="contract.id" />
+                <v-window-item value="files">
+                    <div v-if="seen.has('files')" class="immo-ak__stack">
+                        <section-card :title="t('immo.contracts.sec.documents')" icon="mdi-file-document-outline">
+                            <immo-attachment-tab kind="documents" entity_type="contract" :entity_id="contract.id" />
+                        </section-card>
+                        <contract-letters-tab :contract_id="contract.id" />
+                        <section-card :title="t('immo.contracts.sec.history')" icon="mdi-history">
+                            <immo-attachment-tab kind="history" entity_type="contract" :entity_id="contract.id" />
+                        </section-card>
+                    </div>
                 </v-window-item>
-                <v-window-item value="compliance">
-                    <section-card v-if="seen.has('compliance')" :title="t('immo.contracts.tab.compliance')" icon="mdi-scale-balance">
-                        <immo-compliance-panel entity_type="contract" :entity_id="contract.id" auto_run />
-                    </section-card>
+                <v-window-item value="termination">
+                    <contract-termination-tab v-if="seen.has('termination')" :data="data" :contract_id="contract.id" :readonly="is_closed" @changed="load" />
                 </v-window-item>
             </v-window>
         </template>
 
-        <immo-entity-dialog v-model="edit_open" entity="contracts_immo" :id="contract?.id" @saved="load" />
+        <immo-entity-dialog v-model="edit_open" entity="contracts_immo" :id="contract?.id" :title="t('immo.contracts.akte.edit_title')" :primary="['valid_from', 'term_type_code', 'valid_to', 'signed_on', 'status_code', 'contract_no']" :hide="['owner_id']" @saved="load" />
         <immo-compliance-dialog v-model="compliance_open" entity_type="contract" :entity_id="Number(route.params.id)" />
     </div>
 </template>
@@ -129,25 +135,23 @@ const loading = ref(false)
 const error = ref(null)
 const missing = ref(false)
 const edit_open = ref(false)
-const compliance_open = ref(false)
-const tab = ref(String(route.query.tab || 'overview'))
-const seen = reactive(new Set([tab.value]))
+const compliance_open = ref(route.query.tab === 'compliance')
 
+// Sechs Reiter statt zwölf: Mieterhöhung liegt bei der Miete, Dokumente/Schreiben/Verlauf bei den Unterlagen, Fristen und
+// Klärfälle in der Übersicht; die Rechtsprüfung ist der Knopf „Prüfen“ im Kopf. Alte Verweise (?tab=increases …) führen weiter ans Ziel.
 const tabs = [
     { key: 'overview', icon: 'mdi-card-account-details-outline' },
     { key: 'rent', icon: 'mdi-cash-multiple' },
-    { key: 'increases', icon: 'mdi-trending-up' },
-    { key: 'termination', icon: 'mdi-calendar-remove-outline' },
-    { key: 'deposit', icon: 'mdi-safe-square-outline' },
     { key: 'payments', icon: 'mdi-bank-transfer' },
-    { key: 'documents', icon: 'mdi-file-document-outline' },
-    { key: 'letters', icon: 'mdi-email-outline' },
-    { key: 'deadlines', icon: 'mdi-calendar-clock' },
-    { key: 'clarifications', icon: 'mdi-help-circle-outline' },
-    { key: 'compliance', icon: 'mdi-scale-balance' },
-    { key: 'history', icon: 'mdi-history' },
+    { key: 'deposit', icon: 'mdi-safe-square-outline' },
+    { key: 'files', icon: 'mdi-folder-outline' },
+    { key: 'termination', icon: 'mdi-calendar-remove-outline' },
 ]
-const attachment_tabs = ['documents', 'deadlines', 'clarifications', 'history']
+const ALIAS = { increases: 'rent', documents: 'files', letters: 'files', history: 'files', deadlines: 'overview', clarifications: 'overview', compliance: 'overview' }
+const tabOf = k => { const x = ALIAS[k] || String(k || 'overview'); return tabs.some(y => y.key === x) ? x : 'overview' }
+
+const tab = ref(tabOf(route.query.tab))
+const seen = reactive(new Set([tab.value]))
 
 const contract = computed(() => data.value?.contract || null)
 const is_land_lease_type = computed(() => /^(land_lease|ground_lease)/.test(contract.value?.contract_type_code || ''))
@@ -157,11 +161,15 @@ const net_rent = computed(() => (data.value?.rent?.items || []).filter(x => x.co
 const is_closed = computed(() => ['ended', 'cancelled'].includes(contract.value?.status_code))
 const status_label = computed(() => catLabel('contract_statuses_immo', contract.value?.status_code))
 const status_color = computed(() => ({ active: 'success', offered: 'info', terminated: 'warning', cancelled: 'error' })[contract.value?.status_code])
-const head_title = computed(() => contract.value ? [contract.value.contract_no, contract.value.title].filter(Boolean).join(' · ') || ('#' + contract.value.id) : t('immo.contracts.akte.title'))
+// Überschrift: wo und wer („Garzin-Dorfstr.34A-EG-links · Familie Beispiel“); Vertragsart und Nummer stehen klein darunter
+const current_names = computed(() => (data.value?.parties || []).filter(p => !p.valid_to || p.valid_to >= (data.value.as_of || '')).filter(p => ['tenant', 'co_tenant', 'lessee'].includes(p.role_type_code)).map(p => p.name))
+const head_title = computed(() => {
+    if (!contract.value) return t('immo.contracts.akte.title')
+    return [data.value.place || contract.value.title, current_names.value.join(', ')].filter(Boolean).join(' · ') || contract.value.contract_no || ('#' + contract.value.id)
+})
 const head_subtitle = computed(() => {
     if (!contract.value) return ''
-    const names = (data.value.parties || []).filter(p => !p.valid_to || p.valid_to >= (data.value.as_of || '')).map(p => `${p.name} (${catLabel('role_types_immo', p.role_type_code)})`)
-    return [catLabel('contract_types_immo', contract.value.contract_type_code), names.join(', ')].filter(Boolean).join(' – ')
+    return [catLabel('contract_types_immo', contract.value.contract_type_code), contract.value.contract_no].filter(Boolean).join(' · ')
 })
 
 // Nächster sinnvoller Schritt: sagt dem Verwalter, was jetzt zu tun ist
@@ -199,7 +207,7 @@ async function load() {
 function go_increase(q) { router.push({ name: 'immo-rent-increase-new', query: { contract_id: String(contract.value.id), ...q } }) }
 
 watch(tab, (k) => { seen.add(k); router.replace({ query: { ...route.query, tab: k === 'overview' ? undefined : k } }) })
-watch(() => route.query.tab, (k) => { const next = String(k || 'overview'); if (next !== tab.value) tab.value = next })
+watch(() => route.query.tab, (k) => { const next = tabOf(k); if (next !== tab.value) tab.value = next; if (k === 'compliance') compliance_open.value = true })
 watch(() => route.params.id, () => load())
 onMounted(load)
 </script>
@@ -212,5 +220,7 @@ onMounted(load)
 .immo-ak__card-sub { color: var(--oserp-text-muted); font-size: 0.8125rem; }
 .immo-ak__next { margin-bottom: var(--oserp-gap-lg); }
 .immo-ak__tabs { border-bottom: 1px solid var(--oserp-border-soft); }
+.immo-ak__tabs :deep(.v-tab) { min-height: 48px; font-size: 1rem; }
+.immo-ak__stack { display: flex; flex-direction: column; gap: var(--oserp-gap-lg); }
 .immo-ak__window { padding-top: var(--oserp-gap-lg); }
 </style>

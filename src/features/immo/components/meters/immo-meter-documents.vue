@@ -12,7 +12,7 @@
                 <v-chip v-for="f in filters" :key="f.key" :value="f.key" size="small" variant="outlined" filter>{{ f.title }} ({{ f.count }})</v-chip>
             </v-chip-group>
             <v-spacer />
-            <v-btn class="meters-labelled" v-if="store.can('document.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-upload" @click="upload_open = true">{{ t('immo.meters.docs.upload') }}</v-btn>
+            <v-btn class="meters-labelled" v-if="store.can('document.write')" color="primary" variant="flat" prepend-icon="mdi-upload" @click="upload_open = true">{{ t('immo.meters.docs.upload') }}</v-btn>
         </div>
         <v-progress-linear v-if="loading" indeterminate />
         <v-alert v-else-if="missing" type="info" variant="tonal" density="compact">{{ t('immo.attachment.missing', { name: t('immo.attachment.documents') }) }}</v-alert>

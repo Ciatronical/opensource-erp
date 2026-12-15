@@ -6,6 +6,6 @@ export default ({ routePath, guarded }) => [
         ...routePath('immo.routes.wizard'),
         name: 'immo-wizard',
         component: guarded(() => import('../views/wizard/immo.wizard.vue')),
-        meta: { immo_nav: 'immo-objects' },
+        meta: { immo_nav: 'immo' },
     },
 ]

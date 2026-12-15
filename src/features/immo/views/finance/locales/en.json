@@ -412,7 +412,7 @@
                 "collateral_hint": "Land charges and other collateral are listed here.",
                 "count": "{n} loans",
                 "create": "New loan",
-                "create_hint": "Create a loan with a first interest phase and disbursement.",
+                "create_hint": "Name, loan amount, interest and repayment are enough. The programme calculates the repayment schedule from them.",
                 "days_left": "{n} days left",
                 "disbursed_on": "Disbursed on",
                 "disbursements": "Disbursements",
@@ -456,7 +456,14 @@
                 "title": "Loan",
                 "total_debt": "Total debt",
                 "type": "Type",
-                "instalment_calculated": "calculated from interest and repayment"
+                "instalment_calculated": "calculated from interest and repayment",
+                "name_hint": "For example “Savings bank, Dorfstraße 34A”",
+                "rate_year": "Interest per year",
+                "repayment_year": "Repayment per year (initial)",
+                "start": "Start",
+                "more_hint": "Type, repayment type, interest method, disbursement, first instalment",
+                "interest_method_hint": "Stated in the loan agreement; the default fits most bank loans.",
+                "disbursed_hint": "Leave empty if the money has not been paid out yet."
             },
             "ops": {
                 "title": "Operations",

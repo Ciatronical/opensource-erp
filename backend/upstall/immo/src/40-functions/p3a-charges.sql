@@ -663,7 +663,7 @@ BEGIN
 
     SELECT jsonb_agg(jsonb_build_object('party_id', cp.party_id, 'name', immo_party_name(cp.party_id, v_today), 'role', cp.role_type_code) ORDER BY COALESCE(cp.is_primary, false) DESC, cp.id)
       INTO v_parties FROM contract_parties_immo cp WHERE cp.contract_id = p_contract_id AND cp.valid_from <= v_today AND (cp.valid_to IS NULL OR cp.valid_to >= v_today);
-    SELECT string_agg(COALESCE(u.name, u.unit_no), ', ' ORDER BY co.id) INTO v_unit
+    SELECT string_agg(COALESCE(immo_short_unit(u.id), u.name, u.unit_no), ', ' ORDER BY co.id) INTO v_unit
       FROM contract_objects_immo co JOIN units_immo u ON u.id = co.unit_id WHERE co.contract_id = p_contract_id AND co.object_role_code = 'main';
     SELECT jsonb_build_object('id', pp.id, 'kind', pp.kind_code, 'next_due', i.due_date, 'next_amount', i.amount - COALESCE(i.paid_amount, 0))
       INTO v_plan

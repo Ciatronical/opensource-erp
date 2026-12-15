@@ -7,7 +7,7 @@
     <div>
         <section-card :title="t('immo.bill.costs.title')" icon="mdi-receipt-text-outline">
             <template #actions>
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" class="immo-bill-touch" data-bill="cost-add" :disabled="!can_edit" @click="openDialog(null)">{{ t('immo.bill.costs.add') }}</v-btn>
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" class="immo-bill-touch" data-bill="cost-add" :disabled="!can_edit" @click="openDialog(null)">{{ t('immo.bill.costs.add') }}</v-btn>
                 <v-menu>
                     <template #activator="{ props: m }"><v-btn v-bind="m" variant="tonal" size="small" append-icon="mdi-menu-down" class="immo-bill-touch">{{ t('immo.bill.costs.take_over') }}</v-btn></template>
                     <v-list density="comfortable">
@@ -113,7 +113,7 @@
         <immo-upload-dialog v-model="upload_open" @uploaded="onUploaded" />
         <v-dialog v-model="delete_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.bill.costs.delete_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.bill.costs.delete_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="delete_open = false" /></v-card-title>
                 <v-card-text>{{ t('immo.bill.costs.delete_text', { title: delete_item?.title || typeName(delete_item?.cost_type_code) }) }}</v-card-text>
                 <v-card-actions><v-spacer /><v-btn variant="text" class="immo-bill-touch" @click="delete_open = false">{{ t('immo.cancel') }}</v-btn><v-btn color="error" variant="flat" class="immo-bill-touch" :loading="work.busy.value === 'delete'" @click="doDelete">{{ t('immo.delete') }}</v-btn></v-card-actions>
             </v-card>

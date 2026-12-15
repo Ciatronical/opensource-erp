@@ -123,7 +123,7 @@
 
         <v-dialog v-model="res_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.money.outlook.move') }}: {{ res_sel?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.outlook.move') }}: {{ res_sel?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="res_open = false" /></v-card-title>
                 <v-card-text>
                     <v-select v-model="res_form.kind_code" :items="res_kinds" :label="t('immo.money.outlook.move_kind')" />
                     <v-text-field v-model="res_form.amount" type="number" min="0" step="0.01" :label="t('immo.money.amount')" />
@@ -140,7 +140,7 @@
 
         <v-dialog v-model="dep_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.money.outlook.book_deposit') }}: {{ dep_sel?.contract_no }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.outlook.book_deposit') }}: {{ dep_sel?.contract_no }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dep_open = false" /></v-card-title>
                 <v-card-text>
                     <v-select v-model="dep_form.transaction_kind_code" :items="dep_kinds" :label="t('immo.money.outlook.move_kind')" />
                     <v-text-field v-model="dep_form.amount" type="number" min="0" step="0.01" :label="t('immo.money.amount')" />

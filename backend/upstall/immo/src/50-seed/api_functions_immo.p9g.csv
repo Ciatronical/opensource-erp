@@ -3,3 +3,19 @@ immo_api_visual_portfolio,getImmoVisualPortfolio,readonly,false,9701,true,true,B
 immo_api_visual_building,getImmoVisualBuilding,readonly,false,9702,true,true,"Bildansicht: Haus im Schnitt mit Einheiten, Mietern, Zählern und Prüfliste"
 immo_api_visual_tenant,getImmoVisualTenant,readonly,false,9703,true,true,Bildansicht: Mietverhältnis auf einen Blick
 immo_api_visual_units_save,saveImmoVisualUnits,manager,true,9704,true,true,Haus-Assistent: Etage und Lage der Einheiten speichern
+immo_api_visual_unit,getImmoVisualUnit,readonly,false,9705,true,true,"Bildansicht: Einheit mit Bewohnern, Zählern, Mülltonnen und Schlüsseln"
+immo_api_visual_bin_save,saveImmoVisualBin,manager,true,9706,true,true,Bildansicht: Mülltonne anlegen oder ändern
+immo_api_visual_bin_remove,removeImmoVisualBin,manager,true,9707,true,true,Bildansicht: Mülltonne abmelden
+immo_api_company_owner_ensure,ensureImmoCompanyOwner,manager,true,9708,true,true,Vermieter-Datensatz der Firma sicherstellen
+immo_api_visual_person,getImmoVisualPerson,readonly,false,9709,true,true,"Bildansicht: Person mit Name, Telefon, E-Mail und Wohnungen"
+immo_api_visual_person_save,saveImmoVisualPerson,manager,true,9710,true,true,Bildansicht: Person speichern oder Namenswechsel eintragen
+immo_api_visual_tenant_add,addImmoVisualTenant,manager,true,9711,true,true,Bildansicht: weitere Person zieht in ein Mietverhältnis ein
+immo_api_visual_tenant_leave,leaveImmoVisualTenant,manager,true,9712,true,true,"Bildansicht: Person scheidet aus dem Mietverhältnis aus (Auszug, Todesfall)"
+immo_api_visual_tenant_split,splitImmoVisualTenant,manager,true,9713,true,true,Bildansicht: Doppelnamen in einzelne Personen aufteilen
+immo_api_visual_residents,getImmoVisualResidents,readonly,false,9714,true,true,Bildansicht: Bewohner eines Vertrags einzeln
+immo_api_visual_profile,getImmoVisualProfile,readonly,false,9715,true,true,"Bildansicht: Steckbrief eines Hauses (Beschreibung, Angaben, Verteilvorschlag)"
+immo_api_visual_profile_save,saveImmoVisualProfile,manager,true,9716,true,true,Bildansicht: Beschreibung und Angaben eines Hauses speichern
+immo_api_visual_profile_analyse,analyseImmoVisualProfile,manager,true,9717,true,true,Bildansicht: Beschreibung eines Hauses per KI auswerten lassen
+immo_api_visual_profile_take,takeImmoVisualProfile,manager,true,9718,true,true,Bildansicht: Ergebnis der KI-Auswertung an das Haus übernehmen
+immo_api_visual_profile_apply,applyImmoVisualProfile,manager,true,9719,true,true,Bildansicht: Verteilvorschlag des Steckbriefs als Verteilregeln der Abrechnung übernehmen
+immo_api_visual_next,getImmoVisualNext,readonly,false,9730,true,true,"Heute: was als Nächstes zu tun ist, nach Dringlichkeit geordnet"

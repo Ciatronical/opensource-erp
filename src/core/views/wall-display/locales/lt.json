@@ -13,6 +13,7 @@
         "description": "Aprašymas",
         "qty": "Kiekis",
         "price": "Kaina",
+        "discount": "Nuolaida",
         "total": "Iš viso",
         "grossTotal": "Bendra suma",
         "allDay": "Visa diena",

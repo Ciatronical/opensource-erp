@@ -324,14 +324,7 @@
         "total_incl": "{amount} ieskaitot komunālos maksājumus"
       },
       "tab": {
-        "clarifications": "Neskaidrie gadījumi",
-        "compliance": "Tiesiskā pārbaude",
-        "deadlines": "Termiņi",
         "deposit": "Drošības nauda",
-        "documents": "Dokumenti",
-        "history": "Vēsture",
-        "increases": "Īres maksas paaugstinājums",
-        "letters": "Vēstules",
         "overview": "Pārskats",
         "payments": "Īres konts",
         "rent": "Īres maksa",

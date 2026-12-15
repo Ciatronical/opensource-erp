@@ -7,28 +7,40 @@ und `backend/tests/immo/devstack/README.md`.
 
 ## Gliederung (Modulkopf)
 
-Wenige Hauptpunkte, darunter die Unterpunkte. Jede Datei `routes/<bereich>.routes.js` liefert ihre Reiter als
-`export const nav = [{ name, title, icon, sort, group }]`; `group` ist der Schlüssel eines Hauptpunkts
-(`overview objects tenants money billing documents acquisition tasks admin`, festgelegt in `views/immo.layout.vue`).
-Am Schreibtisch stehen die Hauptpunkte als Reiter mit der Unterzeile darunter, auf dem Handy (unter 960 px) ein
-Menü-Knopf mit Text und aufklappbaren Gruppen. Eigentümerwahl, Suche (Strg+K) und Gewinn-Anzeige bleiben immer sichtbar.
+Leitbild: **Ort → Haus → Wohnung**, so wie man vor Ort davorsteht. Es gibt keine Eigentümerschicht in der Oberfläche:
+alle Häuser verwaltet die Firma. Intern bleibt `owners_immo` bestehen; `immo_api_boot` liefert `company_owner_id`,
+der Store setzt daraus `store.owner_id` (fehlt er, legt `immo_api_company_owner_ensure` ihn an). Eigentümerfelder in
+Dialogen sind mit `v-if="!store.owner_id"` ausgeblendet.
 
-| Hauptpunkt | Unterpunkte (Routen-Namen) |
-|---|---|
-| Übersicht | `immo` |
-| Objekte | `immo-objects` (Baum), `immo-meters` (Zähler), `immo-operations` (Betrieb) |
-| Mieter & Verträge | `immo-contracts`, `immo-parties`, `immo-rent-increases`, `immo-deposits` |
-| Geld | `immo-money-bank`, `-accounts`, `-dunning`, `immo-money` (Gewinn), `-charges`, `-outlook`, `-owner`, `-close` |
-| Abrechnung | `immo-billing` (Nebenkostenabrechnung; weitere Bildschirme hängen sich mit `group: 'billing'` an) |
-| Dokumente & Post | `immo-documents`, `immo-letters` |
-| Ankauf & Finanzen | `immo-acquisition`, `immo-finance` |
-| Aufgaben | `immo-processes`, `immo-clarifications`, `immo-reminders`, `immo-compliance` |
-| Verwaltung | `immo-entities-overview` (Alle Daten), `immo-settings` |
+Der Kopf (`views/immo.layout.vue`) hat vier Wege und ein Menü „Mehr“:
 
-Akten (Haus, Vertrag, Mietkonto …) halten über `meta.immo_nav` ihren Eintrag aktiv. Der Assistent „Haus anlegen“
-(`immo-wizard`) steht unter Objekte, ist aber auch Schnellzugriff der Übersicht.
+| Weg | Route | Inhalt |
+|---|---|---|
+| Häuser | `immo` (`views/immo.objects.vue`) | Grundansicht: Orte als Knöpfe, darunter die Häuser des Orts |
+| Heute | `immo-today` (`views/immo.dashboard.vue`) | Aufgaben, Zu klären, Fristen |
+| Geld | `immo-money-*` | Bank, Mietkonten, Mahnungen, Gewinn |
+| Post | `immo-documents`, `immo-letters` | Dokumente und Schreiben |
+| Mehr | übrige `nav`-Einträge | Listen, Geld und Finanzen, Büro |
 
-## Startseite
+Jede Datei `routes/<bereich>.routes.js` liefert ihre Einträge weiter als `export const nav = [{ name, title, icon, sort, group }]`.
+Suche (Strg+K) und Gewinn-Anzeige bleiben immer sichtbar. Akten halten über `meta.immo_nav` ihren Weg aktiv.
+
+### Haus und Wohnung
+
+Ein Klick auf ein Haus öffnet es groß (`immo-building`, `views/immo.place.vue`, Übergang über die View Transitions API):
+links der Hausschnitt (`components/visual/house-schema.vue`), rechts das, was zum Haus gehört (`components/place/place-house.vue`:
+Zähler des Hauses, Tonnen für alle, Nebenkostenabrechnung). Ein Klick auf eine Wohnung (`immo-unit`, dieselbe Ansicht) zeigt
+`components/place/place-unit.vue`: wer dort wohnt, Miete und Mietkonto, Zähler, Mülltonnen, Schlüssel, frühere Bewohner.
+Daten: `immo_api_visual_portfolio`, `immo_api_visual_building`, `immo_api_visual_unit` (`40-functions/p9g-visual.sql`).
+
+- **Tarifcheck steht nur am Zähler** (`place-meters.vue`), und nur wenn der Zähler an einem Liefervertrag hängt (`has_tariff`).
+- **Mülltonnen** sind Anlagen (`assets_immo`, Gruppe `waste`, Arten `bin_*`), über `asset_units_immo` einer Wohnung oder dem Haus zugeordnet.
+- **Kurznamen** werden berechnet, nicht gespeichert: `immo_short_building` („Garzin-Dorfstr.34A“), `immo_short_unit`
+  („Garzin-Dorfstr.34A-EG-links“). Die generische Bezeichnung (`immo_gen_label_expr`) nutzt sie für Häuser, Einheiten und Verträge;
+  `immo_label_unit` / `immo_label_building` bleiben für Brieftexte unverändert.
+
+## Startseite („Heute“)
+
 
 `views/immo.dashboard.vue` mit `components/dashboard/useDashboard.js`: alle Karten kommen in **einem** `immoBatch`.
 Fehlt eine Fachfunktion (`IMMO_FUNCTION_UNKNOWN`), wird sie aus dem Aufruf genommen und der Batch wiederholt; die Karte
@@ -38,7 +50,7 @@ zeigt „wird mit dem Fachpaket verfügbar“. Reihenfolge der Karten nach Dring
 
 | Begriff | Bedeutung | Tabelle |
 |---|---|---|
-| Eigentümer | Rechtsträger, dem Häuser gehören (Person, GbR, Gesellschaft); alle Geldflüsse hängen an ihm | `owners_immo` |
+| Eigentümer | Nur intern: Rechtsträger der Häuser, in der Oberfläche immer die Firma | `owners_immo` |
 | Person | Mieter, Pächter, Eigentümer, Dienstleister, Interessent (eine Person kann mehrere Rollen haben) | `parties_immo` |
 | Grundstück | Flurstück(e) mit Besitzart (Eigentum, Pacht, Erbbaurecht) | `plots_immo` |
 | Haus | Gebäude auf einem Grundstück | `buildings_immo` |

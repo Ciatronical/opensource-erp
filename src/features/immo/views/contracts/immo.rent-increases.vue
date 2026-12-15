@@ -38,7 +38,7 @@
                         <td>{{ formatDate(p.earliest_receipt) }}<div class="immo-ri__muted">{{ t('immo.contracts.inc.effective', { date: formatDate(p.earliest_effective_from) }) }}</div>
                             <v-chip v-if="p.can_request && !requestNow(p)" size="x-small" variant="tonal" color="info" class="immo-ri__chip" data-inc="possible-from">{{ t('immo.contracts.inc.possible_from', { date: formatDate(p.blocked_until || p.earliest_receipt) }) }}</v-chip>
                             <v-chip v-for="b in (p.blocked || [])" :key="b.code" size="x-small" variant="tonal" color="warning" class="immo-ri__chip" :title="b.message">{{ b.message }}</v-chip></td>
-                        <td class="immo-ri__act"><v-btn v-if="requestNow(p) && can_write" size="small" color="primary" variant="flat" :to="{ name: 'immo-rent-increase-new', query: { contract_id: String(p.contract_id) } }">{{ t('immo.contracts.inc.prepare') }}</v-btn></td>
+                        <td class="immo-ri__act"><v-btn v-if="requestNow(p) && can_write" color="primary" variant="flat" :to="{ name: 'immo-rent-increase-new', query: { contract_id: String(p.contract_id) } }">{{ t('immo.contracts.inc.prepare') }}</v-btn></td>
                     </tr>
                 </tbody>
             </v-table>
@@ -49,7 +49,7 @@
                     <div class="immo-ri__muted">{{ t('immo.contracts.inc.earliest') }}: {{ formatDate(p.earliest_receipt) }}</div>
                     <v-chip v-if="p.can_request && !requestNow(p)" size="x-small" variant="tonal" color="info" class="immo-ri__chip" data-inc="possible-from">{{ t('immo.contracts.inc.possible_from', { date: formatDate(p.blocked_until || p.earliest_receipt) }) }}</v-chip>
                     <v-chip v-for="b in (p.blocked || [])" :key="b.code" size="x-small" variant="tonal" color="warning" class="immo-ri__chip">{{ b.message }}</v-chip>
-                    <v-btn v-if="requestNow(p) && can_write" size="small" color="primary" variant="flat" :to="{ name: 'immo-rent-increase-new', query: { contract_id: String(p.contract_id) } }">{{ t('immo.contracts.inc.prepare') }}</v-btn>
+                    <v-btn v-if="requestNow(p) && can_write" color="primary" variant="flat" :to="{ name: 'immo-rent-increase-new', query: { contract_id: String(p.contract_id) } }">{{ t('immo.contracts.inc.prepare') }}</v-btn>
                 </li>
             </ul>
         </section-card>

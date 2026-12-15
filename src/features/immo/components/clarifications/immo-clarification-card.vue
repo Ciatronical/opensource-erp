@@ -28,7 +28,7 @@
         <p v-if="item.assumption_text" class="immo-clar__assume"><v-icon size="small">mdi-lightbulb-on-outline</v-icon> {{ t('immo.clarification.assumption', { text: item.assumption_text }) }}</p>
 
         <div v-if="!open" class="immo-clar__actions">
-            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-pencil-outline" @click="start">{{ t('immo.clarification.answer') }}</v-btn>
+            <v-btn color="primary" variant="flat" prepend-icon="mdi-pencil-outline" @click="start">{{ t('immo.clarification.answer') }}</v-btn>
             <v-btn variant="tonal" size="small" prepend-icon="mdi-sleep" @click="snooze_open = true">{{ t('immo.clarification.snooze') }}</v-btn>
             <v-btn variant="text" size="small" prepend-icon="mdi-close-circle-outline" @click="dismiss_open = true">{{ t('immo.clarification.dismiss') }}</v-btn>
         </div>
@@ -70,14 +70,14 @@
             <v-alert v-if="answer_error" type="error" variant="tonal" density="compact" class="mt-2">{{ answer_error }}</v-alert>
             <div class="immo-clar__actions">
                 <v-btn variant="text" size="small" @click="open = false">{{ t('immo.cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-check" :disabled="!has_answer" :loading="busy" @click="review">{{ t('immo.clarification.submit') }}</v-btn>
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!has_answer" :loading="busy" @click="review">{{ t('immo.clarification.submit') }}</v-btn>
             </div>
         </div>
 
         <!-- Folgeaktion bestätigen -->
         <v-dialog v-model="confirm_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.clarification.follow_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.clarification.follow_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm_open = false" /></v-card-title>
                 <v-card-text>
                     <p><strong>{{ t('immo.clarification.your_answer') }}:</strong> {{ answer_text }}</p>
                     <v-alert type="info" variant="tonal" density="compact" class="mt-3">{{ follow_text }}</v-alert>
@@ -92,7 +92,7 @@
 
         <v-dialog v-model="snooze_open" max-width="400">
             <v-card>
-                <v-card-title>{{ t('immo.clarification.snooze') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.clarification.snooze') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="snooze_open = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="until" type="date" :min="tomorrow" :label="t('immo.clarification.until')" autofocus />
                     <div class="immo-clar__quick">
@@ -109,7 +109,7 @@
 
         <v-dialog v-model="dismiss_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.clarification.dismiss') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.clarification.dismiss') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dismiss_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-clar__expl">{{ t('immo.clarification.dismiss_text') }}</p>
                     <v-textarea v-model="reason" :label="t('immo.process.reason')" rows="3" auto-grow autofocus />

@@ -42,7 +42,7 @@
 
         <v-dialog v-model="edit_open" max-width="760" scrollable :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ edit.id ? t('immo.documents.tpl.edit_title') : t('immo.documents.tpl.new') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ edit.id ? t('immo.documents.tpl.edit_title') : t('immo.documents.tpl.new') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="edit_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="edit.id" type="info" variant="tonal" density="compact" class="mb-3">{{ t('immo.documents.tpl.new_version_hint') }}</v-alert>
                     <v-row density="compact">
@@ -74,7 +74,7 @@
 
         <v-dialog v-model="review_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.documents.tpl.mark_reviewed') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.tpl.mark_reviewed') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="review_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.documents.tpl.review_hint') }}</p>
                     <v-text-field v-model="reviewer" :label="t('immo.documents.tpl.reviewer')" autofocus />
@@ -89,7 +89,7 @@
 
         <v-dialog v-model="preview_open" max-width="720" scrollable>
             <v-card>
-                <v-card-title>{{ t('immo.documents.letter.preview') }}: {{ preview_tpl?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.letter.preview') }}: {{ preview_tpl?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="preview_open = false" /></v-card-title>
                 <v-card-text>
                     <immo-link-picker v-model="preview_target" :only_types="['contract']" />
                     <v-progress-linear v-if="preview_loading" indeterminate />

@@ -8,7 +8,7 @@
 <template>
     <div class="or tf" data-test="object-result">
         <div class="or__bar">
-            <v-select v-if="scope.type !== 'owner'" v-model="owner" :items="owners" item-title="label" item-value="key" density="compact" hide-details :label="t('immo.objtab.result_owner')" class="or__pick" data-test="result-owner" />
+            <v-select v-if="scope.type !== 'owner' && !store.owner_id" v-model="owner" :items="owners" item-title="label" item-value="key" density="compact" hide-details :label="t('immo.objtab.result_owner')" class="or__pick" data-test="result-owner" />
             <v-text-field v-model="year" type="number" density="compact" hide-details :label="t('immo.objtab.result_year')" class="or__year" data-test="result-year" />
         </div>
         <v-progress-linear v-if="loading" indeterminate />

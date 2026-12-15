@@ -64,7 +64,7 @@ class ImmoAi {
     const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
     /** Auftragsarten, deren Antwort nur Text ist */
-    const TEXT_KINDS = ['advice', 'letter_draft', 'summarize', 'transcribe'];
+    const TEXT_KINDS = ['advice', 'letter_draft', 'summarize', 'transcribe', 'building_profile'];
 
     /**
      * Einstellungen aus defaults_oserp: ein Aufruf (Schlüssel, Schalter, Modelle, Test-Umlenkung)
@@ -363,6 +363,10 @@ class ImmoAi {
                     .'"registers": [{"code": "<Bezeichnung des Werts>", "value": "<Anzeigewert genau wie angezeigt>", "unit": "<Einheit>", "snapshot_date": "<JJJJ-MM-TT oder null>", '
                     .'"decimals": <Zahl der Nachkommastellen oder null>, "confidence": <0 bis 1>, "quote": "<abgelesener Text>"}]}]}. '
                     .'Je Zähler im Bild ein Eintrag; ist kein Zähler zu erkennen, ist meters eine leere Liste.';
+            case 'building_profile':
+                return 'Antwortformat (nur dieses JSON-Objekt): {"text": "<zwei bis drei Sätze zum Haus>", "facts": [{"label": "<Bezeichnung>", "value": "<Angabe>"}], '
+                    .'"rules": [{"cost_type_code": "<Code aus cost_types>", "key": "<Wert aus allocation_keys>", "text": "<ein Satz zur Verteilung>", "reason": "<Begründung oder null>"}], '
+                    .'"questions": ["<Rückfrage>"]}. Die Beschreibung des Hauses und die Hausdaten stehen in den Angaben zum Auftrag.';
             case 'advice':
             case 'letter_draft':
             case 'summarize':

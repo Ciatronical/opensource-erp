@@ -8,7 +8,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="520" @update:model-value="$emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t(`immo.money.charge.${mode}_title`) }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t(`immo.money.charge.${mode}_title`) }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="$emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="immo-money-cd__what">{{ charge?.label }}</p>
                 <v-select v-if="mode === 'writeoff'" v-model="reason_code" :items="reason_items" :label="t('immo.money.charge.reason_code')" />

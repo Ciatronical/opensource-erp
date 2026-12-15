@@ -36,7 +36,6 @@ const base = [
     { key: 'accounts', name: 'immo-money-accounts', icon: 'mdi-book-account-outline' },
     { key: 'dunning', name: 'immo-money-dunning', icon: 'mdi-email-alert-outline' },
     { key: 'outlook', name: 'immo-money-outlook', icon: 'mdi-chart-timeline-variant' },
-    { key: 'owner', name: 'immo-money-owner', icon: 'mdi-account-cash-outline' },
     { key: 'close', name: 'immo-money-close', icon: 'mdi-lock-clock' },
 ]
 const tabs = computed(() => base.map(b => ({ ...b, count: props.counts[b.key] || 0 })))

@@ -46,7 +46,7 @@
                             </p>
                             <div class="immo-bill-finding__acts">
                                 <v-btn v-if="target(f)?.route" variant="tonal" size="small" :prepend-icon="target(f).icon" class="immo-bill-touch" :to="target(f).route">{{ t(target(f).label) }}</v-btn>
-                                <v-btn v-if="f.status_code === 'open' && f.confirmable && !work.locked.value" color="primary" variant="tonal" size="small" prepend-icon="mdi-check" class="immo-bill-touch" data-bill="confirm-finding" :disabled="!work.store.can('compliance.confirm_deviation')" @click="askConfirm(f)">{{ t('immo.bill.review.confirm') }}</v-btn>
+                                <v-btn v-if="f.status_code === 'open' && f.confirmable && !work.locked.value" color="primary" variant="tonal" prepend-icon="mdi-check" class="immo-bill-touch" data-bill="confirm-finding" :disabled="!work.store.can('compliance.confirm_deviation')" @click="askConfirm(f)">{{ t('immo.bill.review.confirm') }}</v-btn>
                             </div>
                         </article>
                     </div>

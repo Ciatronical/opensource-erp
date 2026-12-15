@@ -46,7 +46,7 @@ $j$::jsonb;
     v := immo_setup_building(v_p);
     PERFORM pg_temp.assert_eq('ok', v ->> 'ok', 'true');
     -- Fläche fehlt: Klärungspunkt, der die Festschreibung sperrt
-    PERFORM pg_temp.assert_eq('fläche fehlt', (SELECT blocks_finalize FROM clarifications_immo WHERE topic_code = 'area_basis' AND question LIKE '%Wohnung 1%'), true);
+    PERFORM pg_temp.assert_eq('fläche fehlt', (SELECT blocks_finalize FROM clarifications_immo WHERE topic_code = 'area_basis' AND question LIKE '%Wohnung1 fehlt die Fläche%'), true);
     -- Umsatzsteuer-Option der Gewerbeeinheit offen
     PERFORM pg_temp.assert_eq('ust option', (SELECT count(*) FROM clarifications_immo WHERE topic_code = 'vat_option')::integer, 1);
     -- Verbrauchsanteil der Heizung nicht erfunden

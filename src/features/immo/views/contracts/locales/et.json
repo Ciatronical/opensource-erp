@@ -324,14 +324,7 @@
         "total_incl": "{amount} koos kõrvalkuludega"
       },
       "tab": {
-        "clarifications": "Selgitamist vajavad",
-        "compliance": "Õiguskontroll",
-        "deadlines": "Tähtajad",
         "deposit": "Tagatisraha",
-        "documents": "Dokumendid",
-        "history": "Ajalugu",
-        "increases": "Üüritõus",
-        "letters": "Kirjad",
         "overview": "Ülevaade",
         "payments": "Üürikonto",
         "rent": "Üür",

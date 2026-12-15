@@ -13,6 +13,7 @@
         "description": "Beschreibung",
         "qty": "Menge",
         "price": "Preis",
+        "discount": "Rabatt",
         "total": "Gesamt",
         "grossTotal": "Gesamtbetrag",
         "allDay": "Ganztägig",

@@ -69,6 +69,8 @@
                     :show-gutachten-button="!!gutachtenImport"
                     @import-gutachten="onImportGutachten"
                     @weroni-review="onWeroniReview"
+                    :show-abtretung-button="!!gutachtenImport"
+                    @abtretung="abtretungDialogVisible = true"
                     @open-special="openSpecialDialog"
                     :sent-email-count="sentCounts.email"
                     :sent-whatsapp-count="sentCounts.whatsapp"
@@ -1155,6 +1157,16 @@
             @clear-error="weroniError = ''"
         />
 
+        <!-- Abtretungserklärung (Unfallschaden): Unfalldaten abfragen, Formular als PDF oder auf den Drucker -->
+        <abtretung-dialog
+            v-if="gutachtenImport"
+            v-model="abtretungDialogVisible"
+            :oe-id="fakturaId"
+            :ordnumber="faktura.data?.common?.ordnumber || ''"
+            :customer-name="(customerName || faktura.data?.customer?.name || '').trim()"
+            :printer="selectedPrinter"
+        />
+
         <!-- KI-Positionsvorschläge Dialog -->
         <suggest-positions-dialog
             v-model="aiDialogVisible"
@@ -1312,6 +1324,7 @@ import OrderImagesSectionCard from '@/features/lxcars/components/order-images.se
 import MaintenanceSectionCard from '@/features/lxcars/components/maintenance.section.card.vue'
 import { maintenanceMissingFields } from '@/features/lxcars/utils/maintenanceDue.js'
 import SuggestPositionsDialog from '@/features/lxcars/components/suggest-positions-dialog.vue'
+import AbtretungDialog from '@/features/lxcars/components/abtretung.dialog.vue'
 import PhoneActionBar from '@/core/components/phone-action-bar.vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import FollowUpDialog from '@/core/views/follow-up/components/follow-up-dialog.vue'
@@ -1365,6 +1378,7 @@ export default defineComponent({
         SilverdatImportDialog,
         GutachtenImportDialog,
         WeroniReviewDialog,
+        AbtretungDialog,
         PaymentSectionCard,
         InvoiceShopStatusCard,
         RecurringSectionCard,
@@ -2893,6 +2907,9 @@ export default defineComponent({
         }
 
         // ===== Weroni Rechtsprüfung (Gutachten) =====
+
+        // Abtretungserklärung (LxCars): der Dialog lädt und druckt selbst
+        const abtretungDialogVisible = ref(false)
 
         const weroniDialogVisible = ref(false)
         const weroniLoading = ref(false)
@@ -4477,6 +4494,7 @@ export default defineComponent({
             onGutachtenImport,
             onGutachtenClose,
             weroniDialogVisible,
+            abtretungDialogVisible,
             weroniLoading,
             weroniSending,
             weroniError,

@@ -305,6 +305,15 @@ const crmDefaultsConfig = [
     },
     { name: "fm_max_upload_size", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 30ch", label: "crm_fields.fmMaxUploadSize", tooltip: "crm_fields.fmMaxUploadSize_help" },
     { name: "fm_allowed_extensions", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.fmAllowedExtensions", tooltip: "crm_fields.fmAllowedExtensions_help" },
+    // Office-Dokumente im Dateimanager bearbeiten (Collabora Online, backend/api/lib/office.php).
+    // Alle Felder dürfen leer bleiben: dann gilt Collabora am selben Rechner hinter demselben Apache.
+    { name: "office_server_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeServerUrl", tooltip: "crm_fields.officeServerUrl_help" },
+    { name: "office_public_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officePublicUrl", tooltip: "crm_fields.officePublicUrl_help" },
+    { name: "office_wopi_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeWopiUrl", tooltip: "crm_fields.officeWopiUrl_help" },
+    { name: "office_new_extensions", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeNewExtensions", tooltip: "crm_fields.officeNewExtensions_help" },
+    // Eingebaute Editoren (Text, Tabelle, Präsentation, Bild; backend/api/customer_vendor/editor.php)
+    { name: "editor_builtin_first", type: "checkbox", label: "crm_fields.editorBuiltinFirst", tooltip: "crm_fields.editorBuiltinFirst_help" },
+    { name: "editor_versions_keep", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 30ch", label: "crm_fields.editorVersionsKeep", tooltip: "crm_fields.editorVersionsKeep_help" },
     { name: "dir_group", type: "input", size: 20, fieldstyle: "max-width: 60ch", label: "crm_fields.dirGroup", tooltip: "crm_fields.dirGroup_help" },
     { name: "dir_mode", type: "input", size: 20, fieldstyle: "max-width: 60ch", label: "crm_fields.dirMode", tooltip: "crm_fields.dirMode_help" },
 

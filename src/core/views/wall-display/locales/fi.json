@@ -13,6 +13,7 @@
         "description": "Kuvaus",
         "qty": "Maara",
         "price": "Hinta",
+        "discount": "Rabatt",
         "total": "Yhteensa",
         "grossTotal": "Kokonaissumma",
         "allDay": "Koko paiva",

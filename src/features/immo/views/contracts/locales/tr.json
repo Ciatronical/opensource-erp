@@ -324,14 +324,7 @@
         "total_incl": "Yan giderler dahil {amount}"
       },
       "tab": {
-        "clarifications": "Açıklığa kavuşturulacaklar",
-        "compliance": "Hukuki kontrol",
-        "deadlines": "Süreler",
         "deposit": "Depozito",
-        "documents": "Belgeler",
-        "history": "Geçmiş",
-        "increases": "Kira artışı",
-        "letters": "Yazılar",
         "overview": "Genel bakış",
         "payments": "Kira hesabı",
         "rent": "Kira",

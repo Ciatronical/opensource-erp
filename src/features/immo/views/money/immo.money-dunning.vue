@@ -85,7 +85,7 @@
                         <p v-if="level_info[form[p.contract_id].level_code]?.needs_proof_of_delivery" class="immo-money-dn__law"><v-icon size="small">mdi-email-fast-outline</v-icon> {{ t('immo.money.dunning.proof') }}</p>
 
                         <footer class="immo-money-dn__act">
-                            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-file-document-plus-outline" :loading="busy_contract === p.contract_id" @click="create(p)">{{ t('immo.money.dunning.create') }}</v-btn>
+                            <v-btn color="primary" variant="flat" prepend-icon="mdi-file-document-plus-outline" :loading="busy_contract === p.contract_id" @click="create(p)">{{ t('immo.money.dunning.create') }}</v-btn>
                             <v-btn variant="tonal" size="small" prepend-icon="mdi-calendar-clock" @click="openPlan(p)">{{ t('immo.money.account.plan') }}</v-btn>
                             <v-btn variant="tonal" size="small" prepend-icon="mdi-arrow-down-bold-box-outline" @click="openReduction(p)">{{ t('immo.money.account.reduction') }}</v-btn>
                         </footer>
@@ -126,7 +126,7 @@
 
         <v-dialog v-model="withdraw_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.dunning.withdraw') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.dunning.withdraw') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="withdraw_open = false" /></v-card-title>
                 <v-card-text><v-textarea v-model="withdraw_reason" rows="2" auto-grow :label="t('immo.money.reason')" autofocus /></v-card-text>
                 <v-card-actions>
                     <v-spacer />
@@ -138,7 +138,7 @@
 
         <v-dialog v-model="done_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.money.dunning.created_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.dunning.created_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="done_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.money.dunning.created_text', { total: formatMoney(done?.total), date: formatDate(done?.pay_by_date) }) }}</p>
                     <v-alert v-if="done?.termination_threshold_reached" type="warning" variant="tonal" density="compact" icon="mdi-gavel">{{ t('immo.money.dunning.created_543') }}</v-alert>

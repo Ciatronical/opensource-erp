@@ -38,7 +38,7 @@
                     </div>
                     <div v-if="dirty" class="immo-doc__save">
                         <v-btn variant="text" size="small" @click="reset_form">{{ t('immo.cancel') }}</v-btn>
-                        <v-btn color="primary" variant="flat" size="small" :loading="saving" @click="save_data">{{ t('immo.save') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :loading="saving" @click="save_data">{{ t('immo.save') }}</v-btn>
                     </div>
                 </section-card>
 
@@ -54,14 +54,14 @@
                     <template v-if="can_write">
                         <h4 class="immo-doc__h">{{ t('immo.documents.doc.add_link') }}</h4>
                         <immo-link-picker v-model="new_links" hide_empty />
-                        <v-btn v-if="new_links.length" color="primary" variant="tonal" size="small" class="mt-2" :loading="linking" @click="add_links">{{ t('immo.documents.doc.attach', { n: new_links.length }) }}</v-btn>
+                        <v-btn v-if="new_links.length" color="primary" variant="tonal" class="mt-2" :loading="linking" @click="add_links">{{ t('immo.documents.doc.attach', { n: new_links.length }) }}</v-btn>
                     </template>
                 </section-card>
 
                 <section-card :title="t('immo.documents.doc.reading')" icon="mdi-text-recognition" class="mt-4">
                     <template v-if="is_einvoice_candidate && !latest_extraction">
                         <p class="immo-doc__muted">{{ t('immo.documents.doc.einvoice_text') }}</p>
-                        <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-file-xml-box" :loading="reading" :disabled="!store.can('document.write')" data-test="einvoice-read" @click="read_einvoice">{{ t('immo.documents.doc.einvoice_read') }}</v-btn>
+                        <v-btn color="primary" variant="tonal" prepend-icon="mdi-file-xml-box" :loading="reading" :disabled="!store.can('document.write')" data-test="einvoice-read" @click="read_einvoice">{{ t('immo.documents.doc.einvoice_read') }}</v-btn>
                     </template>
                     <template v-if="!latest_extraction">
                         <immo-ai-consent :owner_id="doc.owner_id" @status="onAi" />
@@ -77,7 +77,7 @@
                                 <p class="immo-doc__muted">{{ t('immo.documents.doc.target_hint') }}</p>
                                 <immo-link-picker v-model="target" />
                             </details>
-                            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-auto-fix" :loading="enqueueing" data-test="enqueue" @click="enqueue">{{ t('immo.documents.doc.read_now') }}</v-btn>
+                            <v-btn color="primary" variant="flat" prepend-icon="mdi-auto-fix" :loading="enqueueing" data-test="enqueue" @click="enqueue">{{ t('immo.documents.doc.read_now') }}</v-btn>
                         </div>
                         <p v-else-if="!ai_ok" class="immo-doc__muted">{{ t('immo.documents.doc.manual_hint') }}</p>
                     </template>
@@ -93,7 +93,7 @@
 
         <v-dialog v-model="extra_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.documents.doc.extra_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.doc.extra_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="extra_open = false" /></v-card-title>
                 <v-card-text>{{ t('immo.documents.doc.extra_text') }}</v-card-text>
                 <v-card-actions>
                     <v-spacer />
@@ -104,7 +104,7 @@
         </v-dialog>
         <v-dialog v-model="delete_open" max-width="460">
             <v-card>
-                <v-card-title>{{ t('immo.documents.doc.delete_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.doc.delete_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="delete_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.documents.doc.delete_text') }}</p>
                     <v-text-field v-model="delete_reason" :label="t('immo.documents.doc.delete_reason')" autofocus />

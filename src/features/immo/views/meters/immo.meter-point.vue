@@ -17,7 +17,7 @@
                 <v-chip size="small" variant="tonal">{{ point.point_kind_code === 'virtual' ? t('immo.meters.node.virtual') : catLabel('media_immo', point.medium_code, point.medium_code) }}</v-chip>
                 <v-chip v-if="point.valid_to" size="small" variant="tonal" color="warning">{{ t('immo.object.ended', { date: formatDate(point.valid_to) }) }}</v-chip>
                 <template #actions>
-                    <v-btn class="meters-labelled" v-if="store.can('reading.write') && point.point_kind_code !== 'virtual'" color="primary" variant="flat" size="small" prepend-icon="mdi-pencil-plus-outline" @click="read_open = true">{{ t('immo.meters.node.read') }}</v-btn>
+                    <v-btn class="meters-labelled" v-if="store.can('reading.write') && point.point_kind_code !== 'virtual'" color="primary" variant="flat" prepend-icon="mdi-pencil-plus-outline" @click="read_open = true">{{ t('immo.meters.node.read') }}</v-btn>
                     <v-btn class="meters-labelled" v-if="store.can('meter.write')" variant="tonal" size="small" prepend-icon="mdi-pencil-outline" @click="edit_open = true">{{ t('immo.meters.node.edit') }}</v-btn>
                 </template>
             </page-header>

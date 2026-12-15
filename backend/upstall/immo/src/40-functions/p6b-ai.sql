@@ -17,7 +17,7 @@
 -- nicht gefüllt ist (erstes Einspielen, die Auftragsarten werden erst nach den Funktionen gesät) die Standardzuordnung der Auftragsart
 CREATE OR REPLACE FUNCTION immo_ai_kind_scope(p_kind text) RETURNS text LANGUAGE sql STABLE AS $$
     SELECT COALESCE((SELECT k.consent_scope_code FROM ai_job_kinds_immo k WHERE k.code = p_kind),
-                    CASE p_kind WHEN 'advice' THEN 'context_analysis' WHEN 'summarize' THEN 'context_analysis' WHEN 'letter_draft' THEN 'letter_draft' ELSE 'document_upload' END)
+                    CASE p_kind WHEN 'advice' THEN 'context_analysis' WHEN 'summarize' THEN 'context_analysis' WHEN 'building_profile' THEN 'context_analysis' WHEN 'letter_draft' THEN 'letter_draft' ELSE 'document_upload' END)
 $$;
 COMMENT ON FUNCTION immo_ai_kind_scope(text) IS 'Geltungsbereich der Einwilligung für eine Auftragsart der KI (Spalte consent_scope_code, sonst Standardzuordnung)';
 DO $$
@@ -369,6 +369,21 @@ DECLARE
 BEGIN
     SELECT * INTO j FROM ai_jobs_immo WHERE id = p_job_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'KI-Auftrag nicht gefunden', jsonb_build_object('job_id', p_job_id)); END IF;
+    IF j.kind_code = 'building_profile' THEN
+        -- Steckbrief eines Hauses aus der freien Beschreibung des Vermieters; die Hausdaten und Kataloge stehen in den Angaben zum Auftrag
+        RETURN jsonb_build_object('kind_code', j.kind_code,
+            'rules', jsonb_build_array(
+                'Erfinde nichts: Was weder in der Beschreibung noch in den Hausdaten steht, lässt du weg oder stellst es als Rückfrage.',
+                'Schreibe kurz und in der Sprache eines Vermieters, ohne Fachjargon.',
+                'Verwende für cost_type_code nur Codes aus cost_types und für key nur Werte aus allocation_keys der Angaben zum Auftrag.',
+                'Halte dich an das deutsche Mietrecht: Heizung und Warmwasser bei zentraler Anlage nach Heizkostenverordnung (in der Regel 70 % Verbrauch, 30 % Wohnfläche), Kosten ohne Angabe nach Wohnfläche (§ 556a BGB).',
+                'Antworte ausschließlich als JSON nach dem vorgegebenen Schema.'),
+            'instruction', 'Lies die Beschreibung des Hauses (description) und die Hausdaten (building). Gib zurück: text = zwei bis drei Sätze, die das Haus beschreiben; '
+                || 'facts = Angaben zum Haus als Liste aus label und value (zum Beispiel Gebäudeversicherung, Haftpflichtversicherung, Schornsteinfeger, Heizungsart, Brennstoff, Warmwasser, Hausmeister, '
+                || 'Müllabfuhr, Wasserversorger, Stromanbieter Allgemeinstrom, Baujahr, Besonderheiten; nur was genannt ist); '
+                || 'rules = je Kostenart, die in diesem Haus anfällt, wie sie auf die Mieter verteilt wird (cost_type_code, key, text = ein Satz zur Verteilung, reason = warum); '
+                || 'questions = höchstens fünf Rückfragen zu Angaben, die für die Nebenkostenabrechnung fehlen.');
+    END IF;
     IF j.kind_code = 'classify' THEN
         SELECT COALESCE(jsonb_agg(jsonb_build_object('code', t.code, 'name', t.name, 'hint', t.classification_hint) ORDER BY t.sort, t.code), '[]'::jsonb) INTO v_types
           FROM document_types_immo t WHERE t.active AND t.ai_allowed;
@@ -418,6 +433,14 @@ BEGIN
                                               'confidence', jsonb_build_object('type', 'number')))
         WHEN 'meter_photo' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('meters'), 'properties', jsonb_build_object('meters', jsonb_build_object('type', 'array')),
              'field_keys', v_keys)
+        WHEN 'building_profile' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text', 'facts', 'rules'),
+             'properties', jsonb_build_object('text', jsonb_build_object('type', 'string'),
+                 'facts', jsonb_build_object('type', 'array', 'items', jsonb_build_object('type', 'object', 'required', jsonb_build_array('label', 'value'),
+                     'properties', jsonb_build_object('label', jsonb_build_object('type', 'string'), 'value', jsonb_build_object('type', 'string')))),
+                 'rules', jsonb_build_object('type', 'array', 'items', jsonb_build_object('type', 'object', 'required', jsonb_build_array('cost_type_code', 'key', 'text'),
+                     'properties', jsonb_build_object('cost_type_code', jsonb_build_object('type', 'string'), 'key', jsonb_build_object('type', 'string'),
+                                                      'text', jsonb_build_object('type', 'string'), 'reason', jsonb_build_object('type', jsonb_build_array('string', 'null'))))),
+                 'questions', jsonb_build_object('type', 'array')))
         WHEN 'advice' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))
         WHEN 'letter_draft' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))
         WHEN 'summarize' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))

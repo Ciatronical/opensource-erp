@@ -1959,6 +1959,50 @@ CREATE TABLE IF NOT EXISTS gutachten_pruefung_lxcars (
 
 CREATE INDEX IF NOT EXISTS idx_gutachten_pruefung_lxcars_oe ON public.gutachten_pruefung_lxcars (oe_id);
 
+-- Abtretungserklärungen je Fahrzeug (Unfallschaden): die Angaben, mit denen
+-- der Knopf „Abtretungserklärung“ im Auftrag das Formular ausfüllt. Ein
+-- Fahrzeug kann mehrere haben (ein Eintrag je Unfall); der Dialog listet sie
+-- und füllt das Formular aus dem gewählten Eintrag. oe_id nennt den Auftrag,
+-- in dem der Eintrag angelegt wurde.
+CREATE TABLE IF NOT EXISTS car_abtretungen_lxcars (
+    id                  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    c_id                integer NOT NULL REFERENCES cars_lxcars(c_id) ON DELETE CASCADE,
+    oe_id               integer REFERENCES oe(id) ON DELETE SET NULL,
+    unfalltag           date,
+    unfallort           text,
+    unfallgegner        text,
+    kennzeichen_gegner  text,
+    versicherung        text,      -- Versicherung des Unfallgegners
+    versicherungsnummer text,      -- Versicherungsscheinnummer des Unfallgegners
+    schadennummer       text,
+    gutachtennummer     text,
+    vorsteuerabzug      boolean,   -- Geschädigter ist USt.-abzugsberechtigt
+    employee_id         integer,   -- angelegt von
+    itime               timestamp NOT NULL DEFAULT now(),
+    mtime               timestamp NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_car_abtretungen_lxcars_c_id ON public.car_abtretungen_lxcars (c_id);
+
+-- Die Angaben hingen kurzzeitig am Auftrag (oe_schadenfall_lxcars, eine Zeile
+-- je Auftrag). Sie wandern zum Fahrzeug des Auftrags, die alte Tabelle
+-- entfällt. Zeilen von Aufträgen ohne Fahrzeug lassen sich keinem Fahrzeug
+-- zuordnen und entfallen mit ihr.
+DO $$
+BEGIN
+    IF to_regclass('public.oe_schadenfall_lxcars') IS NOT NULL THEN
+        INSERT INTO car_abtretungen_lxcars
+               (c_id, oe_id, unfalltag, unfallort, unfallgegner, kennzeichen_gegner, versicherung,
+                versicherungsnummer, schadennummer, gutachtennummer, vorsteuerabzug, employee_id, itime, mtime)
+        SELECT x.c_id, s.oe_id, s.unfalltag, s.unfallort, s.unfallgegner, s.kennzeichen_gegner, s.versicherung,
+               s.versicherungsnummer, s.schadennummer, s.gutachtennummer, s.vorsteuerabzug, s.employee_id, s.mtime, s.mtime
+          FROM oe_schadenfall_lxcars s
+          JOIN oe_ext x ON x.oe_id = s.oe_id
+         WHERE x.c_id IS NOT NULL;
+        DROP TABLE oe_schadenfall_lxcars;
+    END IF;
+END $$;
+
 -- Trigger: Fahrzeug angelegt oder geändert → Profil und Treffer dieses
 -- Fahrzeugs auffrischen. Löschen räumt die Fremdschlüssel-Kaskade auf.
 CREATE OR REPLACE FUNCTION special_tool_profile_sync_lxcars() RETURNS trigger AS $$

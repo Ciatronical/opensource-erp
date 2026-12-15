@@ -636,11 +636,11 @@ BEGIN
     -- Fläche vorhanden?
     SELECT EXISTS (SELECT 1 FROM unit_metrics_immo m WHERE m.unit_id = v_id AND m.metric_type_code IN (SELECT code FROM metric_types_immo WHERE quantity_kind_code = 'area') AND m.valid_to IS NULL) INTO v_has_area;
     IF ut.participates_in_settlement AND NOT v_has_area THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'area_basis', 'unit', v_id, 'unit:' || v_id, 'Für die Einheit "' || v_name || '" fehlt jede Flächenangabe (Wohn-, Nutz- oder Abrechnungsfläche)',
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'area_basis', 'unit', v_id, 'unit:' || v_id, 'Für ' || COALESCE(immo_short_unit(v_id), v_name) || ' fehlt die Fläche (Wohn-, Nutz- oder Abrechnungsfläche)',
                               jsonb_build_array('living_area', 'usable_area', 'billing_area'));
     END IF;
     IF ut.usage_class_code = 'commercial' AND jsonb_typeof(u -> 'vat_option') IS DISTINCT FROM 'boolean' AND jsonb_typeof(u #> '{lease,vat_option}') IS DISTINCT FROM 'boolean' THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'vat_option', 'unit', v_id, 'unit:' || v_id, 'Umsatzsteuer-Option für die Gewerbeeinheit "' || v_name || '" ungeklärt', NULL, false);
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'vat_option', 'unit', v_id, 'unit:' || v_id, 'Wird ' || COALESCE(immo_short_unit(v_id), v_name) || ' mit Umsatzsteuer vermietet?', NULL, false);
     END IF;
     -- Belegung ohne Vertrag (leer, Eigennutzung ...)
     v_occ := immo_s3_txt(u, 'occupancy_status_code', 'occupancy');
@@ -651,7 +651,7 @@ BEGIN
             v_acc := immo_s3_cnt(v_acc, 'occupancies', true);
         END IF;
     ELSIF v_occ IS NULL AND jsonb_typeof(u -> 'lease') IS DISTINCT FROM 'object' AND ut.is_rentable AND NOT EXISTS (SELECT 1 FROM occupancies_immo WHERE unit_id = v_id) THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'tenancy_status', 'unit', v_id, 'unit:' || v_id, 'Mieterstand der Einheit "' || v_name || '" ungeklärt (vermietet, leer, Eigennutzung?)',
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'tenancy_status', 'unit', v_id, 'unit:' || v_id, 'Ist ' || COALESCE(immo_short_unit(v_id), v_name) || ' vermietet, leer oder selbst genutzt?',
                               jsonb_build_array('let', 'vacant', 'owner_use', 'free_use', 'renovation', 'reserved', 'not_rentable'));
     END IF;
     RETURN jsonb_set(v_acc, '{last_id}', to_jsonb(v_id), true);

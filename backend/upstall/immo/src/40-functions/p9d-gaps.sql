@@ -703,7 +703,7 @@ BEGIN
                     ELSE 'green' END AS ampel
           FROM calc c
     )
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('settlement_id', m.settlement_id, 'billing_group_id', m.billing_group_id, 'building_id', m.building_id, 'building_name', bd.name, 'owner_id', m.owner_id,
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('settlement_id', m.settlement_id, 'billing_group_id', m.billing_group_id, 'building_id', m.building_id, 'building_name', COALESCE(immo_short_building(m.building_id), bd.name), 'owner_id', m.owner_id,
                'period_from', m.period_from, 'period_to', m.period_to, 'status_code', m.status_code, 'deadline_on', m.dl, 'days_left', m.days_left,
                'delivered_count', m.delivered_count, 'tenant_count', m.tenant_count, 'ampel', m.ampel, 'todo_count', m.todo_count, 'is_imported', m.is_imported,
                'deadline_state', m.deadline_state, 'late_count', m.late_count,

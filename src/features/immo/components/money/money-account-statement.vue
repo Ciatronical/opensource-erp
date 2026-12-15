@@ -122,7 +122,7 @@
         <money-plan-dialog v-model="plan_open" :contract_id="contract_id" @done="load" />
         <v-dialog v-model="undo_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.undo_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.undo_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="undo_open = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="undo_reason" :label="t('immo.money.reason')" autofocus @keydown.enter="undo" />
                     <p class="immo-money-acc__law-text">{{ t('immo.money.undo_hint') }}</p>

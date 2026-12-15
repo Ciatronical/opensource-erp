@@ -10,25 +10,23 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="720" scrollable @update:model-value="emit('update:modelValue', $event)">
         <v-card class="tf">
-            <v-card-title>{{ is_new ? t('immo.tariff.form.title_new') : t('immo.tariff.form.title_edit') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ is_new ? t('immo.tariff.form.title_new') : t('immo.tariff.form.title_edit') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
+                <p v-if="is_new" class="tf-form__lead">{{ t('immo.tariff.form.lead') }}</p>
                 <v-row density="compact">
                     <template v-if="is_new">
-                        <v-col cols="12" sm="6">
+                        <v-col v-if="!store.owner_id" cols="12" sm="6">
                             <contracts-lookup v-model="f.owner_id" entity="owners_immo" :label="t('immo.tariff.form.owner')" :error="errors.owner_id" />
                         </v-col>
                         <v-col cols="12" sm="6">
-                            <v-select v-model="f.medium_code" :items="media" :label="t('immo.tariff.form.medium')" :error-messages="errors.medium_code" data-test="form-medium" />
+                            <v-select v-model="f.medium_code" :items="media" :label="t('immo.tariff.form.medium') + ' *'" :error-messages="errors.medium_code" data-test="form-medium" />
                         </v-col>
                     </template>
                     <v-col cols="12" sm="6">
                         <contracts-lookup v-model="f.supplier_party_id" entity="parties_immo" :label="t('immo.tariff.form.supplier')" :error="errors.supplier_party_id" clearable />
                     </v-col>
-                    <v-col cols="12" sm="6"><v-text-field v-model="f.tariff_name" :label="t('immo.tariff.form.tariff_name')" :error-messages="errors.tariff_name" /></v-col>
-                    <v-col cols="12" sm="6"><v-select v-model="f.tariff_type_code" :items="tariff_types" :label="t('immo.tariff.form.tariff_type')" clearable :hint="t('immo.tariff.form.tariff_type_hint')" persistent-hint :error-messages="errors.tariff_type_code" /></v-col>
+                    <v-col cols="12" sm="6"><v-text-field v-model="f.valid_from" type="date" :label="t('immo.tariff.form.valid_from') + ' *'" :error-messages="errors.valid_from" data-test="form-valid-from" /></v-col>
                     <v-col cols="12" sm="6"><v-text-field v-model="f.supply_zipcode" inputmode="numeric" maxlength="5" :label="t('immo.tariff.form.zipcode')" :hint="t('immo.tariff.form.zipcode_hint')" persistent-hint :error-messages="errors.supply_zipcode" /></v-col>
-                    <v-col cols="12" sm="6"><v-text-field v-model="f.valid_from" type="date" :label="t('immo.tariff.form.valid_from')" :error-messages="errors.valid_from" data-test="form-valid-from" /></v-col>
-                    <v-col cols="12" sm="6"><v-text-field v-model="f.valid_to" type="date" :label="t('immo.tariff.form.valid_to')" clearable :error-messages="errors.valid_to" /></v-col>
                     <v-col v-if="is_new" cols="12">
                         <v-select v-model="f.point_ids" :items="point_items" :label="t('immo.tariff.form.points')" multiple chips closable-chips :no-data-text="t('immo.tariff.form.points_empty')" :hint="t('immo.tariff.form.points_hint')" persistent-hint :loading="points_loading" :error-messages="errors.points" />
                     </v-col>
@@ -44,37 +42,42 @@
                     </v-row>
                 </section>
 
-                <v-expansion-panels variant="accordion" class="tf-form__more">
-                    <v-expansion-panel :title="t('immo.tariff.form.more')">
-                        <v-expansion-panel-text>
-                            <v-row density="compact">
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.title" :label="t('immo.tariff.form.name')" :error-messages="errors.title" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.customer_no" :label="t('immo.tariff.form.customer_no')" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.contract_no" :label="t('immo.tariff.form.contract_no')" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.signed_on" type="date" :label="t('immo.tariff.form.signed_on')" /></v-col>
-                                <v-col cols="12" sm="6"><v-select v-model="f.term_type_code" :items="term_types" :label="t('immo.tariff.form.term_type')" clearable :error-messages="errors.term_type_code" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.min_term_until" type="date" :label="t('immo.tariff.form.min_term_until')" clearable /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.notice_months" inputmode="numeric" :label="t('immo.tariff.form.notice_months')" :error-messages="errors.notice_months" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.notice_days" inputmode="numeric" :label="t('immo.tariff.form.notice_days')" :error-messages="errors.notice_days" /></v-col>
-                                <v-col cols="12" sm="6"><v-select v-model="f.notice_term_code" :items="notice_terms" :label="t('immo.tariff.form.notice_term')" clearable :error-messages="errors.notice_term_code" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.renewal_months" inputmode="numeric" :label="t('immo.tariff.form.renewal_months')" :error-messages="errors.renewal_months" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.price_guarantee_until" type="date" :label="t('immo.tariff.form.price_guarantee_until')" clearable /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.expected_quantity" inputmode="decimal" :label="t('immo.tariff.form.expected_quantity')" :hint="t('immo.tariff.form.expected_hint')" persistent-hint :error-messages="errors.expected_quantity" /></v-col>
-                                <v-col cols="12" sm="6"><v-select v-model="f.expected_unit_code" :items="units" :label="t('immo.tariff.form.expected_unit')" clearable :error-messages="errors.expected_unit_code" /></v-col>
-                                <v-col cols="12" sm="6"><v-text-field v-model="f.prepayment_amount" inputmode="decimal" :label="t('immo.tariff.form.prepayment_amount')" suffix="€" :error-messages="errors.prepayment_amount" /></v-col>
-                                <v-col cols="12" sm="6"><v-select v-model="f.prepayment_interval_code" :items="intervals" :label="t('immo.tariff.form.prepayment_interval')" clearable :error-messages="errors.prepayment_interval_code" /></v-col>
-                                <v-col cols="12"><v-textarea v-model="f.note" rows="2" auto-grow :label="t('immo.tariff.form.note')" /></v-col>
-                            </v-row>
-                        </v-expansion-panel-text>
-                    </v-expansion-panel>
-                </v-expansion-panels>
+                <immo-more v-model="more_open" :hint="t('immo.tariff.form.more_hint')">
+                    <v-row density="compact">
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.tariff_name" :label="t('immo.tariff.form.tariff_name')" :error-messages="errors.tariff_name" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="f.tariff_type_code" :items="tariff_types" :label="t('immo.tariff.form.tariff_type')" clearable :hint="t('immo.tariff.form.tariff_type_hint')" persistent-hint :error-messages="errors.tariff_type_code" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.customer_no" :label="t('immo.tariff.form.customer_no')" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.contract_no" :label="t('immo.tariff.form.contract_no')" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.prepayment_amount" inputmode="decimal" :label="t('immo.tariff.form.prepayment_amount')" suffix="€" :error-messages="errors.prepayment_amount" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="f.prepayment_interval_code" :items="intervals" :label="t('immo.tariff.form.prepayment_interval')" clearable :error-messages="errors.prepayment_interval_code" /></v-col>
+                    </v-row>
+                    <h3 class="tf-form__h tf-form__h--sub">{{ t('immo.tariff.form.sec_term') }}</h3>
+                    <v-row density="compact">
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.valid_to" type="date" :label="t('immo.tariff.form.valid_to')" clearable :error-messages="errors.valid_to" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.signed_on" type="date" :label="t('immo.tariff.form.signed_on')" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="f.term_type_code" :items="term_types" :label="t('immo.tariff.form.term_type')" clearable :error-messages="errors.term_type_code" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.min_term_until" type="date" :label="t('immo.tariff.form.min_term_until')" clearable /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.notice_months" inputmode="numeric" :label="t('immo.tariff.form.notice_months')" :error-messages="errors.notice_months" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.notice_days" inputmode="numeric" :label="t('immo.tariff.form.notice_days')" :error-messages="errors.notice_days" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="f.notice_term_code" :items="notice_terms" :label="t('immo.tariff.form.notice_term')" clearable :error-messages="errors.notice_term_code" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.renewal_months" inputmode="numeric" :label="t('immo.tariff.form.renewal_months')" :error-messages="errors.renewal_months" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.price_guarantee_until" type="date" :label="t('immo.tariff.form.price_guarantee_until')" clearable /></v-col>
+                    </v-row>
+                    <h3 class="tf-form__h tf-form__h--sub">{{ t('immo.tariff.form.sec_other') }}</h3>
+                    <v-row density="compact">
+                        <v-col cols="12" sm="6"><v-text-field v-model="f.expected_quantity" inputmode="decimal" :label="t('immo.tariff.form.expected_quantity')" :hint="t('immo.tariff.form.expected_hint')" persistent-hint :error-messages="errors.expected_quantity" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="f.expected_unit_code" :items="units" :label="t('immo.tariff.form.expected_unit')" clearable :error-messages="errors.expected_unit_code" /></v-col>
+                        <v-col cols="12"><v-text-field v-model="f.title" :label="t('immo.tariff.form.name')" :error-messages="errors.title" /></v-col>
+                        <v-col cols="12"><v-textarea v-model="f.note" rows="2" auto-grow :label="t('immo.tariff.form.note')" /></v-col>
+                    </v-row>
+                </immo-more>
 
                 <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mt-3">{{ store.errorText(error) }}</v-alert>
             </v-card-text>
-            <v-card-actions>
+            <v-card-actions class="tf-form__actions">
                 <v-spacer />
-                <v-btn variant="text" @click="emit('update:modelValue', false)">{{ t('immo.cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" :loading="saving" data-test="form-save" @click="save">{{ t('immo.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="emit('update:modelValue', false)">{{ t('immo.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" prepend-icon="mdi-check" :loading="saving" data-test="form-save" @click="save">{{ t('immo.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -89,6 +92,7 @@ import { immoStore } from '../../stores/immo.store.js'
 import { catItems } from '../../composables/useImmoCatalog.js'
 import { parseNumber } from '../meters/useMeters.js'
 import ContractsLookup from '../contracts/contracts-lookup.vue'
+import ImmoMore from '../immo-more.vue'
 
 const props = defineProps({ modelValue: Boolean, contract: { type: Object, default: null }, defaults: { type: Object, default: () => ({}) } })
 const emit = defineEmits(['update:modelValue', 'saved'])
@@ -113,6 +117,8 @@ const f = reactive(EMPTY())
 const errors = ref({})
 const error = ref(null)
 const saving = ref(false)
+const more_open = ref(false)
+const MAIN_FIELDS = ['owner_id', 'medium_code', 'supplier_party_id', 'valid_from', 'supply_zipcode', 'points', 'work_price', 'unit_code', 'base_price']
 const points = ref([])
 const points_loading = ref(false)
 const point_items = computed(() => points.value.map(p => ({ value: p.key, title: p.label })))
@@ -121,6 +127,7 @@ const s = (v) => (v === null || v === undefined ? '' : String(v))
 function fill() {
     Object.assign(f, EMPTY())
     errors.value = {}; error.value = null
+    more_open.value = false
     const c = props.contract
     if (!c) {
         f.owner_id = props.defaults?.owner_id || store.owner_id || null
@@ -190,6 +197,7 @@ async function save() {
     } catch (e) {
         const fe = store.fieldErrors(e)
         errors.value = fe
+        if (Object.keys(fe).some(k => !MAIN_FIELDS.includes(k))) more_open.value = true
         if (!Object.keys(fe).length) error.value = e
     } finally {
         saving.value = false
@@ -201,5 +209,7 @@ async function save() {
 .tf-form__block { margin-top: var(--oserp-gap-lg); }
 .tf-form__h { font-size: var(--oserp-section-title-size); font-weight: var(--oserp-section-title-weight); margin: 0 0 var(--oserp-gap-xs); }
 .tf-form__help { color: var(--oserp-text-muted); margin: 0 0 var(--oserp-gap-sm); }
-.tf-form__more { margin-top: var(--oserp-gap-lg); }
+.tf-form__h--sub { margin-top: var(--oserp-gap); }
+.tf-form__lead { margin: 0 0 var(--oserp-gap); font-size: 1.05rem; }
+.tf-form__actions { padding: var(--oserp-gap) var(--oserp-gap-lg) var(--oserp-gap-lg); }
 </style>

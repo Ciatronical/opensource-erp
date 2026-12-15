@@ -4,7 +4,7 @@
     Zeigt Schalter, Einwilligung und Vertrag, den Einwilligungstext und die fehlenden Schritte.
     Ohne Freigabe bleibt alles von Hand nutzbar – die KI ist nie Voraussetzung.
 
-    Props: owner_id (Eigentümer; leer = für den ganzen Mandanten), compact (nur Kurzzeile)
+    Props: owner_id (leer = für die ganze Firma), compact (nur Kurzzeile), scope (Bereich der Einwilligung, Standard document_upload)
     Events: status({ ok, missing[], provider_code, is_external })
 -->
 <template>
@@ -43,8 +43,7 @@
                     </details>
                     <div v-if="missing.includes('AI-CONSENT-MISSING')" class="immo-ai__accept">
                         <v-checkbox v-model="read" :label="t('immo.documents.ai.read')" hide-details />
-                        <v-checkbox v-model="tenant_wide" :label="t('immo.documents.ai.tenant_wide')" hide-details />
-                        <v-btn color="primary" variant="flat" size="small" :disabled="!read" :loading="busy" @click="accept">{{ t('immo.documents.ai.accept') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :disabled="!read" :loading="busy" @click="accept">{{ t('immo.documents.ai.accept') }}</v-btn>
                     </div>
                     <div v-if="status.is_external && missing.includes('AI-AGREEMENT-MISSING')" class="immo-ai__avv">
                         <p class="immo-ai__hint">{{ t('immo.documents.ai.agreement_hint') }}</p>
@@ -52,7 +51,7 @@
                             <v-col cols="12" sm="6"><v-select v-model="agreement.transfer_basis_code" :items="bases" item-title="title" item-value="value" :label="t('immo.documents.ai.basis')" /></v-col>
                             <v-col cols="12" sm="6"><v-text-field v-model="agreement.signed_on" type="date" :label="t('immo.documents.ai.signed_on')" /></v-col>
                         </v-row>
-                        <v-btn color="primary" variant="flat" size="small" :disabled="!agreement.transfer_basis_code || !agreement.signed_on" :loading="busy" @click="saveAgreement">{{ t('immo.documents.ai.save_agreement') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :disabled="!agreement.transfer_basis_code || !agreement.signed_on" :loading="busy" @click="saveAgreement">{{ t('immo.documents.ai.save_agreement') }}</v-btn>
                     </div>
                 </template>
                 <p v-else-if="!compact" class="immo-ai__hint">{{ t('immo.documents.ai.ask_manager') }}</p>
@@ -68,7 +67,7 @@ import * as toast from '@/core/utils/toasts.js'
 import { immoStore } from '../../stores/immo.store.js'
 import { catLabel } from '../../composables/useImmoCatalog.js'
 
-const props = defineProps({ owner_id: { type: [Number, String], default: null }, compact: { type: Boolean, default: false } })
+const props = defineProps({ owner_id: { type: [Number, String], default: null }, compact: { type: Boolean, default: false }, scope: { type: String, default: 'document_upload' } })
 const emit = defineEmits(['status'])
 const { t } = useI18n()
 const store = immoStore()
@@ -78,7 +77,6 @@ const loading = ref(false)
 const error = ref(null)
 const busy = ref(false)
 const read = ref(false)
-const tenant_wide = ref(false)
 const bases = ref([])
 const agreement = reactive({ transfer_basis_code: null, signed_on: '' })
 
@@ -93,7 +91,7 @@ async function load() {
     loading.value = true
     error.value = null
     try {
-        info.value = await store.immoCall('immoAiConsentGet', { owner_id: owner.value, scope: 'document_upload' })
+        info.value = await store.immoCall('immoAiConsentGet', { owner_id: owner.value, scope: props.scope })
         emit('status', { ...status.value })
     } catch (e) {
         error.value = e
@@ -113,7 +111,7 @@ async function loadBases() {
 async function accept() {
     busy.value = true
     try {
-        await store.immoCall('immoAiConsentAccept', { owner_id: owner.value, scope: 'document_upload', tenant_wide: tenant_wide.value })
+        await store.immoCall('immoAiConsentAccept', { owner_id: owner.value, scope: props.scope, tenant_wide: true })
         toast.success(t('immo.documents.ai.accepted'))
         read.value = false
         await load()

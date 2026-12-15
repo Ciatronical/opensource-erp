@@ -13,6 +13,7 @@
         "description": "Descriere",
         "qty": "Cantitate",
         "price": "Pret",
+        "discount": "Rabatt",
         "total": "Total",
         "grossTotal": "Suma totala",
         "allDay": "Toata ziua",

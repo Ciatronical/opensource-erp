@@ -11,7 +11,7 @@
         <page-header :title="t('immo.money.bank.title')" :subtitle="t('immo.money.bank.subtitle')">
             <template #actions>
                 <v-btn variant="tonal" size="small" prepend-icon="mdi-refresh" :loading="loading" @click="load(true)">{{ t('immo.money.bank.refresh') }}</v-btn>
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-check-all" :disabled="!safe_count || !store.can('payment.book')" @click="openBatch">
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-check-all" :disabled="!safe_count || !store.can('payment.book')" @click="openBatch">
                     {{ t('immo.money.bank.book_safe', { n: safe_count }) }}
                 </v-btn>
             </template>
@@ -77,7 +77,7 @@
                                 <template v-if="current(it)">
                                     <div class="immo-money-bank__who">
                                         <v-icon size="small" :color="current(it).safe ? 'success' : 'warning'">{{ current(it).safe ? 'mdi-shield-check-outline' : 'mdi-help-circle-outline' }}</v-icon>
-                                        <router-link :to="{ name: 'immo-money-account', params: { id: String(current(it).contract_id) } }" class="immo-money-bank__link" @click.stop>{{ current(it).party }}</router-link>
+                                        <router-link :to="{ name: 'immo-money-account', params: { id: String(current(it).contract_id) } }" class="immo-money-bank__link" @click.stop>{{ who(current(it)) }}</router-link>
                                         <v-chip size="x-small" variant="tonal" :color="confColor(current(it).confidence)">{{ Math.round(Number(current(it).confidence) * 100) }} %</v-chip>
                                     </div>
                                     <div class="immo-money-bank__why">{{ t('immo.money.bank.because') }}: {{ catLabel('match_methods_immo', current(it).method, current(it).method) }}</div>
@@ -95,7 +95,7 @@
                                     </div>
                                     <div v-if="(it.suggestions || []).length > 1" class="immo-money-bank__alts">
                                         <span>{{ t('immo.money.bank.others') }}:</span>
-                                        <v-chip v-for="(s, k) in it.suggestions.slice(0, 5)" :key="s.suggestion_id" size="x-small" :variant="alt[it.bank_transaction_id] === k || (alt[it.bank_transaction_id] === undefined && k === 0) ? 'flat' : 'outlined'" :title="s.party" @click.stop="alt[it.bank_transaction_id] = k">{{ s.party }} · {{ Math.round(Number(s.confidence) * 100) }} %</v-chip>
+                                        <v-chip v-for="(s, k) in it.suggestions.slice(0, 5)" :key="s.suggestion_id" size="x-small" :variant="alt[it.bank_transaction_id] === k || (alt[it.bank_transaction_id] === undefined && k === 0) ? 'flat' : 'outlined'" :title="who(s)" @click.stop="alt[it.bank_transaction_id] = k">{{ s.place || s.party }} · {{ Math.round(Number(s.confidence) * 100) }} %</v-chip>
                                         <span v-if="it.suggestions.length > 5" class="immo-money-bank__more">{{ t('immo.money.bank.more_others', { n: it.suggestions.length - 5 }) }}</span>
                                     </div>
                                     <v-expand-transition>
@@ -106,7 +106,7 @@
                             </div>
 
                             <div class="immo-money-bank__act">
-                                <v-btn v-if="current(it)" color="primary" variant="flat" size="small" prepend-icon="mdi-check" :loading="busy_tx === it.bank_transaction_id" :disabled="!!busy_tx || !store.can('payment.book')" @click.stop="book(it)">
+                                <v-btn v-if="current(it)" color="primary" variant="flat" prepend-icon="mdi-check" :loading="busy_tx === it.bank_transaction_id" :disabled="!!busy_tx || !store.can('payment.book')" @click.stop="book(it)">
                                     {{ current(it).safe ? t('immo.money.book') : t('immo.money.book_anyway') }}
                                 </v-btn>
                                 <v-btn variant="tonal" size="small" prepend-icon="mdi-pencil-outline" :disabled="!store.can('payment.book')" @click.stop="openAssign(it)">{{ t('immo.money.bank.assign') }}</v-btn>
@@ -137,7 +137,7 @@
 
         <v-dialog v-model="batch_open" max-width="720" scrollable :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.money.bank.batch_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.bank.batch_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="batch_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.money.bank.batch_text', { n: batch?.booked_count || 0 }) }}</p>
                     <v-progress-linear v-if="batch_loading" indeterminate />
@@ -148,7 +148,7 @@
                                 <td>{{ formatDate(byTx(b.bank_transaction_id)?.transdate) }}</td>
                                 <td>{{ byTx(b.bank_transaction_id)?.remote_name }}</td>
                                 <td class="text-end"><money-amount :value="byTx(b.bank_transaction_id)?.amount" /></td>
-                                <td>{{ byTx(b.bank_transaction_id)?.best?.party }}</td>
+                                <td>{{ who(byTx(b.bank_transaction_id)?.best) }}</td>
                             </tr>
                         </tbody>
                     </v-table>
@@ -165,7 +165,7 @@
 
         <v-dialog v-model="reject_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.money.bank.reject_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.bank.reject_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="reject_open = false" /></v-card-title>
                 <v-card-text>
                     <p v-if="reject_tx">{{ formatMoney(reject_tx.amount) }} · {{ reject_tx.remote_name }}</p>
                     <v-textarea v-model="reject_reason" rows="2" auto-grow :label="t('immo.money.reason_optional')" />
@@ -183,7 +183,7 @@
 
         <v-dialog v-model="undo_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.undo_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.undo_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="undo_open = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="undo_reason" :label="t('immo.money.reason')" autofocus @keydown.enter="undo" />
                     <p class="immo-money-bank__hint">{{ t('immo.money.undo_hint') }}</p>
@@ -251,7 +251,9 @@ const counts = computed(() => ({
 const safe_count = computed(() => counts.value.safe)
 const FILTER_COLORS = { safe: 'success', check: 'warning' }
 const filters = computed(() => ['all', 'safe', 'check', 'unmatched'].map(key => ({ key, count: counts.value[key], color: FILTER_COLORS[key] })))
-const haystack = (it) => [it.remote_name, it.purpose, current(it)?.party, String(it.amount ?? '')].filter(Boolean).join(' ').toLowerCase()
+// Wer zahlt: Kurzname der Wohnung und Mieter (beides aus der Datenbank)
+const who = (s) => [s?.place, s?.party].filter(Boolean).join(' · ')
+const haystack = (it) => [it.remote_name, it.purpose, who(current(it)), String(it.amount ?? '')].filter(Boolean).join(' ').toLowerCase()
 const shown = computed(() => items.value.filter(i => (filter.value === 'all' || rowKind(i) === filter.value) && matchesTxSearch(search.value, haystack(i), i.amount)))
 const period_set = computed(() => !!(from_date.value || to_date.value))
 const more_count = computed(() => Math.max(0, Number(data.value?.total || 0) - items.value.length))
@@ -307,8 +309,8 @@ async function book(it) {
     busy_tx.value = it.bank_transaction_id
     try {
         const res = await store.immoCall('immo_api_payment_book', { suggestion_id: s.suggestion_id })
-        toast.success(t('immo.money.bank.booked_one', { amount: formatMoney(it.amount), party: s.party }))
-        if (res.payment_id) recent.value = [{ payment_id: res.payment_id, amount: it.amount, party: s.party }, ...recent.value].slice(0, 8)
+        toast.success(t('immo.money.bank.booked_one', { amount: formatMoney(it.amount), party: who(s) }))
+        if (res.payment_id) recent.value = [{ payment_id: res.payment_id, amount: it.amount, party: who(s) }, ...recent.value].slice(0, 8)
         removeLocal(it.bank_transaction_id)
         store.refreshCounters?.()
     } catch (e) {
@@ -338,7 +340,7 @@ function openAssign(it) {
     const s = current(it)
     assign_tx.value = it
     assign_contract.value = s?.contract_id ?? null
-    assign_label.value = s?.party || ''
+    assign_label.value = who(s)
     assign_open.value = true
 }
 function afterManual(res) {

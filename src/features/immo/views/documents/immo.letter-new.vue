@@ -117,7 +117,7 @@ const { t } = useI18n()
 const store = immoStore()
 
 // Sachen, die ein Schreiben als Bezug kennt (Spalte entity der Entwurfsfunktion: <art>_id)
-const target_types = ['contract', 'unit', 'building', 'party', 'owner', 'settlement', 'rent_increase']
+const target_types = ['contract', 'unit', 'building', 'party', 'settlement', 'rent_increase']
 const modes = [
     { key: 'template', icon: 'mdi-file-document-edit-outline' },
     { key: 'free', icon: 'mdi-pencil-outline' },

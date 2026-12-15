@@ -9,7 +9,7 @@
         <page-header :title="t('immo.reminder.title')" :subtitle="t('immo.reminder.subtitle')">
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" :loading="loading" @click="load" />
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.reminder.create') }}</v-btn>
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.reminder.create') }}</v-btn>
             </template>
         </page-header>
 
@@ -63,7 +63,7 @@
 
         <v-dialog v-model="snooze_open" max-width="400">
             <v-card>
-                <v-card-title>{{ t('immo.clarification.snooze') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.clarification.snooze') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="snooze_open = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="until" type="date" :min="tomorrow" :label="t('immo.clarification.until')" autofocus />
                     <div class="immo-rem__quick"><v-btn v-for="d in [1, 7, 30]" :key="d" size="x-small" variant="tonal" @click="until = plus(d)">{{ t('immo.clarification.in_days', { n: d }) }}</v-btn></div>
@@ -78,7 +78,7 @@
 
         <v-dialog v-model="create_open" max-width="560" :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.reminder.create') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.reminder.create') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="create_open = false" /></v-card-title>
                 <v-card-text>
                     <v-select v-model="form.deadline_type_code" :items="type_items" :label="t('immo.reminder.type')" :error-messages="errors.deadline_type_code" />
                     <v-text-field v-model="form.title" :label="t('immo.reminder.name')" :error-messages="errors.title" />
@@ -138,7 +138,7 @@ const reminders = computed(() => data.value?.reminders || [])
 const skipped = computed(() => data.value?.skipped || [])
 const shown = computed(() => reminders.value.filter(r => !state.value || r.state === state.value))
 const type_items = computed(() => catItems('deadline_types_immo'))
-const entity_items = computed(() => (types_ready.value ? ['owner', 'plot', 'building', 'unit', 'contract', 'party'].map(c => ({ value: c, title: typeLabel(c) })) : []))
+const entity_items = computed(() => (types_ready.value ? ['building', 'unit', 'contract', 'party', 'plot'].map(c => ({ value: c, title: typeLabel(c) })) : []))
 const subject_column = computed(() => {
     const table = form.entity_type ? tableOfType(form.entity_type) : null
     return table ? { name: 'entity_id', label: typeLabel(form.entity_type), kind: 'reference', required: true, ref: { type: 'record', entity: table } } : null

@@ -44,7 +44,7 @@
                     <v-btn variant="tonal" size="small" :prepend-icon="open[r.id] ? 'mdi-chevron-up' : 'mdi-file-document-outline'" class="immo-bill-touch" data-bill="sheet" :loading="sheet_busy === r.id" @click="toggleSheet(r)">{{ t('immo.bill.ten.sheet') }}</v-btn>
                     <v-btn variant="tonal" size="small" prepend-icon="mdi-file-pdf-box" class="immo-bill-touch" data-bill="pdf" :loading="pdf_busy === r.id" @click="showPdf(r)">{{ t('immo.bill.ten.pdf') }}</v-btn>
                     <v-btn variant="tonal" size="small" prepend-icon="mdi-content-save-outline" class="immo-bill-touch" data-bill="store" :disabled="!work.locked.value || !work.store.can('settlement.send')" :loading="store_busy === r.id" @click="storePdf(r)">{{ t('immo.bill.ten.store') }}</v-btn>
-                    <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-send-variant-outline" class="immo-bill-touch" data-bill="send" :disabled="!work.locked.value || !work.store.can('settlement.send')" @click="openSend([r])">{{ t('immo.bill.send.one') }}</v-btn>
+                    <v-btn color="primary" variant="flat" prepend-icon="mdi-send-variant-outline" class="immo-bill-touch" data-bill="send" :disabled="!work.locked.value || !work.store.can('settlement.send')" @click="openSend([r])">{{ t('immo.bill.send.one') }}</v-btn>
                     <v-btn variant="tonal" size="small" prepend-icon="mdi-email-check-outline" class="immo-bill-touch" data-bill="delivery" :disabled="!work.locked.value || !work.store.can('settlement.send')" @click="openDelivery(r)">{{ r.delivered_on ? t('immo.bill.ten.delivery_again') : t('immo.bill.ten.delivery') }}</v-btn>
                     <v-btn variant="text" size="small" prepend-icon="mdi-message-alert-outline" class="immo-bill-touch" data-bill="objection" :disabled="!work.locked.value || !work.store.can('settlement.send')" @click="openObjection(r)">{{ t('immo.bill.ten.objection') }}</v-btn>
                     <v-btn v-if="dl[r.id] && dl[r.id].can_excuse" variant="text" size="small" prepend-icon="mdi-shield-check-outline" class="immo-bill-touch" data-bill="excuse" :disabled="!work.store.can('settlement.finalize')" @click="openExcuse(r)">{{ t('immo.bill.ten.excuse') }}</v-btn>
@@ -112,7 +112,7 @@
         <!-- PDF-Vorschau -->
         <v-dialog v-model="pdf_open" :fullscreen="display.smAndDown.value" max-width="960">
             <v-card data-bill="pdf-dialog">
-                <v-card-title>{{ t('immo.bill.ten.pdf_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.bill.ten.pdf_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="pdf_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="pdf_error" type="error" variant="tonal" density="compact">{{ pdf_error }}</v-alert>
                     <template v-else-if="pdf_url">
@@ -134,7 +134,7 @@
         <!-- Zustellung erfassen -->
         <v-dialog v-model="del_open" :fullscreen="display.smAndDown.value" max-width="560">
             <v-card data-bill="delivery-dialog">
-                <v-card-title>{{ t('immo.bill.del.title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.bill.del.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="del_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-bill-step__sub mb-3">{{ del_row?.recipient_name || del_row?.contract_no || del_row?.unit_label }} · {{ t('immo.bill.del.hint') }}</p>
                     <v-select v-if="!work.head.value?.is_imported" v-model="del.channel_code" :items="channel_items" :label="t('immo.bill.del.channel')" data-bill="del-channel" />
@@ -154,7 +154,7 @@
         <!-- Einwendung erfassen -->
         <v-dialog v-model="obj_open" :fullscreen="display.smAndDown.value" max-width="560">
             <v-card data-bill="objection-dialog">
-                <v-card-title>{{ t('immo.bill.obj.new_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.bill.obj.new_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="obj_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-bill-step__sub mb-3">{{ obj_row?.recipient_name || obj_row?.contract_no || obj_row?.unit_label }}</p>
                     <v-text-field v-model="obj.received_on" type="date" :label="t('immo.bill.obj.received_on')" />

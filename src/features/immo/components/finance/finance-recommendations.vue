@@ -37,14 +37,14 @@
                 <div class="u4-row u4-row--end">
                     <v-btn size="small" variant="text" @click="ask(r, 'later')">{{ t('immo.finance.rec.later') }}</v-btn>
                     <v-btn size="small" variant="text" @click="ask(r, 'dismissed')">{{ t('immo.finance.rec.dismiss') }}</v-btn>
-                    <v-btn class="u4-labelled" size="small" color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!store.can('masterdata.write')" @click="decide(r, 'accepted')">{{ t('immo.finance.rec.accept') }}</v-btn>
+                    <v-btn class="u4-labelled" color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!store.can('masterdata.write')" @click="decide(r, 'accepted')">{{ t('immo.finance.rec.accept') }}</v-btn>
                 </div>
             </li>
         </ul>
 
         <v-dialog v-model="dlg.open" max-width="460">
             <v-card>
-                <v-card-title>{{ t(dlg.decision === 'later' ? 'immo.finance.rec.later' : 'immo.finance.rec.dismiss') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t(dlg.decision === 'later' ? 'immo.finance.rec.later' : 'immo.finance.rec.dismiss') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dlg.open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-text-field v-if="dlg.decision === 'later'" v-model="dlg.until" type="date" :min="tomorrow" :label="t('immo.finance.rec.until')" />
                     <v-textarea v-model="dlg.note" rows="2" :label="t(dlg.decision === 'dismissed' ? 'immo.finance.rec.reason_required' : 'immo.finance.rec.note')" />

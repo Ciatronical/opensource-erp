@@ -264,7 +264,7 @@ BEGIN
             status_code = CASE WHEN payment_suggestions_immo.status_code IN ('rejected', 'accepted') THEN payment_suggestions_immo.status_code ELSE 'open' END
         RETURNING id INTO v_sug;
         v_res := v_res || jsonb_build_object('suggestion_id', v_sug, 'contract_id', x.contract_id, 'method', x.method, 'confidence', v_conf, 'flags', to_jsonb(v_flags),
-                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
+                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'place', immo_short_contract(x.contract_id), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
     END LOOP;
     -- Reihenfolge nach dem endgültigen Vertrauen (Aufschläge für Betrag und Verfahren eingerechnet), nicht nach der Kandidatensuche
     SELECT COALESCE(jsonb_agg(e ORDER BY (e ->> 'confidence')::numeric DESC, (e ->> 'contract_id')::integer), '[]'::jsonb) INTO v_res FROM jsonb_array_elements(v_res) e;

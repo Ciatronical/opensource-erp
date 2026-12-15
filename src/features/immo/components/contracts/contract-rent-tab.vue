@@ -10,7 +10,7 @@
             <div v-if="!items.length" class="immo-rt__empty">
                 <v-icon size="large">mdi-cash-remove</v-icon>
                 <p>{{ t('immo.contracts.rent.none') }}</p>
-                <v-btn v-if="can_edit" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="add_open = true">{{ t('immo.contracts.rent.add') }}</v-btn>
+                <v-btn v-if="can_edit" color="primary" variant="flat" size="large" prepend-icon="mdi-plus" @click="add_open = true">{{ t('immo.contracts.rent.add') }}</v-btn>
             </div>
             <v-table v-else density="comfortable">
                 <thead><tr><th>{{ t('immo.contracts.rent.position') }}</th><th class="immo-rt__num">{{ t('immo.contracts.rent.amount') }}</th><th class="immo-rt__num">{{ t('immo.contracts.rent.monthly') }}</th><th>{{ t('immo.contracts.rent.since') }}</th><th>{{ t('immo.contracts.rent.reason') }}</th><th /></tr></thead>
@@ -22,7 +22,7 @@
                         <td>{{ formatDate(i.valid_from) }}</td>
                         <td>{{ i.change_reason_code ? catLabel('change_reasons_immo', i.change_reason_code) : '' }}</td>
                         <td class="immo-rt__act">
-                            <v-btn v-if="can_edit" size="small" variant="text" prepend-icon="mdi-calendar-edit" @click="change(i)">{{ t('immo.contracts.rent.change') }}</v-btn>
+                            <v-btn v-if="can_edit" variant="text" color="primary" prepend-icon="mdi-pencil-outline" @click="change(i)">{{ t('immo.contracts.rent.change') }}</v-btn>
                         </td>
                     </tr>
                     <tr class="immo-rt__sum"><td>{{ t('immo.contracts.rent.total') }}</td><td /><td class="immo-rt__num">{{ formatMoney(data.rent.total) }}</td><td colspan="3" /></tr>
@@ -33,7 +33,7 @@
                 <ul><li v-for="u in data.rent.upcoming" :key="u.item_id">{{ catLabel('contract_item_types_immo', u.item_type_code) }}: {{ formatMoney(u.amount) }} {{ t('immo.contracts.rent.from', { date: formatDate(u.valid_from) }) }}</li></ul>
             </div>
             <template #actions>
-                <v-btn v-if="can_edit" size="small" variant="tonal" prepend-icon="mdi-plus" @click="add_open = true">{{ t('immo.contracts.rent.add') }}</v-btn>
+                <v-btn v-if="can_edit" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="add_open = true">{{ t('immo.contracts.rent.add') }}</v-btn>
             </template>
         </section-card>
 
@@ -96,7 +96,7 @@
                     </dl>
                     <v-alert v-if="!k.calc.threshold_reached" type="info" variant="tonal" density="compact">{{ t('immo.contracts.rent.index_no_threshold') }}</v-alert>
                     <v-alert v-for="(f, fi) in (k.calc.findings || [])" :key="fi" :type="f.severity === 'block' ? 'error' : 'info'" variant="tonal" density="compact" class="immo-rt__find">{{ f.message }}</v-alert>
-                    <v-btn v-if="can_edit && k.calc.threshold_reached && k.calc.new_rent" size="small" color="primary" variant="flat" prepend-icon="mdi-file-sign" @click="$emit('open-increase', { kind: 'index', clause_id: String(k.clause.id) })">{{ t('immo.contracts.rent.index_prepare') }}</v-btn>
+                    <v-btn v-if="can_edit && k.calc.threshold_reached && k.calc.new_rent" color="primary" variant="flat" prepend-icon="mdi-file-sign" @click="$emit('open-increase', { kind: 'index', clause_id: String(k.clause.id) })">{{ t('immo.contracts.rent.index_prepare') }}</v-btn>
                 </template>
             </div>
             <immo-entity-list :key="`i${bump}`" entity="lease_index_clauses_immo" parent_column="contract_id" :parent_id="contract_id" embedded :navigate="false" @changed="saved" />
@@ -107,7 +107,7 @@
 
         <v-dialog v-model="values_open" max-width="560" :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.contracts.rent.index_values') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.contracts.rent.index_values') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="values_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-rt__hint">{{ t('immo.contracts.rent.index_values_hint') }}</p>
                     <v-select v-model="iv.series_code" :items="series_items" :label="t('immo.contracts.rent.index_series')" />
@@ -119,8 +119,8 @@
             </v-card>
         </v-dialog>
 
-        <immo-entity-dialog v-model="add_open" entity="contract_items_immo" :defaults="{ contract_id, valid_from: data.as_of, position_no: 1, change_reason_code: 'agreement' }" :hide="['contract_id']" @saved="saved" />
-        <immo-entity-dialog v-model="change_open" entity="contract_items_immo" :id="change_id" mode="change" @saved="saved" />
+        <immo-entity-dialog v-model="add_open" entity="contract_items_immo" :title="t('immo.contracts.rent.add_title')" :defaults="{ contract_id, valid_from: data.as_of, position_no: 1, change_reason_code: 'agreement' }" :hide="['contract_id']" :primary="['item_type_code', 'amount', 'valid_from']" @saved="saved" />
+        <immo-entity-dialog v-model="change_open" entity="contract_items_immo" :id="change_id" mode="change" :title="t('immo.contracts.rent.change_title', { name: change_name })" :hide="['contract_id', 'item_type_code', 'position_no', 'valid_from']" :primary="['amount', 'change_reason_code']" @saved="saved" />
     </div>
 </template>
 
@@ -147,6 +147,7 @@ const bump = ref(0)
 const add_open = ref(false)
 const change_open = ref(false)
 const change_id = ref(null)
+const change_name = ref('')
 const hist_loading = ref(false)
 const history = ref([])
 const series = ref('')
@@ -211,7 +212,7 @@ async function save_index_value() {
         await Promise.all([load_recent(), load_index()])
     } catch (e) { iv_error.value = store.errorText(e) } finally { iv_busy.value = false }
 }
-function change(i) { change_id.value = i.item_id; change_open.value = true }
+function change(i) { change_id.value = i.item_id; change_name.value = i.label || catLabel('contract_item_types_immo', i.item_type_code); change_open.value = true }
 function saved() { bump.value++; load_history(); emit('changed') }
 
 watch(values_open, (o) => { if (o) load_recent() })

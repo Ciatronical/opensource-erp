@@ -62,8 +62,8 @@ const { t } = useI18n()
 
 // Feste Unterlisten (generisch) und Fachreiter je Ebene; Dokumente, Notizen und Fristen kommen aus den Anhängen der Entität
 const LEVELS = {
-    owner: { entity: 'owners_immo', tabs: [['ownerships_immo', 'holder_owner_id', 'ownerships'], ['processes_immo', 'owner_id', 'processes']], extra: ['contracts', 'tariff', 'result'] },
-    plot: { entity: 'plots_immo', tabs: [['plot_buildings_immo', 'plot_id', 'buildings'], ['ownerships_immo', 'plot_id', 'ownerships'], ['cost_items_immo', 'plot_id', 'costs'], ['processes_immo', 'plot_id', 'processes']], extra: ['contracts', 'meters', 'tariff'] },
+    owner: { entity: 'owners_immo', tabs: [['ownerships_immo', 'holder_owner_id', 'ownerships'], ['processes_immo', 'owner_id', 'processes']], extra: ['contracts', 'result'] },
+    plot: { entity: 'plots_immo', tabs: [['plot_buildings_immo', 'plot_id', 'buildings'], ['ownerships_immo', 'plot_id', 'ownerships'], ['cost_items_immo', 'plot_id', 'costs'], ['processes_immo', 'plot_id', 'processes']], extra: ['contracts', 'meters'] },
     building: { entity: 'buildings_immo', tabs: [['units_immo', 'building_id', 'units'], ['cost_items_immo', 'building_id', 'costs'], ['processes_immo', 'building_id', 'processes']], extra: ['contracts', 'meters', 'settlements', 'tariff', 'result'] },
     unit: { entity: 'units_immo', tabs: [['cost_items_immo', 'unit_id', 'costs'], ['work_orders_immo', 'unit_id', 'work_orders'], ['processes_immo', 'unit_id', 'processes']], extra: ['contracts', 'meters', 'tariff'] },
 }

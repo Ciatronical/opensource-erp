@@ -324,14 +324,7 @@
         "total_incl": "{amount} inklusive forbrugsafgifter"
       },
       "tab": {
-        "clarifications": "Afklaringssager",
-        "compliance": "Juridisk kontrol",
-        "deadlines": "Frister",
         "deposit": "Depositum",
-        "documents": "Dokumenter",
-        "history": "Historik",
-        "increases": "Lejeforhøjelse",
-        "letters": "Breve",
         "overview": "Oversigt",
         "payments": "Lejekonto",
         "rent": "Leje",
