@@ -193,7 +193,25 @@ Artikel etwas ändert, das auf seiner Seite steht (Trigger,
 dev/shop-verkaufskanaele.md V22) — abschaltbar je HugoShop mit dem
 Kanalschalter `auto_publish`. Bekommt die Seite dabei einen neuen Dateinamen
 (neue Produktseiten-Kennung oder Artikelnummer), trägt der Auftrag den alten
-in `param`, und der Lauf entfernt die Seite unter dem alten Namen.
+in `param`.
+
+**Seiten unter früherem Namen** (2026-12-16). Korrigierte Seiten werden im Shop
+nie gelöscht, sondern nur aus Sitemap und Verlinkung genommen. Nach einer
+Umbenennung bleibt die alte Seite deshalb stehen: Der Lauf schreibt sie als
+Abbild der neuen mit `canonical: <neue Adresse>` und
+`build: {list: never, render: always}` — Hugo rendert sie, führt sie aber
+weder in Sitemap noch Kategorien oder Übersichten. Text und Preis folgen der
+neuen Seite, nach einer weiteren Umbenennung auch der Verweis
+(`shopChannelHugoshopOldPages`). Zugeordnet wird über `oserp_parts_id`, das
+jede Produktseite seit 2026-12-16 im Front Matter trägt; älteren Seiten trägt
+es der Auftrag der Umbenennung nach. War „Automatisch veröffentlichen“ bei der
+Umbenennung aus und die Seite älter, fehlt die Zuordnung, und sie gilt als
+verwaist.
+
+Voraussetzung in der Webseite: `head.html` gibt `.Params.canonical` aus, sonst
+verweist die alte Seite auf sich selbst. Das Theme inter-data kann es; eigene
+`layouts/partials/head.html` brauchen
+`{{ .Params.canonical | default .Permalink }}`.
 
 > **Überholt (2026-11-12):** Wird der Artikel im Shop angeboten, ist
 > „Produktseite“ Pflichtfeld, und die Artikelnummer wird für den Namen nicht
@@ -613,7 +631,7 @@ abzulegen.
 | Seiten entstehen nicht | Ausgabe des Laufs lesen; „Inhaltsdateien von HugoCMS nicht angenommen“: eine Freigabe hat sich während des Laufs geändert — der nächste Lauf legt die Dateien an den neuen Ort |
 | Aufträge „ausgesetzt“ (gelbes Zeichen) | Shop-Schlüssel, Adresse oder Schlüssel von HugoCMS fehlen — Kanalkarte; oder HugoCMS ist nicht erreichbar, die Shop-Erweiterung dort ausgeschaltet oder eine Freigabe unbrauchbar — Ausgabe des Laufs, „Verbindung prüfen und Freigaben abrufen“ |
 | Kategorieseite zeigt nur die alphabetische Liste | Der Vorlagensatz erwartet die Kategorieübersicht an einem anderen Ort, als HugoCMS freigibt — Warnung im Lauf; in HugoCMS die Freigabe „Kategorieübersicht“ anpassen |
-| Zweite Produktseite unter dem früheren Namen eines Artikels | Seit 16.10.2026 entfernt der Lauf solche Seiten selbst: Nach den Aufträgen löscht er je HugoShop jede Produktseite in der Bereitstellung (`backend/tmp/shop-publish-<datenbank>-<kanal>-staging/`), die zu keinem angebotenen Artikel gehört — Ausgabe „Verwaiste Produktseiten entfernt“; HugoCMS löscht sie danach, weil sie in seiner vorigen Lieferung stand (`shopChannelHugoshopRemoveOrphans`). Vorher blieb sie liegen, wenn beim Umbenennen „Automatisch veröffentlichen“ aus war. Nur von Hand in HugoCMS zu löschen ist eine Seite, die OSERP nie geliefert hat (Altbestand der Bridge) |
+| Zweite Produktseite unter dem früheren Namen eines Artikels | Gewollt, seit 16.12.2026: Sie verweist über `canonical` auf die neue Seite und fehlt in Sitemap und Kategorien (siehe „Seiten unter früherem Namen“). Aus der Bereitstellung (`backend/tmp/shop-publish-<datenbank>-w<webseite>-staging/`) entfernt der Lauf nur Seiten, die zu keinem angebotenen oder zu keinem bekannten Artikel gehören — Ausgabe „Verwaiste Produktseiten entfernt“ |
 | Weiterleiter erreicht HugoCMS statt OpensourceERP | „Adresse des Shop-Zugangs von OpensourceERP“ steht auf `…/cms-api/` — Kanalkarte, „Verbindung prüfen“ |
 | Weiterleiter 404, obwohl signiert übertragen | Der Webserver liefert unter der Basisadresse nicht das `public/` dieser Webseite aus, oder die Basisadresse stimmt nicht |
 | „Ein Lauf ist noch unterwegs" | Sperrdatei in `backend/tmp/` — ein vorheriger Lauf hängt |

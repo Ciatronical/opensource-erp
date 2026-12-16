@@ -925,6 +925,20 @@ function shopRenderPage($db, int $kanal, array $seite, string $ausgabe = 'produc
 }
 
 /**
+ * Was die Veröffentlichung einer Produktseite verhindert
+ *
+ * Keine passende Versandart (shop_part_shipping_check) oder ein
+ * Dropshipping-Artikel ohne Lieferzeit (shop_part_delivery).
+ *
+ * @param array $seite Werte aus shopPageData()
+ * @return string Meldung, leer = nichts
+ */
+function shopPageBlocker(array $seite): string {
+    $grund = shopShippingCheckText($seite['versand']);
+    return '' !== $grund ? $grund : shopDeliveryCheckText($seite['artikel']['delivery_term_missing']);
+}
+
+/**
  * Schreibt die Produktseite eines Artikels
  *
  * @param object $db Company-Datenbankverbindung
@@ -944,11 +958,7 @@ function shopRenderPage($db, int $kanal, array $seite, string $ausgabe = 'produc
  */
 function shopWriteProductPage($db, int $kanal, int $partsId, bool $entwurf = false): array {
     $seite = shopPageData($db, $kanal, $partsId);
-    $versandFehler = $entwurf ? '' : shopShippingCheckText($seite['versand']);
-    // Ebenso ein Dropshipping-Artikel ohne Lieferzeit (shopDeliveryCheckText)
-    if (!$entwurf && '' === $versandFehler) {
-        $versandFehler = shopDeliveryCheckText($seite['artikel']['delivery_term_missing']);
-    }
+    $versandFehler = $entwurf ? '' : shopPageBlocker($seite);
     $datei = shopContentDir($db, $kanal, true).'/'.shopPageFileName($seite);
 
     if ('' !== $versandFehler && !is_file($datei)) {
@@ -959,6 +969,9 @@ function shopWriteProductPage($db, int $kanal, int $partsId, bool $entwurf = fal
     if ($entwurf || '' !== $versandFehler) {
         $inhalt = shopPageAsDraft($inhalt);
     }
+    // Die Seite nennt ihren Artikel: Nach einer Umbenennung findet der Lauf so
+    // zur Seite unter dem alten Namen die neue (shopChannelHugoshopOldPages)
+    $inhalt = shopPageFrontMatter($inhalt, [SHOP_PAGE_PART_KEY => (string)$partsId]) ?? $inhalt;
 
     $geschrieben = file_put_contents($datei, $inhalt, LOCK_EX);
     if (false === $geschrieben) {
@@ -980,23 +993,126 @@ function shopWriteProductPage($db, int $kanal, int $partsId, bool $entwurf = fal
  * beim Einschalten des HugoShops durch publish_all ersetzt
  * (V16).
  *
- * Geändert wird hier statt in der Vorlage: so gilt es für jeden Vorlagensatz,
- * auch für Kundenkopien, die draft gar nicht kennen.
- *
  * @param string $inhalt Seite mit YAML-Front-Matter zwischen zwei ---
  * @return string
  * @throws ApiError SHOP_PAGE_NO_FRONT_MATTER wenn die Seite keines hat
  */
 function shopPageAsDraft(string $inhalt): string {
+    return shopPageFrontMatter($inhalt, ['draft' => 'true'])
+        ?? throw new ApiError('SHOP_PAGE_NO_FRONT_MATTER', 'Die Seite hat kein Front Matter — als Entwurf nicht markierbar');
+}
+
+/** Front Matter jeder Produktseite: parts.id ihres Artikels */
+const SHOP_PAGE_PART_KEY = 'oserp_parts_id';
+
+/**
+ * Setzt oder entfernt Angaben der obersten Ebene im Front Matter
+ *
+ * Eine vorhandene Angabe entfällt samt ihren eingerückten Folgezeilen; die
+ * neuen stehen am Anfang. Geändert wird hier statt in der Vorlage: so gilt es
+ * für jeden Vorlagensatz, auch für Kundenkopien.
+ *
+ * @param string $inhalt Seite mit YAML-Front-Matter zwischen zwei ---
+ * @param array $werte Schlüssel => fertiges YAML; null entfernt die Angabe
+ * @return string|null null, wenn die Seite kein Front Matter hat
+ */
+function shopPageFrontMatter(string $inhalt, array $werte): ?string {
     if (!preg_match('/\A(\s*---\R)(.*?)(\R---)/s', $inhalt, $treffer, PREG_OFFSET_CAPTURE)) {
-        throw new ApiError('SHOP_PAGE_NO_FRONT_MATTER', 'Die Seite hat kein Front Matter — als Entwurf nicht markierbar');
+        return null;
     }
     $kopf = $treffer[2][0];
-    $neu = preg_match('/^draft\s*:.*$/m', $kopf)
-        ? preg_replace('/^draft\s*:.*$/m', 'draft: true', $kopf)
-        : "draft: true\n".$kopf;
+    $neu = '';
+    foreach ($werte as $schluessel => $wert) {
+        $kopf = preg_replace('/^'.preg_quote($schluessel, '/').'[ \t]*:[^\n]*(?:\n(?:[ \t]+|-[ \t])[^\n]*)*(?:\n|\z)/m', '', $kopf);
+        if (null !== $wert) {
+            $neu .= $schluessel.': '.$wert."\n";
+        }
+    }
+    return substr($inhalt, 0, $treffer[2][1]).$neu.$kopf.substr($inhalt, $treffer[3][1]);
+}
 
-    return substr($inhalt, 0, $treffer[2][1]).$neu.substr($inhalt, $treffer[2][1] + strlen($kopf));
+/**
+ * Artikel, zu dem eine Produktseite der Bereitstellung gehört
+ *
+ * @param string $datei absoluter Pfad
+ * @return int parts.id, 0 = unbekannt (vor 2026-12-16 geschrieben)
+ */
+function shopPagePartId(string $datei): int {
+    $inhalt = (string)file_get_contents($datei);
+    return preg_match('/\A\s*---\R(.*?)\R---/s', $inhalt, $kopf)
+        && preg_match('/^'.SHOP_PAGE_PART_KEY.':[ \t]*(\d+)/m', $kopf[1], $treffer) ? (int)$treffer[1] : 0;
+}
+
+/**
+ * Trägt in eine Seite ohne Angabe ihren Artikel ein
+ *
+ * Für Seiten von vor 2026-12-16: Ihren Artikel kennt nur der Auftrag der
+ * Umbenennung. Eine vorhandene Angabe bleibt — den Namen kann inzwischen ein
+ * anderer Artikel tragen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal HugoShop
+ * @param string $dateiname Dateiname ohne Pfad
+ * @param int $partsId Artikel
+ * @return bool true, wenn es die Seite gibt
+ * @throws ApiError SHOP_WRITE_FAILED
+ */
+function shopPageClaim($db, int $kanal, string $dateiname, int $partsId): bool {
+    $datei = shopContentDir($db, $kanal).'/'.basename($dateiname);
+    if (!is_file($datei)) {
+        return false;
+    }
+    if (0 === shopPagePartId($datei)) {
+        $inhalt = shopPageFrontMatter((string)file_get_contents($datei), [SHOP_PAGE_PART_KEY => (string)$partsId]);
+        if (null !== $inhalt && false === file_put_contents($datei, $inhalt, LOCK_EX)) {
+            throw new ApiError('SHOP_WRITE_FAILED', 'Datei nicht schreibbar: '.$datei);
+        }
+    }
+    return true;
+}
+
+/**
+ * Seite unter einem früheren Namen, abgeleitet aus der heutigen
+ *
+ * Korrigierte Seiten werden im Shop nie gelöscht: Die alte Adresse steht in
+ * Suchmaschinen und Lesezeichen. Sie zeigt weiter den Artikel, mit heutigem
+ * Text und Preis, und nennt über canonical die neue Adresse. Hugo rendert sie
+ * (render), führt sie aber in keiner Sammlung (list) — damit fehlt sie in
+ * Sitemap, Kategorien und Übersichten. Kein noindex und kein
+ * sitemap.disable: noindex widerspräche dem canonical.
+ *
+ * Den Wert von canonical gibt die Webseite aus (.Params.canonical in ihrem
+ * head.html, dev/shop-betrieb.md).
+ *
+ * @param string $inhalt heutige Produktseite
+ * @param string $adresse ihre vollständige Adresse
+ * @param string $bauschluessel build oder _build (portalHugoBuildKey)
+ * @return string
+ * @throws ApiError SHOP_PAGE_NO_FRONT_MATTER
+ */
+function shopPageAsMoved(string $inhalt, string $adresse, string $bauschluessel): string {
+    return shopPageFrontMatter($inhalt, [
+        'canonical'    => shopYaml($adresse),
+        $bauschluessel => '{list: never, render: always}',
+        // Eigene Adressangaben zeigten auf die neue Seite
+        'url'          => null,
+        'slug'         => null,
+        'aliases'      => null,
+    ]) ?? throw new ApiError('SHOP_PAGE_NO_FRONT_MATTER', 'Die Seite hat kein Front Matter — Verweis auf die neue Adresse nicht möglich');
+}
+
+/**
+ * Vollständige Adresse einer Produktseite
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal HugoShop — base_url seiner Webseite, products_link
+ * @param string $dateiname Dateiname der Seite (shopPageFileName)
+ * @return string leer ohne Muster; ohne base_url nur der Pfad
+ */
+function shopPageUrl($db, int $kanal, string $dateiname): string {
+    $link = shopChannelLink($db, $kanal, 'products_link', basename($dateiname, '.md'));
+    $basis = rtrim(shopSiteValue($db, $kanal, 'base_url'), '/');
+    return '' === $link || '' === $basis || preg_match('#^https?://#i', $link) ? $link : $basis.'/'.ltrim($link, '/');
 }
 
 // ── Webseiten-Paket ──
@@ -2074,21 +2190,25 @@ function shopPublishSite($db, int $kanal, array $zahlen, bool $bauen, callable $
         $fehler('Paketabgleich fehlgeschlagen: '.$e->getMessage());
     }
 
-    // Verwaiste Produktseiten entfernen (shopChannelHugoshopRemoveOrphans):
-    // vor allem Seiten unter einem früheren Namen, die kein Auftrag mehr
-    // kennt. Zählt wie ein Entfernen — die Übersicht wird neu geschrieben,
-    // und die Übertragung an HugoCMS nimmt die Löschung mit.
+    // Seiten unter früherem Namen auf die heutige verweisen lassen, verwaiste
+    // entfernen (shopChannelHugoshopOldPages). Beides ändert die Lieferung an
+    // HugoCMS; Entfernte zählen zusätzlich für die Übersicht.
     try {
-        $verwaist = shopChannelHugoshopRemoveOrphans($db, $kanal);
-        if ($verwaist) {
-            $zahlen['entfernt'] += count($verwaist);
-            $bilanz['entfernt'] = ($bilanz['entfernt'] ?? 0) + count($verwaist);
-            $sagen(sprintf('Verwaiste Produktseiten entfernt (%d): %s', count($verwaist),
-                implode(', ', array_slice($verwaist, 0, SHOP_MELDUNGEN_JE_AUFTRAG))
-                .(count($verwaist) > SHOP_MELDUNGEN_JE_AUFTRAG ? ' …' : '')));
+        $alte = shopChannelHugoshopOldPages($db, $kanal);
+        $aufzaehlung = fn(array $namen) => implode(', ', array_slice($namen, 0, SHOP_MELDUNGEN_JE_AUFTRAG))
+            .(count($namen) > SHOP_MELDUNGEN_JE_AUFTRAG ? ' …' : '');
+        if ($alte['verweise']) {
+            $sagen(sprintf('Seiten unter früherem Namen, Verweis auf die neue Adresse geschrieben (%d): %s',
+                count($alte['verweise']), $aufzaehlung($alte['verweise'])));
+        }
+        if ($alte['entfernt']) {
+            $zahlen['entfernt'] += count($alte['entfernt']);
+            $bilanz['entfernt'] = ($bilanz['entfernt'] ?? 0) + count($alte['entfernt']);
+            $sagen(sprintf('Verwaiste Produktseiten entfernt (%d): %s',
+                count($alte['entfernt']), $aufzaehlung($alte['entfernt'])));
         }
     } catch (Throwable $e) {
-        $fehler('Verwaiste Produktseiten nicht geprüft: '.$e->getMessage());
+        $fehler('Seiten unter früherem Namen nicht geprüft: '.$e->getMessage());
     }
 
     // Die Kategorieübersicht, wenn sich Seiten geändert haben — oder wenn
