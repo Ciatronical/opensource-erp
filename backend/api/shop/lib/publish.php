@@ -1194,15 +1194,20 @@ function shopJobRetentionDays($db): int {
  * will. Gelöscht wird, was ausgewählt war; ein offener Auftrag ist danach
  * schlicht nicht mehr vorgemerkt.
  *
+ * Mit $gescheiterte werden zusätzlich ALLE fehlgeschlagenen gelöscht (Ergebnis
+ * beginnt mit „Fehler“) — für den Sammelknopf, der über alle Seiten der Liste
+ * wirkt, ohne dass die Oberfläche die Nummern kennen muss.
+ *
  * Nur Auftragsarten der Kanalmodule (shopChannelJobPairs).
  *
  * @param object $db Company-Datenbankverbindung
  * @param array $ids Auftragsnummern
+ * @param bool $gescheiterte true = dazu alle fehlgeschlagenen Aufträge
  * @return int Zahl der gelöschten Zeilen
  */
-function shopDeleteJobs($db, array $ids): int {
+function shopDeleteJobs($db, array $ids, bool $gescheiterte = false): int {
     $ids = array_values(array_filter(array_map('intval', $ids), fn($id) => $id > 0));
-    if (!$ids) {
+    if (!$ids && !$gescheiterte) {
         return 0;
     }
 
@@ -1212,12 +1217,14 @@ function shopDeleteJobs($db, array $ids): int {
               USING sales_channel_shop c
               WHERE c.id = b.channel_id
                 AND (c.type || ':' || b.function) = ANY(string_to_array(:paare, ','))
-                AND b.id = ANY(string_to_array(:ids, ',')::int[])
+                AND (b.id = ANY(string_to_array(NULLIF(:ids, ''), ',')::int[])
+                     OR (1 = :gescheiterte AND b.result LIKE 'Fehler%'))
              RETURNING b.id)
          SELECT count(*)::int AS anzahl FROM weg",
         [
-            ':paare'      => shopChannelJobPairs(),
-            ':ids'        => implode(',', $ids),
+            ':paare'        => shopChannelJobPairs(),
+            ':ids'          => implode(',', $ids),
+            ':gescheiterte' => $gescheiterte ? 1 : 0,
         ]
     );
 
