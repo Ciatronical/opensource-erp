@@ -310,6 +310,8 @@ const crmDefaultsConfig = [
     { name: "office_server_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeServerUrl", tooltip: "crm_fields.officeServerUrl_help" },
     { name: "office_public_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officePublicUrl", tooltip: "crm_fields.officePublicUrl_help" },
     { name: "office_wopi_url", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeWopiUrl", tooltip: "crm_fields.officeWopiUrl_help" },
+    // Neue Dokumente als ODT/ODS/ODP statt DOCX/XLSX/PPTX (gilt, solange die Liste darunter leer ist)
+    { name: "office_free_formats", type: "checkbox", label: "crm_fields.officeFreeFormats", tooltip: "crm_fields.officeFreeFormats_help" },
     { name: "office_new_extensions", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.officeNewExtensions", tooltip: "crm_fields.officeNewExtensions_help" },
     // Eingebaute Editoren (Text, Tabelle, Präsentation, Bild; backend/api/customer_vendor/editor.php)
     { name: "editor_builtin_first", type: "checkbox", label: "crm_fields.editorBuiltinFirst", tooltip: "crm_fields.editorBuiltinFirst_help" },

@@ -39,7 +39,7 @@ function officeContext(string $login): array {
     // Abfrage darf die Tabelle dann nicht nennen (es gelten die Standardwerte).
     $configSql = existingTables($db, ['defaults_oserp'])
         ? "(SELECT json_object_agg(key, value) FROM defaults_oserp
-             WHERE key IN ('office_server_url', 'office_public_url', 'office_wopi_url', 'office_new_extensions', 'editor_builtin_first'))"
+             WHERE key IN ('office_server_url', 'office_public_url', 'office_wopi_url', 'office_new_extensions', 'office_free_formats', 'editor_builtin_first'))"
         : "NULL::json";
     $row = $db->getOne(
         "SELECT current_database() AS dbname,
@@ -49,7 +49,10 @@ function officeContext(string $login): array {
     );
     $config = json_decode((string) ($row['config'] ?? ''), true) ?: [];
     $setting = fn(string $key) => trim((string) ($config[$key] ?? ''));
+    $switch = fn(string $key) => in_array(strtolower($setting($key)), ['1', 't', 'true', 'on', 'yes'], true);
     $origin = officeRequestOrigin();
+    // Ohne eigene Liste entscheidet der Schalter „Freie Dateiformate": ODT/ODS/ODP statt DOCX/XLSX/PPTX
+    $defaultNew = $switch('office_free_formats') ? OFFICE_FREE_NEW_EXTENSIONS : OFFICE_DEFAULT_NEW_EXTENSIONS;
 
     return [
         'dbname' => (string) $row['dbname'],
@@ -60,10 +63,10 @@ function officeContext(string $login): array {
         'wopi_url' => officeCleanUrl($setting('office_wopi_url')) ?: $origin,
         'new_extensions' => array_values(array_filter(array_map(
             fn($ext) => strtolower(trim($ext, " .\t")),
-            explode(',', $setting('office_new_extensions') ?: OFFICE_DEFAULT_NEW_EXTENSIONS)
+            explode(',', $setting('office_new_extensions') ?: $defaultNew)
         ))),
         // Eingebaute Editoren (backend/api/customer_vendor/editor.php) auch dann zuerst, wenn Collabora läuft
-        'builtin_first' => in_array(strtolower($setting('editor_builtin_first')), ['1', 't', 'true', 'on', 'yes'], true),
+        'builtin_first' => $switch('editor_builtin_first'),
     ];
 }
 

@@ -162,9 +162,13 @@ async function textScenario(ctx) {
     await ctx.shot('offen')
     assert.equal(await buttonState(page, 'Speichern'), 'aus', 'ohne Änderung ist nichts zu speichern')
 
-    // 1. In den ersten Absatz mit Text klicken und tippen
-    const paragraph = await page.evaluateHandle(() => [...document.querySelectorAll('.text-editor__page .ProseMirror p, .text-editor__page .ProseMirror h1, .text-editor__page .ProseMirror h2, .text-editor__page .ProseMirror h3')]
-        .find((el) => el.innerText.trim().length > 3 && !el.closest('[contenteditable="false"]')) || null)
+    // 1. In den ersten Absatz mit Text klicken und tippen — in einem leeren
+    //    Dokument (frisch angelegt über „Neues Textdokument") in den ersten Absatz
+    const paragraph = await page.evaluateHandle(() => {
+        const all = [...document.querySelectorAll('.text-editor__page .ProseMirror p, .text-editor__page .ProseMirror h1, .text-editor__page .ProseMirror h2, .text-editor__page .ProseMirror h3')]
+            .filter((el) => !el.closest('[contenteditable="false"]'))
+        return all.find((el) => el.innerText.trim().length > 3) || all[0] || null
+    })
     assert.ok(paragraph.asElement(), 'kein Absatz zum Hineinklicken')
     await paragraph.asElement().evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await clickAt(page, paragraph.asElement(), 0.5, 0.5)

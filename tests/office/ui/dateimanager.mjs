@@ -18,7 +18,7 @@
 // (backend/api/customer_vendor/filemanager.php) mit einem Ordnerbaum im Speicher.
 
 import http from 'node:http'
-import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,6 +51,8 @@ const tree = new Map([
 ])
 /** Alle Uploads in der Reihenfolge ihres Eintreffens: { path, name, size } */
 const uploads = []
+/** Über „Neues Dokument" angelegte Dateien */
+const created = []
 const unknown = []
 
 const strip = (path) => String(path || '').replace(new RegExp('^' + STORAGE + '://'), '').replace(/^\/+|\/+$/g, '')
@@ -95,10 +97,33 @@ const api = http.createServer(async (req, res) => {
         return reply(res, ok(listing(dir)))
     }
 
+    // Der eingebaute Editor holt die Datei per GET (vfDownload)
+    const query = new URL(req.url, 'http://localhost').searchParams
+    if (req.method === 'GET' && query.get('action') === 'vfDownload') {
+        const parts = strip(query.get('path')).split('/')
+        const name = parts.pop()
+        const item = tree.get(parts.join('/'))?.get(name)
+        if (!item?.bytes) { res.writeHead(404); return res.end() }
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream' })
+        return res.end(item.bytes)
+    }
+
     let data = {}
     try { data = JSON.parse(body.toString('utf8') || '{}') } catch { /* leer */ }
     if (data.action === 'vfIndex') return reply(res, ok(listing(strip(data.path))))
-    if (data.action === 'officeInfo') return reply(res, ok({ enabled: false, extensions: {}, new_types: [], new_extensions: [], builtin_first: true }))
+    // Wie der Server mit eingeschaltetem „Freie Dateiformate für neue Dokumente" (office_free_formats)
+    if (data.action === 'officeInfo') return reply(res, ok({ enabled: false, extensions: {}, new_types: [], new_extensions: ['odt', 'ods', 'odp'], builtin_first: true }))
+    if (data.action === 'editorCreate') {
+        // Wie editorCreate im Server: leere Vorlage der Endung unter freiem Namen in den Ordner legen
+        const dir = strip(data.path)
+        const template = join(root, 'backend/templates-default/office/leer.' + String(data.ext).replace(/[^a-z0-9]/g, ''))
+        if (!tree.has(dir) || !existsSync(template)) return reply(res, fail('EDITOR_TYPE_NOT_SUPPORTED', 'Dieser Dateityp kann nicht neu angelegt werden'))
+        const bytes = readFileSync(template)
+        const name = data.name + '.' + data.ext
+        tree.get(dir).set(name, { type: 'file', size: bytes.length, bytes })
+        created.push(name)
+        return reply(res, ok({ path: (dir ? dir + '/' : '') + name, size: bytes.length }))
+    }
     unknown.push(data.action || req.method + ' ' + req.url)
     return reply(res, fail('UNKNOWN_ACTION', 'Im Test nicht nachgebildet: ' + data.action))
 })
@@ -400,6 +425,26 @@ try {
         const text = await page.evaluate(() => document.querySelector('.vuefinder__treestorageitem__info')?.innerText || '')
         if (!/hauptordner/i.test(text)) throw new Error('Die Wurzel des Ordnerbaums heißt nicht „Hauptordner“, sondern: ' + text)
         return 'Wurzel heißt „' + text.trim() + '“'
+    })
+
+    await check('„Neues Textdokument“ mit freien Dateiformaten: legt eine ODT an und öffnet sie', async () => {
+        const labels = await page.evaluate(() => [...document.querySelectorAll('.file-editor > .v-btn')].map((el) => el.innerText.trim()))
+        if (labels.length !== 3) throw new Error('Erwartet drei Knöpfe für neue Dokumente, gefunden: ' + labels.join(' | '))
+        const clicked = await page.evaluate(() => {
+            const button = [...document.querySelectorAll('.file-editor > .v-btn')].find((el) => /textdokument/i.test(el.innerText))
+            button?.click()
+            return !!button
+        })
+        if (!clicked) throw new Error('Knopf „Neues Textdokument“ nicht gefunden: ' + labels.join(' | '))
+        await page.waitForSelector('.text-editor__page .ProseMirror', { timeout: 20000 })
+        const name = await page.evaluate(() => document.querySelector('.file-editor__name')?.innerText.trim() || '')
+        await shot('7-neues-textdokument')
+        if (!/\.odt$/i.test(name)) throw new Error('Das neue Dokument ist keine ODT: ' + name)
+        if (created.length !== 1 || !/\.odt$/.test(created[0])) throw new Error('Angelegt wurde: ' + created.join(', '))
+        await page.evaluate(() => document.querySelector('.file-editor__head [title="Schließen"]')?.click())
+        await sleep(600)
+        await waitForEntry('file:local://1&1_Telekom/' + name).catch(() => waitForEntry('file:local://' + name))
+        return 'Knöpfe: ' + labels.join(', ') + ' → angelegt „' + name + '“'
     })
 
     await check('Meldungen: Erfolg gemeldet, keine Fehlermeldung', async () => {

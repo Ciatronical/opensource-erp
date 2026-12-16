@@ -31,6 +31,9 @@ const OFFICE_DEFAULT_SERVER_URL = 'http://127.0.0.1:9980';
 /** Dateitypen für „Neues Dokument", wenn in der Firmenkonfiguration nichts steht */
 const OFFICE_DEFAULT_NEW_EXTENSIONS = 'docx,xlsx,pptx';
 
+/** … und mit dem Schalter „Freie Dateiformate für neue Dokumente" (office_free_formats): OpenDocument */
+const OFFICE_FREE_NEW_EXTENSIONS = 'odt,ods,odp';
+
 /** Wurzel aller Mandanten-Datenverzeichnisse (wie FM_DATA_BASE_DIR im Dateimanager) */
 function officeDataBaseDir(): string {
     $dir = __DIR__ . '/../../data';
