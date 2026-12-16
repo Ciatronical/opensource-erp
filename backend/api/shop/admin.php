@@ -3723,15 +3723,23 @@ function getShopPublishStatus($data) {
  * nimmt die Zeile dann aus der Liste. Offene lassen sich ebenso löschen, wenn
  * sie niemand mehr ausgeführt haben will.
  *
+ * Mit failed=true werden alle fehlgeschlagenen Aufträge gelöscht, über alle
+ * Seiten der Liste — der Sammelknopf „Fehlgeschlagene löschen“.
+ *
  * @param array $data['ids'] Auftragsnummern
- * @return void
- * @testdata {"ids": []}
+ * @param bool $data['failed'] true = alle fehlgeschlagenen Aufträge löschen (optional)
+ * @return void removed (Zahl der gelöschten Aufträge)
+ * @testdata {"ids": [], "failed": false}
  */
 function deleteShopPublishJobs($data) {
     permit(['shop_part_edit', 'edit_shop_config'], false);
     $db = DbhCompany::begin();
 
-    resultInfo(true, '', ['removed' => shopDeleteJobs($db, (array)($data['ids'] ?? []))]);
+    resultInfo(true, '', ['removed' => shopDeleteJobs(
+        $db,
+        (array)($data['ids'] ?? []),
+        filter_var($data['failed'] ?? false, FILTER_VALIDATE_BOOLEAN)
+    )]);
 }
 
 /**

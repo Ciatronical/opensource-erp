@@ -274,9 +274,10 @@ export function useShop() {
      * Löscht ausgewählte erledigte Aufträge
      *
      * Für gelesene Fehlermeldungen. Offene bleiben stehen, auch wenn sie in
-     * der Auswahl sind.
+     * der Auswahl sind. Mit failed = true löscht das Backend alle
+     * fehlgeschlagenen, über alle Seiten der Liste.
      */
-    const deletePublishJobs = (ids = []) => call('deleteShopPublishJobs', { ids })
+    const deletePublishJobs = (ids = [], failed = false) => call('deleteShopPublishJobs', { ids, failed })
 
     /** Öffnet fehlgeschlagene Aufträge wieder; run = sofort ausführen, sonst für den Cron */
     const retryPublishJobs = (ids = [], run = true) => call('retryShopPublishJobs', { ids, run })

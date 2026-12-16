@@ -645,7 +645,7 @@
             <v-card>
                 <v-card-title>{{ t('ShopView.publish.delete') }}</v-card-title>
                 <v-card-text>
-                    <div>{{ t('ShopView.publish.deleteConfirm', { count: zuLoeschen.length }) }}</div>
+                    <div>{{ t('ShopView.publish.deleteConfirm', { count: alleGescheitertenLoeschen ? zahlen.failed : zuLoeschen.length }) }}</div>
                     <div class="text-caption text-medium-emphasis mt-2">{{ t('ShopView.publish.deleteHint') }}</div>
                 </v-card-text>
                 <v-card-actions>
@@ -724,6 +724,9 @@ const ausgabeZeilen = computed(() => ausgabe.value?.output ? ausgabe.value.outpu
 const installiert = ref(false)
 /** Aufträge, nach deren Löschen gerade gefragt wird */
 const zuLoeschen = ref([])
+// Sammelknopf „Fehlgeschlagene löschen“: das Backend löscht alle
+// fehlgeschlagenen, nicht nur die Nummern einer Seite
+const alleGescheitertenLoeschen = ref(false)
 const laeuft = ref(false)
 const raeumtAuf = ref(false)
 /** Der letzte Lauf kam nicht zu Ende, dazu die Ausgabe des Prozesses */
@@ -1296,12 +1299,24 @@ function loeschenFragen(ids) {
     if (!ids.length) {
         return
     }
+    alleGescheitertenLoeschen.value = false
     zuLoeschen.value = ids
     loeschenGefragt.value = true
 }
 
-async function gescheiterteLoeschenFragen() {
-    loeschenFragen(await gescheiterteIds())
+/**
+ * Fragt nach, bevor alle fehlgeschlagenen Aufträge gelöscht werden
+ *
+ * Über alle Seiten: Die Nummern bleiben beim Backend, die Rückfrage nennt die
+ * Zahl aus der Zählung der Liste.
+ */
+function gescheiterteLoeschenFragen() {
+    if (!zahlen.value.failed) {
+        return
+    }
+    zuLoeschen.value = []
+    alleGescheitertenLoeschen.value = true
+    loeschenGefragt.value = true
 }
 
 /**
@@ -1312,10 +1327,11 @@ async function gescheiterteLoeschenFragen() {
  */
 async function loeschen() {
     loescht.value = true
-    const ergebnis = await shop.deletePublishJobs(zuLoeschen.value)
+    const ergebnis = await shop.deletePublishJobs(zuLoeschen.value, alleGescheitertenLoeschen.value)
     loescht.value = false
     loeschenGefragt.value = false
     zuLoeschen.value = []
+    alleGescheitertenLoeschen.value = false
 
     if (!shop.error.value) {
         toasts.success(t('ShopView.publish.deleted', { count: ergebnis?.removed ?? 0 }))
