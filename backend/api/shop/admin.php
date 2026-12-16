@@ -639,6 +639,9 @@ function getPartShopData($data) {
                        pe.hugoshop_category_id, p.weight,
                        -- Gebindeware: Inhalt eines Stücks und seine Einheit
                        pe.content_qty, pe.content_unit,
+                       -- Nachfolgeartikel: Ziel der Weiterleitung, wenn dieser veraltet ist
+                       (SELECT json_build_object('id', n.id, 'partnumber', n.partnumber, 'description', n.description)
+                          FROM parts n WHERE n.id = pe.successor_parts_id) AS successor,
                        -- Versandartikel: gehört dieser Versandart, wird nie angeboten
                        (SELECT m.description FROM shipping_method_shop m WHERE m.parts_id = p.id) AS shipping_method_of
                   FROM parts p
@@ -808,9 +811,11 @@ function checkShopPageName($data) {
  * @param float $data['content_qty'] Gebindeware: Inhalt eines Stücks (Rolle mit 9 m = 9), null = kein
  *              Gebinde. Fehlt das Feld, bleiben Inhalt und Einheit unverändert
  * @param string $data['content_unit'] Einheit des Inhalts (units.name); nur zusammen mit content_qty
+ * @param int $data['successor_parts_id'] Nachfolgeartikel (parts.id), null = keiner. Ist dieser Artikel veraltet,
+ *              leitet seine Produktseite dorthin weiter. Fehlt das Feld, bleibt der Stand
  * @param int $data['template_parts_id'] „Als neu verwenden“: Vorlage, deren Kanalbilder übernommen werden (optional)
  * @return void
- * @testdata {"parts_id": 1, "category_id": 1, "content_qty": null, "content_unit": null, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
+ * @testdata {"parts_id": 1, "category_id": 1, "content_qty": null, "content_unit": null, "successor_parts_id": null, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
  */
 function savePartShopData($data) {
     permit(['shop_part_edit', 'edit_shop_config'], false);
@@ -907,6 +912,13 @@ function savePartShopData($data) {
         return;
     }
 
+    $nachfolgerSetzen = array_key_exists('successor_parts_id', $data);
+    $nachfolger = (int)($data['successor_parts_id'] ?? 0);
+    if ($nachfolger === $partsId) {
+        resultInfo(false, 'VALIDATION_ERROR', null, 'Ein Artikel kann nicht sein eigener Nachfolger sein');
+        return;
+    }
+
     // vorher liest den Stand vor der Anweisung — alle Teile einer Anweisung
     // sehen denselben Ausgangsstand. Daraus ergibt sich, in welchen HugoShops
     // der Artikel gerade abgewählt wird.
@@ -925,10 +937,11 @@ function savePartShopData($data) {
                  INSERT INTO parts_ext (parts_id, hugoshop_category, hugoshop_category_id, hugoshop_hyperlink,
                                         hugoshop_breadcrumbs, hugoshop_images,
                                         hugoshop_technical_data, hugoshop_properties, hugoshop_downloads,
-                                        content_qty, content_unit)
+                                        content_qty, content_unit, successor_parts_id)
                  SELECT p.id, NULL, CAST(NULLIF(:category_id, 0) AS integer), :hyperlink, :breadcrumbs::jsonb, :images::jsonb,
                         :technical::jsonb, :properties::jsonb, :downloads::jsonb,
-                        CASE WHEN u.name IS NOT NULL THEN CAST(:inhalt AS numeric) END, u.name
+                        CASE WHEN u.name IS NOT NULL THEN CAST(:inhalt AS numeric) END, u.name,
+                        CAST(NULLIF(:nachfolger, 0) AS integer)
                    FROM parts p
                    LEFT JOIN units u ON u.name = :inhalt_einheit
                   WHERE p.id = :parts_id
@@ -942,7 +955,8 @@ function savePartShopData($data) {
                         hugoshop_properties     = EXCLUDED.hugoshop_properties,
                         hugoshop_downloads      = EXCLUDED.hugoshop_downloads,
                         content_qty             = CASE WHEN :inhalt_setzen_menge = 1 THEN EXCLUDED.content_qty ELSE parts_ext.content_qty END,
-                        content_unit            = CASE WHEN :inhalt_setzen_einheit = 1 THEN EXCLUDED.content_unit ELSE parts_ext.content_unit END
+                        content_unit            = CASE WHEN :inhalt_setzen_einheit = 1 THEN EXCLUDED.content_unit ELSE parts_ext.content_unit END,
+                        successor_parts_id      = CASE WHEN :nachfolger_setzen = 1 THEN EXCLUDED.successor_parts_id ELSE parts_ext.successor_parts_id END
                  RETURNING parts_id
              ), eingabe AS (
                  -- je Kanal eine Zeile: ein doppelter Eintrag ließe ON CONFLICT
@@ -1038,6 +1052,8 @@ function savePartShopData($data) {
                 ':inhalt_einheit'        => $einheit,
                 ':inhalt_setzen_menge'   => $inhaltSetzen ? 1 : 0,
                 ':inhalt_setzen_einheit' => $inhaltSetzen ? 1 : 0,
+                ':nachfolger'            => $nachfolger,
+                ':nachfolger_setzen'     => $nachfolgerSetzen ? 1 : 0,
                 ':kanaele'      => json_encode($kanaele),
                 ':vollstaendig' => $vollstaendig ? 1 : 0,
                 ':versand_setzen'  => $versandSetzen ? 1 : 0,
@@ -1058,7 +1074,7 @@ function savePartShopData($data) {
         // Fremdschlüssel: Kategorie, Versandart oder Lieferbedingung gibt es
         // nicht (mehr) — etwa in der Ansicht Sortiment gelöscht
         if ('23503' === $e->getCode()) {
-            resultInfo(false, 'VALIDATION_ERROR', null, 'Kategorie, Versandart oder Lieferbedingung gibt es nicht (mehr)');
+            resultInfo(false, 'VALIDATION_ERROR', null, 'Kategorie, Versandart, Lieferbedingung oder Nachfolgeartikel gibt es nicht (mehr)');
             return;
         }
         throw $e;

@@ -159,6 +159,8 @@
             "height": "Korkeus",
             "minQty": "Vähimmäistilausmäärä",
             "minQtyHint": "Pienin tilausmäärä kaupassa; eBayssa erän koko.",
+            "successor": "Korvaava tuote",
+            "successorHint": "Korvaa tämän tuotteen. Jos tämä tuote on vanhentunut, sen tuotesivu ohjaa korvaavan tuotteen sivulle.",
             "contentQty": "Pakkauksen sisältö",
             "contentHint": "Pakkaustavaralle (rulla, tanko, säkki): yhden kappaleen sisältö, esim. 9 rullalle, jossa on 9 m. Kauppa näyttää siitä yksikköhinnan, ja toimittajatäsmäytys muuntaa yksikköhinnat pakkauksen hinnaksi.",
             "contentUnit": "Sisällön yksikkö",

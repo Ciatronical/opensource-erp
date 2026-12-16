@@ -159,6 +159,8 @@
             "height": "Výška",
             "minQty": "Minimální odběr",
             "minQtyHint": "Nejmenší objednací množství v obchodě; na eBay velikost dávky.",
+            "successor": "Nástupnický artikl",
+            "successorHint": "Nahrazuje tento artikl. Je-li tento artikl zastaralý, jeho stránka produktu přesměruje na stránku nástupce.",
             "contentQty": "Obsah balení",
             "contentHint": "U zboží v balení (role, tyč, pytel): obsah jednoho kusu, např. 9 u role s 9 m. Obchod z toho uvádí jednotkovou cenu, synchronizace s dodavatelem přepočítává ceny za jednotku na balení.",
             "contentUnit": "Jednotka obsahu",

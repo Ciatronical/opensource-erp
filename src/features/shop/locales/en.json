@@ -159,6 +159,8 @@
             "height": "Height",
             "minQty": "Minimum order quantity",
             "minQtyHint": "Smallest order quantity in the shop; on eBay the lot size.",
+            "successor": "Successor item",
+            "successorHint": "Replaces this item. If this item is obsolete, its product page forwards to that of the successor.",
             "contentQty": "Pack content",
             "contentHint": "For goods sold in packs (roll, bar, bag): content of one piece, e.g. 9 for a roll of 9 m. The shop derives the unit price from it, and the supplier sync converts prices per unit to the pack.",
             "contentUnit": "Unit of content",

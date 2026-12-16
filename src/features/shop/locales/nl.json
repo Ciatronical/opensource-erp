@@ -159,6 +159,8 @@
             "height": "Hoogte",
             "minQty": "Minimale afname",
             "minQtyHint": "Kleinste bestelhoeveelheid in de shop; bij eBay de kavelgrootte.",
+            "successor": "Opvolgend artikel",
+            "successorHint": "Vervangt dit artikel. Is dit artikel verouderd, dan verwijst de productpagina door naar die van de opvolger.",
             "contentQty": "Inhoud van de verpakking",
             "contentHint": "Voor verpakte goederen (rol, staaf, zak): inhoud van één stuk, bijv. 9 bij een rol van 9 m. De shop toont daarmee de prijs per eenheid en de leveranciersafgleich rekent prijzen per eenheid om naar de verpakking.",
             "contentUnit": "Eenheid van de inhoud",

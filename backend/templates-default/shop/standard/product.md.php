@@ -188,6 +188,9 @@ card-image-alt: <?= shopYaml($titel) ?>
 </div>
 <div class="col-md-6">
 <h2 class="mt-0">Produkteigenschaften</h2>
+<?php if (!empty($artikel['predecessors'])): ?>
+<p>Nachfolger von <?= $schutz(implode(', ', $artikel['predecessors'])) ?></p>
+<?php endif; ?>
 <h3 class="h5 pb-1">Preis</h3>
 <?php if ($artikel['taxrate'] > 0): ?>
 <div class="lead fw-bold"><?= shopMoney($artikel['price_net']) ?> <?= $schutz($waehrung) ?> <span class="ps-2 fw-lighter fs-6">ohne MwSt.</span></div>

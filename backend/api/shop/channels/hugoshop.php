@@ -125,7 +125,11 @@ function shopChannelHugoshopOldPages($db, int $kanal): array {
 
         if ('' !== $adresse && !isset($vergeben[shopHugoPath($name)])) {
             if (is_file($verzeichnis.'/'.$neu)) {
-                $inhalt = shopPageAsMoved((string)file_get_contents($verzeichnis.'/'.$neu), $adresse, $bauschluessel);
+                $inhalt = (string)file_get_contents($verzeichnis.'/'.$neu);
+                // Eine Weiterleitung auf den Nachfolgeartikel gilt unverändert
+                if (!shopPageIsForward($inhalt)) {
+                    $inhalt = shopPageAsMoved($inhalt, $adresse, $bauschluessel);
+                }
                 if ($inhalt !== file_get_contents($datei)) {
                     if (false === file_put_contents($datei, $inhalt, LOCK_EX)) {
                         throw new ApiError('SHOP_WRITE_FAILED', 'Datei nicht schreibbar: '.$datei);
@@ -143,6 +147,77 @@ function shopChannelHugoshopOldPages($db, int $kanal): array {
         }
     }
     return $ergebnis;
+}
+
+/**
+ * Produktseiten veralteter Artikel mit Nachfolger
+ *
+ * Nach den Aufträgen eines Laufs, über alle Artikel mit Nachfolger: Die Seite
+ * leitet weiter (shopPageAsForward), sobald der Artikel veraltet ist und die
+ * Seite des Nachfolgers in der Bereitstellung liegt — vorher führte sie ins
+ * Leere. Trifft das nicht mehr zu (Artikel wieder aktiv, Nachfolger aus dem
+ * Shop genommen), entsteht wieder die gewöhnliche Seite. Den Namen der Seite
+ * des Nachfolgers liest jeder Lauf neu; eine Umbenennung zieht so nach.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal HugoShop
+ * @return array Dateinamen der neu geschriebenen Weiterleitungen
+ * @throws ApiError SHOP_HUGOCMS_GRANTS, SHOP_PATH_*, SHOP_WRITE_FAILED
+ */
+function shopChannelHugoshopForwardPages($db, int $kanal): array {
+    if (!shopChannelHugoshopActive($db, $kanal)) {
+        return [];
+    }
+    $zeilen = $db->getAll(
+        "SELECT pe.parts_id, p.partnumber, COALESCE(pe.hugoshop_hyperlink, '') AS hyperlink,
+                z.id AS ziel_id, z.partnumber AS ziel_partnumber,
+                COALESCE(ze.hugoshop_hyperlink, '') AS ziel_hyperlink,
+                COALESCE(NULLIF(zc.title, ''), z.description) AS ziel_titel
+           FROM parts_ext pe
+           JOIN parts p ON p.id = pe.parts_id
+           JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal AS integer) AND pc.active
+           LEFT JOIN parts z ON z.id = shop_part_successor(p.id, CAST(:kanal_nachfolger AS integer))
+           LEFT JOIN parts_ext ze ON ze.parts_id = z.id
+           LEFT JOIN parts_channel_shop zc ON zc.parts_id = z.id AND zc.channel_id = pc.channel_id
+          WHERE pe.successor_parts_id IS NOT NULL
+          ORDER BY pe.parts_id",
+        [':kanal' => $kanal, ':kanal_nachfolger' => $kanal]
+    );
+    $verzeichnis = $zeilen ? shopContentDir($db, $kanal) : '';
+    if (!$zeilen || !is_dir($verzeichnis)) {
+        return [];
+    }
+    $bauschluessel = portalHugoBuildKey(portalHugoVersion($db, shopWebsiteOfChannel($db, $kanal)));
+
+    $geschrieben = [];
+    foreach ($zeilen as $zeile) {
+        $partsId = (int)$zeile['parts_id'];
+        $name = shopPageSlug((string)$zeile['hyperlink'], (string)$zeile['partnumber']).'.md';
+        $datei = $verzeichnis.'/'.$name;
+        $bisher = is_file($datei) ? (string)file_get_contents($datei) : '';
+
+        $ziel = null === $zeile['ziel_id']
+            ? '' : shopPageSlug((string)$zeile['ziel_hyperlink'], (string)$zeile['ziel_partnumber']).'.md';
+        $adresse = '' === $ziel ? '' : shopPageUrl($db, $kanal, $ziel);
+        $bereit = '' !== $adresse && is_file($verzeichnis.'/'.$ziel)
+            && !preg_match('/^draft:\s*true\s*$/m', (string)file_get_contents($verzeichnis.'/'.$ziel));
+
+        if (!$bereit) {
+            if (shopPageIsForward($bisher)) {
+                shopWriteProductPage($db, $kanal, $partsId);
+            }
+            continue;
+        }
+        $inhalt = shopPageAsForward($partsId, (string)$zeile['ziel_titel'], $adresse, $bauschluessel);
+        if ($inhalt === $bisher) {
+            continue;
+        }
+        if (false === file_put_contents($datei, $inhalt, LOCK_EX)) {
+            throw new ApiError('SHOP_WRITE_FAILED', 'Datei nicht schreibbar: '.$datei);
+        }
+        $geschrieben[] = $name;
+    }
+    return $geschrieben;
 }
 
 /**

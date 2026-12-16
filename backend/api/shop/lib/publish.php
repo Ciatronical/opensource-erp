@@ -413,7 +413,11 @@ function shopPageData($db, int $kanal, int $partsId): array {
                                                 THEN k.preis
                                                 ELSE k.preis * (1 + COALESCE(st.rate, 0)) END) AS base_price_gross,
                 -- Passt eine Versandart? Ohne passende wird nicht veröffentlicht
-                (SELECT row_to_json(v) FROM shop_part_shipping_check(p.id, CAST(:kanal_versand AS integer)) v) AS versand
+                (SELECT row_to_json(v) FROM shop_part_shipping_check(p.id, CAST(:kanal_versand AS integer)) v) AS versand,
+                -- Artikel, die dieser ersetzt (parts_ext.successor_parts_id)
+                (SELECT json_agg(v.partnumber ORDER BY v.partnumber)
+                   FROM parts_ext ve JOIN parts v ON v.id = ve.parts_id
+                  WHERE ve.successor_parts_id = p.id) AS predecessors
            FROM parts p
            LEFT JOIN parts_shipping_shop ps ON ps.parts_id = p.id
            LEFT JOIN LATERAL shop_part_delivery(p.id, CAST(:kanal_lieferzeit AS integer)) lz ON true
@@ -520,6 +524,8 @@ function shopPageData($db, int $kanal, int $partsId): array {
             'content_unit'     => null === ($zeile['content_qty'] ?? null) ? null : (string)$zeile['content_unit'],
             'base_price_net'   => null === ($zeile['base_price_net'] ?? null) ? null : (float)$zeile['base_price_net'],
             'base_price_gross' => null === ($zeile['base_price_gross'] ?? null) ? null : (float)$zeile['base_price_gross'],
+            // Artikelnummern, die dieser Artikel ersetzt („Nachfolger von …“)
+            'predecessors' => $liste($zeile['predecessors'] ?? null),
             // Für lastmod im Front Matter — Hugo übernimmt es in die Sitemap
             'mtime'       => empty($zeile['mtime']) ? '' : (new DateTimeImmutable($zeile['mtime']))->format(DATE_ATOM),
         ],
@@ -1099,6 +1105,48 @@ function shopPageAsMoved(string $inhalt, string $adresse, string $bauschluessel)
         'slug'         => null,
         'aliases'      => null,
     ]) ?? throw new ApiError('SHOP_PAGE_NO_FRONT_MATTER', 'Die Seite hat kein Front Matter — Verweis auf die neue Adresse nicht möglich');
+}
+
+/** Layout einer weiterleitenden Produktseite (layouts/_default im Webseiten-Paket) */
+const SHOP_PAGE_FORWARD_LAYOUT = 'oserp-weiterleitung';
+
+/**
+ * Produktseite eines ersetzten Artikels: leitet auf die des Nachfolgers weiter
+ *
+ * Anders als bei einer Umbenennung ist der Nachfolger ein anderes Produkt —
+ * der Besucher soll dort ankommen, nicht den alten Artikel sehen. Das Layout
+ * des Webseiten-Pakets leitet sofort weiter; Suchmaschinen werten das wie
+ * eine dauerhafte Umleitung. Kennt die Webseite das Layout nicht, zeigt sie
+ * den Hinweis mit dem Link. In Sitemap und Kategorien fehlt die Seite wie in
+ * shopPageAsMoved().
+ *
+ * @param int $partsId ersetzter Artikel
+ * @param string $titel Bezeichnung des Nachfolgers
+ * @param string $adresse vollständige Adresse seiner Seite
+ * @param string $bauschluessel build oder _build (portalHugoBuildKey)
+ * @return string
+ */
+function shopPageAsForward(int $partsId, string $titel, string $adresse, string $bauschluessel): string {
+    $schutz = fn(string $wert) => htmlspecialchars($wert, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+    return "---\n"
+        .'title: '.shopYaml($titel)."\n"
+        .'canonical: '.shopYaml($adresse)."\n"
+        .'layout: '.SHOP_PAGE_FORWARD_LAYOUT."\n"
+        ."type: produkt\n"
+        .$bauschluessel.": {list: never, render: always}\n"
+        .SHOP_PAGE_PART_KEY.': '.$partsId."\n"
+        ."---\n\n"
+        .'<p>Dieser Artikel wurde ersetzt durch: <a href="'.$schutz($adresse).'">'.$schutz($titel)."</a></p>\n";
+}
+
+/**
+ * Leitet diese Produktseite auf einen Nachfolger weiter?
+ *
+ * @param string $inhalt Inhalt der Seite
+ * @return bool
+ */
+function shopPageIsForward(string $inhalt): bool {
+    return 1 === preg_match('/\A\s*---\R(?:(?!---).*\R)*layout: '.SHOP_PAGE_FORWARD_LAYOUT.'\R/', $inhalt);
 }
 
 /**
@@ -2188,6 +2236,19 @@ function shopPublishSite($db, int $kanal, array $zahlen, bool $bauen, callable $
         }
     } catch (Throwable $e) {
         $fehler('Paketabgleich fehlgeschlagen: '.$e->getMessage());
+    }
+
+    // Seiten veralteter Artikel auf ihren Nachfolger weiterleiten. Vor den
+    // Seiten unter früherem Namen: die übernehmen die Weiterleitung
+    try {
+        $weiter = shopChannelHugoshopForwardPages($db, $kanal);
+        if ($weiter) {
+            $zahlen['entfernt'] += count($weiter);
+            $sagen(sprintf('Weiterleitung auf den Nachfolgeartikel (%d): %s', count($weiter),
+                implode(', ', array_slice($weiter, 0, SHOP_MELDUNGEN_JE_AUFTRAG)).(count($weiter) > SHOP_MELDUNGEN_JE_AUFTRAG ? ' …' : '')));
+        }
+    } catch (Throwable $e) {
+        $fehler('Weiterleitung auf Nachfolgeartikel nicht geprüft: '.$e->getMessage());
     }
 
     // Seiten unter früherem Namen auf die heutige verweisen lassen, verwaiste

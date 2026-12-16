@@ -159,6 +159,8 @@
             "height": "Hauteur",
             "minQty": "Quantité minimale",
             "minQtyHint": "Plus petite quantité commandable dans la boutique ; sur eBay la taille du lot.",
+            "successor": "Article de remplacement",
+            "successorHint": "Remplace cet article. Si cet article est obsolète, sa page produit redirige vers celle du remplaçant.",
             "contentQty": "Contenu du conditionnement",
             "contentHint": "Pour les articles conditionnés (rouleau, barre, sac) : contenu d’une pièce, p. ex. 9 pour un rouleau de 9 m. La boutique en déduit le prix à l’unité et la synchronisation fournisseur convertit les prix par unité au conditionnement.",
             "contentUnit": "Unité du contenu",

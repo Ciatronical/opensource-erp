@@ -159,6 +159,8 @@
             "height": "Højde",
             "minQty": "Mindstekøb",
             "minQtyHint": "Mindste bestillingsmængde i butikken; på eBay lotstørrelsen.",
+            "successor": "Efterfølgende vare",
+            "successorHint": "Erstatter denne vare. Er varen udgået, viderestiller dens produktside til efterfølgerens.",
             "contentQty": "Pakkens indhold",
             "contentHint": "For varer i pakninger (rulle, stang, sæk): indholdet af ét stk., f.eks. 9 for en rulle med 9 m. Butikken viser enhedsprisen ud fra det, og leverandørsynkroniseringen omregner priser pr. enhed til pakningen.",
             "contentUnit": "Indholdets enhed",

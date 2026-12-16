@@ -159,6 +159,8 @@
             "height": "Aukštis",
             "minQty": "Mažiausias kiekis",
             "minQtyHint": "Mažiausias užsakymo kiekis parduotuvėje; eBay – partijos dydis.",
+            "successor": "Pakaitinė prekė",
+            "successorHint": "Pakeičia šią prekę. Jei ši prekė pasenusi, jos puslapis nukreipia į pakaitinės prekės puslapį.",
             "contentQty": "Pakuotės turinys",
             "contentHint": "Pakuotėmis parduodamoms prekėms (ritinys, strypas, maišas): vieno vieneto turinys, pvz., 9 ritiniui su 9 m. Parduotuvė pagal tai rodo vieneto kainą, o tiekėjo sinchronizavimas perskaičiuoja vieneto kainas pakuotei.",
             "contentUnit": "Turinio vienetas",

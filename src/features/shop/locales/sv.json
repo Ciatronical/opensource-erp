@@ -159,6 +159,8 @@
             "height": "Höjd",
             "minQty": "Minsta antal",
             "minQtyHint": "Minsta beställningsmängd i butiken; på eBay partistorleken.",
+            "successor": "Ersättningsartikel",
+            "successorHint": "Ersätter denna artikel. Om artikeln är utgången vidarebefordrar dess produktsida till ersättarens.",
             "contentQty": "Förpackningens innehåll",
             "contentHint": "För varor i förpackning (rulle, stång, säck): innehållet i ett stycke, t.ex. 9 för en rulle med 9 m. Butiken visar jämförpriset utifrån det, och leverantörssynkningen räknar om priser per enhet till förpackningen.",
             "contentUnit": "Innehållets enhet",

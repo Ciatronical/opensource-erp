@@ -213,6 +213,24 @@ verweist die alte Seite auf sich selbst. Das Theme inter-data kann es; eigene
 `layouts/partials/head.html` brauchen
 `{{ .Params.canonical | default .Permalink }}`.
 
+**Nachfolgeartikel** (2026-12-16). Ersetzt ein Lieferant einen Artikel durch
+einen anderen, trägt die Artikelmaske am alten den Nachfolger ein
+(`parts_ext.successor_parts_id`). Ist der alte Artikel veraltet und liegt die
+Seite des Nachfolgers vor, schreibt der Lauf die alte Seite als Weiterleitung
+(`shopChannelHugoshopForwardPages`, Layout `oserp-weiterleitung` im
+Webseiten-Paket). Sie fehlt dann in Sitemap, Kategorien und Shop-Suche; auch
+frühere Namen der Seite leiten weiter. Ist der Nachfolger selbst veraltet, gilt
+dessen Nachfolger (`shop_part_successor`). Fällt das Ziel weg, entsteht wieder
+die gewöhnliche Seite mit „nicht verfügbar“. Die Vorlage bekommt
+`artikel.predecessors` (Artikelnummern) für „Nachfolger von …“.
+
+**Beim Lieferanten fehlende Artikel** (2026-12-16). Findet der Artikelabgleich
+einen Artikel in zwei Läufen nacheinander nicht, wird er am Ende des
+vollständigen Laufs nicht verfügbar (`vendor_part_sync_missing`). Fehlen mehr
+als 10 % der geprüften Artikel, ändert er nichts und meldet es im Protokoll.
+Führt der Lieferant den Artikel unter einer anderen Nummer, gehört sie als
+Lieferanten-Artikelnummer an den Artikel — sonst sperrt ihn der Abgleich.
+
 > **Überholt (2026-11-12):** Wird der Artikel im Shop angeboten, ist
 > „Produktseite“ Pflichtfeld, und die Artikelnummer wird für den Namen nicht
 > mehr verwendet — auch nicht als Anhang. Der Rückfall auf die Artikelnummer

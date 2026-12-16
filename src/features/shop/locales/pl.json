@@ -159,6 +159,8 @@
             "height": "Wysokość",
             "minQty": "Minimalna ilość",
             "minQtyHint": "Najmniejsza ilość zamówienia w sklepie; w eBay wielkość partii.",
+            "successor": "Artykuł zastępczy",
+            "successorHint": "Zastępuje ten artykuł. Jeśli ten artykuł jest wycofany, jego strona produktu przekierowuje na stronę następcy.",
             "contentQty": "Zawartość opakowania",
             "contentHint": "Dla towaru w opakowaniach (rolka, pręt, worek): zawartość jednej sztuki, np. 9 dla rolki 9 m. Sklep podaje na tej podstawie cenę jednostkową, a synchronizacja z dostawcą przelicza ceny za jednostkę na opakowanie.",
             "contentUnit": "Jednostka zawartości",

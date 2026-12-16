@@ -159,6 +159,8 @@
             "height": "Augstums",
             "minQty": "Minimālais daudzums",
             "minQtyHint": "Mazākais pasūtījuma daudzums veikalā; eBay – partijas lielums.",
+            "successor": "Aizstājējprece",
+            "successorHint": "Aizstāj šo preci. Ja šī prece ir novecojusi, tās produkta lapa pāradresē uz aizstājējpreces lapu.",
             "contentQty": "Iepakojuma saturs",
             "contentHint": "Iepakotām precēm (rullis, stienis, maiss): vienas vienības saturs, piem., 9 rullim ar 9 m. Veikals no tā rāda vienības cenu, un piegādātāja sinhronizācija pārrēķina vienības cenas uz iepakojumu.",
             "contentUnit": "Satura mērvienība",

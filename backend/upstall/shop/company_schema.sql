@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS parts_ext
     hugoshop_search         tsvector,
     content_qty             numeric(15,5),
     content_unit            varchar(20),
+    successor_parts_id      integer,
     CONSTRAINT parts_ext_parts_id_key UNIQUE (parts_id),
     CONSTRAINT parts_ext_parts_id_fk FOREIGN KEY (parts_id)
         REFERENCES parts (id) ON UPDATE NO ACTION ON DELETE CASCADE
@@ -133,6 +134,17 @@ COMMENT ON COLUMN parts_ext.hugoshop_search         IS 'Suchindex der Shop-Suche
 -- Nachgetragen: in bestehenden Datenbanken gibt es die Tabelle schon.
 ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_qty  numeric(15,5);
 ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_unit varchar(20);
+ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS successor_parts_id integer;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE conrelid = 'parts_ext'::regclass AND conname = 'parts_ext_successor_fk') THEN
+        ALTER TABLE parts_ext
+            ADD CONSTRAINT parts_ext_successor_fk FOREIGN KEY (successor_parts_id)
+            REFERENCES parts (id) ON DELETE SET NULL;
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS parts_ext_successor_idx ON parts_ext (successor_parts_id) WHERE successor_parts_id IS NOT NULL;
+COMMENT ON COLUMN parts_ext.successor_parts_id      IS 'Nachfolgeartikel (parts.id): Ist dieser Artikel veraltet, leitet seine Produktseite auf die des Nachfolgers weiter (shop_part_successor)';
 COMMENT ON COLUMN parts_ext.content_qty             IS 'Gebindeware: Inhalt eines Stücks in content_unit (Rolle mit 9 m = 9); NULL = kein Gebinde. Daraus entstehen der Grundpreis im Shop und die Umrechnung im Lieferantenabgleich';
 COMMENT ON COLUMN parts_ext.content_unit            IS 'Gebindeware: Einheit des Inhalts (units.name, etwa m, m², kg); nur zusammen mit content_qty';
 
@@ -680,6 +692,31 @@ CREATE OR REPLACE FUNCTION shop_part_available(p_parts_id integer, p_channel_id 
      WHERE p.id = p_parts_id
 $$;
 
+-- Der Artikel, auf den die Produktseite eines veralteten Artikels in diesem
+-- HugoShop weiterleitet (2026-12-16): der Nachfolger, ist er selbst veraltet,
+-- dessen Nachfolger und so fort. NULL, wenn der Artikel nicht veraltet ist,
+-- keinen Nachfolger hat oder die Kette bei keinem angebotenen Artikel endet
+-- (auch bei einem Ringschluss).
+CREATE OR REPLACE FUNCTION shop_part_successor(p_parts_id integer, p_channel_id integer) RETURNS integer
+    LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE kette AS (
+        SELECT pe.successor_parts_id AS id, ARRAY[pe.parts_id] AS weg
+          FROM parts_ext pe
+          JOIN parts p ON p.id = pe.parts_id AND p.obsolete
+         WHERE pe.parts_id = p_parts_id AND pe.successor_parts_id IS NOT NULL
+        UNION ALL
+        SELECT pe.successor_parts_id, k.weg || k.id
+          FROM kette k
+          JOIN parts p ON p.id = k.id AND p.obsolete
+          JOIN parts_ext pe ON pe.parts_id = k.id AND pe.successor_parts_id IS NOT NULL
+         WHERE NOT k.id = ANY (k.weg)
+    )
+    SELECT k.id
+      FROM kette k
+      JOIN parts p ON p.id = k.id AND NOT COALESCE(p.obsolete, false)
+      JOIN parts_channel_shop pc ON pc.parts_id = k.id AND pc.channel_id = p_channel_id AND pc.active
+$$;
+
 -- Auftrag in die Warteschlange (batchjob_hugoshop), sofern nicht schon ein
 -- gleicher offen ist. Gleiche Aufträge verschiedener Kanäle sind keine
 -- Doppel. Liefert die Auftragsnummer, 0 wenn schon offen oder den Kanal nicht
@@ -764,11 +801,10 @@ $$;
 -- HugoShop, in dem er angeboten wird und der automatisch neu veröffentlicht
 -- (shop_auto_publish). Ändert sich dabei der Dateiname (neue
 -- Produktseiten-Kennung, neue Artikelnummer ohne Kennung), steht der alte im
--- param des Auftrags: der Lauf entfernt die Seite unter dem alten Namen,
--- sonst bliebe sie verwaist mit altem Preis online. Ein eigener remove_part
--- ginge nicht — shop_queue_job hebt Aufträge der Gegenrichtung für dieselbe
--- Artikelnummer auf. Gilt nur der erste alte Name: Zwischennamen vor dem
--- nächsten Lauf gab es auf der Webseite nie.
+-- param des Auftrags: der Lauf lässt die Seite unter dem alten Namen stehen
+-- und auf die neue verweisen (shopChannelHugoshopOldPages). Gilt nur der
+-- erste alte Name: Zwischennamen vor dem nächsten Lauf gab es auf der
+-- Webseite nie.
 CREATE OR REPLACE FUNCTION shop_queue_page_rewrite(p_parts_id integer, p_partnumber text, p_old_file text)
     RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
@@ -855,9 +891,11 @@ $$ LANGUAGE plpgsql;
 -- Änderung an den Shop-Angaben eines Artikels (parts_ext: Bilder, Kategorie,
 -- Navigationspfad, technische Daten, Eigenschaften, Downloads, Kennung der
 -- Produktseite): sie stehen nur auf den Seiten der HugoShops. Seite neu, nur
--- bei shop_auto_publish; eine neue Kennung entfernt die Seite unter dem
--- alten Namen (shop_queue_page_rewrite). Eine neue Zeile löst nichts aus —
--- veröffentlicht wird ein Artikel zum ersten Mal vom Benutzer.
+-- bei shop_auto_publish; bei einer neuen Kennung verweist die Seite unter dem
+-- alten Namen auf die neue (shop_queue_page_rewrite). Ein neuer oder
+-- entfallener Nachfolgeartikel betrifft auch dessen Seite: sie nennt ihre
+-- Vorgänger. Eine neue Zeile löst nichts aus — veröffentlicht wird ein
+-- Artikel zum ersten Mal vom Benutzer.
 CREATE OR REPLACE FUNCTION parts_ext_shop_auto_publish() RETURNS trigger AS $$
 DECLARE
     nummer text;
@@ -874,6 +912,11 @@ BEGIN
     alt := shop_page_file_name(OLD.hugoshop_hyperlink, nummer);
     neu := shop_page_file_name(NEW.hugoshop_hyperlink, nummer);
     PERFORM shop_queue_page_rewrite(NEW.parts_id, nummer, CASE WHEN alt IS DISTINCT FROM neu THEN alt END);
+    IF OLD.successor_parts_id IS DISTINCT FROM NEW.successor_parts_id THEN
+        PERFORM shop_queue_page_rewrite(p.id, p.partnumber, NULL)
+           FROM parts p
+          WHERE p.id IN (OLD.successor_parts_id, NEW.successor_parts_id);
+    END IF;
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
@@ -1084,7 +1127,8 @@ DO $$ BEGIN
               OR OLD.hugoshop_downloads IS DISTINCT FROM NEW.hugoshop_downloads
               OR OLD.hugoshop_extra IS DISTINCT FROM NEW.hugoshop_extra
               OR OLD.content_qty IS DISTINCT FROM NEW.content_qty
-              OR OLD.content_unit IS DISTINCT FROM NEW.content_unit)
+              OR OLD.content_unit IS DISTINCT FROM NEW.content_unit
+              OR OLD.successor_parts_id IS DISTINCT FROM NEW.successor_parts_id)
         EXECUTE FUNCTION parts_ext_shop_auto_publish();
 END $$;
 

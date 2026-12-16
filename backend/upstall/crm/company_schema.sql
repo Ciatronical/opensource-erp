@@ -3865,7 +3865,9 @@ $function$;
 --                der Zuordnung zu diesem Lieferanten, aber nur ein leeres
 --                Feld: eine von Hand gepflegte Nummer bleibt stehen
 --   not_found    true: beim Lieferanten nicht (mehr) gefunden — geprüft,
---                nichts übernommen, steht als unverändert mit Hinweis in der Liste
+--                nichts übernommen, steht als unverändert mit Hinweis in der
+--                Liste. Erst wenn er auch im nächsten vollständigen Lauf fehlt,
+--                gilt er als nicht verfügbar (vendor_part_sync_missing)
 --   available    true/false -> parts_channel_shop.unavailable (alle Kanäle des Artikels)
 --   ext          Objekt mit breadcrumbs, technical_data, properties, downloads,
 --                images, extra -> parts_ext.hugoshop_*
@@ -4218,6 +4220,82 @@ BEGIN
      WHERE id = p_sync_id;
 
     RETURN json_build_object('updated', v_updated, 'unchanged', v_unchanged, 'unknown', v_unknown, 'error', v_error);
+END;
+$function$;
+
+-- Beim Lieferanten fehlende Artikel am Ende eines vollständigen Laufs
+-- (2026-12-16): Wurde ein Artikel in diesem Lauf nicht gefunden und in dem
+-- Lauf davor, der ihn geprüft hat, ebenfalls nicht, gilt er in allen Kanälen
+-- als nicht verfügbar. Findet ihn ein späterer Lauf wieder, setzt
+-- vendor_part_sync_apply() ihn zurück. Ein einzelner Fehlschlag ändert nichts:
+-- er kann an der Suche des Lieferanten liegen. Aus demselben Grund geschieht
+-- nichts, wenn mehr als p_max_percent der geprüften Artikel fehlen.
+-- Nicht im Probelauf und nicht bei begrenzter Artikelzahl.
+--
+-- Rückgabe: missing (in diesem Lauf nicht gefunden), disabled (neu nicht
+-- verfügbar), blocked (zu viele fehlen, nichts geändert)
+CREATE OR REPLACE FUNCTION vendor_part_sync_missing(p_sync_id integer, p_max_percent numeric DEFAULT 10)
+    RETURNS json
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    c_text     CONSTANT text := 'Beim Lieferanten nicht gefunden';   -- wie vendor_part_sync_apply()
+    v_sync     vendor_part_syncs%ROWTYPE;
+    v_missing  integer;
+    v_disabled integer := 0;
+BEGIN
+    SELECT * INTO v_sync FROM vendor_part_syncs WHERE id = p_sync_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Artikelabgleich % gibt es nicht', p_sync_id;
+    END IF;
+
+    SELECT count(DISTINCT parts_id) INTO v_missing
+      FROM vendor_part_sync_items
+     WHERE sync_id = p_sync_id AND message LIKE c_text || '%';
+
+    IF v_sync.dry_run OR COALESCE(v_sync.part_limit, 0) > 0 OR v_missing = 0
+       OR to_regclass('parts_channel_shop') IS NULL THEN
+        RETURN json_build_object('missing', v_missing, 'disabled', 0, 'blocked', false);
+    END IF;
+    IF v_missing * 100 > v_sync.parts_done * p_max_percent THEN
+        RETURN json_build_object('missing', v_missing, 'disabled', 0, 'blocked', true);
+    END IF;
+
+    WITH fehlt AS (
+        SELECT DISTINCT parts_id
+          FROM vendor_part_sync_items
+         WHERE sync_id = p_sync_id AND message LIKE c_text || '%' AND parts_id IS NOT NULL
+    ), vorher AS (
+        -- letztes Ergebnis des Artikels vor diesem Lauf
+        SELECT DISTINCT ON (i.parts_id) i.parts_id, i.message
+          FROM fehlt f
+          JOIN vendor_part_sync_items i ON i.parts_id = f.parts_id AND i.sync_id < p_sync_id
+          JOIN vendor_part_syncs s ON s.id = i.sync_id AND s.vendor_id = v_sync.vendor_id AND NOT s.dry_run
+         ORDER BY i.parts_id, i.id DESC
+    ), gesperrt AS (
+        UPDATE parts_channel_shop pc
+           SET unavailable = true, mtime = now()
+          FROM vorher v
+         WHERE v.message LIKE c_text || '%'
+           AND pc.parts_id = v.parts_id
+           AND NOT COALESCE(pc.unavailable, false)
+        RETURNING pc.parts_id
+    ), vermerkt AS (
+        UPDATE vendor_part_sync_items i
+           SET result  = 'updated',
+               changes = jsonb_build_object('available', jsonb_build_object('old', true, 'new', false)),
+               message = c_text || ' (zweiter Lauf in Folge)'
+         WHERE i.sync_id = p_sync_id
+           AND i.parts_id IN (SELECT parts_id FROM gesperrt)
+        RETURNING i.parts_id
+    )
+    SELECT count(DISTINCT parts_id) INTO v_disabled FROM vermerkt;
+
+    UPDATE vendor_part_syncs
+       SET parts_updated = parts_updated + v_disabled, parts_unchanged = parts_unchanged - v_disabled
+     WHERE id = p_sync_id;
+
+    RETURN json_build_object('missing', v_missing, 'disabled', v_disabled, 'blocked', false);
 END;
 $function$;
 

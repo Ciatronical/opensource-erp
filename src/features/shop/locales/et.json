@@ -159,6 +159,8 @@
             "height": "Kõrgus",
             "minQty": "Minimaalne kogus",
             "minQtyHint": "Väikseim tellimiskogus poes; eBays partii suurus.",
+            "successor": "Asendustoode",
+            "successorHint": "Asendab seda toodet. Kui see toode on aegunud, suunab selle tooteleht edasi asendustoote lehele.",
             "contentQty": "Pakendi sisu",
             "contentHint": "Pakendikauba (rull, latt, kott) puhul: ühe tüki sisu, nt 9 rulli puhul, milles on 9 m. Pood näitab selle põhjal ühikuhinda ja tarnija sünkroonimine arvutab ühikuhinnad pakendi hinnaks.",
             "contentUnit": "Sisu ühik",

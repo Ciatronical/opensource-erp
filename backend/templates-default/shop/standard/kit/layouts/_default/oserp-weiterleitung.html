@@ -1,0 +1,19 @@
+{{- /*
+  Produktseite eines ersetzten Artikels: leitet sofort auf die Seite des
+  Nachfolgers weiter (OSERP, shopPageAsForward). canonical nennt die neue
+  Adresse; der Text mit dem Link ist der Rückfall ohne automatische
+  Weiterleitung.
+*/ -}}
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+<meta charset="utf-8">
+<title>{{ .Title }}</title>
+<link rel="canonical" href="{{ .Params.canonical }}">
+<meta http-equiv="refresh" content="0; url={{ .Params.canonical }}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+{{ .Content }}
+</body>
+</html>

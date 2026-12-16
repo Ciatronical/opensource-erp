@@ -159,6 +159,8 @@
             "height": "Altura",
             "minQty": "Quantidade mínima",
             "minQtyHint": "Menor quantidade de encomenda na loja; no eBay o tamanho do lote.",
+            "successor": "Artigo sucessor",
+            "successorHint": "Substitui este artigo. Se este artigo estiver obsoleto, a sua página de produto redireciona para a do sucessor.",
             "contentQty": "Conteúdo da embalagem",
             "contentHint": "Para mercadoria em embalagens (rolo, barra, saco): conteúdo de uma peça, p. ex. 9 para um rolo de 9 m. A loja mostra assim o preço por unidade e a sincronização com o fornecedor converte os preços por unidade para a embalagem.",
             "contentUnit": "Unidade do conteúdo",

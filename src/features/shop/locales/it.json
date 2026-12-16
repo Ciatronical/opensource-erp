@@ -159,6 +159,8 @@
             "height": "Altezza",
             "minQty": "Quantità minima",
             "minQtyHint": "Quantità minima ordinabile nel negozio; su eBay la dimensione del lotto.",
+            "successor": "Articolo sostitutivo",
+            "successorHint": "Sostituisce questo articolo. Se questo articolo è obsoleto, la sua pagina prodotto reindirizza a quella del sostituto.",
             "contentQty": "Contenuto della confezione",
             "contentHint": "Per merce in confezione (rotolo, barra, sacco): contenuto di un pezzo, ad es. 9 per un rotolo da 9 m. Il negozio ne ricava il prezzo unitario e la sincronizzazione fornitori converte i prezzi per unità alla confezione.",
             "contentUnit": "Unità del contenuto",
