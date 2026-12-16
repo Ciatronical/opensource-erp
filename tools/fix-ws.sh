@@ -163,7 +163,17 @@ show_info() {
     echo ""
 }
 
-git pull
+# Schlägt der Pull fehl, hier abbrechen: Ein Commit auf dem alten Stand würde
+# beim Push abgelehnt und zöge einen Merge nach sich. Zweige ohne Upstream
+# haben nichts zu holen und laufen ohne Pull weiter.
+if git rev-parse --abbrev-ref '@{upstream}' > /dev/null 2>&1 && ! git pull; then
+    echo "" >&2
+    echo -e "${C_RED}${C_BOLD}Abbruch: git pull ist fehlgeschlagen — es wurde nichts committet.${C_RESET}" >&2
+    echo "  Lokale Änderungen im Weg:  git stash && git pull && git stash pop" >&2
+    echo "  Offener Merge/Konflikt:    Konflikt lösen, dann git add <datei> && git commit" >&2
+    echo "  Danach fix-ws.sh erneut aufrufen." >&2
+    exit 1
+fi
 show_info
 
 # --- Optionen parsen ---
