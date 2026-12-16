@@ -28,10 +28,10 @@ const OFFICE_TOKEN_TTL = 43200;
 /** Adresse von Collabora Online, wenn in der Firmenkonfiguration nichts steht (Standard-Port am selben Rechner) */
 const OFFICE_DEFAULT_SERVER_URL = 'http://127.0.0.1:9980';
 
-/** Dateitypen für „Neues Dokument", wenn in der Firmenkonfiguration nichts steht */
+/** Dateitypen für „Neues Dokument", wenn der Schalter „Freie Dateiformate für neue Dokumente" aus ist */
 const OFFICE_DEFAULT_NEW_EXTENSIONS = 'docx,xlsx,pptx';
 
-/** … und mit dem Schalter „Freie Dateiformate für neue Dokumente" (office_free_formats): OpenDocument */
+/** … und wenn er an ist (office_free_formats, Standard): OpenDocument */
 const OFFICE_FREE_NEW_EXTENSIONS = 'odt,ods,odp';
 
 /** Wurzel aller Mandanten-Datenverzeichnisse (wie FM_DATA_BASE_DIR im Dateimanager) */

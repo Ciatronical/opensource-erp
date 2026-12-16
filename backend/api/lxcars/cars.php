@@ -1892,12 +1892,6 @@ function mapScanData($data) {
 }
 
 /**
- * Hilfsfunktion: Parst Scan-Datumsangaben in PostgreSQL-kompatibles Format
- * Formate: "03.26" → "2026-03-01", "03.2026" → "2026-03-01",
- *          "15.03.2020" → "2020-03-15", "03/26" → "2026-03-01"
- * Gibt null zurück wenn das Datum nicht geparst werden kann
- */
-/**
  * Erkennt anhand der Scan-Rohdaten, ob das Fahrzeug der Personenbeförderung
  * dient (Taxi/Mietwagen/Krankenkraftwagen) — diese haben jährliche HU (12/12).
  * Quelle sind die Bemerkungen (Feld 22) sowie die Aufbau-/Klassenfelder.
@@ -1931,9 +1925,23 @@ function _scanYear2($yy) {
     return $year;
 }
 
+/**
+ * Hilfsfunktion: Parst Scan-Datumsangaben in PostgreSQL-kompatibles Format
+ * Formate: "03.26" → "2026-03-01", "03.2026" → "2026-03-01",
+ *          "15.03.2020" → "2020-03-15", "03/26" → "2026-03-01",
+ *          "2020-03-15" und "2020-03-15T00:00:00" → "2020-03-15"
+ * Gibt null zurück wenn das Datum nicht geparst werden kann
+ */
 function parseScanDate($dateStr) {
     if (empty($dateStr)) return null;
     $dateStr = trim($dateStr);
+
+    // ISO, auch mit Uhrzeit (fahrzeugschein-scanner.de liefert "ez" seit April 2026 teils so).
+    // "0001-01-01T00:00:00" steht dort für „nicht erkannt".
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:T|$)/', $dateStr, $m)) {
+        $valid = intval($m[1]) >= 1886 && checkdate(intval($m[2]), intval($m[3]), intval($m[1]));
+        return $valid ? "$m[1]-$m[2]-$m[3]" : null;
+    }
 
     // Trennzeichen normalisieren: / → .
     $dateStr = str_replace('/', '.', $dateStr);
@@ -1991,6 +1999,16 @@ function parseScanDate($dateStr) {
 }
 
 /**
+ * Hilfsfunktion: Erstzulassung aus den Scan-Rohdaten.
+ * Maßgeblich ist der gelesene Text (ez_string). "ez" ist daraus abgeleitet und bei
+ * unvollständiger Lesung falsch ergänzt (".09.2015" → "2026-06-09"), zählt also nur ohne Text.
+ */
+function parseScanFirstRegistration($scanData) {
+    $text = trim($scanData['ez_string'] ?? '');
+    return parseScanDate($text !== '' ? $text : ($scanData['ez'] ?? ''));
+}
+
+/**
  * Hilfsfunktion: Mappt Scan-Rohdaten auf Car-Felder + KBA-Daten
  *
  * Gibt zurück: { car: {...}, kba: {...}, owner: {...} }
@@ -2033,7 +2051,7 @@ function mapScanToCarFields($scanData) {
         'c_3'      => mb_substr(strtoupper($tsnFull), 0, 10),
         'c_fin'    => mb_substr(strtoupper($scanData['vin'] ?? ''), 0, 30),
         'c_finchk' => mb_substr($scanData['field_3'] ?? '', 0, 1),
-        'c_d'      => parseScanDate($scanData['ez'] ?? ''),
+        'c_d'      => parseScanFirstRegistration($scanData),
         'c_hu'     => parseScanDate($scanData['hu'] ?? ''),
         'c_em'     => mb_substr($scanData['field_14_1'] ?? ($scanData['field_14'] ?? ''), 0, 6),
         'c_pb'     => detectPassengerTransport($scanData),

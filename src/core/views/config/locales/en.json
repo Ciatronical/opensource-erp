@@ -928,7 +928,7 @@
         "officeWopiUrl": "Office editor: address of OpensourceERP",
         "officeWopiUrl_help": "Address at which the editor reaches OpensourceERP to fetch and save files. Empty = the address the user is currently using in the browser.",
         "officeFreeFormats": "Open file formats for new documents",
-        "officeFreeFormats_help": "New documents in the file manager are created in the open OpenDocument formats (ODT, ODS, ODP) instead of Word, Excel and PowerPoint files (DOCX, XLSX, PPTX). Existing files stay as they are.",
+        "officeFreeFormats_help": "New documents in the file manager are created in the open OpenDocument formats (ODT, ODS, ODP) instead of Word, Excel and PowerPoint files (DOCX, XLSX, PPTX). Existing files stay as they are. On by default.",
         "officeNewExtensions": "New documents: file types",
         "officeNewExtensions_help": "For special cases only: your own list of file extensions for the “New document” buttons, comma-separated. Leave empty and the switch “Open file formats for new documents” decides. A list of your own takes precedence over the switch.",
         "editorBuiltinFirst": "Built-in editors first",

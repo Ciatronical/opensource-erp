@@ -404,7 +404,7 @@ async function loadConfigFile() {
  * Normalisiert die CRM-Konfiguration aus den Prop-Daten (API)
  *
  * Konvertiert DB-Formate in JavaScript-Typen:
- * - Checkboxen: 't'/'f'/'1'/'0' → true/false
+ * - Checkboxen: 't'/'f'/'1'/'0' → true/false; nie gespeichert → `default` des Felds (sonst aus)
  * - Dynamic-Selects: String-IDs → Number
  *
  * Liest aus den Props (Parent hat frische API-Daten geladen),
@@ -413,7 +413,8 @@ async function loadConfigFile() {
 function normalizeCrmDefaults() {
     crmDefaultsConfig.value.forEach(field => {
         if (field.type === 'checkbox') {
-            const value = props.crmDefaults[field.name];
+            const saved = props.crmDefaults[field.name];
+            const value = saved === undefined || saved === null || saved === '' ? field.default : saved;
             // Robuste Boolean-Konvertierung für verschiedene DB-Formate
             props.crmDefaults[field.name] =
                 value === true ||

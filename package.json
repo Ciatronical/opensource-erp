@@ -52,16 +52,16 @@
         "vue": "^3.5.47",
         "vue-chartjs": "^5.3.7",
         "vue-draggable-plus": "^0.6.1",
-        "vue-i18n": "^11.5.1",
+        "vue-i18n": "^11.5.2",
         "vue-router": "^5.7.1",
         "vue3-emoji-picker": "^2.1.0",
         "vuefinder": "^4.9.1",
-        "vuetify": "^4.4.0",
+        "vuetify": "^4.4.1",
         "xlsx": "https://cdn.sheetjs.com/xlsx-latest/xlsx-latest.tgz"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.1.1",
-        "vite": "^8.4.3",
+        "vite": "^8.4.4",
         "vite-plugin-vue-devtools": "^8.2.1",
         "vite-plugin-vuetify": "^2.1.3"
     },

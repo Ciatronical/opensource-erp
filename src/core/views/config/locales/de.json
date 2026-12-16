@@ -943,7 +943,7 @@
         "officeWopiUrl": "Office-Editor: Adresse von OpensourceERP",
         "officeWopiUrl_help": "Adresse, unter der der Editor OpensourceERP erreicht, um Dateien zu holen und zu speichern. Leer = die Adresse, die der Benutzer gerade im Browser verwendet.",
         "officeFreeFormats": "Freie Dateiformate für neue Dokumente",
-        "officeFreeFormats_help": "Neue Dokumente im Dateimanager werden in den freien OpenDocument-Formaten angelegt (ODT, ODS, ODP) statt als Word-, Excel- und PowerPoint-Datei (DOCX, XLSX, PPTX). Vorhandene Dateien bleiben, wie sie sind.",
+        "officeFreeFormats_help": "Neue Dokumente im Dateimanager werden in den freien OpenDocument-Formaten angelegt (ODT, ODS, ODP) statt als Word-, Excel- und PowerPoint-Datei (DOCX, XLSX, PPTX). Vorhandene Dateien bleiben, wie sie sind. Standardmäßig an.",
         "officeNewExtensions": "Neue Dokumente: Dateitypen",
         "officeNewExtensions_help": "Nur für Sonderfälle: eigene Liste der Dateiendungen für die Knöpfe „Neues Dokument“, durch Komma getrennt. Leer lassen, dann entscheidet der Schalter „Freie Dateiformate für neue Dokumente“. Eine eigene Liste hat Vorrang vor dem Schalter.",
         "editorBuiltinFirst": "Eingebaute Editoren zuerst",

@@ -49,10 +49,13 @@ function officeContext(string $login): array {
     );
     $config = json_decode((string) ($row['config'] ?? ''), true) ?: [];
     $setting = fn(string $key) => trim((string) ($config[$key] ?? ''));
-    $switch = fn(string $key) => in_array(strtolower($setting($key)), ['1', 't', 'true', 'on', 'yes'], true);
+    // Nie gespeicherter Schalter: $default (wie `default` in crmDefaultsConfig.js); ausgeschaltet steht '0' in der DB
+    $switch = fn(string $key, bool $default = false) => $setting($key) === ''
+        ? $default
+        : in_array(strtolower($setting($key)), ['1', 't', 'true', 'on', 'yes'], true);
     $origin = officeRequestOrigin();
     // Ohne eigene Liste entscheidet der Schalter „Freie Dateiformate": ODT/ODS/ODP statt DOCX/XLSX/PPTX
-    $defaultNew = $switch('office_free_formats') ? OFFICE_FREE_NEW_EXTENSIONS : OFFICE_DEFAULT_NEW_EXTENSIONS;
+    $defaultNew = $switch('office_free_formats', true) ? OFFICE_FREE_NEW_EXTENSIONS : OFFICE_DEFAULT_NEW_EXTENSIONS;
 
     return [
         'dbname' => (string) $row['dbname'],

@@ -931,7 +931,7 @@ import { lxcarsStore } from '@/features/lxcars/stores/lxcars.store.js'
 import { onServerEvent } from '@/core/composables/sseClient.js'
 import * as alerts from '@/core/utils/alerts.js'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
-import { formatDateDE, parseShortDate, validateLicensePlate } from '@/features/lxcars/utils/validation.js'
+import { formatDateDE, parseMonthYear, parseShortDate, validateLicensePlate } from '@/features/lxcars/utils/validation.js'
 
 export default {
     name: 'CarScanView',
@@ -1809,32 +1809,22 @@ export default {
         // ===== Hilfsfunktionen =====
 
         // Einfacher Datumsparser (spiegelt parseScanDate aus cars.php)
-        // Formate: "03.26", "03.2026", "15.03.2020", "15.03.20", "03/26", "0326"
-        // Gibt DE-Format zurück: TT.MM.JJJJ
+        // Formate: "03.26", "03.2026", "15.03.2020", "15.03.20", "03/26", "0326", "2020-03-15", "2020-03-15T00:00:00"
+        // Gibt DE-Format zurück: TT.MM.JJJJ. Zweistellige Jahre lösen parseShortDate/parseMonthYear auf (87 → 1987).
         function parseScanDateJS(dateStr) {
-            if (!dateStr) return null
-            dateStr = dateStr.trim().replace(/\//g, '.')
-            const parts = dateStr.split('.')
+            const str = (dateStr || '').trim().replace(/\//g, '.')
+            let iso = null
+            if (/^\d{4}-\d{2}-\d{2}(T|$)/.test(str)) iso = parseShortDate(str.substring(0, 10))
+            else if (/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})$/.test(str)) iso = parseShortDate(str)
+            else if (/^\d{1,2}\.(\d{2}|\d{4})$/.test(str) || /^\d{4}$/.test(str)) iso = parseMonthYear(str)
+            // "0001-01-01T00:00:00" liefert der Scanner für „nicht erkannt"
+            return iso && iso >= '1886' ? formatDateDE(iso) : null
+        }
 
-            if (parts.length === 2 && parts[0].length <= 2 && parts[1].length === 2) {
-                const m = parseInt(parts[0]), y = 2000 + parseInt(parts[1])
-                if (m >= 1 && m <= 12) return `01.${String(m).padStart(2, '0')}.${y}`
-            }
-            if (parts.length === 2 && parts[0].length <= 2 && parts[1].length === 4) {
-                const m = parseInt(parts[0]), y = parseInt(parts[1])
-                if (m >= 1 && m <= 12 && y >= 1886) return `01.${String(m).padStart(2, '0')}.${y}`
-            }
-            if (parts.length === 3 && parts[2].length === 4) {
-                return `${parts[0].padStart(2, '0')}.${parts[1].padStart(2, '0')}.${parts[2]}`
-            }
-            if (parts.length === 3 && parts[2].length === 2) {
-                return `${parts[0].padStart(2, '0')}.${parts[1].padStart(2, '0')}.${2000 + parseInt(parts[2])}`
-            }
-            if (dateStr.length === 4 && /^\d+$/.test(dateStr)) {
-                const m = parseInt(dateStr.substring(0, 2)), y = 2000 + parseInt(dateStr.substring(2, 4))
-                if (m >= 1 && m <= 12) return `01.${String(m).padStart(2, '0')}.${y}`
-            }
-            return null
+        // Erstzulassung: maßgeblich ist der gelesene Text (ez_string), "ez" ist daraus abgeleitet und
+        // bei unvollständiger Lesung falsch ergänzt (spiegelt parseScanFirstRegistration aus cars.php)
+        function parseScanFirstRegistrationJS(scan) {
+            return parseScanDateJS((scan.ez_string || '').trim() || scan.ez)
         }
 
         // ISO-Datum (2026-10-01) → DE-Format (01.10.2026)
@@ -1860,7 +1850,7 @@ export default {
                 c_3:      tsnFull.toUpperCase().substring(0, 10),
                 c_fin:    (scan.vin || '').toUpperCase().substring(0, 30),
                 c_finchk: (scan.field_3 || '').substring(0, 1),
-                c_d:      parseScanDateJS(scan.ez),
+                c_d:      parseScanFirstRegistrationJS(scan),
                 c_hu:     parseScanDateJS(scan.hu),
                 c_em:     (scan.field_14_1 || scan.field_14 || '').substring(0, 6),
             }
@@ -2484,8 +2474,11 @@ export default {
             try {
                 // Fahrzeugdaten aus Scan zusammenbauen
                 const carData = { ...scanResult.value.car, c_id: existingCarId.value }
-                if (carData.c_d) carData.c_d = parseShortDate(carData.c_d) || carData.c_d
-                if (carData.c_hu) carData.c_hu = parseShortDate(carData.c_hu) || carData.c_hu
+                // Nicht erkannte Termine weglassen, sonst löscht der Rescan die vorhandenen Werte
+                for (const f of ['c_d', 'c_hu']) {
+                    if (carData[f]) carData[f] = parseShortDate(carData[f]) || carData[f]
+                    else delete carData[f]
+                }
 
                 // KBA-Daten falls vorhanden — bei bestehendem Fahrzeug immer
                 // die alte Methode (prepareKba → kba_lxcars) verwenden
