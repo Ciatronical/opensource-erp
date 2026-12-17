@@ -174,7 +174,7 @@ Hat die Rechnung ein **DHL-Etikett**, meldet OSERP Sendungsnummer und Versanddie
 
 ## Angebote — was schon bei eBay steht
 
-Der Reiter **Angebote** zeigt alles, was im eBay-Konto läuft — auch im Seller Hub eingestellte Angebote und Varianten. OSERP ordnet sie den Artikeln zu:
+Der Reiter **Angebote** zeigt alles, was im eBay-Konto läuft — auch im Seller Hub eingestellte Angebote und Varianten. Was OSERP selbst einstellt oder beendet, steht sofort richtig in der Liste; alles andere kommt mit dem Einlesen dazu (**Angebote lesen**, sonst alle sechs Stunden). OSERP ordnet sie den Artikeln zu:
 
 - **automatisch** über SKU = Artikelnummer, EAN oder Herstellernummer = Artikelnummer
 - **als Vorschlag** über einen ähnlichen Titel — mit ✓ übernehmen oder mit ✗ ablehnen (wird nicht wieder vorgeschlagen), auch gesammelt

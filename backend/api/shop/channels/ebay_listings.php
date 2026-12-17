@@ -437,6 +437,79 @@ function shopEbayStoreListings($db, int $kanal, array $zeilen): void {
     );
 }
 
+/**
+ * Trägt ein eben von OSERP eingestelltes Angebot in die Angebotsliste ein
+ *
+ * Sonst stünde es dort erst nach dem nächsten Einlesen (bis zu sechs Stunden
+ * später). Ein schon gelistetes Angebot bekommt Titel, Preis und Menge; ein
+ * neues wird einmal bei eBay abgefragt (Adresse, Kategorie, Laufzeit). Nennt
+ * eBay es noch nicht, stehen die Werte da, die OSERP gesendet hat.
+ *
+ * Das Angebot läuft zu diesem Zeitpunkt schon: Ein Fehler hier lässt das
+ * Einstellen nicht scheitern, das nächste Einlesen holt den Eintrag nach.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @param string $itemId eBay-Artikelnummer
+ * @param array $werte gesendet: sku, title, price, currency, quantity (in Losen), lot_size, category_id, image_url
+ * @return void
+ */
+function shopEbayListPublished($db, int $kanal, int $partsId, string $itemId, array $werte): void {
+    try {
+        $bekannt = $db->getOne(
+            "UPDATE ebay_listing_shop
+                SET title = :title, price = CAST(:price AS numeric), quantity = CAST(:quantity AS integer),
+                    lot_size = CAST(:lot_size AS integer), status = 'active', seen_at = now(), mtime = now()
+              WHERE channel_id = CAST(:kanal AS integer) AND item_id = :item_id AND variation_sku = ''
+             RETURNING id",
+            [':title' => $werte['title'], ':price' => $werte['price'], ':quantity' => $werte['quantity'],
+             ':lot_size' => $werte['lot_size'], ':kanal' => $kanal, ':item_id' => $itemId]
+        );
+        if (!$bekannt) {
+            $zeilen = [];
+            try {
+                $xml = shopEbayTrading($db, $kanal, 'GetItem',
+                    '<ItemID>'.shopEbayXml($itemId).'</ItemID><IncludeItemSpecifics>true</IncludeItemSpecifics>');
+                $zeilen = isset($xml->Item->ItemID) ? shopEbayListingRows($xml->Item) : [];
+            } catch (ApiError $e) {
+                // eBay nennt ein neues Angebot womöglich erst später
+            }
+            shopEbayStoreListings($db, $kanal, $zeilen ?: [$werte + [
+                'item_id' => $itemId, 'variation_sku' => '', 'quantity_sold' => 0, 'listing_type' => 'FixedPriceItem',
+                'watch_count' => 0, 'raw' => ['specifics' => (object)[]],
+            ]]);
+        }
+        $db->getOne(
+            "SELECT ebay_listing_link(l.id, CAST(:parts_id AS integer), 'inventory') AS ergebnis
+               FROM ebay_listing_shop l
+              WHERE l.channel_id = CAST(:kanal AS integer) AND l.item_id = :item_id AND l.variation_sku = ''
+                AND l.parts_id IS DISTINCT FROM CAST(:parts_id_alt AS integer)",
+            [':parts_id' => $partsId, ':parts_id_alt' => $partsId, ':kanal' => $kanal, ':item_id' => $itemId]
+        );
+    } catch (Throwable $e) {
+        error_log('eBay-Angebot '.$itemId.' nicht in die Angebotsliste eingetragen: '.$e->getMessage());
+    }
+}
+
+/**
+ * Kennzeichnet das von OSERP beendete Angebot eines Artikels in der Angebotsliste
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @return void
+ */
+function shopEbayListEnded($db, int $kanal, int $partsId): void {
+    $db->execute(
+        "UPDATE ebay_listing_shop l SET status = 'ended', mtime = now()
+           FROM parts_channel_shop pc
+          WHERE pc.parts_id = :parts_id AND pc.channel_id = CAST(:kanal AS integer)
+            AND l.channel_id = pc.channel_id AND l.item_id = pc.external_id AND l.status = 'active'",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+}
+
 // ── Doppelte Angebote verhindern ──
 
 /**

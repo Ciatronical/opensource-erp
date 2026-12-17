@@ -281,6 +281,13 @@ aktualisiert und nur die entfallenen gelöscht — Löschen und Neuanlegen
 derselben Stufe in einer Anweisung lehnt PostgreSQL ab (eindeutiger
 Schlüssel).
 
+Einheit bei „ab Gewicht" (2026-12-17): je Preisstufe im Feld wählbar, Auswahl
+aus der Einheiten-Tabelle (`units`). Sie gilt nur für die Eingabe; gespeichert
+wird umgerechnet in `defaults.weightunit`, der Einheit von `parts.weight`.
+Beim Laden steht ein Gewicht unter 1 in der nächstkleineren passenden Einheit
+(0,03 t → 30 kg). Einheiten, die feiner sind als die fünf Nachkommastellen von
+`weight_from` (Gramm bei Tonnen), werden nicht angeboten.
+
 **Übergangsstand bis Schritt 6:** Der Warenkorb rechnet den Versand noch mit
 dem Versandartikel aus `shop_shipping_partnumber` und dessen Verkaufspreis,
 nicht mit den Versandarten. Preisänderungen in der neuen Karte wirken dort

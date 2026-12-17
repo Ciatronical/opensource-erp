@@ -492,21 +492,51 @@
                                 hide-details
                             />
                         </v-col>
-                        <v-col cols="4" md="2" class="py-1">
+                        <!-- Die Einheit gilt nur für die Eingabe; gespeichert wird in der
+                             Gewichtseinheit des Mandanten (stufenGewicht) -->
+                        <v-col cols="6" md="2" class="py-1">
                             <v-text-field
                                 persistent-placeholder
                                 v-model="stufe.weight_from"
                                 type="number"
-                                step="0.001"
+                                step="any"
                                 min="0"
                                 :label="t('ShopView.shippingConfig.weightFrom')"
-                                :suffix="gewichtseinheit"
+                                :suffix="gewichtseinheiten.length > 1 ? '' : gewichtseinheit"
                                 variant="outlined"
                                 density="compact"
                                 hide-details
-                            />
+                            >
+                                <template v-if="gewichtseinheiten.length > 1" #append-inner>
+                                    <v-menu>
+                                        <template #activator="{ props: menue }">
+                                            <v-btn
+                                                v-bind="menue"
+                                                size="small"
+                                                variant="text"
+                                                class="px-1 text-none"
+                                                min-width="0"
+                                                append-icon="mdi-menu-down"
+                                                :title="t('weightUnit')"
+                                                :aria-label="`${t('weightUnit')}: ${stufe.weight_unit}`"
+                                            >
+                                                {{ stufe.weight_unit }}
+                                            </v-btn>
+                                        </template>
+                                        <v-list density="compact">
+                                            <v-list-item
+                                                v-for="einheit in gewichtseinheiten"
+                                                :key="einheit.name"
+                                                :title="einheit.name"
+                                                :active="einheit.name === stufe.weight_unit"
+                                                @click="stufe.weight_unit = einheit.name"
+                                            />
+                                        </v-list>
+                                    </v-menu>
+                                </template>
+                            </v-text-field>
                         </v-col>
-                        <v-col cols="4" md="1" class="py-1">
+                        <v-col cols="6" md="1" class="py-1">
                             <v-text-field
                                 v-model="stufe.qty_from"
                                 type="number"
@@ -518,7 +548,7 @@
                                 hide-details
                             />
                         </v-col>
-                        <v-col cols="4" md="2" class="py-1">
+                        <v-col cols="6" md="2" class="py-1">
                             <v-text-field
                                 persistent-placeholder
                                 v-model="stufe.price"
@@ -534,7 +564,7 @@
                             />
                         </v-col>
                         <!-- Kosten des Versanddienstleisters, netto — nur zur Anzeige in der Artikelkarte -->
-                        <v-col cols="4" md="2" class="py-1">
+                        <v-col cols="5" md="2" class="py-1">
                             <v-text-field
                                 persistent-placeholder
                                 v-model="stufe.cost"
@@ -615,6 +645,7 @@ import axios from 'axios'
 import { shopFehler } from '../composables/useShop.js'
 import { parseZipcodeList } from '../utils/zipcode-prefixes.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
+import { getConvertibleUnits, getConversionFactor } from '@/core/views/config/composables/useUnits.js'
 import * as toasts from '@/core/utils/toasts.js'
 
 const props = defineProps({
@@ -641,6 +672,7 @@ const zonen = ref([])
 const kanaele = ref([])
 const anbieter = ref([])
 const laender = ref([])
+/** Gewichtseinheit des Mandanten (defaults.weightunit) — in ihr stehen alle gespeicherten Gewichte */
 const gewichtseinheit = ref('')
 const laedt = ref(false)
 const fehler = ref('')
@@ -681,6 +713,45 @@ const buchungsgruppenAuswahl = computed(() => buchungsgruppen.value.map(b => ({ 
 /** Nächste freie Dienstleistungsnummer — verbraucht, sobald eine neue Versandart sie bekommen hat */
 const naechsteNummer = ref('')
 
+// ── Gewichtseinheit je Preisstufe ──
+
+/** Nachkommastellen von shipping_rate_shop.weight_from */
+const GEWICHT_STELLEN = 5
+
+/**
+ * Einheiten für „ab Gewicht“ aus der Einheiten-Tabelle, größte zuerst; factor
+ * rechnet in die Gewichtseinheit des Mandanten um. Einheiten, die feiner sind
+ * als die gespeicherten Nachkommastellen (Gramm bei Tonnen), fehlen — ihre
+ * Werte gingen beim Runden verloren.
+ */
+const gewichtseinheiten = computed(() => {
+    const alle = oserp.session?.company_config?.units || []
+    return getConvertibleUnits(alle, gewichtseinheit.value)
+        .map(u => ({ name: u.name, factor: Number(getConversionFactor(alle, u.name, gewichtseinheit.value)) }))
+        .filter(u => u.factor >= 10 ** -GEWICHT_STELLEN)
+        .sort((a, b) => b.factor - a.factor)
+})
+
+/** „ab Gewicht“ einer Stufe in der Gewichtseinheit des Mandanten, wie es gespeichert wird */
+function stufenGewicht(stufe) {
+    const factor = gewichtseinheiten.value.find(u => u.name === stufe.weight_unit)?.factor ?? 1
+    return Number(((Number(stufe.weight_from) || 0) * factor).toFixed(GEWICHT_STELLEN))
+}
+
+/**
+ * Gespeichertes Gewicht für die Anzeige: in der Einheit des Mandanten, unter 1
+ * in der nächstkleineren, die eine Zahl ab 1 ergibt (0,03 t → 30 kg)
+ */
+function gewichtAnzeige(wert) {
+    const gewicht = Number(wert) || 0
+    const kleinere = gewichtseinheiten.value.filter(u => u.factor <= 1)
+    const einheit = gewicht > 0 && gewicht < 1
+        ? kleinere.find(u => gewicht / u.factor >= 1) || kleinere[kleinere.length - 1]
+        : null
+    if (!einheit) return { weight_from: zahlOderLeer(wert), weight_unit: gewichtseinheit.value }
+    return { weight_from: String(Number((gewicht / einheit.factor).toPrecision(12))), weight_unit: einheit.name }
+}
+
 // ── Prüfungen ──
 
 const leer = wert => wert === null || wert === undefined || String(wert).trim() === ''
@@ -688,7 +759,7 @@ const pflicht = wert => !leer(wert) || t('ShopView.shippingConfig.required')
 const grenzePruefen = wert => leer(wert) || Number(wert) > 0 || t('ShopView.shippingConfig.limitInvalid')
 const preisPruefen = wert => (!leer(wert) && Number(wert) >= 0) || t('ShopView.shippingConfig.priceInvalid')
 const kostenPruefen = wert => leer(wert) || Number(wert) >= 0 || t('ShopView.shippingConfig.priceInvalid')
-const stufenSchluessel = s => [s.channel_id ?? 0, s.zone_id ?? 0, Number(s.weight_from) || 0, Number(s.qty_from) || 0].join('|')
+const stufenSchluessel = s => [s.channel_id ?? 0, s.zone_id ?? 0, stufenGewicht(s), Number(s.qty_from) || 0].join('|')
 function doppelteStufe(methode) {
     const schluessel = methode.rates.map(stufenSchluessel)
     return new Set(schluessel).size !== schluessel.length
@@ -764,7 +835,7 @@ function alsMethode(m) {
         rates: (m.rates || []).map(s => ({
             channel_id: s.channel_id ? Number(s.channel_id) : null,
             zone_id: s.zone_id ? Number(s.zone_id) : null,
-            weight_from: zahlOderLeer(s.weight_from),
+            ...gewichtAnzeige(s.weight_from),
             qty_from: zahlOderLeer(s.qty_from),
             price: zahlOderLeer(s.price),
             cost: zahlOderLeer(s.cost),
@@ -843,12 +914,13 @@ async function laden() {
             return
         }
         const daten = antwort.data.payload || {}
+        // Vor den Versandarten: ihre Preisstufen rechnen mit der Einheit
+        gewichtseinheit.value = daten.weightunit || ''
         methoden.value = (daten.methods || []).map(alsMethode)
         zonen.value = (daten.zones || []).map(alsZone)
         kanaele.value = daten.channels || []
         anbieter.value = daten.vendors || []
         laender.value = daten.countries || []
-        gewichtseinheit.value = daten.weightunit || ''
         ausBackend.value = WAHR.includes(daten.tax_included)
         buchungsgruppen.value = daten.buchungsgruppen || []
         naechsteNummer.value = daten.next_partnumber || ''
@@ -898,7 +970,7 @@ function methodeNutzdaten(m) {
         rates: m.rates.map(s => ({
             channel_id: s.channel_id || null,
             zone_id: s.zone_id || null,
-            weight_from: Number(s.weight_from) || 0,
+            weight_from: stufenGewicht(s),
             qty_from: Number(s.qty_from) || 0,
             price: zahl(s.price),
             cost: zahl(s.cost),
@@ -1022,6 +1094,7 @@ function stufeNeu(methode) {
         channel_id: letzte?.channel_id ?? null,
         zone_id: letzte?.zone_id ?? null,
         weight_from: '',
+        weight_unit: letzte?.weight_unit || gewichtseinheit.value,
         qty_from: '',
         price: '',
         cost: '',

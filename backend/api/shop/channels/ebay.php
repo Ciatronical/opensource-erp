@@ -370,6 +370,9 @@ function shopEbayApi($db, int $kanal, string $methode, string $pfad, ?array $inh
     ];
     if (null !== $inhalt) {
         $optionen[CURLOPT_POSTFIELDS] = json_encode($inhalt, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } elseif (in_array(strtoupper($methode), ['POST', 'PUT'], true)) {
+        // Ohne Inhalt (publish, withdraw, enable) fehlte sonst Content-Length — eBay lehnt das mit HTTP 411 ab
+        $optionen[CURLOPT_POSTFIELDS] = '';
     }
 
     $curl = curl_init($url);
@@ -590,6 +593,33 @@ function shopEbayCategorySearch($db, int $kanal, string $q): array {
         ];
     }
     return $treffer;
+}
+
+/** Höchstlänge der Beschreibung in den Produktdaten (Inventory-API, product.description) */
+const SHOP_EBAY_PRODUCT_TEXT_MAX = 4000;
+
+/**
+ * Beschreibung als reiner Text für die Produktdaten bei eBay
+ *
+ * Auszeichnung entfällt, Absätze und Tabellenzeilen werden Zeilen. Zu lange
+ * Texte enden an einer Wortgrenze mit Auslassungszeichen.
+ *
+ * @param string $html Beschreibung des Artikels, HTML oder Text
+ * @param int $laenge Höchstlänge in Zeichen
+ * @return string
+ */
+function shopEbayPlainText(string $html, int $laenge = SHOP_EBAY_PRODUCT_TEXT_MAX): string {
+    $text = preg_replace('#<(style|script)\b.*?</\1>#is', '', $html);
+    $text = preg_replace('#</t[dh]>\s*<t[dh]\b#i', ' <td', $text);
+    $text = preg_replace('#<(br|/p|/div|/tr|/li|/h[1-6])\b[^>]*>#i', "\n", $text);
+    $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace(['/[^\S\n]+/u', '/ ?\n\s*/u'], [' ', "\n"], $text);
+    $text = trim($text);
+    if (mb_strlen($text) <= $laenge) {
+        return $text;
+    }
+    $kurz = mb_substr($text, 0, $laenge - 1);
+    return rtrim(preg_replace('/\s\S*$/u', '', $kurz)).'…';
 }
 
 // ── Richtlinien und Lagerorte des Verkäuferkontos ──
@@ -1326,7 +1356,9 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
     $skuPfad = rawurlencode($sku);
 
     // 1. Inventory Item — Artikelmerkmale aus der Produktseite (Marke, Herstellernummer …)
-    $produkt = ['title' => $titel, 'description' => $text, 'imageUrls' => $bilder];
+    // Die Produktdaten fassen nur 4000 Zeichen; die gestaltete Beschreibung steht
+    // ungekürzt im Angebot (listingDescription), das ist die, die Käufer sehen
+    $produkt = ['title' => $titel, 'description' => shopEbayPlainText($text) ?: $titel, 'imageUrls' => $bilder];
     $merkmale = shopEbayUnitAspects(shopEbayAspects(json_decode((string)$artikel['merkmale'], true) ?: []),
         $artikel, $los, $markt);
     if ($merkmale) {
@@ -1390,6 +1422,12 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
     }
     $listing = (string)($antwort['body']['listingId'] ?? '');
     shopEbayRecord($db, $kanal, $partsId, 'active', '', ['withdrawn' => null], '' !== $listing ? $listing : null);
+    if ('' !== $listing) {
+        shopEbayListPublished($db, $kanal, $partsId, $listing, [
+            'sku' => $sku, 'title' => $titel, 'price' => (float)$preis, 'currency' => $waehrung,
+            'quantity' => $menge, 'lot_size' => $los, 'category_id' => $kategorie, 'image_url' => (string)reset($bilder),
+        ]);
+    }
 
     return 1 === $los
         ? sprintf('eingestellt (%s EUR, %d Stück)', $preis, $menge)
@@ -1445,6 +1483,7 @@ function shopEbayEndPartNow($db, int $kanal, int $partsId): string {
     // withdrawn bleibt auch stehen, wenn ein späterer Fehler den Stand
     // überschreibt — das Wiedereinstellen wird dann wie ein neues geprüft (E13)
     shopEbayRecord($db, $kanal, $partsId, 'ended', '', ['withdrawn' => true]);
+    shopEbayListEnded($db, $kanal, $partsId);
     return 'beendet';
 }
 
