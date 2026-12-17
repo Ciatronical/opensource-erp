@@ -2,9 +2,8 @@
 <!--
     Ein Einstellungsfeld der Shop-Erweiterung.
 
-    Herausgelöst aus shop-defaults.tab.vue, damit dieselbe Darstellung sowohl
-    auf oberster Ebene als auch innerhalb einer Gruppe gilt — die PayPal-Felder
-    stehen in zwei Gruppen, je eine für Test- und Echtbetrieb.
+    Für den Einrichtungsassistenten und die Kanaleinstellungen; die Firmen-
+    konfiguration zeigt dieselben Felder über components/config-field.vue.
 -->
 <template>
     <!-- Checkbox -->

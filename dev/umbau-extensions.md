@@ -94,7 +94,7 @@ Abhängigkeiten zwischen Erweiterungen bräuchte es später eine explizite Angab
 ## Schritt 7 — Konfigurationsoberfläche
 
 - Auswahl aus `crmDefaultsConfig.js` entfernt (schrieb nach `defaults_oserp`)
-- Neuer Abschnitt „Erweiterungen“ oben in `features.tab.vue`, darunter
+- Neuer Abschnitt „Erweiterungen“ oben unter „Module und Funktionen“ (`components/config-extensions.vue`), darunter
   unverändert die Feature-Schalter — die Trennung wird optisch sichtbar
 - Katalog der verfügbaren Erweiterungen aus dem Dateisystem: jede Erweiterung
   bekommt `backend/upstall/<name>/extension.json` mit Name, Titel, Icon und

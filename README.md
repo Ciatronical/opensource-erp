@@ -246,6 +246,17 @@ Zwei Typen, sauber getrennt:
 
 ---
 
+## Empfohlenes Betriebssystem
+
+Wir empfehlen [Linux Mint](https://linuxmint.com/) ab Version 22 und setzen es selbst ein. Es ist
+benutzerfreundlich, komplett auf Deutsch bedienbar und fällt Umsteigern von Windows leicht, weil
+Startmenü, Taskleiste und Dateimanager vertraut aufgebaut sind. Linux Mint baut auf Ubuntu LTS auf,
+Installer und Paketbefehle in dieser Anleitung laufen dort unverändert.
+
+Ubuntu ab 22.04 und Debian ab 12 gehen ebenso, zum Beispiel auf einem Server ohne Bildschirm.
+
+---
+
 ## Installation ohne Docker
 
 **Empfohlen für eine frische Maschine:** `./install/install.sh` richtet den kompletten

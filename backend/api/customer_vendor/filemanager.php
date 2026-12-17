@@ -71,10 +71,10 @@ function fmGetDirConfig() {
             []
         );
         foreach ($rows as $r) {
-            if ($r['key'] === 'dir_mode' && $r['value'] !== '') {
+            if ($r['key'] === 'dir_mode' && (string)$r['value'] !== '') {
                 $config['mode'] = intval($r['value'], 8);
             }
-            if ($r['key'] === 'dir_group' && $r['value'] !== '') {
+            if ($r['key'] === 'dir_group' && (string)$r['value'] !== '') {
                 $config['group'] = $r['value'];
             }
         }

@@ -1,268 +1,172 @@
 <!-- src/core/views/config/client-defaults.view.vue -->
+<!--
+    Firmenkonfiguration: links die Seiten nach Gruppen, rechts die
+    Einstellungen der gewählten Seite. Aufbau und Zuordnung stehen in
+    configCatalog.js, gezeichnet werden die Abschnitte von
+    components/config-sections.vue.
+
+    Gespeichert wird von selbst: Schalter und Auswahlen sofort, Textfelder beim
+    Verlassen oder mit Enter. Die offene Seite steht in der Adresse (?tab=),
+    damit Zurück und Lesezeichen funktionieren; ?focus= nennt ein Feld, ?panel=
+    einen Abschnitt.
+-->
 <template>
     <div>
-        <!-- Navbar -->
-        <navbar-view
-            :title="$t('clientConfiguration')"
-            :show-back-button="true"
-        />
+        <navbar-view :title="t('clientConfiguration')" :show-back-button="true" />
 
-        <v-container fluid class="pa-0">
-            <v-row no-gutters>
-            <!-- Linke Sidebar mit Tabs -->
-            <v-col cols="12" md="3" lg="2" class="border-e sidebar-col">
-                <v-card flat class="rounded-0">
-                    <!-- Suchfeld + Strg+K-Hinweis -->
-                    <div class="pa-3">
-                        <v-text-field
-                            v-model="searchQuery"
-                            :label="$t('searchSettings')"
-                            prepend-inner-icon="mdi-magnify"
-                            variant="outlined"
-                            density="compact"
-                            clearable
-                            hide-details
-                            autofocus
-                        >
-                            <template #append-inner>
-                                <v-tooltip location="bottom" :text="$t('quickSearchHint')">
-                                    <template #activator="{ props }">
-                                        <button
-                                            v-bind="props"
-                                            type="button"
-                                            class="kbd-hint"
-                                            @click="openPalette"
-                                        >Strg K</button>
-                                    </template>
-                                </v-tooltip>
-                            </template>
-                        </v-text-field>
-                    </div>
+        <div class="config">
+            <!-- Seitenleiste -->
+            <aside class="config__nav">
+                <v-text-field
+                    ref="searchField"
+                    v-model="query"
+                    :placeholder="t('searchSettings')"
+                    :aria-label="t('searchSettings')"
+                    prepend-inner-icon="mdi-magnify"
+                    variant="outlined"
+                    density="compact"
+                    clearable
+                    hide-details
+                    @keydown.enter="results.length && openResult(results[0])"
+                    @keydown.esc="query = ''"
+                >
+                    <template #append-inner>
+                        <kbd v-if="!query" class="config__kbd">{{ t('ConfigView.searchShortcut') }}</kbd>
+                    </template>
+                </v-text-field>
 
-                    <v-divider />
+                <!-- Schmale Geräte: Auswahlfeld statt Liste -->
+                <v-select
+                    :model-value="page"
+                    :items="mobileItems"
+                    :aria-label="t('selectSection')"
+                    variant="outlined"
+                    density="compact"
+                    hide-details
+                    class="config__mobile"
+                    @update:model-value="value => open({ page: value })"
+                />
 
-                    <!-- Mobil: kompakte Bereichsauswahl statt langer Liste -->
-                    <div class="d-md-none pa-3">
-                        <v-select
-                            :model-value="activeTab"
-                            :items="mobileTabItems"
-                            :label="$t('selectSection')"
-                            variant="outlined"
-                            density="compact"
-                            hide-details
-                            @update:model-value="goToTab"
-                        />
-                    </div>
-
-                    <!-- Ohne Suche: gruppierte Tab-Liste (Desktop) -->
-                    <v-list v-if="!searchQuery" density="compact" nav class="pt-0 d-none d-md-block">
-                        <v-list-item
-                            :value="'overview'"
-                            :active="activeTab === 'overview'"
-                            @click="goToTab('overview')"
-                            prepend-icon="mdi-view-dashboard-outline"
-                        >
-                            <v-list-item-title>{{ $t('overview') }}</v-list-item-title>
-                        </v-list-item>
-
-                        <template v-for="group in tabGroups" :key="group.key">
-                            <v-list-subheader class="text-uppercase text-caption font-weight-bold">
-                                {{ group.title }}
-                            </v-list-subheader>
-                            <template v-for="tab in group.items" :key="tab.value">
-                                <v-list-item
-                                    :value="tab.value"
-                                    :active="activeTab === tab.value"
-                                    @click="activeTab = tab.value"
-                                    :prepend-icon="tab.icon"
-                                >
-                                    <v-list-item-title>{{ tab.title }}</v-list-item-title>
-                                </v-list-item>
-                                <!-- Unterbereiche direkt anspringbar — nur beim aktiven Tab,
-                                     sonst wird die Liste mit den vielen CRM-Abschnitten zu lang -->
-                                <v-list-item
-                                    v-for="sub in (activeTab === tab.value ? (tab.subsections || []) : [])"
-                                    :key="tab.value + '/' + sub.key"
-                                    class="subsection-item"
-                                    :active="activeTab === tab.value && pendingPanel === sub.panel"
-                                    @click="goToResult({ type: 'sub', tab: tab.value, panel: sub.panel })"
-                                >
-                                    <template #prepend>
-                                        <v-icon size="small" class="ms-4">mdi-circle-small</v-icon>
-                                    </template>
-                                    <v-list-item-title class="text-caption">{{ sub.title }}</v-list-item-title>
-                                </v-list-item>
-                            </template>
+                <v-list v-model:opened="openedGroups" open-strategy="single" nav density="compact" class="config__list">
+                    <v-list-item
+                        prepend-icon="mdi-view-grid-outline"
+                        :title="t('overview')"
+                        :active="page === 'overview' && !isSearching"
+                        color="primary"
+                        @click="open({ page: 'overview' })"
+                    />
+                    <v-list-group v-for="group in groups" :key="group.key" :value="group.key">
+                        <template #activator="{ props: activator }">
+                            <v-list-item v-bind="activator" :prepend-icon="group.icon" :title="group.title" class="config__group" />
                         </template>
-                    </v-list>
-
-                    <!-- Mit Suche: flache, gerankte Trefferliste (inkl. Unterbereichen) -->
-                    <v-list v-else density="compact" nav class="pt-0 d-none d-md-block">
-                        <v-list-subheader class="text-uppercase text-caption font-weight-bold">
-                            {{ $t('searchResults') }} ({{ searchResults.length }})
-                        </v-list-subheader>
                         <v-list-item
-                            v-for="result in searchResults"
-                            :key="result.id"
-                            :active="activeTab === result.tab && (result.type === 'tab' || (result.type === 'sub' && pendingPanel === result.panel) || (result.type === 'field' && focusedField === result.field))"
-                            @click="goToResult(result)"
-                            :prepend-icon="result.icon"
+                            v-for="item in group.pages"
+                            :key="item.value"
+                            :title="item.title"
+                            :active="page === item.value && !isSearching"
+                            color="primary"
+                            class="config__page"
+                            @click="open({ page: item.value })"
+                        />
+                    </v-list-group>
+                </v-list>
+            </aside>
+
+            <!-- Inhalt -->
+            <main class="config__main" :class="{ 'config__main--wide': current?.wide && !isSearching }">
+                <div class="config__head">
+                    <div class="config__head-text">
+                        <div v-if="current && !isSearching" class="config__crumb">{{ current.group }}</div>
+                        <h1 class="config__title">{{ headTitle }}</h1>
+                        <p v-if="headText" class="config__desc">{{ headText }}</p>
+                    </div>
+                    <div class="config__status" role="status">
+                        <template v-if="saving">
+                            <v-progress-circular indeterminate size="16" width="2" color="primary" />
+                            {{ t('savingChanges') }}
+                        </template>
+                        <template v-else-if="saveFailed">
+                            <v-icon size="small" color="error">mdi-alert-circle-outline</v-icon>
+                            {{ t('ConfigView.saveFailed') }}
+                            <v-btn size="small" variant="text" color="primary" @click="saveConfig">{{ t('ConfigView.retry') }}</v-btn>
+                        </template>
+                        <template v-else-if="saved">
+                            <v-icon size="small" color="success">mdi-check-circle-outline</v-icon>
+                            {{ t('ConfigView.saved') }}
+                        </template>
+                        <template v-else>{{ t('ConfigView.autosave') }}</template>
+                    </div>
+                    <!-- Sprungmarken: bei langen Seiten immer griffbereit -->
+                    <nav v-if="!isSearching && currentSections.length > 2" class="config__jumps">
+                        <v-chip
+                            v-for="section in currentSections"
+                            :key="section.name"
+                            size="small"
+                            variant="tonal"
+                            @click="jump({ section: section.name })"
                         >
-                            <v-list-item-title>{{ result.title }}</v-list-item-title>
-                            <v-list-item-subtitle v-if="result.type === 'sub' || result.type === 'field'" class="text-caption">
-                                {{ result.parent }}
-                            </v-list-item-subtitle>
-                        </v-list-item>
+                            {{ t(section.label) }}
+                        </v-chip>
+                    </nav>
+                </div>
 
-                        <!-- Keine Treffer -->
-                        <v-list-item v-if="searchResults.length === 0" :title="$t('noSectionsFound')" disabled>
-                            <template #prepend>
-                                <v-icon>mdi-magnify-close</v-icon>
-                            </template>
-                        </v-list-item>
-                    </v-list>
-                </v-card>
-            </v-col>
+                <v-skeleton-loader v-if="!loaded" type="article, article" />
 
-            <!-- Hauptinhalt -->
-            <v-col cols="12" md="9" lg="10">
-                <v-card flat class="rounded-0">
-                    <v-card-title class="d-flex align-center justify-space-between pa-4 ga-2">
-                        <div class="d-flex align-center">
-                            <v-icon class="me-2">{{ activeTab === 'overview' ? 'mdi-view-dashboard-outline' : currentTab?.icon }}</v-icon>
-                            <span>{{ activeTab === 'overview' ? $t('overview') : currentTab?.title }}</span>
-                        </div>
+                <!-- Suche -->
+                <template v-else-if="isSearching">
+                    <section-card v-if="results.length" plain>
+                        <v-list lines="two" class="config__results">
+                            <v-list-item
+                                v-for="result in results"
+                                :key="result.id"
+                                :prepend-icon="result.icon"
+                                :title="result.title"
+                                :subtitle="result.path"
+                                @click="openResult(result)"
+                            />
+                        </v-list>
+                    </section-card>
+                    <div v-else class="config__empty">
+                        <v-icon size="40">mdi-magnify-close</v-icon>
+                        <p>{{ t('ConfigView.noResults', { query: query.trim() }) }}</p>
+                        <v-btn variant="tonal" @click="query = ''">{{ t('ConfigView.clearSearch') }}</v-btn>
+                    </div>
+                </template>
 
-                        <div class="d-flex align-center ga-2">
-                            <!-- Speicher-Status: dauerhaft sichtbar statt nur Toast -->
-                            <span class="save-status text-caption">
-                                <template v-if="saving">
-                                    <v-progress-circular indeterminate size="14" width="2" class="me-1" color="primary" />
-                                    {{ $t('savingChanges') }}
-                                </template>
-                                <template v-else-if="lastSaved">
-                                    <v-icon size="16" color="success" class="me-1">mdi-check-circle-outline</v-icon>
-                                    {{ $t('savedAllChanges') }}
-                                </template>
-                            </span>
+                <overview-tab v-else-if="page === 'overview'" :groups="groups" @select="value => open({ page: value })" />
 
-                            <!-- Aktiver Suchbegriff als entfernbarer Chip -->
-                            <v-chip
-                                v-if="searchQuery"
-                                closable
-                                color="primary"
-                                variant="tonal"
-                                prepend-icon="mdi-magnify"
-                                @click:close="searchQuery = ''"
-                            >
-                                {{ searchQuery }}
-                            </v-chip>
-                        </div>
-                    </v-card-title>
-
-                    <v-divider />
-
-                    <v-card-text class="pa-4" @focusin.capture="onFocusIn" @focusout.capture="onFocusOut">
-                        <!-- Startseite: Gruppen-Übersicht -->
-                        <overview-tab
-                            v-if="activeTab === 'overview'"
-                            :cards="overviewCards"
-                            @select="goToTab"
-                        />
-
-                        <!-- LAZY LOADED TABS - Nur der aktive Tab wird geladen! -->
-                        <component
-                            v-else
-                            :is="currentTabComponent"
-                            :defaults="['crm','lxcars','shop','anpr','ai_health','employees','master_lists','portal'].includes(activeTab) ? undefined : defaults"
-                            :crm-defaults="['company','crm','lxcars','shop','anpr','bank','features','ai_health'].includes(activeTab) ? crmDefaults : undefined"
-                            :crm-secrets="activeTab === 'shop' ? crmSecrets : undefined"
-                            :search-query="searchQuery"
-                            :open-panel="['add', 'crm', 'shop', 'master_lists'].includes(activeTab) ? pendingPanel : undefined"
-                            :extensions="activeTab === 'features' ? availableExtensions : undefined"
-                            :recurring-active="activeTab === 'features' ? recurringActive : undefined"
-                            @toggle-extension="onToggleExtension"
-                        />
-                    </v-card-text>
-
-                </v-card>
-            </v-col>
-        </v-row>
-    </v-container>
-
-        <!-- Strg+K Befehls-Suche (Schnellsuche über alle Bereiche) -->
-        <v-dialog v-model="showPalette" max-width="560" scrollable>
-            <v-card class="palette-card">
-                <div class="pa-3">
-                    <v-text-field
-                        v-model="paletteQuery"
-                        :placeholder="$t('quickSearch')"
-                        prepend-inner-icon="mdi-magnify"
-                        variant="outlined"
-                        density="compact"
-                        hide-details
-                        autofocus
-                        clearable
-                        @keydown.enter="paletteResults.length && selectPaletteResult(paletteResults[0])"
-                        @keydown.esc="showPalette = false"
+                <div v-else :key="page" class="config__body" @focusin="onFocusIn" @focusout="onFocusOut" @keydown.enter="onEnter">
+                    <component :is="current.component" v-if="current.component" v-bind="componentProps" />
+                    <config-sections
+                        v-if="current.sections.length"
+                        :sections="current.sections"
+                        :defaults="defaults"
+                        :crm-defaults="crmDefaults"
+                        :secrets="crmSecrets"
+                        :context="context"
                     />
                 </div>
-                <v-divider />
-                <v-list density="compact" nav class="palette-list">
-                    <v-list-item
-                        v-for="result in paletteResults"
-                        :key="result.id"
-                        :prepend-icon="result.icon"
-                        @click="selectPaletteResult(result)"
-                    >
-                        <v-list-item-title>{{ result.title }}</v-list-item-title>
-                        <template #append>
-                            <span class="text-caption text-medium-emphasis">
-                                {{ result.type === 'sub' ? `${result.parent}` : result.group }}
-                            </span>
-                        </template>
-                    </v-list-item>
-                    <v-list-item v-if="paletteQuery && paletteResults.length === 0" :title="$t('noSectionsFound')" disabled>
-                        <template #prepend>
-                            <v-icon>mdi-magnify-close</v-icon>
-                        </template>
-                    </v-list-item>
-                    <v-list-item v-if="!paletteQuery" :subtitle="$t('quickSearchHint')" disabled>
-                        <template #prepend>
-                            <v-icon>mdi-keyboard-outline</v-icon>
-                        </template>
-                    </v-list-item>
-                </v-list>
-            </v-card>
-        </v-dialog>
+            </main>
+        </div>
 
-        <!-- Feature-Wechsel Bestätigungs-Dialog -->
+        <!-- Langfassung der Hilfe (Fragezeichen neben der Bezeichnung) -->
+        <help-panel />
+
+        <!-- Erweiterung umschalten: Rückfrage -->
         <v-dialog v-model="showExtensionChangeDialog" max-width="500" persistent>
-            <v-card>
-                <v-card-title class="bg-warning text-white">
-                    <v-icon start>mdi-alert</v-icon>
-                    {{ t('extensionChange.confirm_title') }}
-                </v-card-title>
-                <v-card-text class="pa-4">
+            <v-card prepend-icon="mdi-puzzle-outline" :title="t('extensionChange.confirm_title')">
+                <v-card-text>
                     <p>
                         {{ pendingExtensions.length
                             ? t('extensionChange.confirm_text', { extensions: pendingExtensions.join(', ') })
                             : t('extensionChange.confirm_text_none') }}
                     </p>
-                    <p class="text-caption text-medium-emphasis mt-3">
-                        {{ t('extensionChange.data_hint') }}
-                    </p>
+                    <p class="config__muted">{{ t('extensionChange.data_hint') }}</p>
                 </v-card-text>
                 <v-card-actions>
-                    <v-btn @click="cancelExtensionChange">{{ t('cancel') }}</v-btn>
                     <v-spacer />
-                    <v-btn
-                        color="warning"
-                        variant="flat"
-                        :loading="extensionUpdateLoading"
-                        @click="applyExtensionChange"
-                    >
-                        <v-icon start>mdi-check</v-icon>
+                    <v-btn :disabled="extensionUpdateLoading" @click="cancelExtensionChange">{{ t('cancel') }}</v-btn>
+                    <v-btn color="primary" variant="flat" :loading="extensionUpdateLoading" @click="applyExtensionChange">
                         {{ t('extensionChange.confirm_button') }}
                     </v-btn>
                 </v-card-actions>
@@ -272,8 +176,8 @@
         <!-- Feature-Dienst Ein/Aus-Dialog -->
         <v-dialog v-model="showFeatureServiceDialog" max-width="580" persistent>
             <v-card>
-                <v-card-title class="d-flex align-center ga-2" :class="pendingFeatureService?.enabled ? 'bg-success' : 'bg-error'" style="color:white">
-                    <v-icon start>{{ pendingFeatureService?.enabled ? 'mdi-power-plug' : 'mdi-power-plug-off' }}</v-icon>
+                <v-card-title class="d-flex align-center ga-2">
+                    <v-icon :color="pendingFeatureService?.enabled ? 'success' : 'error'">{{ pendingFeatureService?.enabled ? 'mdi-power-plug' : 'mdi-power-plug-off' }}</v-icon>
                     {{ pendingFeatureService?.enabled
                         ? t('featureService.enable_title', { name: featureServiceLabel })
                         : t('featureService.disable_title', { name: featureServiceLabel }) }}
@@ -293,18 +197,18 @@
                     <template v-if="featureServiceErrorDetail">
                         <v-alert type="error" variant="tonal" density="compact" class="mb-3">
                             <div class="font-weight-medium mb-1">{{ t('featureService.stop_failed') }}</div>
-                            <div class="text-caption">{{ featureServiceErrorDetail.message }}</div>
+                            <div class="config__muted">{{ featureServiceErrorDetail.message }}</div>
                         </v-alert>
 
                         <!-- systemctl-Output -->
                         <div v-if="featureServiceErrorDetail.output" class="mb-3">
-                            <div class="text-caption text-medium-emphasis mb-1">{{ t('featureService.systemctl_output') }}</div>
+                            <div class="config__muted">{{ t('featureService.systemctl_output') }}</div>
                             <pre class="feature-error-pre">{{ featureServiceErrorDetail.output }}</pre>
                         </div>
 
                         <!-- Manuelle Befehle -->
                         <div v-if="featureServiceErrorDetail.manualCommands?.length">
-                            <div class="text-caption text-medium-emphasis mb-1">{{ t('featureService.manual_fix') }}</div>
+                            <div class="config__muted">{{ t('featureService.manual_fix') }}</div>
                             <div v-for="cmd in featureServiceErrorDetail.manualCommands" :key="cmd"
                                 class="d-flex align-center ga-2 mb-1">
                                 <code class="feature-cmd-code flex-grow-1">{{ cmd }}</code>
@@ -315,7 +219,7 @@
                                     :prepend-icon="copiedCmd === cmd ? 'mdi-check' : 'mdi-content-copy'"
                                     @click="copyCmd(cmd)"
                                 >
-                                    {{ copiedCmd === cmd ? t('copied') : t('copy') }}
+                                    {{ copiedCmd === cmd ? t('ConfigView.copied') : t('ConfigView.copy') }}
                                 </v-btn>
                             </div>
                         </div>
@@ -351,49 +255,26 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted, nextTick, provide, defineAsyncComponent } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick, provide } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { oserpStore } from '@/core/stores/oserp.store.js';
 import axios from 'axios';
 import NavbarView from '@/core/components/navbar/navbar.view.vue';
+import HelpPanel from '@/core/components/layout/help-panel.vue';
+import SectionCard from '@/core/components/layout/section-card.vue';
+import { useHelpPanel } from '@/core/composables/useHelpPanel.js';
 import OverviewTab from './tabs/overview.tab.vue';
-import shopDefaultsConfig from './tabs/shopDefaultsConfig.js';
-import crmDefaultsConfig, { ebayOhneShop } from './tabs/crmDefaultsConfig.js';
-import lxcarsDefaultsConfig from './tabs/lxcarsDefaultsConfig.js';
-import anprDefaultsConfig from './tabs/anprDefaultsConfig.js';
-import masterLists from './tabs/masterListsConfig.js';
+import ConfigSections from './components/config-sections.vue';
+import configGroups, { keptFields, resolveTarget } from './configCatalog.js';
+import { isOn, isVisible } from './configSections.js';
 import * as toasts from '@/core/utils/toasts.js';
-
-// LAZY LOADING: Tabs werden nur bei Bedarf geladen - Performance-Optimierung!
-const CompanyTab = defineAsyncComponent(() => import('./tabs/company.tab.vue'));
-const RangesOfNumbersTab = defineAsyncComponent(() => import('./tabs/ranges.of.numbers.tab.vue'));
-const DefaultAccountsTab = defineAsyncComponent(() => import('./tabs/default.accounts.tab.vue'));
-const PostingConfigurationTab = defineAsyncComponent(() => import('./tabs/posting.configuration.tab.vue'));
-const DatevCheckConfigurationTab = defineAsyncComponent(() => import('./tabs/datev.check.configuration.tab.vue'));
-const OrdersDeleteableTab = defineAsyncComponent(() => import('./tabs/orders.deleteable.tab.vue'));
-const WarehouseTab = defineAsyncComponent(() => import('./tabs/warehouse.tab.vue'));
-const FeaturesTab = defineAsyncComponent(() => import('./tabs/features.tab.vue'));
-const PortalTab = defineAsyncComponent(() => import('./tabs/portal/portal.tab.vue'));
-const StocktakingTab = defineAsyncComponent(() => import('./tabs/stocktaking.tab.vue'));
-const RecordLinksTab = defineAsyncComponent(() => import('./tabs/record.links.tab.vue'));
-const BankTab = defineAsyncComponent(() => import('./tabs/bank.tab.vue'));
-const EinvoiceTab = defineAsyncComponent(() => import('./tabs/einvoice.tab.vue'));
-const CrmTab = defineAsyncComponent(() => import('./tabs/crm-defaults.tab.vue'));
-const LxCarsTab = defineAsyncComponent(() => import('./tabs/lxcars-defaults.tab.vue'));
-const ShopTab = defineAsyncComponent(() => import('./tabs/shop-defaults.tab.vue'));
-const AnprTab = defineAsyncComponent(() => import('./tabs/anpr-defaults.tab.vue'));
-const AiHealthTab = defineAsyncComponent(() => import('./tabs/ai-health.tab.vue'));
-const EmployeesTab = defineAsyncComponent(() => import('./tabs/employees.tab.vue'));
-const AddTab = defineAsyncComponent(() => import('./tabs/add.tab.vue'));
-const MasterListsTab = defineAsyncComponent(() => import('./tabs/master-lists.tab.vue'));
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-
-// Store-Zugriff
 const store = oserpStore();
+const { schliessen: closeHelp } = useHelpPanel();
 
 // Axios Instanz mit Session-Handling
 const api = axios.create({
@@ -404,8 +285,6 @@ const api = axios.create({
     }
 });
 
-const activeTab = ref('overview');
-const searchQuery = ref('');
 const defaults = ref({});
 const crmDefaults = ref({});
 
@@ -419,39 +298,205 @@ const crmDefaults = ref({});
  */
 const crmSecrets = ref({});
 
+const loaded = ref(false);
 const saving = ref(false);
-const lastSaved = ref(null); // Zeitpunkt der letzten erfolgreichen Speicherung
+const saved = ref(false);
+const saveFailed = ref(false);
 
-// Strg+K Befehls-Suche (Palette)
-const showPalette = ref(false);
-const paletteQuery = ref('');
 // Erweiterungen (Module wie LxCars) — Katalog kommt aus getExtensions
 const availableExtensions = ref([]);
-// Laufende wiederkehrende Abrechnungen — Hinweis im Features-Reiter beim Abschalten
+// Laufende wiederkehrende Abrechnungen — Hinweis beim Abschalten
 const recurringActive = ref(0);
 const showExtensionChangeDialog = ref(false);
 const extensionUpdateLoading = ref(false);
 const pendingExtensions = ref([]);
 let saveTimeout = null;
 let initialLoaded = false;
+
+// Stand der Datenbank: Ein Feld gilt als geleert, wenn hier noch ein Wert steht
+let storedDefaults = {};
+let storedCrmDefaults = {};
 let textInputFocused = false;
 let hasPendingChanges = false;
 
-// Feature-Dienst-Toggle (ANPR / NVR)
-const showFeatureServiceDialog = ref(false);
-const featureServiceLoading = ref(false);
-const featureServiceErrorDetail = ref(null); // { message, output, manualCommands }
-const pendingFeatureService = ref(null); // { feature: 'anpr'|'nvr', enabled: bool }
-const copiedCmd = ref('');
-let previousFeatureAnpr = undefined;
-let previousFeatureNvr = undefined;
+/** Zusatzangaben für Felder und Bausteine (config-sections.vue) */
+const context = computed(() => ({
+    recurringActive: recurringActive.value,
+    extensions: availableExtensions.value,
+    toggleExtension: onToggleExtension,
+}));
 
-const featureServiceMeta = {
-    anpr: { label: 'ANPR', services: 'anpr.service' },
-    nvr:  { label: 'NVR',  services: 'go2rtc.service, camera-monitor.service' },
-};
-const featureServiceLabel = computed(() => featureServiceMeta[pendingFeatureService.value?.feature]?.label ?? '');
-const featureServiceNames = computed(() => featureServiceMeta[pendingFeatureService.value?.feature]?.services ?? '');
+// ── Seiten und Navigation ─────────────────────────────────────────────
+
+const page = ref('overview');
+const openPanel = ref('');
+const openedGroups = ref([]);
+const query = ref('');
+const searchField = ref(null);
+
+/** Gruppen mit den Seiten, die es bei dieser Firma gibt, übersetzt */
+const groups = computed(() => configGroups.map((group) => {
+    const title = t(`ConfigView.groups.${group.key}`);
+    return {
+        key: group.key,
+        icon: group.icon,
+        title,
+        pages: group.pages
+            .filter(p => !p.showIf || p.showIf(store))
+            .map(p => ({ ...p, group: title, title: t(`ConfigView.pages.${p.value}.title`), desc: t(`ConfigView.pages.${p.value}.desc`) })),
+    };
+}));
+
+const pages = computed(() => groups.value.flatMap(group => group.pages));
+const current = computed(() => pages.value.find(p => p.value === page.value));
+const currentSections = computed(() => (current.value?.sections || []).filter(sectionVisible));
+
+const mobileItems = computed(() => [
+    { value: 'overview', title: t('overview') },
+    ...groups.value.flatMap(group => [{ type: 'subheader', title: group.title }, ...group.pages.map(p => ({ value: p.value, title: p.title }))]),
+]);
+
+const valuesOf = entry => entry.table === 'defaults' ? defaults.value : crmDefaults.value;
+const sectionVisible = entry => isVisible(entry, valuesOf(entry), store, context.value);
+
+const componentProps = computed(() => {
+    const available = { defaults: defaults.value, crmDefaults: crmDefaults.value, openPanel: openPanel.value };
+    return Object.fromEntries((current.value?.props || []).map(name => [name, available[name]]));
+});
+
+const isSearching = computed(() => !!(query.value || '').trim());
+const headTitle = computed(() => isSearching.value
+    ? t('searchResults')
+    : current.value?.title || t('clientConfiguration'));
+const headText = computed(() => isSearching.value
+    ? t('ConfigView.resultCount', { count: results.value.length })
+    : current.value ? current.value.desc : t('overviewIntro'));
+
+/** Öffnet eine Seite, wahlweise an einem Abschnitt oder Feld */
+async function open({ page: value, section = '', field = '' }) {
+    query.value = '';
+    const target = {};
+    if (value !== 'overview') target.tab = value;
+    if (field) target.focus = field;
+    else if (section) target.panel = section;
+
+    const same = ['tab', 'focus', 'panel'].every(key => (route.query[key] || '') === (target[key] || ''));
+    // Derselbe Link noch einmal: die Adresse ändert sich nicht, gesprungen wird trotzdem
+    if (same) applyQuery();
+    else await router.push({ query: target });
+}
+
+/** Stellt die Ansicht nach der Adresse ein — auch bei Zurück und Links von außen */
+function applyQuery() {
+    const target = resolveTarget(route.query);
+    const changed = page.value !== target.page;
+    page.value = pages.value.some(p => p.value === target.page) ? target.page : 'overview';
+    openedGroups.value = configGroups.filter(g => g.pages.some(p => p.value === page.value)).map(g => g.key);
+    if (changed) {
+        closeHelp();
+        window.scrollTo({ top: 0 });
+    }
+    // Erst leeren, damit die Ansicht auch beim selben Bereich erneut hinspringt
+    openPanel.value = '';
+    if (target.section || target.field) {
+        nextTick(() => { openPanel.value = target.section; });
+        jump(target);
+    }
+}
+
+watch(() => route.query, () => {
+    if (route.name === 'client-defaults' && loaded.value) applyQuery();
+});
+
+/**
+ * Springt zu einem Feld (data-field-name) oder Abschnitt (data-panel) und hebt
+ * es kurz hervor. Bausteine laden nach — darum einige Anläufe. Ein gerade
+ * ausgeblendetes Feld führt zu seinem Abschnitt.
+ */
+let jumpTimer = null;
+function jump({ section = '', field = '' }, tries = 0) {
+    clearTimeout(jumpTimer);
+    jumpTimer = setTimeout(() => {
+        const fieldElement = field && document.querySelector(`[data-field-name="${CSS.escape(field)}"]`);
+        const element = fieldElement || ((!field || tries > 10) && section && document.querySelector(`[data-panel="${CSS.escape(section)}"]`));
+        if (!element) {
+            if (tries < 20) jump({ section, field }, tries + 1);
+            return;
+        }
+        element.scrollIntoView({ behavior: 'smooth', block: fieldElement ? 'center' : 'start' });
+        if (!fieldElement) return;
+        element.classList.add('is-focused');
+        setTimeout(() => element.classList.remove('is-focused'), 2500);
+        element.querySelector('.v-field__input input, .v-field__input textarea, textarea.v-field__input, input.v-field__input')?.focus({ preventScroll: true });
+    }, tries ? 150 : 50);
+}
+
+// ── Suche ─────────────────────────────────────────────────────────────
+
+/**
+ * Alles Auffindbare: Seiten, Abschnitte und einzelne Felder mit Bezeichnung,
+ * Hilfetext und Schlagwörtern. Ausgeblendete Felder und Abschnitte fehlen.
+ */
+const searchIndex = computed(() => pages.value.flatMap((p) => {
+    const path = `${p.group} › ${p.title}`;
+    const entries = [{ id: p.value, page: p.value, icon: p.icon, title: p.title, path: p.desc, help: p.desc, keywords: p.keywords || [] }];
+    for (const panel of p.panels || []) {
+        entries.push({ id: `${p.value}/${panel.name}`, page: p.value, section: panel.name, icon: p.icon, title: t(panel.titleKey), path, help: '', keywords: panel.keywords || [] });
+    }
+    for (const section of [...p.sections, ...(p.searchSections || [])].filter(sectionVisible)) {
+        const title = t(section.label);
+        entries.push({ id: `${p.value}/${section.name}`, page: p.value, section: section.name, icon: section.icon || p.icon, title, path, help: section.help ? t(section.help) : '', keywords: section.keywords || [] });
+        for (const field of section.fields) {
+            if (!field.label || ['info', 'component'].includes(field.type) || !sectionVisible(field)) continue;
+            entries.push({
+                id: `${p.value}#${field.name}`, page: p.value, section: section.name, field: field.name, icon: field.icon || section.icon || p.icon,
+                title: t(field.label), path: `${path} › ${title}`, help: field.tooltip ? t(field.tooltip) : '', keywords: field.keywords || [],
+            });
+        }
+    }
+    return entries;
+}));
+
+/**
+ * Rang je Suchwort: Titel beginnt damit, ein Wort im Titel beginnt damit, Titel
+ * enthält es, dann Schlagwort, dann Hilfetext und Pfad. Alle Wörter müssen
+ * vorkommen, das am schlechtesten getroffene bestimmt die Reihenfolge.
+ */
+const results = computed(() => {
+    const terms = (query.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    const rankTerm = (entry, term) => {
+        const title = entry.title.toLowerCase();
+        if (title.startsWith(term)) return 0;
+        if (title.split(/[\s\-/().:„“"]+/).some(word => word.startsWith(term))) return 1;
+        if (entry.keywords.some(k => k.toLowerCase().includes(term))) return 2;
+        if (title.includes(term)) return 3;
+        return `${entry.help} ${entry.path}`.toLowerCase().includes(term) ? 4 : -1;
+    };
+    const rank = (entry) => {
+        const ranks = terms.map(term => rankTerm(entry, term));
+        return ranks.includes(-1) ? -1 : Math.max(...ranks);
+    };
+    return searchIndex.value
+        .map(entry => ({ ...entry, score: rank(entry) }))
+        .filter(entry => entry.score >= 0)
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 60);
+});
+
+function openResult(result) {
+    open(result);
+}
+
+function onGlobalKeydown(e) {
+    // Strg+K / Cmd+K setzt den Cursor in die Suche
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchField.value?.focus();
+    }
+}
+
+// ── Speichern ─────────────────────────────────────────────────────────
 
 /**
  * Prüft ob ein DOM-Element ein Texteingabefeld ist
@@ -474,52 +519,54 @@ function onFocusIn(event) {
 }
 
 function onFocusOut(event) {
-    if (isTextInput(event.target)) {
-        textInputFocused = false;
-        if (hasPendingChanges) {
-            hasPendingChanges = false;
-            triggerSave();
-        }
-    }
+    if (!isTextInput(event.target)) return;
+    textInputFocused = false;
+    flushPending();
 }
+
+/** Enter in einem einzeiligen Feld speichert, ohne dass man es verlassen muss */
+function onEnter(event) {
+    if (event.target.tagName === 'INPUT') flushPending();
+}
+
+function flushPending() {
+    if (!hasPendingChanges) return;
+    hasPendingChanges = false;
+    triggerSave();
+}
+
+// Feature-Dienst-Toggle (ANPR / NVR)
+const showFeatureServiceDialog = ref(false);
+const featureServiceLoading = ref(false);
+const featureServiceErrorDetail = ref(null); // { message, output, manualCommands }
+const pendingFeatureService = ref(null); // { feature: 'anpr'|'nvr', enabled: bool }
+const copiedCmd = ref('');
+let previousFeatureAnpr = undefined;
+let previousFeatureNvr = undefined;
+
+const featureServiceMeta = {
+    anpr: { label: 'ANPR', services: 'anpr.service' },
+    nvr:  { label: 'NVR',  services: 'go2rtc.service, camera-monitor.service' },
+};
+const featureServiceLabel = computed(() => featureServiceMeta[pendingFeatureService.value?.feature]?.label ?? '');
+const featureServiceNames = computed(() => featureServiceMeta[pendingFeatureService.value?.feature]?.services ?? '');
 
 /**
  * Wird vom Deep Watcher aufgerufen.
- * Speichert sofort bei Select/Checkbox-Änderungen,
+ * Speichert sofort bei Schaltern und Auswahlen,
  * wartet bei Textfeldern bis der Fokus verloren geht.
  */
-function _normalizeFeatureBool(v) {
-    return v === true || v === 'true' || v === '1' || v === 1;
-}
-
 function onDataChange() {
-    if (!initialLoaded) return;
-    if (normalisierung) return;
+    if (!initialLoaded || normalisierung) return;
 
-    // ANPR-Toggle abfangen
-    const currentAnpr = crmDefaults.value.feature_anpr;
-    if (previousFeatureAnpr !== undefined) {
-        const wasOn = _normalizeFeatureBool(previousFeatureAnpr);
-        const isOn  = _normalizeFeatureBool(currentAnpr);
-        if (wasOn !== isOn) {
-            pendingFeatureService.value = { feature: 'anpr', enabled: isOn };
-            featureServiceErrorDetail.value = null;
-            showFeatureServiceDialog.value = true;
-            return;
-        }
-    }
-
-    // NVR-Toggle abfangen
-    const currentNvr = crmDefaults.value.feature_nvr;
-    if (previousFeatureNvr !== undefined) {
-        const wasOn = _normalizeFeatureBool(previousFeatureNvr);
-        const isOn  = _normalizeFeatureBool(currentNvr);
-        if (wasOn !== isOn) {
-            pendingFeatureService.value = { feature: 'nvr', enabled: isOn };
-            featureServiceErrorDetail.value = null;
-            showFeatureServiceDialog.value = true;
-            return;
-        }
+    // ANPR und NVR starten bzw. stoppen Dienste: erst nachfragen
+    const services = { anpr: [previousFeatureAnpr, crmDefaults.value.feature_anpr], nvr: [previousFeatureNvr, crmDefaults.value.feature_nvr] };
+    for (const [feature, [before, now]] of Object.entries(services)) {
+        if (before === undefined || isOn(before) === isOn(now)) continue;
+        pendingFeatureService.value = { feature, enabled: isOn(now) };
+        featureServiceErrorDetail.value = null;
+        showFeatureServiceDialog.value = true;
+        return;
     }
 
     if (textInputFocused) {
@@ -539,13 +586,9 @@ function triggerSave() {
 /**
  * Führt fn aus, ohne dass der Deep Watcher daraus eine Nutzeränderung macht.
  *
- * Die Tabs wandeln beim Mounten die Werte aus der Datenbank in JavaScript-Typen
- * ('t' -> true) und leeren die Passwortfelder. Das sind Schreibzugriffe auf
- * crmDefaults — der Watcher kann sie nicht von einer Eingabe unterscheiden und
- * hat bisher beim bloßen Öffnen eines Tabs gespeichert.
- *
- * Über provide erreichbar, weil die Tabs asynchron nachgeladen werden und
- * nicht über Props verdrahtet sind.
+ * Für Bausteine, die beim Öffnen einen Standardwert anzeigen, der nicht
+ * gespeichert werden soll (scan-inbox-status). Über provide erreichbar, weil
+ * die Bausteine asynchron nachgeladen werden.
  */
 let normalisierung = false;
 
@@ -564,383 +607,6 @@ provide('ohneSpeichern', ohneSpeichern);
 watch(defaults, onDataChange, { deep: true });
 watch(crmDefaults, onDataChange, { deep: true });
 
-// WICHTIG: COMPUTED, damit Übersetzungen reaktiv sind.
-// Logisch gruppiert; `keywords` speisen die Sektions-Suche (DE + EN).
-const tabGroups = computed(() => [
-    {
-        key: 'master_data',
-        title: t('configGroups.masterData'),
-        items: [
-            { value: 'company',   title: t('company'),   icon: 'mdi-domain',           keywords: ['firma', 'company', 'stammdaten', 'adresse', 'address', 'logo', 'ust', 'ust-idnr', 'umsatzsteuer', 'steuernummer', 'währung', 'currency', 'sprache', 'language', 'drucker', 'printer', 'druckvorlage', 'template', 'gewicht', 'weight', 'signatur', 'gläubiger', 'creditor'] },
-            { value: 'employees', title: t('employeesTab.title'), icon: 'mdi-account-tie', keywords: ['mitarbeiter', 'employee', 'personal', 'obsolet', 'obsolete', 'verkäufer', 'benutzer', 'user', 'staff'] },
-            { value: 'warehouse', title: t('warehouse'), icon: 'mdi-warehouse',        keywords: ['lager', 'warehouse', 'bestand', 'stock', 'lagerort', 'ort'] },
-            {
-                value: 'crm', title: t('crm'), icon: 'mdi-account-multiple',
-                keywords: ['crm', 'kunde', 'customer', 'kontakt', 'contact'],
-                // Abschnitte des CRM-Tabs (Überschriften in crmDefaultsConfig.js) — direkt anspringbar via Suche.
-                subsections: [
-                    { key: 'appearance',       title: t('crm_fields.appearance'),         panel: 'appearance',       keywords: ['darstellung', 'farbe', 'farben', 'farbschema', 'theme', 'design', 'aussehen', 'firmenfarbe', 'appearance', 'color', 'colour'] },
-                    { key: 'easymode',         title: t('crm_fields.easymode'),           panel: 'easymode',         keywords: ['einfach', 'einfacher modus', 'easy', 'easymode', 'vereinfacht', 'felder', 'kundenmaske', 'kunde anlegen', 'kunde bearbeiten', 'reiter', 'tabs'] },
-                    { key: 'brevo',            title: t('crm_fields.brevo'),              panel: 'brevo',            keywords: ['brevo', 'newsletter', 'marketing'] },
-                    { key: 'phoneintegration', title: t('crm_fields.phoneIntegration'),   panel: 'phoneintegration', keywords: ['telefon', 'phone', 'anruf', 'tapi'] },
-                    { key: 'whatsapp',         title: t('crm_fields.whatsapp'),           panel: 'whatsapp',         keywords: ['whatsapp', 'messenger'] },
-                    { key: 'telegram',         title: t('crm_fields.telegram'),           panel: 'telegram',         keywords: ['telegram', 'bot', 'messenger'] },
-                    { key: 'payment',          title: t('crm_fields.payment'),            panel: 'payment',          keywords: ['zahlung', 'payment', 'bezahlen'] },
-                    { key: 'sumup',            title: t('crm_fields.sumup'),              panel: 'sumup',            keywords: ['sumup', 'kartenleser', 'kartenzahlung', 'ec'] },
-                    { key: 'eletter',          title: t('crm_fields.eletter'),            panel: 'eletter',          keywords: ['eletter', 'brief', 'briefe', 'post', 'briefversand', 'hybridbrief', 'pin ag', 'pinag', 'letterxpress', 'sftp', 'einschreiben'] },
-                    { key: 'document_dispatch', title: t('crm_fields.documentDispatch'),   panel: 'document_dispatch', keywords: ['versand', 'drucken', 'automatisch', 'beleg', 'belegversand', 'auto-versand', 'print'] },
-                    { key: 'order_confirmation', title: t('crm_fields.orderConfirmation'), panel: 'order_confirmation', keywords: ['auftrag', 'bestätigung', 'auftragsbestätigung', 'zusage', 'auftragseingang', 'ki', 'ai', 'confirmation'] },
-                    { key: 'email_client',     title: t('crm_fields.emailClient'),        panel: 'email_client',     keywords: ['email', 'e-mail', 'mail', 'imap', 'smtp', 'mailserver', 'postausgang', 'posteingang', 'postausgangsserver', 'posteingangsserver', 'mailto', 'e-mail-links'] },
-                    { key: 'filemanager',      title: t('crm_fields.filemanager'),        panel: 'filemanager',      keywords: ['datei', 'dateien', 'filemanager', 'dokumente', 'upload'] },
-                    { key: 'infobar',          title: t('crm_fields.infoBar'),            panel: 'infobar',          keywords: ['infoleiste', 'infobar', 'chips'] },
-                    { key: 'calendar',         title: t('crm_fields.calendar'),           panel: 'calendar',         keywords: ['kalender', 'calendar', 'termin', 'termine'] },
-                    { key: 'wall_display',     title: t('crm_fields.wallDisplay'),        panel: 'wall_display',     keywords: ['wanddisplay', 'display', 'anzeige', 'monitor'] },
-                    { key: 'dhl',              title: t('crm_fields.dhl'),                panel: 'dhl',              keywords: ['dhl', 'versand', 'paket', 'pakete', 'shipping', 'label'] },
-                    { key: 'accounting',       title: t('crm_fields.accountingHeadline'), panel: 'accounting',       keywords: ['buchhaltung', 'accounting', 'fibu'] },
-                    ...(ebayOhneShop(crmDefaults.value, store) ? [{ key: 'ebay',             title: t('crm_fields.ebayHeadline'),       panel: 'ebay',             keywords: ['ebay', 'marktplatz'] }] : []),
-                ],
-            },
-        ]
-    },
-    {
-        key: 'accounting',
-        title: t('configGroups.accounting'),
-        items: [
-            { value: 'default_accounts',          title: t('defaultAccounts'),        icon: 'mdi-bank',               keywords: ['konto', 'konten', 'account', 'standardkonto', 'sachkonto', 'fibu', 'erlöskonto', 'aufwandskonto', 'warenbestand', 'forderungen', 'verbindlichkeiten', 'jahresabschluss', 'gewinnvortrag', 'verlustvortrag'] },
-            { value: 'posting_configuration',     title: t('postingConfiguration'),   icon: 'mdi-file-document-edit', keywords: ['buchung', 'posting', 'buchen', 'kontierung', 'zahlungsziel', 'skonto'] },
-            { value: 'datev_check_configuration', title: t('datevCheckConfiguration'),icon: 'mdi-check-circle',       keywords: ['datev', 'export', 'prüfung', 'steuerberater', 'ustva'] },
-            { value: 'bank',                      title: t('bank'),                   icon: 'mdi-bank-transfer',      keywords: ['bank', 'sepa', 'iban', 'überweisung', 'fints', 'hbci', 'zahlung', 'payment', 'banking'] },
-        ]
-    },
-    {
-        key: 'documents',
-        title: t('configGroups.documents'),
-        items: [
-            { value: 'ranges_of_numbers', title: t('rangesOfNumbers'), icon: 'mdi-numeric',              keywords: ['nummer', 'nummernkreis', 'number', 'rechnung', 'invoice', 'auftrag', 'order', 'angebot', 'kunde', 'lieferant', 'artikel', 'dienstleistung', 'erzeugnis', 'brief', 'briefnummer'] },
-            { value: 'record_links',      title: t('recordLinks'),     icon: 'mdi-link-variant',         keywords: ['verknüpfung', 'link', 'beleg', 'record', 'kette'] },
-            { value: 'orders_deleteable', title: t('ordersDeleteable'),icon: 'mdi-delete',               keywords: ['löschen', 'delete', 'auftrag', 'order', 'beleg', 'stornieren'] },
-            { value: 'einvoice',          title: t('einvoice.tab_title'), icon: 'mdi-file-document-check',keywords: ['erechnung', 'e-rechnung', 'einvoice', 'zugferd', 'xrechnung', 'factur-x', 'xml', 'leitweg'] },
-            { value: 'stocktaking',       title: t('stocktaking'),     icon: 'mdi-clipboard-list',       keywords: ['inventur', 'stocktaking', 'zählung', 'bestand'] },
-        ]
-    },
-    {
-        key: 'features',
-        title: t('configGroups.features'),
-        items: [
-            { value: 'features', title: t('features'), icon: 'mdi-star', keywords: ['feature', 'funktion', 'modul', 'branche', 'module', 'e-mail', 'email', 'dms', 'dokumente', 'webdav', 'kamera', 'überwachung', 'datev', 'ustva', 'wiederkehrend', 'abo', 'miete', 'recurring', 'reverse charge', '13b', 'steuerschuldnerschaft'] },
-            // Kundenportal: Webseiten in HugoCMS, über die Kunden ihr Konto erreichen (dev/kundenportal.md)
-            { value: 'portal', title: t('portalTab.title'), icon: 'mdi-web', keywords: ['kundenportal', 'portal', 'webseite', 'website', 'hugocms', 'kundenkonto', 'login', 'anmeldung', 'rechnungen', 'freischaltung', 'shop'] },
-            ...(store.isLxCars() ? [{ value: 'lxcars', title: 'LxCars', icon: 'mdi-car', keywords: ['lxcars', 'fahrzeug', 'auto', 'werkstatt', 'kfz', 'reifen'] }] : []),
-            ...(store.isExtensionEnabled('shop') ? [{
-                value: 'shop', title: 'Shop', icon: 'mdi-storefront',
-                keywords: ['shop', 'webshop', 'onlineshop', 'warenkorb', 'bestellung', 'paypal', 'versand', 'zahlung'],
-                // Unterbereiche: die Überschriften in shopDefaultsConfig.js — wie beim CRM-Tab
-                subsections: shopDefaultsConfig
-                    .filter((feld) => feld.type === 'headline')
-                    .map((feld) => ({ key: feld.name, title: t(feld.label), panel: feld.name, keywords: feld.keywords || [] })),
-            }] : []),
-            ...(store.isAnprEnabled() ? [{ value: 'anpr', title: 'ANPR', icon: 'mdi-car-search', keywords: ['anpr', 'kennzeichen', 'kamera', 'nummernschild'] }] : []),
-            { value: 'ai_health', title: t('aiHealth.tabTitle'), icon: 'mdi-robot-happy-outline', keywords: ['ki', 'ai', 'whisper', 'llm', 'ollama', 'spracheingabe', 'glossar', 'fachbegriffe', 'gesundheit', 'health', 'cloud', 'api-key', 'positionsvorschläge', 'modell', 'model', 'claude', 'opus', 'sonnet', 'haiku', 'assistent', 'extern', 'externe ki', 'datenschutz', 'abschalten', 'anthropic'] },
-        ]
-    },
-    {
-        key: 'tools',
-        title: t('configGroups.tools'),
-        items: [
-            {
-                value: 'add',
-                title: t('grunddaten'),
-                icon: 'mdi-cog-outline',
-                keywords: ['systemeinstellungen', 'grunddaten', 'stammdaten', 'hinzufügen', 'add', 'neu', 'anlegen', 'werkzeug',
-                    'buchungsgruppe', 'buchungsgruppen', 'steuerzone', 'steuerzonen', 'steuer', 'steuersatz', 'steuersätze', 'tax', 'mwst', 'ust',
-                    'bank', 'bankkonto', 'bankkonten', 'iban', 'konto'],
-                // Unterbereiche (Accordion-Panels) — direkt anspringbar via Suche.
-                subsections: [
-                    { key: 'buchungsgruppen', title: t('add_fields.buchungsgruppen.title'), panel: 'buchungsgruppen', keywords: ['buchungsgruppe', 'buchungsgruppen', 'booking group'] },
-                    { key: 'taxzones',        title: t('add_fields.taxzones.title'),        panel: 'taxzones',        keywords: ['steuerzone', 'steuerzonen', 'taxzone'] },
-                    { key: 'taxes',           title: t('add_fields.taxes.title'),           panel: 'taxes',           keywords: ['steuer', 'steuersatz', 'steuersätze', 'tax', 'mwst', 'ust'] },
-                    { key: 'bank_accounts',   title: t('add_fields.bank_accounts.title'),   panel: 'bank_accounts',   keywords: ['bank', 'bankkonto', 'bankkonten', 'iban', 'konto'] },
-                ],
-            },
-            {
-                value: 'master_lists',
-                title: t('masterLists.title'),
-                icon: 'mdi-format-list-bulleted-type',
-                keywords: ['stammdaten', 'listen', 'master data', 'system', 'kivitendo',
-                    ...masterLists.flatMap(def => def.keywords)],
-                // Eine Liste je Accordion-Panel — direkt anspringbar via Suche.
-                subsections: masterLists.map(def => ({
-                    key: def.key, title: t(`masterLists.${def.key}.title`), panel: def.key, keywords: def.keywords,
-                })),
-            },
-        ]
-    }
-]);
-
-// Flache Liste aller sichtbaren Tabs (für Lookups & Query-Param-Handling)
-const allTabs = computed(() => tabGroups.value.flatMap(g => g.items));
-
-// Panel, das im Ziel-Tab geöffnet werden soll (Deep-Link aus der Suche).
-const pendingPanel = ref('');
-// Feld, zu dem die Suche zuletzt gesprungen ist (Markierung in der Trefferliste).
-const focusedField = ref('');
-
-/**
- * Feld-Index für die Suche: jedes Eingabefeld der Formular-Tabs über seine
- * übersetzte Bezeichnung und seinen Hilfetext — so findet „pause“ die
- * Pausenzeiten unter LxCars, ohne dass jemand Schlagwortlisten pflegt.
- * Die Tabs selbst rendern ihre Felder mit data-field-name, dorthin springt
- * ein Treffer (focusField).
- */
-const fieldSources = { crm: crmDefaultsConfig, lxcars: lxcarsDefaultsConfig, anpr: anprDefaultsConfig, shop: shopDefaultsConfig };
-// Die Schalter-Karten des Features-Tabs liegen nicht in einer Feldkonfiguration,
-// sondern direkt in features.tab.vue — hier als Suchtreffer nachgetragen, damit
-// „reverse charge" oder „13b" zur Karte springt (data-field-name dort).
-const featureFields = [
-    { name: 'feature_recurring',      label: 'featureRecurring',     tooltip: 'featureRecurringDesc',     headline: 'salesFeatures' },
-    { name: 'feature_reverse_charge', label: 'featureReverseCharge', tooltip: 'featureReverseChargeDesc', headline: 'salesFeatures' },
-    { name: 'reverse_charge_text',    label: 'reverseChargeText',    tooltip: 'reverseChargeTextHint',    headline: 'salesFeatures' },
-    { name: 'feature_gutmann',        label: 'featureGutmann',       tooltip: 'featureGutmannDesc',       headline: 'workshopFeatures' },
-    { name: 'feature_werkstattplaner', label: 'featureWorkshopPlanner', tooltip: 'featureWorkshopPlannerDesc', headline: 'workshopFeatures' },
-    { name: 'feature_part_search',    label: 'featurePartSearch',    tooltip: 'featurePartSearchDesc',    headline: 'workshopFeatures' },
-    { name: 'developer_sql_tool_enabled', label: 'featureSqlTool',   tooltip: 'featureSqlToolDesc',       headline: 'toolsFeatures' },
-    { name: 'feature_anpr',           label: 'ANPR',                 tooltip: 'featureAnprDesc',          headline: 'cameraAndSurveillance', plain: true },
-    { name: 'feature_nvr',            label: 'NVR',                  tooltip: 'featureNvrDesc',           headline: 'cameraAndSurveillance', plain: true },
-];
-const fieldIndex = computed(() => {
-    const out = [];
-    const featuresTab = allTabs.value.find(x => x.value === 'features');
-    if (featuresTab) {
-        for (const f of featureFields) {
-            out.push({
-                tab: 'features',
-                icon: featuresTab.icon,
-                name: f.name,
-                title: f.plain ? f.label : t(f.label),
-                help: t(f.tooltip),
-                parent: `${featuresTab.title} › ${t(f.headline)}`,
-            });
-        }
-    }
-    for (const [tabValue, fields] of Object.entries(fieldSources)) {
-        const tab = allTabs.value.find(x => x.value === tabValue);
-        if (!tab) continue;
-        let headline = null;
-        for (const f of fields) {
-            if (f.type === 'headline') { headline = f; continue; }
-            if (!f.label || f.type === 'component' || f.type === 'info') continue;
-            out.push({
-                tab: tab.value,
-                icon: tab.icon,
-                name: f.name,
-                title: t(f.label),
-                help: f.tooltip ? t(f.tooltip) : '',
-                parent: headline ? `${tab.title} › ${t(headline.label)}` : tab.title,
-            });
-        }
-    }
-    return out;
-});
-
-/** Scrollt zum Feld (data-field-name), hebt es kurz hervor und fokussiert die Eingabe. */
-function focusField(name) {
-    focusedField.value = name;
-    let retries = 0;
-    const tryFocus = () => {
-        const el = document.querySelector(`[data-field-name="${name}"]`);
-        if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.style.transition = 'background 0.3s';
-            el.style.background = '#fff3cd';
-            setTimeout(() => { el.style.background = ''; }, 2000);
-            nextTick(() => {
-                const input = el.querySelector('.v-field__input input, .v-field__input textarea');
-                if (input) input.focus();
-            });
-        } else if (retries++ < 20) {
-            setTimeout(tryFocus, 200);
-        }
-    };
-    setTimeout(tryFocus, 100);
-}
-
-/**
- * Zentraler Such-Index als flache, gerankte Trefferliste.
- *
- * Durchsucht Titel + Keywords der Sektionen UND deren Unterbereiche
- * (z. B. "Bankkonten" im Tab "Hinzufügen"). Ein Unterbereich-Treffer
- * springt direkt in das passende Accordion-Panel.
- *
- * Ranking: Titel-Anfang (0) < Titel enthält (1) < Keyword (2) < Hilfetext eines Feldes (3).
- * Einzelne Felder (Bezeichnung/Hilfetext, siehe fieldIndex) erscheinen als
- * eigene Treffer und springen direkt zum Feld.
- */
-function buildResults(rawQuery) {
-    const q = (rawQuery || '').trim().toLowerCase();
-    if (!q) return [];
-
-    const rank = (title, keywords) => {
-        const tl = title.toLowerCase();
-        if (tl.startsWith(q)) return 0;
-        if (tl.includes(q)) return 1;
-        if (keywords.some(k => k.includes(q))) return 2;
-        return -1;
-    };
-
-    const results = [];
-    for (const group of tabGroups.value) {
-        for (const tab of group.items) {
-            const tabScore = rank(tab.title, tab.keywords);
-            if (tabScore >= 0) {
-                results.push({ id: tab.value, type: 'tab', tab: tab.value, title: tab.title, icon: tab.icon, group: group.title, score: tabScore });
-            }
-            for (const sub of (tab.subsections || [])) {
-                const subScore = rank(sub.title, sub.keywords);
-                if (subScore >= 0) {
-                    results.push({ id: `${tab.value}/${sub.key}`, type: 'sub', tab: tab.value, panel: sub.panel, title: sub.title, icon: tab.icon, parent: tab.title, group: group.title, score: subScore });
-                }
-            }
-        }
-    }
-    for (const f of fieldIndex.value) {
-        const tl = f.title.toLowerCase();
-        let score = -1;
-        if (tl.startsWith(q)) score = 0;
-        else if (tl.includes(q)) score = 1;
-        else if (f.help.toLowerCase().includes(q)) score = 3;
-        if (score >= 0) {
-            results.push({ id: `${f.tab}#${f.name}`, type: 'field', tab: f.tab, field: f.name, title: f.title, icon: 'mdi-form-textbox', parent: f.parent, score });
-        }
-    }
-    return results.sort((a, b) => a.score - b.score);
-}
-
-const searchResults = computed(() => buildResults(searchQuery.value));
-
-const currentTab = computed(() => {
-    return allTabs.value.find(tab => tab.value === activeTab.value);
-});
-
-/**
- * Navigiert zu einem Suchtreffer: setzt den Tab und öffnet bei
- * Unterbereich-Treffern das passende Panel.
- */
-function goToResult(result) {
-    activeTab.value = result.tab;
-    // pendingPanel neu setzen (auch bei gleichem Panel), damit der
-    // Watcher im Ziel-Tab erneut feuert und hinscrollt.
-    pendingPanel.value = '';
-    focusedField.value = '';
-    if (result.type === 'sub' && result.panel) {
-        nextTick(() => { pendingPanel.value = result.panel; });
-    }
-    if (result.type === 'field') {
-        focusField(result.field);
-    }
-}
-
-// Beim Tippen automatisch zum besten Treffer springen, damit die Suche
-// direkt zur passenden Sektion führt (Panel wird erst per Klick geöffnet).
-watch(searchResults, (results) => {
-    if (!searchQuery.value || results.length === 0) return;
-    if (!results.some(r => r.tab === activeTab.value)) {
-        activeTab.value = results[0].tab;
-    }
-});
-
-/** Wechselt den Tab (Übersichts-Kacheln, Mobil-Auswahl) und leert die Suche. */
-function goToTab(value) {
-    activeTab.value = value;
-    searchQuery.value = '';
-}
-
-// ── Übersichts-Kacheln ────────────────────────────────────────────────
-// Kurzbeschreibung je Gruppe für die Startseite. Nur ehrliche Kennzahlen:
-// Anzahl Bereiche bzw. echte Eintragszahlen aus dem Store.
-const groupDescriptions = {
-    master_data: () => t('overviewDesc.masterData'),
-    accounting:  () => t('overviewDesc.accounting'),
-    documents:   () => t('overviewDesc.documents'),
-    features:    () => t('overviewDesc.features'),
-    tools:       () => {
-        const cc = store.session?.company_config || {};
-        const bg = (cc.buchungsgruppen || []).length;
-        const tax = (cc.tax || []).length;
-        const ba = (cc.bank_accounts || []).length;
-        return `${bg} ${t('add_fields.buchungsgruppen.title')} · ${tax} ${t('add_fields.taxes.title')} · ${ba} ${t('add_fields.bank_accounts.title')}`;
-    },
-};
-
-const overviewCards = computed(() =>
-    tabGroups.value
-        .filter(g => g.items.length > 0)
-        .map(g => ({
-            key: g.key,
-            title: g.title,
-            icon: g.items[0].icon,
-            meta: groupDescriptions[g.key]
-                ? groupDescriptions[g.key]()
-                : `${g.items.length} ${t('sectionsLabel')}`,
-            target: g.items[0].value,
-        }))
-);
-
-// Flache Auswahl-Liste für die mobile Bereichsauswahl (inkl. Übersicht).
-const mobileTabItems = computed(() => [
-    { title: t('overview'), value: 'overview' },
-    ...allTabs.value.map(tab => ({ title: tab.title, value: tab.value })),
-]);
-
-// ── Strg+K Befehls-Suche ──────────────────────────────────────────────
-const paletteResults = computed(() => buildResults(paletteQuery.value));
-
-function openPalette() {
-    paletteQuery.value = '';
-    showPalette.value = true;
-}
-
-function selectPaletteResult(result) {
-    goToResult(result);
-    showPalette.value = false;
-}
-
-function onGlobalKeydown(e) {
-    // Strg+K / Cmd+K öffnet die Schnellsuche
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault();
-        openPalette();
-    }
-}
-
-// Computed: Gibt die aktuelle Tab-Component zurück (Lazy Loading!)
-const currentTabComponent = computed(() => {
-    const componentMap = {
-        'company': CompanyTab,
-        'ranges_of_numbers': RangesOfNumbersTab,
-        'default_accounts': DefaultAccountsTab,
-        'posting_configuration': PostingConfigurationTab,
-        'datev_check_configuration': DatevCheckConfigurationTab,
-        'orders_deleteable': OrdersDeleteableTab,
-        'warehouse': WarehouseTab,
-        'features': FeaturesTab,
-        'portal': PortalTab,
-        'stocktaking': StocktakingTab,
-        'record_links': RecordLinksTab,
-        'bank': BankTab,
-        'einvoice': EinvoiceTab,
-        'crm': CrmTab,
-        'lxcars': LxCarsTab,
-        'shop': ShopTab,
-        'anpr': AnprTab,
-        'ai_health': AiHealthTab,
-        'employees': EmployeesTab,
-        'add': AddTab,
-        'master_lists': MasterListsTab
-    };
-
-    return componentMap[activeTab.value] || CompanyTab;
-});
-
 /**
  * Lädt die Firmenkonfiguration frisch aus der Datenbank
  *
@@ -948,52 +614,61 @@ const currentTabComponent = computed(() => {
  * Backend hochgezählt und wären im Store veraltet.
  */
 async function loadConfig() {
+    let result = {};
     try {
         const response = await api.post('/oserp_config/', { action: 'getDefaults' });
-
-        if (response.data.success) {
-            const result = response.data.payload?.results || {};
-            defaults.value = result.defaults || {};
-            crmDefaults.value = result.defaults_oserp || {};
-            crmSecrets.value = result.defaults_oserp_secrets || {};
-            recurringActive.value = Number(result.recurring_active) || 0;
-        } else {
-            console.error('getDefaults fehlgeschlagen:', response.data);
-            defaults.value = {};
-            crmDefaults.value = {};
-        }
+        if (!response.data.success) throw new Error(response.data.text);
+        result = response.data.payload?.results || {};
     } catch (error) {
         console.error('getDefaults Fehler:', error);
-        defaults.value = {};
-        crmDefaults.value = {};
+        toasts.error(t('ConfigView.loadFailed'));
     }
+    const crm = result.defaults_oserp || {};
 
-    // Feature-Booleans normalisieren (DB liefert Strings wie 'true'/'false'/'1'/'0')
-    // Nicht gesetzt = Standard aktiviert
+    // Schalter der Zusatzfunktionen in Wahrheitswerte wandeln. Nie gespeichert heißt
+    // hier: eingeschaltet.
     for (const key of ['feature_anpr', 'feature_nvr', 'feature_recurring', 'feature_part_search', 'sumup_auto_send', 'ai_external_enabled']) {
-        const v = crmDefaults.value[key];
-        crmDefaults.value[key] = (v === null || v === undefined)
-            ? true
-            : (v === true || v === 'true' || v === '1' || v === 1);
+        crm[key] = crm[key] === null || crm[key] === undefined || isOn(crm[key]);
     }
-    previousFeatureAnpr = crmDefaults.value.feature_anpr;
-    previousFeatureNvr  = crmDefaults.value.feature_nvr;
+    // Nie gespeichert heißt hier: aus. Reverse Charge legt eine Steuerzone an, das
+    // SQL-Werkzeug ist nur für Administratoren, Gutmann braucht die Apache-Weiterleitung,
+    // der Werkstattplaner ist eine Zusatzfunktion von LxCars.
+    for (const key of ['feature_reverse_charge', 'developer_sql_tool_enabled', 'feature_gutmann', 'feature_werkstattplaner']) {
+        crm[key] = isOn(crm[key]);
+    }
+    previousFeatureAnpr = crm.feature_anpr;
+    previousFeatureNvr = crm.feature_nvr;
 
-    // Reverse Charge (§ 13b UStG) ist bewusst standardmäßig AUS — die Zone
-    // soll nur erscheinen, wenn die Firma sie wirklich braucht.
-    const rc = crmDefaults.value.feature_reverse_charge;
-    crmDefaults.value.feature_reverse_charge = (rc === true || rc === 'true' || rc === '1' || rc === 1);
+    defaults.value = result.defaults || {};
+    crmDefaults.value = crm;
+    crmSecrets.value = result.defaults_oserp_secrets || {};
+    recurringActive.value = Number(result.recurring_active) || 0;
+    storedDefaults = { ...defaults.value };
+    storedCrmDefaults = { ...crmDefaults.value };
+}
 
-    // SQL-Werkzeug (Developer-Tools) ist bewusst standardmäßig AUS — nur
-    // Systemadministratoren schalten es ein, jede Nutzung wird protokolliert.
-    const sqlTool = crmDefaults.value.developer_sql_tool_enabled;
-    crmDefaults.value.developer_sql_tool_enabled = (sqlTool === true || sqlTool === 'true' || sqlTool === '1' || sqlTool === 1);
-    // Gutmann-Diagnose ebenfalls AUS, bis die Apache-Weiterleitung steht
-    const gm = crmDefaults.value.feature_gutmann;
-    crmDefaults.value.feature_gutmann = (gm === true || gm === 'true' || gm === '1' || gm === 1);
-    // Werkstattplaner ist eine Zusatzfunktion von LxCars — AUS, bis die Firma ihn einschaltet
-    const wp = crmDefaults.value.feature_werkstattplaner;
-    crmDefaults.value.feature_werkstattplaner = (wp === true || wp === 'true' || wp === '1' || wp === 1);
+const isBlank = value => value === null || value === undefined || (typeof value === 'string' && ['', 'null'].includes(value.trim()));
+
+/** Spalten bzw. Schlüssel, die der Benutzer seit dem letzten Speichern geleert hat */
+function clearedKeys(values, stored) {
+    return Object.keys(stored).filter(key => !isBlank(stored[key]) && isBlank(values[key]));
+}
+
+/**
+ * Setzt geleerte Pflichtfelder und Zugangsdaten auf den gespeicherten Wert zurück
+ * und sagt es dem Benutzer — sonst stünde „Gespeichert" neben einem leeren Feld.
+ */
+function restoreKeptFields() {
+    const labels = [];
+    ohneSpeichern(() => {
+        for (const [values, stored] of [[defaults.value, storedDefaults], [crmDefaults.value, storedCrmDefaults]]) {
+            for (const key of clearedKeys(values, stored).filter(key => keptFields.has(key))) {
+                values[key] = stored[key];
+                labels.push(t(keptFields.get(key).label));
+            }
+        }
+    });
+    if (labels.length) toasts.info(t('ConfigView.cannotClear', { fields: labels.join(', ') }));
 }
 
 /**
@@ -1002,57 +677,61 @@ async function loadConfig() {
  */
 async function saveConfig() {
     saving.value = true;
+    saveFailed.value = false;
 
     try {
-        // Bereinige defaults (horizontale Speicherung)
-        const cleanedDefaults = cleanData(defaults.value);
-
-        // Bereinige crmDefaults (vertikale Speicherung)
-        const cleanedCrmDefaults = cleanData(crmDefaults.value);
-
-        // EIN Payload mit BEIDEN Datensets!
-        const payload = {
+        restoreKeptFields();
+        // Abschrift: während der Anfrage kann weiter getippt werden
+        const sentDefaults = { ...defaults.value };
+        const sentCrmDefaults = { ...crmDefaults.value };
+        const cleanedCrmDefaults = cleanData(sentCrmDefaults);
+        const response = await api.post('/oserp_config/', {
             action: 'saveDefaults',
-            data: cleanedDefaults,
-            crmData: cleanedCrmDefaults
-        };
+            data: cleanData(sentDefaults),
+            crmData: cleanedCrmDefaults,
+            cleared: clearedKeys(sentDefaults, storedDefaults),
+            crmCleared: clearedKeys(sentCrmDefaults, storedCrmDefaults)
+        });
 
-        const response = await api.post('/oserp_config/', payload);
-
-        if (response.data.success) {
-            // Aktualisiere BEIDE im Store
-            if (store.session?.company_config) {
-                store.session.company_config.defaults = { ...defaults.value };
-                store.session.company_config.defaults_oserp = { ...crmDefaults.value };
-            }
-
-            // Ein gerade gespeichertes Geheimnis ist ab jetzt hinterlegt.
-            // Ohne das stünde bis zum nächsten Laden der Ansicht weiter
-            // "nicht gesetzt" am Feld — auch nach einem Tabwechsel.
-            Object.keys(crmSecrets.value).forEach((key) => {
-                const wert = cleanedCrmDefaults[key];
-                if (typeof wert === 'string' && wert.trim() !== '') {
-                    crmSecrets.value[key] = true;
-                }
-            });
-
-            // Reverse Charge legt die Steuerzone an bzw. blendet sie aus —
-            // die Steuerzonen-Liste im Store (Faktura, Kundenmaske) nachladen.
-            if (response.data.payload?.reverse_charge) {
-                await store.loadCompanyConfig();
-            }
-
-            lastSaved.value = new Date();
-            toasts.success(t('saveSuccess'));
-        } else {
-            console.error('API Error:', response.data);
+        if (!response.data.success) {
             // Backend-Meldung mitgeben — sonst scheitert z. B. Reverse Charge
             // (§ 13b) still und der Schalter wirkt eingeschaltet.
             const detail = typeof response.data?.payload === 'string' ? response.data.payload : '';
-            toasts.error(detail ? `${t('saveError')}: ${detail}` : t('saveError'));
+            throw new Error(detail);
         }
+
+        storedDefaults = sentDefaults;
+        storedCrmDefaults = sentCrmDefaults;
+
+        // Aktualisiere BEIDE im Store. Leere Einstellungen fehlen dort, damit wie in
+        // der Datenbank die Vorgaben greifen (getClientDefaultValue).
+        if (store.session?.company_config) {
+            store.session.company_config.defaults = { ...sentDefaults };
+            store.session.company_config.defaults_oserp = Object.fromEntries(
+                Object.entries(sentCrmDefaults).filter(([, value]) => !isBlank(value))
+            );
+        }
+
+        // Ein gerade gespeichertes Geheimnis ist ab jetzt hinterlegt.
+        // Ohne das stünde bis zum nächsten Laden der Ansicht weiter
+        // "nicht gesetzt" am Feld.
+        Object.keys(crmSecrets.value).forEach((key) => {
+            const wert = cleanedCrmDefaults[key];
+            if (typeof wert === 'string' && wert.trim() !== '') {
+                crmSecrets.value[key] = true;
+            }
+        });
+
+        // Reverse Charge legt die Steuerzone an bzw. blendet sie aus —
+        // die Steuerzonen-Liste im Store (Faktura, Kundenmaske) nachladen.
+        if (response.data.payload?.reverse_charge) {
+            await store.loadCompanyConfig();
+        }
+        saved.value = true;
     } catch (error) {
-        console.error('Network/Exception Error:', error);
+        console.error('Firmenkonfiguration speichern fehlgeschlagen:', error);
+        saveFailed.value = true;
+        toasts.error(error.message ? `${t('saveError')}: ${error.message}` : t('saveError'));
     } finally {
         saving.value = false;
     }
@@ -1252,7 +931,8 @@ async function copyCmd(cmd) {
 }
 
 /**
- * Hilfsfunktion: Bereinigt Daten für die API
+ * Bereinigt Daten für die API. Leere Werte bleiben weg — was der Benutzer
+ * geleert hat, meldet saveConfig() getrennt (clearedKeys).
  */
 function cleanData(data) {
     const cleaned = {};
@@ -1296,18 +976,10 @@ onMounted(async () => {
         return;
     }
     window.addEventListener('keydown', onGlobalKeydown);
-    await loadConfig();
-    await loadExtensions();
+    await Promise.all([loadConfig(), loadExtensions()]);
 
-    // Query-Parameter: ?tab=lxcars&focus=lxcars_yellow_label_printer
-    const tabParam = route.query.tab;
-    if (tabParam && allTabs.value.some(t => t.value === tabParam)) {
-        activeTab.value = tabParam;
-    }
-    const focusParam = route.query.focus;
-    if (focusParam) {
-        focusField(focusParam);
-    }
+    loaded.value = true;
+    applyQuery();
 
     // Watcher erst nach initialem Laden aktivieren
     nextTick(() => {
@@ -1316,83 +988,231 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+    clearTimeout(jumpTimer);
+    closeHelp();
     window.removeEventListener('keydown', onGlobalKeydown);
 });
 </script>
 
 <style scoped>
-.border-e {
-    border-right: 1px solid rgba(0, 0, 0, 0.12);
+.config {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
 }
-/* Sidebar bleibt beim Scrollen sichtbar; lange Listen scrollen intern */
-.sidebar-col :deep(> .v-card) {
+
+/* Seitenleiste bleibt beim Scrollen stehen; lange Listen scrollen in sich */
+.config__nav {
     position: sticky;
-    top: 0;
-    max-height: 100vh;
+    top: var(--v-layout-top, 0px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--oserp-gap-sm);
+    height: calc(100vh - var(--v-layout-top, 0px));
+    padding: var(--oserp-gap-lg) var(--oserp-gap);
+    border-inline-end: 1px solid var(--oserp-border);
+    background: var(--oserp-surface);
+}
+
+.config__nav > .v-input {
+    flex: 0 0 auto;
+}
+
+.config__mobile {
+    display: none;
+}
+
+.config__list {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    padding: 0;
 }
-.sidebar-col :deep(.v-list-subheader) {
-    min-height: 28px;
-    opacity: 0.7;
+
+.config__group :deep(.v-list-item-title) {
+    font-weight: 600;
 }
+
+/* Seiten unter ihrer Gruppe: auf Höhe des Gruppentitels eingerückt */
+.config__page {
+    padding-inline-start: 64px !important;
+}
+
+.config__kbd {
+    padding: 1px var(--oserp-gap-xs);
+    font-family: inherit;
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    color: var(--oserp-text-muted);
+    background: transparent;
+    border: 1px solid var(--oserp-border);
+    border-radius: var(--oserp-radius-sm);
+}
+
+.config__main {
+    width: 100%;
+    max-width: 1040px;
+    padding: 0 var(--oserp-gap-xl) var(--oserp-gap-xl);
+}
+
+.config__main--wide {
+    max-width: none;
+}
+
+.config__head {
+    position: sticky;
+    top: var(--v-layout-top, 0px);
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-sm) var(--oserp-gap-lg);
+    padding: var(--oserp-gap-lg) 0 var(--oserp-gap);
+    background: rgb(var(--v-theme-background));
+}
+
+.config__head-text {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.config__crumb {
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
+}
+
+.config__title {
+    margin: 0;
+    font-size: var(--oserp-title-size);
+    font-weight: var(--oserp-title-weight);
+    line-height: 1.25;
+}
+
+.config__desc {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--oserp-text-muted);
+}
+
+.config__status {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-xs);
+    min-height: 32px;
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
+}
+
+.config__jumps {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-xs);
+}
+
+.config__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--oserp-gap-xl);
+    padding-top: var(--oserp-gap-sm);
+}
+
+/* Sprungziele in eigenen Ansichten; Einstellungszeilen bringen ihre Hervorhebung mit */
+.config__body :deep(.is-focused) {
+    background: var(--oserp-primary-soft);
+    border-radius: var(--oserp-radius-sm);
+}
+
+.config__results {
+    padding: 0;
+}
+
+.config__results > * + * {
+    border-top: 1px solid var(--oserp-border-soft);
+}
+
+.config__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--oserp-gap);
+    padding: var(--oserp-gap-xl);
+    color: var(--oserp-text-muted);
+}
+
+.config__muted {
+    margin-top: var(--oserp-gap-sm);
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
+}
+
+@media (max-width: 960px) {
+    .config {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .config__nav {
+        position: static;
+        height: auto;
+        padding: var(--oserp-gap) var(--oserp-page-pad) 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .config__list,
+    .config__kbd,
+    .config__jumps {
+        display: none;
+    }
+
+    .config__mobile {
+        display: block;
+    }
+
+    .config__main {
+        padding: 0 var(--oserp-page-pad) var(--oserp-page-pad);
+    }
+
+    .config__head {
+        position: static;
+    }
+}
+
 .feature-error-pre {
-    font-size: 11px;
-    background: #1e1e1e;
-    color: #f48771;
-    padding: 8px 10px;
-    border-radius: 4px;
+    max-height: 140px;
+    margin: 0;
+    padding: var(--oserp-gap-sm);
+    overflow-y: auto;
+    font-size: 0.6875rem;
     white-space: pre-wrap;
     word-break: break-all;
-    max-height: 140px;
-    overflow-y: auto;
-    margin: 0;
+    background: var(--oserp-surface-soft);
+    border: 1px solid var(--oserp-border);
+    border-radius: var(--oserp-radius-sm);
 }
+
 .feature-cmd-code {
+    padding: var(--oserp-gap-xs) var(--oserp-gap-sm);
     font-family: monospace;
-    font-size: 12px;
-    background: rgba(0, 0, 0, 0.06);
-    padding: 4px 8px;
-    border-radius: 4px;
+    font-size: 0.75rem;
     word-break: break-all;
+    background: var(--oserp-surface-soft);
+    border-radius: var(--oserp-radius-sm);
+}
+</style>
+
+<!-- Ohne scoped: die Regeln betreffen den Rahmen der Anwendung, nur solange diese Ansicht offen ist -->
+<style>
+/* overflow-x: hidden (style.css) macht html, body und .v-application zu eigenen
+   Scrollbereichen, darin klebt nichts am Fenster. clip schneidet genauso ab, ohne das. */
+html:has(.config__nav),
+html:has(.config__nav) body,
+.v-application:has(.config__nav) {
+    overflow-x: clip;
 }
 
-/* Strg+K-Hinweis im Suchfeld */
-.kbd-hint {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    color: rgba(var(--v-theme-on-surface), 0.6);
-    border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
-    border-radius: 5px;
-    padding: 1px 6px;
-    white-space: nowrap;
-    cursor: pointer;
-    background: transparent;
-}
-.kbd-hint:hover {
-    border-color: rgb(var(--v-theme-primary));
-    color: rgb(var(--v-theme-primary));
-}
-
-/* Unterbereiche in der Navigation etwas dezenter */
-.subsection-item {
-    min-height: 32px;
-}
-.subsection-item :deep(.v-list-item-title) {
-    opacity: 0.85;
-}
-
-/* Speicher-Status im Kopf */
-.save-status {
-    display: inline-flex;
-    align-items: center;
-    color: rgba(var(--v-theme-on-surface), 0.6);
-    white-space: nowrap;
-}
-
-/* Befehls-Suche (Palette) */
-.palette-list {
-    max-height: 60vh;
-    overflow-y: auto;
+/* Die Infoleiste scrollt wie auf allen anderen Seiten mit weg, sonst läge sie auf Suche und Seitenkopf */
+.v-application:has(.config__nav) .info-bar {
+    position: static;
 }
 </style>

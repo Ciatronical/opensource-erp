@@ -127,7 +127,7 @@ function _findCompanyDbBySecret(string $secret): ?array {
                 $stmt = $companyPdo->prepare("SELECT value FROM defaults_oserp WHERE key = 'telegram_webhook_secret'");
                 $stmt->execute();
                 $row = $stmt->fetch(PDO::FETCH_ASSOC);
-                if ($row && $row['value'] !== '' && hash_equals((string)$row['value'], $secret)) {
+                if ($row && (string)$row['value'] !== '' && hash_equals((string)$row['value'], $secret)) {
                     return $client;
                 }
             } catch (\Exception $e) {

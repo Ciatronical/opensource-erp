@@ -142,5 +142,9 @@
         "close": "Hilfe schließen",
         "copy": "Kopieren",
         "copied": "Kopiert"
+    },
+    "settingRow": {
+        "more": "Mehr",
+        "less": "Weniger"
     }
 }

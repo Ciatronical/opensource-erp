@@ -16,7 +16,7 @@ Die lokale KI (Ollama) hat damit nichts zu tun, sie hat ihren eigenen Schlüssel
 | Gleiche Liste für die Oberfläche | `src/core/constants/aiModels.js` |
 | Einstellung je Mandant | Tabelle `defaults_oserp`, ein Schlüssel je Assistent |
 | Einstellung je Sitzung | `src/core/stores/ai-model.store.js` (sessionStorage) |
-| Auswahl in der Firmenkonfiguration | Tab „KI und Gesundheit", `src/core/views/config/tabs/ai-health.tab.vue` |
+| Auswahl in der Firmenkonfiguration | Seite „KI und Spracheingabe", `src/core/views/config/tabs/aiDefaultsConfig.js` |
 | Auswahl am Prompt | `src/core/components/ai-model-button.vue` |
 
 Die beiden Listen — Backend und Frontend — müssen zusammenpassen. Das Backend

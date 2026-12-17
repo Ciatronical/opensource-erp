@@ -76,15 +76,15 @@
         "option_xrechnung": "XRechnung 3.0",
         "option_xrechnung_test": "XRechnung 3.0 (Testmodus)",
         "help_off": "Es wird ausschließlich die klassische PDF-Rechnung aus dem LaTeX-Template erzeugt. Seit 2025 sind Unternehmen verpflichtet, E-Rechnungen empfangen zu können — reine PDF ist für geschäftliche Empfänger meist nicht mehr ausreichend. Nur für Rechnungen an Endverbraucher geeignet.",
-        "help_zugferd": "Empfohlener Standard für B2B in Deutschland. Erzeugt eine hybride Rechnung: ein PDF/A-3, das sowohl für Menschen lesbar ist als auch eine eingebettete XML-Datei (factur-x.xml) im Profil EN 16931 Extended enthält. Wird von jedem modernen Buchhaltungssystem verarbeitet und ist kompatibel zu kivitendo.",
+        "help_zugferd": "Empfohlener Standard für B2B in Deutschland. Erzeugt eine hybride Rechnung: ein PDF/A-3, das sowohl für Menschen lesbar ist als auch eine eingebettete XML-Datei (factur-x.xml) im Profil EN 16931 Extended enthält. Wird von jedem modernen Buchhaltungssystem verarbeitet und ist kompatibel zu k9o.",
         "help_zugferd_test": "Gleiches Format wie produktives ZUGFeRD, aber im XML als Testrechnung markiert. Empfangssysteme verarbeiten diese nicht als echte Rechnung. Nützlich für die Erstabnahme bei neuen Kunden oder das Testen der eigenen Konfiguration.",
         "help_xrechnung": "Reines XML ohne PDF, im Format XRechnung 3.0 (CIUS der EN 16931). Pflicht bei Rechnungen an öffentliche Auftraggeber (Behörden, Bund, Länder, Kommunen). Erfordert eine Leitweg-ID des Empfängers — diese pflegen Sie im Kundenstammdatensatz unter »Unsere Leitweg-ID beim Kunden«. Versand erfolgt per E-Mail oder über ein Verwaltungsportal (z. B. ZRE, OZG-RE).",
         "help_xrechnung_test": "Gleiches Format wie produktive XRechnung, aber als Testrechnung markiert. Für Erstabnahmen mit Behörden-Eingangsportalen. Wird nicht als echte Rechnung gebucht.",
         "bank_title": "Bankkonto für Zahlungsinformationen",
-        "bank_hint": "Im Tab »SEPA/Bank« muss mindestens ein Bankkonto mit »Für Factur-X/ZUGFeRD verwenden« markiert sein. Sonst bleiben IBAN und BIC im erzeugten XML leer.",
+        "bank_hint": "Unter »Steuern, Buchungsgruppen, Bankkonten« muss mindestens ein Bankkonto mit »Für Factur-X/ZUGFeRD verwenden« markiert sein. Sonst bleiben IBAN und BIC im erzeugten XML leer.",
         "vatid_title": "Umsatzsteuer-Identifikationsnummer",
         "vatid_ok": "USt-IdNr ist hinterlegt — Pflichtfeld BT-31 wird gefüllt.",
-        "vatid_missing": "USt-IdNr fehlt. Ohne diese wird die erzeugte E-Rechnung im Empfangssystem abgelehnt. Im Tab »Firma« ergänzen.",
+        "vatid_missing": "USt-IdNr fehlt. Ohne diese wird die erzeugte E-Rechnung im Empfangssystem abgelehnt. In den Firmendaten ergänzen.",
         "leitweg_hint": "Bei XRechnung benötigt jeder Kunde eine individuelle Leitweg-ID. Diese pflegen Sie im Kundenstammdatensatz unter »Unsere Leitweg-ID beim Kunden« (Feld c_vendor_routing_id)."
     },
     "company": "Firma",
@@ -189,7 +189,7 @@
     "arAccount": "Forderungskonto",
     "advancePaymentClearingAccount": "Verrechnungskonto für Anzahlungen",
     "workflowPoApAccount": "Konto für den Workflow von Lieferantenauftrag nach Kreditorenbuchung",
-    "yearEnd": "Jahresabschluß",
+    "yearEnd": "Jahresabschluss",
     "carryOverAccount": "Saldenvortragskonto",
     "profitCarriedForwardAccount": "Gewinnvortragskonto",
     "lossCarriedForwardAccount": "Verlustvortragskonto",
@@ -214,7 +214,7 @@
     "periodic": "Aufwandsmethode",
     "profitDetermination": "Gewinnermittlung",
     "balance": "Betriebsvermögensvergleich/Bilanzierung",
-    "income": "Einnahmen-Überschuß-Rechnung",
+    "income": "Einnahmen-Überschuss-Rechnung",
     "balanceStartdateMethod": "Methode zur Ermittlung des Startdatums für Bilanz",
     "closedTo": "Ab geschlossenem Zeitraum",
     "startOfYear": "Jahresanfang",
@@ -246,7 +246,7 @@
     "strictWithAbort": "Strikt und Abbruch",
     "strictWithReplacements": "Strikt mit Ersetzungen",
     "laxUtf8": "Lax (UTF-8)",
-    "datevExportFormatHelp": "DATEV erwartet eine westeuropäische Zeichenkodierung (LATIN-1, cp1252). Die Einstellung \"Strikt und Abbruch\" erlaubt keine nicht kodierbaren Zeichen im DATEV-Export und bricht diesen mit einer Fehlermeldung ab. Die Einstellung \"Strikt mit Ersetzungen\" versucht ähnliche Zeichen (bspw. c statt ć) zu verwenden und gibt zusätzlich eine Warnung beim DATEV-Export aus. Die Einstellung \"Lax (UTF-8)\" ignoriert diese Anforderung und übergibt die Daten im kivitendo-konformen UTF-8 Format.",
+    "datevExportFormatHelp": "DATEV erwartet eine westeuropäische Zeichenkodierung (LATIN-1, cp1252). Die Einstellung \"Strikt und Abbruch\" erlaubt keine nicht kodierbaren Zeichen im DATEV-Export und bricht diesen mit einer Fehlermeldung ab. Die Einstellung \"Strikt mit Ersetzungen\" versucht ähnliche Zeichen (bspw. c statt ć) zu verwenden und gibt zusätzlich eine Warnung beim DATEV-Export aus. Die Einstellung \"Lax (UTF-8)\" ignoriert diese Anforderung und übergibt die Daten im k9o-konformen UTF-8-Format.",
     "ordersDeliveryOrdersDeletable": "Aufträge / Lieferscheine löschbar?",
     "salesOrders": "Aufträge",
     "purchaseOrders": "Lieferantenaufträge",
@@ -261,7 +261,7 @@
     "transferDefault": "Ein- / Auslagern über Standardlagerplätze",
     "transferDefaultHelp": "Ein- / Auslagern über Standardlagerplatz anzeigen (zusätzlicher Knopf in Beleg Lieferschein)",
     "transferDefaultServices": "Ein- /Auslagern von Dienstleistungen über Standard-Lagerplatz",
-    "transferDefaultServicesHelp": "Falls Ein- /Auslagern über Standardlagerplatz aktiviert ist, auch die Dienstleistungen standardmässig Ein- und Auslagern",
+    "transferDefaultServicesHelp": "Falls Ein- /Auslagern über Standardlagerplatz aktiviert ist, auch die Dienstleistungen standardmäßig ein- und auslagern",
     "defaultBin": "Standard-Lagerplatz",
     "transferDefaultUseMasterDefaultBin": "Standardlagerplatz für Lagerbewegungen verwenden, falls keiner in Stammdaten definiert",
     "withoutStockCheck": "Ohne Prüfung auf Bestand",
@@ -314,7 +314,7 @@
     "filesystem": "Dateien",
     "reports": "Berichte",
     "featureBalance": "Bilanz",
-    "featureEurechnung": "Einnahmen-Überschuß-Rechnung",
+    "featureEurechnung": "Einnahmen-Überschuss-Rechnung",
     "featureErfolgsrechnung": "Erfolgsrechnung",
     "email": "E-Mail",
     "globalBcc": "Globale BCC-Adresse",
@@ -408,7 +408,7 @@
     "crm.whatsappCountryCode": "Landesvorwahl",
     "crm.whatsappCountryCode_help": "Landesvorwahl für WhatsApp-Nummern (z.B. +49 für Deutschland)",
     "crm.whatsappDefaultMessage": "Standard-Nachricht",
-    "crm.whatsappDefaultMessage_help": "Standard-WhatsApp-Nachricht. Platzhalter: {name} für den Kontaktnamen",
+    "crm.whatsappDefaultMessage_help": "Standard-WhatsApp-Nachricht. Platzhalter: {'{name}'} für den Kontaktnamen",
     "crm.whatsappBusinessApi": "WhatsApp Business API",
     "crm.whatsappAccessToken": "Access Token",
     "crm.whatsappAccessToken_help": "Permanenter Zugriffstoken aus dem Meta Business Dashboard",
@@ -456,7 +456,7 @@
     "crm.lxcarsEmployeeGroup": "Mitarbeiter-Gruppe für LxCars",
     "crm.lxcarsEmployeeGroup_help": "Nur Mitarbeiter dieser Benutzergruppe werden in den LxCars-Aufträgen angezeigt. Leer = alle Mitarbeiter.",
     "crm.lxcarsHuBriefText": "HU-Brieftext",
-    "crm.lxcarsHuBriefText_help": "Text für den HU-Serienbrief. Platzhalter: {anrede}, {name}, {fahrzeugliste}, {kennzeichen}, {hu_datum}, {mitarbeiter}, {strasse}, {plz}, {ort}, {kundennummer}. {fahrzeugliste} erzeugt eine Tabelle aller Fahrzeuge des Kunden.",
+    "crm.lxcarsHuBriefText_help": "Text für den HU-Serienbrief. Platzhalter: {'{anrede}'}, {'{name}'}, {'{fahrzeugliste}'}, {'{kennzeichen}'}, {'{hu_datum}'}, {'{mitarbeiter}'}, {'{strasse}'}, {'{plz}'}, {'{ort}'}, {'{kundennummer}'}. {'{fahrzeugliste}'} erzeugt eine Tabelle aller Fahrzeuge des Kunden.",
     "crm.lxcarsHuWhatsappEnabled": "HU-Erinnerung per WhatsApp",
     "crm.lxcarsHuWhatsappEnabled_help": "Automatische WhatsApp-Erinnerung an Kunden mit fälliger HU senden (Cronjob muss eingerichtet sein, HU-Template muss bei Meta genehmigt sein)",
     "crm.lxcarsLabelPrinters": "Labeldrucker",
@@ -545,8 +545,8 @@
         "geodb_help": "Geographische Datenbank für PLZ-Zuordnungen",
         "blzdb": "BLZDB aktivieren",
         "blzdb_help": "Bankleitzahlen-Datenbank",
-        "debug": "Debug",
-        "debug_help": "Debugausgaben in der Konsole und auf dem Bildschirm",
+        "debug": "Fehlersuche",
+        "debug_help": "Debugausgaben in der Konsole und auf dem Bildschirm anzeigen",
         "start-view": "Startansicht",
         "select-view": "Auswahl der Startansicht",
         "brevo": "Brevo",
@@ -596,7 +596,7 @@
         "whatsappCountryCode": "Landesvorwahl",
         "whatsappCountryCode_help": "Landesvorwahl für WhatsApp-Nummern (z.B. +49 für Deutschland)",
         "whatsappDefaultMessage": "Standard-Nachricht",
-        "whatsappDefaultMessage_help": "Standard-WhatsApp-Nachricht. Platzhalter: {name} für den Kontaktnamen",
+        "whatsappDefaultMessage_help": "Standard-WhatsApp-Nachricht. Platzhalter: {'{name}'} für den Kontaktnamen",
         "whatsappBusinessApi": "WhatsApp Business API",
         "whatsappAccessToken": "Access Token",
         "whatsappAccessToken_help": "Permanenter Zugriffstoken aus dem Meta Business Dashboard (System Users → Generate Token)",
@@ -654,9 +654,11 @@
             "type_general": "Allgemein",
             "type_chat": "Chat",
             "type_document": "Dokument",
+            "type_chat_document": "Chat-Dokument",
+            "type_chat_image": "Chat-Bild",
             "type_hu": "HU-Erinnerung",
             "type_reminder": "Terminerinnerung",
-            "type_appointment_confirm": "Terminbestaetigung",
+            "type_appointment_confirm": "Terminbestätigung",
             "type_address": "Adresse senden",
             "type_invoice": "Rechnung",
             "type_order": "Auftrag",
@@ -695,21 +697,21 @@
         },
         "whatsappTplAssignments": "Vorlagen-Zuordnung",
         "whatsappTplChat": "Chat",
-        "whatsappTplChat_help": "Vorlage fuer Chat-Nachrichten. Wird automatisch verwendet wenn das 24h-Fenster abgelaufen ist.",
+        "whatsappTplChat_help": "Vorlage für Chat-Nachrichten. Wird automatisch verwendet wenn das 24h-Fenster abgelaufen ist.",
         "whatsappTplChatDocument": "Chat-Dokument",
-        "whatsappTplChatDocument_help": "Vorlage fuer Dokumente im Chat. Wird verwendet wenn ausserhalb des 24h-Fensters ein Dokument gesendet wird. Muss ein Template mit Dokument-Header sein.",
+        "whatsappTplChatDocument_help": "Vorlage für Dokumente im Chat. Wird verwendet wenn außerhalb des 24h-Fensters ein Dokument gesendet wird. Muss ein Template mit Dokument-Header sein.",
         "whatsappTplChatImage": "Chat-Bild",
-        "whatsappTplChatImage_help": "Vorlage fuer Bilder im Chat. Wird verwendet wenn ausserhalb des 24h-Fensters ein Bild gesendet wird. Muss ein Template mit Bild-Header sein.",
+        "whatsappTplChatImage_help": "Vorlage für Bilder im Chat. Wird verwendet wenn außerhalb des 24h-Fensters ein Bild gesendet wird. Muss ein Template mit Bild-Header sein.",
         "whatsappTplFaktura": "Faktura",
-        "whatsappTplFaktura_help": "Vorlage fuer den Versand von Rechnungen, Angeboten, Auftraegen und Lieferscheinen",
+        "whatsappTplFaktura_help": "Vorlage für den Versand von Rechnungen, Angeboten, Aufträgen und Lieferscheinen",
         "whatsappTplHu": "HU-Erinnerung",
-        "whatsappTplHu_help": "Vorlage fuer automatische HU-Erinnerungen per WhatsApp (Cronjob)",
+        "whatsappTplHu_help": "Vorlage für automatische HU-Erinnerungen per WhatsApp (Cronjob)",
         "whatsappTplReminder": "Terminerinnerung",
-        "whatsappTplReminder_help": "Vorlage fuer automatische Terminerinnerungen, wird 24h vor dem Termin gesendet (Cronjob)",
-        "whatsappTplAppointmentConfirm": "Terminbestaetigung",
+        "whatsappTplReminder_help": "Vorlage für automatische Terminerinnerungen, wird 24h vor dem Termin gesendet (Cronjob)",
+        "whatsappTplAppointmentConfirm": "Terminbestätigung",
         "whatsappTplAppointmentConfirm_help": "Wird automatisch gesendet wenn ein Bringetermin im Auftrag eingetragen wird",
         "whatsappTplAddress": "Adresse senden",
-        "whatsappTplAddress_help": "Vorlage fuer den Versand der Kundenadresse als Google-Maps-Link per WhatsApp",
+        "whatsappTplAddress_help": "Vorlage für den Versand der Kundenadresse als Google-Maps-Link per WhatsApp",
         "whatsappReminders": "Automatische Terminerinnerungen",
         "whatsappReminderEnabled": "Terminerinnerungen aktivieren",
         "whatsappReminderEnabled_help": "Automatisch WhatsApp-Erinnerungen an Kunden vor Terminen senden",
@@ -830,7 +832,7 @@
         "emailPassword_help": "Passwort für IMAP/SMTP-Authentifizierung",
         "emailAutoconfig": {
             "button": "Servereinstellungen automatisch ermitteln",
-            "hint": "Sucht IMAP- und SMTP-Server zur E-Mail-Adresse wie Thunderbird (Anbieter-Autoconfig, Mozilla-ISPDB, DNS). Danach speichern nicht vergessen.",
+            "hint": "Sucht IMAP- und SMTP-Server zur E-Mail-Adresse wie Thunderbird (Anbieter-Autoconfig, Mozilla-ISPDB, DNS). Das Ergebnis wird automatisch gespeichert.",
             "found": "Servereinstellungen gefunden und eingetragen",
             "foundProvider": "Servereinstellungen von {provider} gefunden und eingetragen",
             "notFound": "Keine Servereinstellungen gefunden — bitte IMAP- und SMTP-Server manuell eintragen",
@@ -852,7 +854,7 @@
         "openaiApiKey_help": "API-Schlüssel für OpenAI Whisper (Spracherkennung). Erhältlich unter platform.openai.com",
         "anthropicApiKey": "Anthropic API-Key",
         "anthropicApiKey_help": "API-Schlüssel für Claude (Datenextraktion). Erhältlich unter console.anthropic.com",
-        "anthropicBilling": "Abrechnung und Guthaben für den API-Key verwaltest du in der Anthropic Console unter Plans & Billing:",
+        "anthropicBilling": "Guthaben und Abrechnung",
         "aiGewichtRechnungen": "KI-Gewicht: Rechnungen",
         "aiGewichtRechnungen_help": "Gewichtung historischer Rechnungen für KI-Positionsvorschläge (Standard: 5)",
         "aiGewichtAuftraege": "KI-Gewicht: Aufträge",
@@ -889,7 +891,7 @@
         "lxcarsEmployeeGroup": "Mitarbeiter-Gruppe für LxCars",
         "lxcarsEmployeeGroup_help": "Nur Mitarbeiter dieser Benutzergruppe werden in den LxCars-Aufträgen angezeigt. Leer = alle Mitarbeiter.",
         "lxcarsHuBriefText": "HU-Brieftext",
-        "lxcarsHuBriefText_help": "Text für den HU-Serienbrief. Platzhalter: {anrede}, {name}, {fahrzeugliste}, {kennzeichen}, {hu_datum}, {mitarbeiter}, {strasse}, {plz}, {ort}, {kundennummer}. {fahrzeugliste} erzeugt eine Tabelle aller Fahrzeuge des Kunden.",
+        "lxcarsHuBriefText_help": "Text für den HU-Serienbrief. Platzhalter: {'{anrede}'}, {'{name}'}, {'{fahrzeugliste}'}, {'{kennzeichen}'}, {'{hu_datum}'}, {'{mitarbeiter}'}, {'{strasse}'}, {'{plz}'}, {'{ort}'}, {'{kundennummer}'}. {'{fahrzeugliste}'} erzeugt eine Tabelle aller Fahrzeuge des Kunden.",
         "lxcarsHuWhatsappEnabled": "HU-Erinnerung per WhatsApp",
         "lxcarsHuWhatsappEnabled_help": "Automatische WhatsApp-Erinnerung an Kunden mit fälliger HU senden (Cronjob muss eingerichtet sein, HU-Template muss bei Meta genehmigt sein)",
         "lxcarsTermin": "Termineinstellungen",
@@ -917,9 +919,9 @@
         "lxcarsPausen_help": "Kommagetrennte Pausenzeiten, Format: HH:MM-HH:MM (z.B. 09:00-09:30, 12:00-12:30). Der Timer pausiert automatisch während der Pausen.",
         "lxcarsEmail": "E-Mail-Versand",
         "lxcarsEmailSubject": "E-Mail-Betreff (Vorlage)",
-        "lxcarsEmailSubject_help": "Vorlage für den E-Mail-Betreff beim Fahrzeug-Versand. Platzhalter: {kennzeichen}, {fin}, {marke}, {modell}, {ez}, {km}, {hu}, {kunde}, {mitarbeiter}",
+        "lxcarsEmailSubject_help": "Vorlage für den E-Mail-Betreff beim Fahrzeug-Versand. Platzhalter: {'{kennzeichen}'}, {'{fin}'}, {'{marke}'}, {'{modell}'}, {'{ez}'}, {'{km}'}, {'{hu}'}, {'{kunde}'}, {'{mitarbeiter}'}",
         "lxcarsEmailBody": "E-Mail-Text (Vorlage)",
-        "lxcarsEmailBody_help": "Vorlage für den E-Mail-Text. Platzhalter: {kennzeichen}, {fin}, {marke}, {modell}, {ez}, {km}, {hu}, {kunde}, {mitarbeiter}. Zeilenumbrüche werden übernommen.",
+        "lxcarsEmailBody_help": "Vorlage für den E-Mail-Text. Platzhalter: {'{kennzeichen}'}, {'{fin}'}, {'{marke}'}, {'{modell}'}, {'{ez}'}, {'{km}'}, {'{hu}'}, {'{kunde}'}, {'{mitarbeiter}'}. Zeilenumbrüche werden übernommen.",
         "lxcarsEmailAttachFull": "Komplette Fahrzeugdaten anhängen",
         "lxcarsEmailAttachFull_help": "Standardmäßig alle Fahrzeugdaten als Textdatei an die E-Mail anhängen. Im Dialog kann das pro Versand angepasst werden.",
         "lxcarsMechanicMode": "Mechaniker-Modus",
@@ -970,7 +972,7 @@
         "hgsDataPassword": "HGS-Data Passwort",
         "hgsDataPassword_help": "Passwort für HGS-Data",
         "hgsDataUrl": "HGS-Data URL-Vorlage",
-        "hgsDataUrl_help": "Standard: HGS-Data-Suche per HSN/TSN (…/index.php/vehicle/?hsn={hsn}&tsn={tsn3}) – öffnet direkt das Fahrzeug (Login vorausgesetzt). Überschreibbar; Platzhalter {hsn} {tsn} {tsn3} {vin} {ktype}. Leer = Standardvorlage.",
+        "hgsDataUrl_help": "Standard: HGS-Data-Suche per HSN/TSN (…/index.php/vehicle/?hsn={'{hsn}'}&tsn={'{tsn3}'}) – öffnet direkt das Fahrzeug (Login vorausgesetzt). Überschreibbar; Platzhalter {'{hsn}'} {'{tsn}'} {'{tsn3}'} {'{vin}'} {'{ktype}'}. Leer = Standardvorlage.",
         "weroniHeadline": "Weroni — KI-Bürokauffrau",
         "weroniEnabled": "Weroni aktivieren",
         "weroniEnabled_help": "Aktiviert Weroni, die KI-Bürokauffrau. Sie kümmert sich um Emails, WhatsApp, Anrufe, Aufgaben und mehr.",
@@ -981,14 +983,14 @@
         "weroniPhoneNumber": "Telefonnummer für Weroni",
         "weroniPhoneNumber_help": "SIP-Nebenstelle oder Telefonnummer unter der Weroni erreichbar ist (zukünftiges Feature).",
         "accountingHeadline": "Buchhaltung — Weroni Accounting",
-        "accountingAiModel": "KI-Modell fuer Belegerfassung",
-        "accountingAiModel_help": "Welches Claude-Modell soll fuer die KI-basierte Rechnungsanalyse verwendet werden. Sonnet ist ein guter Kompromiss aus Geschwindigkeit und Genauigkeit.",
+        "accountingAiModel": "KI-Modell für Belegerfassung",
+        "accountingAiModel_help": "Welches Claude-Modell soll für die KI-basierte Rechnungsanalyse verwendet werden. Sonnet ist ein guter Kompromiss aus Geschwindigkeit und Genauigkeit.",
         "accountingDefaultTaxRate": "Standard-Steuersatz",
-        "accountingDefaultTaxRate_help": "Standard-Steuersatz fuer neue Buchungen wenn die KI keinen Steuersatz erkennt.",
+        "accountingDefaultTaxRate_help": "Standard-Steuersatz für neue Buchungen wenn die KI keinen Steuersatz erkennt.",
         "accountingDefaultDebitAccount": "Standard-Sollkonto",
-        "accountingDefaultDebitAccount_help": "Standard-Aufwandskonto (z.B. 4980 fuer sonstige betriebliche Aufwendungen). Wird verwendet wenn die KI kein passendes Konto findet.",
+        "accountingDefaultDebitAccount_help": "Standard-Aufwandskonto (z.B. 4980 für sonstige betriebliche Aufwendungen). Wird verwendet wenn die KI kein passendes Konto findet.",
         "accountingDefaultCreditAccount": "Standard-Habenkonto",
-        "accountingDefaultCreditAccount_help": "Standard-Verbindlichkeitskonto (z.B. 1600 fuer Verbindlichkeiten aus Lieferungen und Leistungen).",
+        "accountingDefaultCreditAccount_help": "Standard-Verbindlichkeitskonto (z.B. 1600 für Verbindlichkeiten aus Lieferungen und Leistungen).",
         "accountingAutoCreateVendor": "Lieferanten automatisch anlegen",
         "accountingAutoCreateVendor_help": "Wenn aktiviert, legt Weroni automatisch neue Lieferanten an wenn sie auf einer Rechnung erkannt werden und noch nicht im System existieren.",
         "weroniBreakfastDay": "Frühstückstag",
@@ -1187,7 +1189,7 @@
         "shopCustomerDefaults_long": "Steuerzone und Währung bekommt jeder Kunde, der sich im Shop neu registriert oder als Gast bestellt. Bestehende Kunden behalten ihre Werte.\n\nEinzutragen sind die Bezeichnungen, wie sie in OpensourceERP angelegt sind: bei der Steuerzone zum Beispiel Inland, bei der Währung das Kürzel, zum Beispiel EUR. Das sind auch die Vorgaben.\n\nGibt es die Steuerzone oder die Währung nicht, meldet die Shop-Übersicht das als Fehler.\n\nDie Währung steht außerdem auf den Produktseiten.",
         "shopStandardCurrency": "Währung für neue Kunden",
         "shopStandardCurrency_help": "Währung, die ein im Shop angelegter Kunde erhält.",
-        "shopTaxIncluded": "Preise verstehen sich einschliesslich Steuer",
+        "shopTaxIncluded": "Preise verstehen sich einschließlich Steuer",
         "shopTaxIncluded_help": "Legt fest, wie die Beträge einer Shop-Rechnung zu lesen sind.",
         "shopTaxIncluded_long": "Der Haken sagt, wie die Verkaufspreise der Artikel gemeint sind.\n\nGesetzt: Die Verkaufspreise sind Bruttopreise. Warenkorb, Kasse und Rechnung übernehmen sie unverändert und weisen die enthaltene Steuer aus.\n\nNicht gesetzt: Die Verkaufspreise sind Nettopreise, die Steuer kommt hinzu.\n\nDieselbe Regel gilt für die Versandpreise und für den Betrag, den PayPal abbucht. Wer Preise auf ,99 runden lässt, sollte Bruttopreise hinterlegen — sonst kann die Rechnung um einen Cent vom Warenkorb abweichen.",
         "shopActivePriceSource": "Preisquelle",
@@ -1550,7 +1552,7 @@
         "emailMaxMessageSize_help": "Obergrenze für Anhänge je E-Mail. Mit dem Knopf darunter vom Mailserver ermitteln; der E-Mail-Dialog warnt, wenn Anhänge diese Grenze überschreiten.",
         "emailMaxSize": {
             "button": "Grenze vom Mailserver ermitteln",
-            "hint": "Fragt den SMTP-Server nach seiner Höchstgröße je Nachricht und berücksichtigt die PHP-Grenze post_max_size. Danach speichern nicht vergessen.",
+            "hint": "Fragt den SMTP-Server nach seiner Höchstgröße je Nachricht und berücksichtigt die PHP-Grenze post_max_size. Das Ergebnis wird automatisch gespeichert.",
             "result": "{mb} MB als Grenze eingetragen (Dateigröße, da Base64 die Nachricht um rund 37 % vergrößert)",
             "smtpLimit": "SMTP-Server erlaubt {size} je Nachricht",
             "noSmtpLimit": "SMTP-Server meldet keine Höchstgröße",
@@ -1722,7 +1724,27 @@
             "registered": "Webhook bei seven.io angemeldet",
             "registerFailed": "Webhook konnte nicht angemeldet werden",
             "inboundHint": "Die Adresse muss aus dem Internet per https erreichbar sein; sie wird auch für die Beleglinks verwendet. Antworten der Kunden kommen nur an, wenn als Absender eine bei seven.io gemietete Eingangsnummer eingetragen ist."
-        }
+        },
+        "startViewCrm": "CRM-Ansicht",
+        "startViewMenu": "Hauptmenü",
+        "fmViewList": "Liste",
+        "fmViewGrid": "Raster",
+        "encryptionNone": "Keine",
+        "wallSizeAuto": "Automatisch (an Auflösung anpassen)",
+        "wallSizeCompact": "Kompakt (TV / Querformat)",
+        "wallSizeNormal": "Normal",
+        "wallSizeLarge": "Groß (Hochformat / Wandtablet)",
+        "weroniModeAssistant": "Assistent",
+        "weroniModeAutonomous": "Autonom",
+        "taxRate19": "19 % (Standard)",
+        "taxRate7": "7 % (ermäßigt)",
+        "taxRate0": "0 % (steuerfrei)",
+        "dhlLabelPrinter": "103 x 199 mm (Labeldrucker)",
+        "dhlLabelA4Borderless": "A4 (ohne Rand)",
+        "lxcarsOrders": "Aufträge",
+        "lxcarsHu": "Hauptuntersuchung",
+        "lxcarsScanner": "Fahrzeugscheinscanner",
+        "lxcarsAi": "Vorgaben für die KI"
     },
     "add": "Hinzufügen",
     "add_fields": {
@@ -2076,7 +2098,7 @@
         "nearMissReason_unknown": "Unbekannt",
         "nearMissLoading": "Lade Debug-Snapshots…"
     },
-    "searchSettings": "Einstellungen durchsuchen",
+    "searchSettings": "Einstellung suchen",
     "noSectionsFound": "Keine passende Sektion",
     "scanInbox": {
         "title": "Eingangsverzeichnis für Fahrzeugscheine",
@@ -2132,7 +2154,7 @@
     "loadingConfiguration": "Konfiguration wird geladen …",
     "masterLists": {
         "title": "Stammdaten-Listen",
-        "description": "Die einfachen Listen, die kivitendo unter „System“ pflegt: Einheiten, Kundentypen, Warengruppen, Preisgruppen, Preisfaktoren, Abteilungen, Zahlungs- und Lieferbedingungen, Sprachen, Projekttypen, Projektstatus und Anreden. Einträge mit Verknüpfungssymbol werden bereits verwendet und lassen sich nicht löschen – setzen Sie sie stattdessen auf ungültig.",
+        "description": "Einfache Listen für die Auswahlfelder: Einheiten, Kundentypen, Warengruppen, Preisgruppen, Preisfaktoren, Abteilungen, Zahlungs- und Lieferbedingungen, Sprachen, Projekttypen, Projektstatus und Anreden. Einträge mit Verknüpfungssymbol werden bereits verwendet und lassen sich nicht löschen – setzen Sie sie stattdessen auf ungültig.",
         "filter": "Liste oder Eintrag suchen …",
         "reload": "Neu laden",
         "entries": "{n} Einträge",
@@ -2336,5 +2358,222 @@
     "companyPhone": "Telefon",
     "companyHomepage": "Webseite",
     "companyImprintHint": "Steht im Impressum unter jeder E-Mail",
-    "companyRegisterHint": "Registergericht und Nummer, z. B. Amtsgericht Musterstadt, HRB 12345"
+    "companyRegisterHint": "Registergericht und Nummer, z. B. Amtsgericht Musterstadt, HRB 12345",
+    "ConfigView": {
+        "searchShortcut": "Strg K",
+        "searchAccount": "Kontonummer oder Name suchen",
+        "notSet": "nicht festgelegt",
+        "noOptions": "Keine Einträge vorhanden",
+        "autosave": "Änderungen werden automatisch gespeichert",
+        "saved": "Gespeichert",
+        "saveFailed": "Nicht gespeichert",
+        "cannotClear": "{fields}: Dieses Feld lässt sich nicht leeren, der bisherige Wert bleibt.",
+        "retry": "Erneut versuchen",
+        "loadFailed": "Firmenkonfiguration konnte nicht geladen werden",
+        "resultCount": "{count} Treffer",
+        "noResults": "Keine Einstellung zu „{query}“ gefunden",
+        "clearSearch": "Suche leeren",
+        "days": "Tage",
+        "per": "je",
+        "open": "Öffnen",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "groups": {
+            "company": "Firma",
+            "usage": "Bedienung",
+            "communication": "Kommunikation",
+            "documents": "Belege und Verkauf",
+            "accounting": "Buchhaltung",
+            "modules": "Module",
+            "lists": "Listen und Steuern"
+        },
+        "pages": {
+            "company": {
+                "title": "Firmendaten",
+                "desc": "Name, Anschrift, Logo, Steuernummern und Vorgaben"
+            },
+            "printing": {
+                "title": "Drucker und Druckvorlagen",
+                "desc": "Drucker einrichten und das Aussehen der Belege festlegen"
+            },
+            "employees": {
+                "title": "Mitarbeiter",
+                "desc": "Wer in Auswahllisten erscheint und wer ausgeschieden ist"
+            },
+            "warehouse": {
+                "title": "Lager und Inventur",
+                "desc": "Standardlager, Ein- und Auslagern, Fertigung und Zählung"
+            },
+            "appearance": {
+                "title": "Darstellung",
+                "desc": "Farben, Startseite, einfacher Modus und Infoleiste"
+            },
+            "calendar": {
+                "title": "Kalender und Wandanzeige",
+                "desc": "Arbeitszeiten im Kalender und der Bildschirm an der Wand"
+            },
+            "files": {
+                "title": "Dateien",
+                "desc": "Dateimanager, Ablage der Dokumente und WebDAV"
+            },
+            "email": {
+                "title": "E-Mail",
+                "desc": "Postfach, Mailserver, Kopien und Absender"
+            },
+            "whatsapp": {
+                "title": "WhatsApp",
+                "desc": "Zugang, Vorlagen und automatische Erinnerungen"
+            },
+            "messages": {
+                "title": "SMS und Telegram",
+                "desc": "Zugänge für SMS-Versand und Telegram-Bot"
+            },
+            "phone": {
+                "title": "Telefon",
+                "desc": "Telefonanlage, Nebenstellen und Anruferkennung"
+            },
+            "mailings": {
+                "title": "Rundschreiben",
+                "desc": "Kosten je Versandweg und Brevo-Anbindung"
+            },
+            "documents": {
+                "title": "Belege",
+                "desc": "Versand, Auftragsbestätigung, Termine, Artikelsuche und Löschen"
+            },
+            "ranges_of_numbers": {
+                "title": "Nummernkreise",
+                "desc": "Zuletzt vergebene Nummern für Belege und Stammdaten"
+            },
+            "einvoice": {
+                "title": "E-Rechnung",
+                "desc": "ZUGFeRD und XRechnung"
+            },
+            "payment": {
+                "title": "Kartenzahlung",
+                "desc": "EC-Terminal und SumUp"
+            },
+            "shipping": {
+                "title": "Paket- und Briefversand",
+                "desc": "DHL und elektronischer Briefversand"
+            },
+            "default_accounts": {
+                "title": "Standardkonten",
+                "desc": "Konten, die beim Buchen vorgeschlagen werden"
+            },
+            "posting_configuration": {
+                "title": "Buchungsregeln",
+                "desc": "Verfahren, nachträgliche Änderungen und Zahlungen"
+            },
+            "datev": {
+                "title": "DATEV und Berichte",
+                "desc": "Export für den Steuerberater, Prüfungen und Auswertungen"
+            },
+            "bank": {
+                "title": "Bank",
+                "desc": "Zahlungsabgleich, SEPA und FinTS"
+            },
+            "receipts": {
+                "title": "Eingangsbelege",
+                "desc": "Automatische Belegsuche und Vorgaben der Belegerfassung"
+            },
+            "features": {
+                "title": "Module und Funktionen",
+                "desc": "Erweiterungen und Zusatzfunktionen ein- und ausschalten"
+            },
+            "ai_health": {
+                "title": "KI und Spracheingabe",
+                "desc": "Externe und lokale KI, Modelle und Diktierfunktion"
+            },
+            "portal": {
+                "title": "Kundenportal",
+                "desc": "Webseiten, über die Kunden ihr Konto erreichen"
+            },
+            "lxcars": {
+                "title": "LxCars",
+                "desc": "Aufträge, Termine, Zeiterfassung und Anbindungen der Werkstatt"
+            },
+            "shop": {
+                "title": "Shop",
+                "desc": "Einstellungen für alle Verkaufskanäle"
+            },
+            "anpr": {
+                "title": "Kennzeichenerkennung",
+                "desc": "Kameras, Erkennung und Zustand des Dienstes"
+            },
+            "add": {
+                "title": "Steuern, Buchungsgruppen, Bankkonten",
+                "desc": "Grundlagen für Belege und Buchungen"
+            },
+            "master_lists": {
+                "title": "Auswahllisten",
+                "desc": "Einheiten, Warengruppen, Zahlungsbedingungen und mehr"
+            }
+        },
+        "sections": {
+            "imprint": "Geschäftsleitung und Kontakt",
+            "logoHelp": "Erscheint in der Oberfläche und in den Druckvorlagen, die das Firmenlogo einbinden.",
+            "ids": "Steuer- und Firmennummern",
+            "presets": "Vorgaben für neue Einträge",
+            "presetsHelp": "Damit werden neue Kunden, Lieferanten und Artikel vorbelegt.",
+            "printOptions": "Weitere Druckeinstellungen",
+            "mailDispatch": "Versand und Kopien",
+            "mailSenders": "Absender je Belegart",
+            "mailSendersHelp": "Leer lassen, um das allgemeine Postfach zu verwenden.",
+            "numbersSales": "Verkauf",
+            "numbersPurchase": "Einkauf",
+            "numbersMaster": "Stammdaten und Briefe",
+            "numbersHelp": "Hier steht die zuletzt vergebene Nummer, der nächste Beleg bekommt die folgende. Belegnummern lassen sich nur erhöhen.",
+            "numbersMasterHelp": "Hier steht die zuletzt vergebene Nummer. Schon vergebene Nummern werden übersprungen.",
+            "deletableHelp": "Bei eingeschalteten Belegarten erscheint im Beleg die Schaltfläche zum Löschen.",
+            "recordDates": "Liefer- und Wunschtermine",
+            "accountsHelp": "Nach Kontonummer oder Bezeichnung suchen.",
+            "differences": "Kurs- und Rundungsdifferenzen",
+            "methods": "Verfahren",
+            "changeHelp": "Wie lange eine gebuchte Buchung noch geändert werden darf.",
+            "markPaidHelp": "Für diese Belegarten die Schaltfläche „Als bezahlt markieren“ anbieten.",
+            "addDocumentHelp": "Für diese Belegarten nach dem Buchen das Anhängen eines Belegs anbieten.",
+            "datevCheck": "DATEV-Prüfung beim Buchen",
+            "reportsHelp": "Welche Auswertungen im Menü erscheinen.",
+            "bankImport": "Zahlungsabgleich und SEPA"
+        },
+        "fields": {
+            "showWeightHelp": "Zeigt das Gewicht der Positionen in Belegen an.",
+            "signatureHelp": "Grußformel für Briefe und Belege.",
+            "docFiles": "Dateien im Dateisystem ablegen",
+            "docWebdav": "Dateien über WebDAV ablegen",
+            "webdav": "WebDAV-Ablage verwenden",
+            "anpr": "Kennzeichenerkennung (ANPR)",
+            "nvr": "Videoüberwachung (NVR)"
+        },
+        "printers": {
+            "name": "Name",
+            "namePlaceholder": "z. B. Büro Farbdrucker",
+            "nameHint": "So heißt der Drucker in den Auswahllisten.",
+            "queue": "Drucker am Server",
+            "queueHint": "Alle am Server eingerichteten Drucker.",
+            "noQueues": "Am Server wurden keine eingerichteten Drucker gefunden. Tragen Sie den Druckbefehl von Hand ein.",
+            "offer": "In Belegen zur Auswahl anbieten",
+            "offerHint": "Für Etikettendrucker und andere Sonderfälle ausschalten.",
+            "advanced": "Erweitert: Druckbefehl und eigene Vorlage",
+            "commandHint": "Wird aus dem gewählten Drucker gebildet. Zusätzliche Optionen können angehängt werden, etwa -o PageSize=A4.",
+            "templateCode": "Kürzel der eigenen Druckvorlage",
+            "templateCodeHint": "Mit dem Kürzel „gutschein“ nimmt dieser Drucker die Vorlage invoice_gutschein.tex statt invoice.tex, falls es sie gibt.",
+            "ownTemplate": "Vorlage: {code}",
+            "hidden": "nicht in Belegen",
+            "missing": "am Server nicht gefunden",
+            "missingHelp": "Am Server ist kein Drucker mit dem Namen „{queue}“ eingerichtet. Drucken wird vermutlich fehlschlagen.",
+            "noCommand": "kein Drucker zugeordnet",
+            "edit": "Drucker bearbeiten",
+            "deleteTitle": "Drucker löschen",
+            "deleteConfirm": "Soll der Drucker „{name}“ gelöscht werden?",
+            "loadFailed": "Drucker konnten nicht geladen werden",
+            "saveFailed": "Drucker konnte nicht gespeichert werden",
+            "deleteFailed": "Drucker konnte nicht gelöscht werden"
+        },
+        "templates": {
+            "active": "Verwendete Druckvorlagen",
+            "create": "Neue Druckvorlagen anlegen",
+            "createHelp": "Kopie eines mitgelieferten Vorlagensatzes, die Sie anpassen können."
+        }
+    }
 }

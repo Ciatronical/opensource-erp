@@ -76,15 +76,15 @@
         "option_xrechnung": "XRechnung 3.0",
         "option_xrechnung_test": "XRechnung 3.0 (Test mode)",
         "help_off": "Only the classic PDF invoice from the LaTeX template is generated. As of 2025, companies are obliged to be able to receive e-invoices — plain PDFs are usually no longer sufficient for business recipients. Only suitable for invoices to end consumers.",
-        "help_zugferd": "Recommended standard for B2B in Germany. Creates a hybrid invoice: a PDF/A-3 readable by humans with an embedded XML file (factur-x.xml) in the EN 16931 Extended profile. Accepted by every modern accounting system and kivitendo-compatible.",
+        "help_zugferd": "Recommended standard for B2B in Germany. Creates a hybrid invoice: a PDF/A-3 readable by humans with an embedded XML file (factur-x.xml) in the EN 16931 Extended profile. Accepted by every modern accounting system and k9o-compatible.",
         "help_zugferd_test": "Same format as production ZUGFeRD, but flagged as a test invoice in the XML. Receiving systems will not process it as a real invoice. Useful for initial acceptance tests with new customers or for verifying your own configuration.",
         "help_xrechnung": "Pure XML without PDF, in XRechnung 3.0 format (CIUS of EN 16931). Mandatory for invoices to public authorities (federal, state, municipal) in Germany. Requires a routing ID (Leitweg-ID) per recipient — maintain this in the customer master data under \"Our routing ID at customer\". Delivery via email or administrative portals (e.g. ZRE, OZG-RE).",
         "help_xrechnung_test": "Same format as production XRechnung, but flagged as a test invoice. Used for initial acceptance tests with authority receiving portals. Not booked as a real invoice.",
         "bank_title": "Bank account for payment information",
-        "bank_hint": "In the \"SEPA/Bank\" tab, at least one bank account must be marked \"Use for Factur-X/ZUGFeRD\". Otherwise IBAN and BIC will be empty in the generated XML.",
+        "bank_hint": "Under \"Taxes, posting groups, bank accounts\" at least one bank account must be marked \"Use for Factur-X/ZUGFeRD\". Otherwise IBAN and BIC will be empty in the generated XML.",
         "vatid_title": "VAT Identification Number",
         "vatid_ok": "VAT ID is set — required field BT-31 will be populated.",
-        "vatid_missing": "VAT ID is missing. Without it, the generated e-invoice will be rejected by the receiving system. Add it in the \"Company\" tab.",
+        "vatid_missing": "VAT ID is missing. Without it, the generated e-invoice will be rejected by the receiving system. Add it in the company details.",
         "leitweg_hint": "For XRechnung, every customer needs an individual routing ID (Leitweg-ID). Maintain it in the customer master data under \"Our routing ID at customer\" (field c_vendor_routing_id)."
     },
     "company": "Company",
@@ -246,7 +246,7 @@
     "strictWithAbort": "Strict with Abort",
     "strictWithReplacements": "Strict with Replacements",
     "laxUtf8": "Lax (UTF-8)",
-    "datevExportFormatHelp": "DATEV expects Western European character encoding (LATIN-1, cp1252). The \"Strict with Abort\" setting does not allow non-encodable characters in the DATEV export and aborts it with an error message. The \"Strict with Replacements\" setting attempts to use similar characters (e.g. c instead of ć) and additionally outputs a warning during DATEV export. The \"Lax (UTF-8)\" setting ignores this requirement and passes the data in the kivitendo-compliant UTF-8 format.",
+    "datevExportFormatHelp": "DATEV expects Western European character encoding (LATIN-1, cp1252). The \"Strict with Abort\" setting does not allow non-encodable characters in the DATEV export and aborts it with an error message. The \"Strict with Replacements\" setting attempts to use similar characters (e.g. c instead of ć) and additionally outputs a warning during DATEV export. The \"Lax (UTF-8)\" setting ignores this requirement and passes the data in the k9o-compliant UTF-8 format.",
     "ordersDeliveryOrdersDeletable": "Orders / Delivery Orders Deletable?",
     "salesOrders": "Sales Orders",
     "purchaseOrders": "Purchase Orders",
@@ -408,7 +408,7 @@
     "crm.whatsappCountryCode": "Country Code",
     "crm.whatsappCountryCode_help": "Country code for WhatsApp numbers (e.g. +49 for Germany)",
     "crm.whatsappDefaultMessage": "Default Message",
-    "crm.whatsappDefaultMessage_help": "Default WhatsApp message. Placeholder: {name} for the contact name",
+    "crm.whatsappDefaultMessage_help": "Default WhatsApp message. Placeholder: {'{name}'} for the contact name",
     "crm.whatsappBusinessApi": "WhatsApp Business API",
     "crm.whatsappAccessToken": "Access Token",
     "crm.whatsappAccessToken_help": "Permanent access token from the Meta Business Dashboard",
@@ -454,7 +454,7 @@
     "crm.lxcarsEmployeeGroup": "Employee Group for LxCars",
     "crm.lxcarsEmployeeGroup_help": "Only employees from this user group are shown in LxCars orders. Empty = all employees.",
     "crm.lxcarsHuBriefText": "HU Letter Text",
-    "crm.lxcarsHuBriefText_help": "Text for HU notification letters. Placeholders: {anrede}, {name}, {kennzeichen}, {hu_datum}, {mitarbeiter}, {strasse}, {plz}, {ort}, {kundennummer}",
+    "crm.lxcarsHuBriefText_help": "Text for HU notification letters. Placeholders: {'{anrede}'}, {'{name}'}, {'{kennzeichen}'}, {'{hu_datum}'}, {'{mitarbeiter}'}, {'{strasse}'}, {'{plz}'}, {'{ort}'}, {'{kundennummer}'}",
     "crm.lxcarsHuWhatsappEnabled": "HU reminder via WhatsApp",
     "crm.lxcarsHuWhatsappEnabled_help": "Automatically send WhatsApp reminders to customers with due vehicle inspections (cron job must be set up, HU template must be approved by Meta)",
     "crm.lxcarsLabelPrinters": "Label Printers",
@@ -543,8 +543,8 @@
         "geodb_help": "Geographic database for postal code assignments",
         "blzdb": "Enable BLZDB",
         "blzdb_help": "Bank code database",
-        "debug": "Debug",
-        "debug_help": "Debug output in console and on screen",
+        "debug": "Debugging",
+        "debug_help": "Show debug output in the console and on screen",
         "start-view": "Start View",
         "select-view": "Start View Selection",
         "brevo": "Brevo",
@@ -594,7 +594,7 @@
         "whatsappCountryCode": "Country Code",
         "whatsappCountryCode_help": "Country code for WhatsApp numbers (e.g. +49 for Germany)",
         "whatsappDefaultMessage": "Default Message",
-        "whatsappDefaultMessage_help": "Default WhatsApp message. Placeholder: {name} for the contact name",
+        "whatsappDefaultMessage_help": "Default WhatsApp message. Placeholder: {'{name}'} for the contact name",
         "whatsappBusinessApi": "WhatsApp Business API",
         "whatsappAccessToken": "Access Token",
         "whatsappAccessToken_help": "Permanent access token from the Meta Business Dashboard (System Users → Generate Token)",
@@ -652,6 +652,8 @@
             "type_general": "General",
             "type_chat": "Chat",
             "type_document": "Document",
+            "type_chat_document": "Chat document",
+            "type_chat_image": "Chat image",
             "type_hu": "MOT Reminder",
             "type_reminder": "Appointment Reminder",
             "type_appointment_confirm": "Appointment Confirmation",
@@ -819,7 +821,7 @@
         "emailPassword_help": "Password for IMAP/SMTP authentication",
         "emailAutoconfig": {
             "button": "Detect server settings automatically",
-            "hint": "Looks up the IMAP and SMTP servers for the email address the way Thunderbird does (provider autoconfig, Mozilla ISPDB, DNS). Remember to save afterwards.",
+            "hint": "Looks up the IMAP and SMTP servers for the email address the way Thunderbird does (provider autoconfig, Mozilla ISPDB, DNS). The result is saved automatically.",
             "found": "Server settings found and filled in",
             "foundProvider": "Server settings of {provider} found and filled in",
             "notFound": "No server settings found — please enter the IMAP and SMTP servers manually",
@@ -841,7 +843,7 @@
         "openaiApiKey_help": "API key for OpenAI Whisper (speech recognition). Available at platform.openai.com",
         "anthropicApiKey": "Anthropic API Key",
         "anthropicApiKey_help": "API key for Claude (data extraction). Available at console.anthropic.com",
-        "anthropicBilling": "Manage billing and credits for the API key in the Anthropic Console under Plans & Billing:",
+        "anthropicBilling": "Credits and billing",
         "aiGewichtRechnungen": "AI Weight: Invoices",
         "aiGewichtRechnungen_help": "Weight of historical invoices for AI position suggestions (default: 5)",
         "aiGewichtAuftraege": "AI Weight: Orders",
@@ -874,7 +876,7 @@
         "lxcarsEmployeeGroup": "Employee Group for LxCars",
         "lxcarsEmployeeGroup_help": "Only employees from this user group are shown in LxCars orders. Empty = all employees.",
         "lxcarsHuBriefText": "HU Letter Text",
-        "lxcarsHuBriefText_help": "Text for HU notification letters. Placeholders: {anrede}, {name}, {kennzeichen}, {hu_datum}, {mitarbeiter}, {strasse}, {plz}, {ort}, {kundennummer}",
+        "lxcarsHuBriefText_help": "Text for HU notification letters. Placeholders: {'{anrede}'}, {'{name}'}, {'{kennzeichen}'}, {'{hu_datum}'}, {'{mitarbeiter}'}, {'{strasse}'}, {'{plz}'}, {'{ort}'}, {'{kundennummer}'}",
         "lxcarsHuWhatsappEnabled": "HU reminder via WhatsApp",
         "lxcarsHuWhatsappEnabled_help": "Automatically send WhatsApp reminders to customers with due vehicle inspections (cron job must be set up, HU template must be approved by Meta)",
         "lxcarsTermin": "Appointment Settings",
@@ -902,9 +904,9 @@
         "lxcarsPausen_help": "Comma-separated break times, format: HH:MM-HH:MM (e.g. 09:00-09:30, 12:00-12:30). The timer pauses automatically during breaks.",
         "lxcarsEmail": "E-Mail Sending",
         "lxcarsEmailSubject": "E-Mail Subject (Template)",
-        "lxcarsEmailSubject_help": "Template for the e-mail subject when sending vehicle data. Placeholders: {kennzeichen}, {fin}, {marke}, {modell}, {ez}, {km}, {hu}, {kunde}, {mitarbeiter}",
+        "lxcarsEmailSubject_help": "Template for the e-mail subject when sending vehicle data. Placeholders: {'{kennzeichen}'}, {'{fin}'}, {'{marke}'}, {'{modell}'}, {'{ez}'}, {'{km}'}, {'{hu}'}, {'{kunde}'}, {'{mitarbeiter}'}",
         "lxcarsEmailBody": "E-Mail Body (Template)",
-        "lxcarsEmailBody_help": "Template for the e-mail body. Placeholders: {kennzeichen}, {fin}, {marke}, {modell}, {ez}, {km}, {hu}, {kunde}, {mitarbeiter}. Line breaks are preserved.",
+        "lxcarsEmailBody_help": "Template for the e-mail body. Placeholders: {'{kennzeichen}'}, {'{fin}'}, {'{marke}'}, {'{modell}'}, {'{ez}'}, {'{km}'}, {'{hu}'}, {'{kunde}'}, {'{mitarbeiter}'}. Line breaks are preserved.",
         "lxcarsEmailAttachFull": "Attach complete vehicle data",
         "lxcarsEmailAttachFull_help": "Attach all vehicle data as a text file to the e-mail by default. Can be overridden per send in the dialog.",
         "lxcarsMechanicMode": "Mechanic Mode",
@@ -955,7 +957,7 @@
         "hgsDataPassword": "HGS Data password",
         "hgsDataPassword_help": "Password for HGS Data",
         "hgsDataUrl": "HGS Data URL template",
-        "hgsDataUrl_help": "Default: HGS Data search by HSN/TSN (…/index.php/vehicle/?hsn={hsn}&tsn={tsn3}) – opens the vehicle directly (login required). Overridable; placeholders {hsn} {tsn} {tsn3} {vin} {ktype}. Empty = default template.",
+        "hgsDataUrl_help": "Default: HGS Data search by HSN/TSN (…/index.php/vehicle/?hsn={'{hsn}'}&tsn={'{tsn3}'}) – opens the vehicle directly (login required). Overridable; placeholders {'{hsn}'} {'{tsn}'} {'{tsn3}'} {'{vin}'} {'{ktype}'}. Empty = default template.",
         "weroniHeadline": "Weroni — AI Office Assistant",
         "weroniEnabled": "Enable Weroni",
         "weroniEnabled_help": "Activates Weroni, the AI office assistant. She handles emails, WhatsApp, calls, tasks and more.",
@@ -1513,7 +1515,7 @@
         "emailMaxMessageSize_help": "Upper limit for attachments per e-mail. Detect it from the mail server with the button below; the e-mail dialog warns when attachments exceed this limit.",
         "emailMaxSize": {
             "button": "Detect limit from mail server",
-            "hint": "Asks the SMTP server for its maximum message size and takes the PHP limit post_max_size into account. Remember to save afterwards.",
+            "hint": "Asks the SMTP server for its maximum message size and takes the PHP limit post_max_size into account. The result is saved automatically.",
             "result": "{mb} MB entered as limit (file size, since Base64 enlarges the message by about 37%)",
             "smtpLimit": "SMTP server allows {size} per message",
             "noSmtpLimit": "SMTP server does not announce a maximum size",
@@ -1720,7 +1722,27 @@
         "shopMediaTransferDefault_long": "The checkmark is the default for newly created HugoShops: with it, a new HugoShop transfers product images, thumbnails and downloads to HugoCMS.\n\nThe setting does not change existing HugoShops. For each HugoShop, the switch “Transfer media to HugoCMS” is in the Sales channels view.\n\nSwitch it off if the media are generally kept in the file system of the website (own directories of the media library).",
         "ebayPublicHost_long": "eBay fetches the article images from OpensourceERP itself. For this it needs the address at which this server can be reached from the internet — the host name without a path, for example erp.example.de. The server must be reachable via https.\n\nThe same address is used to build the return address for “Connect with eBay”, which has to be entered for the RuName in the eBay developer portal. It is shown in full in the channel card above the RuName field.\n\nThis entry is mandatory because the listings are created in the background: no browser is involved from whose address the host name could be read.\n\nIt applies to all eBay channels. Access and policies are set per eBay channel in the Sales channels view.",
         "kleinanzeigenWorker_long": "The Kleinanzeigen service is a Chrome without a window on this server. It signs in to kleinanzeigen.de with the account of the channel, lists the ads, refreshes and deletes them, and fetches the messages.\n\nSet-up: backend/services/kleinanzeigen with install.sh; the service is called oserp-kleinanzeigen. Without the service the channel works by hand, with copy and paste.\n\nAddress: default http://127.0.0.1:3007 — the service runs locally only.\n\nKey: the same value as KA_TOKEN in the service file (install/oserp-kleinanzeigen.service).\n\nThe service applies to all Kleinanzeigen channels; the account credentials are set per channel in the Sales channels view.",
-        "shopSearchWeighting_long": "The article search of the shop website sorts the hits by how well they match the search term. With the weighting, the price is taken into account as well: the higher the value, the further up more expensive articles appear.\n\n0 switches the weighting off; then only the match counts. Default: 0.5."
+        "shopSearchWeighting_long": "The article search of the shop website sorts the hits by how well they match the search term. With the weighting, the price is taken into account as well: the higher the value, the further up more expensive articles appear.\n\n0 switches the weighting off; then only the match counts. Default: 0.5.",
+        "startViewCrm": "CRM view",
+        "startViewMenu": "Main menu",
+        "fmViewList": "List",
+        "fmViewGrid": "Grid",
+        "encryptionNone": "None",
+        "wallSizeAuto": "Automatic (adapt to resolution)",
+        "wallSizeCompact": "Compact (TV / landscape)",
+        "wallSizeNormal": "Normal",
+        "wallSizeLarge": "Large (portrait / wall tablet)",
+        "weroniModeAssistant": "Assistant",
+        "weroniModeAutonomous": "Autonomous",
+        "taxRate19": "19% (standard)",
+        "taxRate7": "7% (reduced)",
+        "taxRate0": "0% (tax-free)",
+        "dhlLabelPrinter": "103 x 199 mm (label printer)",
+        "dhlLabelA4Borderless": "A4 (borderless)",
+        "lxcarsOrders": "Orders",
+        "lxcarsHu": "Vehicle inspection",
+        "lxcarsScanner": "Registration scanner",
+        "lxcarsAi": "Presets for the AI"
     },
     "add": "Add",
     "add_fields": {
@@ -2132,7 +2154,7 @@
     "loadingConfiguration": "Loading configuration …",
     "masterLists": {
         "title": "Master data lists",
-        "description": "The simple lists kivitendo keeps under “System”: units, types of business, parts groups, price groups, price factors, departments, payment and delivery terms, languages, project types, project statuses and greetings. Entries marked with a link symbol are already in use and cannot be deleted – mark them obsolete instead.",
+        "description": "Simple lists behind the selection fields: units, types of business, parts groups, price groups, price factors, departments, payment and delivery terms, languages, project types, project statuses and greetings. Entries marked with a link symbol are already in use and cannot be deleted – mark them obsolete instead.",
         "filter": "Search list or entry …",
         "reload": "Reload",
         "entries": "{n} entries",
@@ -2336,5 +2358,222 @@
     "companyPhone": "Phone",
     "companyHomepage": "Website",
     "companyImprintHint": "Shown in the legal notice below every email",
-    "companyRegisterHint": "Register court and number, e.g. Amtsgericht Musterstadt, HRB 12345"
+    "companyRegisterHint": "Register court and number, e.g. Amtsgericht Musterstadt, HRB 12345",
+    "ConfigView": {
+        "searchShortcut": "Ctrl K",
+        "searchAccount": "Search by number or name",
+        "notSet": "not set",
+        "noOptions": "No entries",
+        "autosave": "Changes are saved automatically",
+        "saved": "Saved",
+        "saveFailed": "Not saved",
+        "cannotClear": "{fields}: This field cannot be cleared, the previous value stays.",
+        "retry": "Try again",
+        "loadFailed": "Company settings could not be loaded",
+        "resultCount": "{count} results",
+        "noResults": "No setting found for “{query}”",
+        "clearSearch": "Clear search",
+        "days": "days",
+        "per": "per",
+        "open": "Open",
+        "copy": "Copy",
+        "copied": "Copied",
+        "groups": {
+            "company": "Company",
+            "usage": "Usage",
+            "communication": "Communication",
+            "documents": "Documents and sales",
+            "accounting": "Accounting",
+            "modules": "Modules",
+            "lists": "Lists and taxes"
+        },
+        "pages": {
+            "company": {
+                "title": "Company details",
+                "desc": "Name, address, logo, tax numbers and presets"
+            },
+            "printing": {
+                "title": "Printers and print templates",
+                "desc": "Set up printers and how documents look"
+            },
+            "employees": {
+                "title": "Employees",
+                "desc": "Who appears in selection lists and who has left"
+            },
+            "warehouse": {
+                "title": "Warehouse and stocktaking",
+                "desc": "Default warehouse, stock transfers, production and counting"
+            },
+            "appearance": {
+                "title": "Appearance",
+                "desc": "Colours, start page, simple mode and info bar"
+            },
+            "calendar": {
+                "title": "Calendar and wall display",
+                "desc": "Working hours in the calendar and the screen on the wall"
+            },
+            "files": {
+                "title": "Files",
+                "desc": "File manager, document storage and WebDAV"
+            },
+            "email": {
+                "title": "Email",
+                "desc": "Mailbox, mail servers, copies and senders"
+            },
+            "whatsapp": {
+                "title": "WhatsApp",
+                "desc": "Access, templates and automatic reminders"
+            },
+            "messages": {
+                "title": "SMS and Telegram",
+                "desc": "Access for text messages and the Telegram bot"
+            },
+            "phone": {
+                "title": "Phone",
+                "desc": "Phone system, extensions and caller detection"
+            },
+            "mailings": {
+                "title": "Mailings",
+                "desc": "Cost per channel and Brevo connection"
+            },
+            "documents": {
+                "title": "Documents",
+                "desc": "Dispatch, order confirmation, dates, item search and deletion"
+            },
+            "ranges_of_numbers": {
+                "title": "Number ranges",
+                "desc": "Last assigned numbers for documents and master data"
+            },
+            "einvoice": {
+                "title": "E-invoice",
+                "desc": "ZUGFeRD and XRechnung"
+            },
+            "payment": {
+                "title": "Card payment",
+                "desc": "Card terminal and SumUp"
+            },
+            "shipping": {
+                "title": "Parcel and letter dispatch",
+                "desc": "DHL and electronic letter dispatch"
+            },
+            "default_accounts": {
+                "title": "Default accounts",
+                "desc": "Accounts suggested when posting"
+            },
+            "posting_configuration": {
+                "title": "Posting rules",
+                "desc": "Methods, later changes and payments"
+            },
+            "datev": {
+                "title": "DATEV and reports",
+                "desc": "Export for the tax adviser, checks and reports"
+            },
+            "bank": {
+                "title": "Bank",
+                "desc": "Payment matching, SEPA and FinTS"
+            },
+            "receipts": {
+                "title": "Incoming receipts",
+                "desc": "Automatic receipt search and presets for receipt entry"
+            },
+            "features": {
+                "title": "Modules and features",
+                "desc": "Switch extensions and additional features on or off"
+            },
+            "ai_health": {
+                "title": "AI and voice input",
+                "desc": "External and local AI, models and dictation"
+            },
+            "portal": {
+                "title": "Customer portal",
+                "desc": "Websites where customers reach their account"
+            },
+            "lxcars": {
+                "title": "LxCars",
+                "desc": "Workshop orders, appointments, time tracking and connections"
+            },
+            "shop": {
+                "title": "Shop",
+                "desc": "Settings for all sales channels"
+            },
+            "anpr": {
+                "title": "Licence plate recognition",
+                "desc": "Cameras, detection and service status"
+            },
+            "add": {
+                "title": "Taxes, booking groups, bank accounts",
+                "desc": "Basis for documents and postings"
+            },
+            "master_lists": {
+                "title": "Selection lists",
+                "desc": "Units, part groups, payment terms and more"
+            }
+        },
+        "sections": {
+            "imprint": "Management and contact",
+            "logoHelp": "Appears in the interface and in print templates that include the company logo.",
+            "ids": "Tax and company numbers",
+            "presets": "Presets for new entries",
+            "presetsHelp": "Used to prefill new customers, vendors and articles.",
+            "printOptions": "More print settings",
+            "mailDispatch": "Dispatch and copies",
+            "mailSenders": "Sender per document type",
+            "mailSendersHelp": "Leave empty to use the general mailbox.",
+            "numbersSales": "Sales",
+            "numbersPurchase": "Purchasing",
+            "numbersMaster": "Master data and letters",
+            "numbersHelp": "This is the last assigned number; the next document gets the following one. Document numbers can only be increased.",
+            "numbersMasterHelp": "This is the last assigned number. Numbers already in use are skipped.",
+            "deletableHelp": "For enabled document types the document shows a delete button.",
+            "recordDates": "Delivery and requested dates",
+            "accountsHelp": "Search by account number or name.",
+            "differences": "Exchange and rounding differences",
+            "methods": "Methods",
+            "changeHelp": "How long a posted transaction may still be changed.",
+            "markPaidHelp": "Offer the “Mark as paid” button for these document types.",
+            "addDocumentHelp": "Offer attaching a document after posting for these document types.",
+            "datevCheck": "DATEV check when posting",
+            "reportsHelp": "Which reports appear in the menu.",
+            "bankImport": "Payment matching and SEPA"
+        },
+        "fields": {
+            "showWeightHelp": "Shows the weight of the items in documents.",
+            "signatureHelp": "Closing phrase for letters and documents.",
+            "docFiles": "Store files in the file system",
+            "docWebdav": "Store files via WebDAV",
+            "webdav": "Use WebDAV storage",
+            "anpr": "Licence plate recognition (ANPR)",
+            "nvr": "Video surveillance (NVR)"
+        },
+        "printers": {
+            "name": "Name",
+            "namePlaceholder": "e.g. Office colour printer",
+            "nameHint": "This is the name shown in selection lists.",
+            "queue": "Printer on the server",
+            "queueHint": "All printers set up on the server.",
+            "noQueues": "No printers were found on the server. Enter the print command manually.",
+            "offer": "Offer for selection in documents",
+            "offerHint": "Switch off for label printers and other special cases.",
+            "advanced": "Advanced: print command and own template",
+            "commandHint": "Built from the selected printer. You can append options, for example -o PageSize=A4.",
+            "templateCode": "Code of the own print template",
+            "templateCodeHint": "With the code “voucher” this printer uses the template invoice_voucher.tex instead of invoice.tex, if it exists.",
+            "ownTemplate": "Template: {code}",
+            "hidden": "not in documents",
+            "missing": "not found on server",
+            "missingHelp": "There is no printer named “{queue}” on the server. Printing will probably fail.",
+            "noCommand": "no printer assigned",
+            "edit": "Edit printer",
+            "deleteTitle": "Delete printer",
+            "deleteConfirm": "Delete the printer “{name}”?",
+            "loadFailed": "Printers could not be loaded",
+            "saveFailed": "Printer could not be saved",
+            "deleteFailed": "Printer could not be deleted"
+        },
+        "templates": {
+            "active": "Print templates in use",
+            "create": "Create new print templates",
+            "createHelp": "A copy of a supplied template set that you can adapt."
+        }
+    }
 }

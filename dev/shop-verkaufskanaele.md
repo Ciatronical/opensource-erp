@@ -409,7 +409,7 @@ oder brutto gilt.
 | Datei | Inhalt |
 | --- | --- |
 | `src/features/shop/components/shop-channels.config.vue` | Neu. Je Kanal eine Karte: Zahl der angebotenen Artikel, Schalter (beim letzten eingeschalteten Kanal gesperrt, V8), Aufschlagsart und Wert, Rundung auf ,99 mit Warnung bei Nettopreisen (V2d). Lädt und speichert selbst über die Shop-API, verzögert wie die übrigen Felder; Meldung, wenn die Seiten neu geschrieben werden |
-| `src/core/views/config/tabs/shopDefaultsConfig.js`, `shop-defaults.tab.vue` | Feld vom Typ `component` (`sales-channels`), Einbindung der Komponente mit dem Formularwert von `shop_tax_included` |
+| `src/core/views/config/tabs/shopDefaultsConfig.js`, `src/core/views/config/components/config-sections.vue` | Feld vom Typ `component` (`sales-channels`), Einbindung der Komponente mit dem Formularwert von `shop_tax_included` |
 | `backend/api/shop/admin.php` | Neu: `getShopChannels`, `saveShopChannel` (prüft Aufschlagsart und Abschlag unter 100 %, lässt den letzten eingeschalteten Kanal eingeschaltet und meldet den geltenden Stand zurück, legt bei Preisänderung am HugoShop `publish_all` an, V9). `getShopStatus` liefert `recommendations`, darin `channel_round_99_net` (V2d) |
 | `src/features/shop/views/shop.hub.vue` | Abschnitt „Empfehlungen" in der Übersicht, getrennt von den fehlenden Angaben |
 | `backend/upstall/shop/company_schema.sql` | Neu: `shop_active_channel_id(type)` — Kennung nur bei eingeschaltetem Kanal. Suche, `shopListedParts()`, Kategorien, Vorschaubilder, Kennzahl und `listed` der Produktseite und der Artikelkarte fragen damit (V8). Warenkorb, Rechnung und Speichern nutzen weiter `shop_channel_id()`, damit Texte und Preise unabhängig vom Schalter gelten |

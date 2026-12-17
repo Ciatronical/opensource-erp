@@ -288,11 +288,16 @@ function getDefaults($data) {
 /**
  * Speichert die Firmenkonfiguration (defaults)
  *
- * Diese Funktion wird automatisch von api.call.php aufgerufen
- * wenn action: 'saveDefaults' im Request ist
+ * Leere Werte stehen nicht in 'data' und 'crmData': Was der Benutzer geleert
+ * hat, nennen 'cleared' und 'crmCleared' ausdrücklich. So löscht ein Feld, das
+ * die Ansicht nur nicht kennt, nie einen gespeicherten Wert.
  *
- * @param array $data Request-Daten mit 'data' Key
+ * @param array    $data['data']       Werte der Tabelle defaults (Spalte => Wert)
+ * @param array    $data['crmData']    Werte der Tabelle defaults_oserp (Schlüssel => Wert)
+ * @param string[] $data['cleared']    Geleerte Spalten der Tabelle defaults
+ * @param string[] $data['crmCleared'] Geleerte Schlüssel der Tabelle defaults_oserp
  * @return void
+ * @testdata {"data": {}, "crmData": {}, "cleared": [], "crmCleared": []}
  */
 function saveDefaults($data) {
     try {
@@ -302,12 +307,17 @@ function saveDefaults($data) {
         // Hole die CRM-Daten aus dem 'crmData' Key — ohne die Schlüssel des
         // Servicevertrags, die schreibt nur saveServiceLicense()
         $crmData = serviceLicenseStripKeys($data['crmData'] ?? []);
+        $cleared = array_values(array_filter((array)($data['cleared'] ?? []), 'is_string'));
+        $crmCleared = array_keys(serviceLicenseStripKeys(
+            array_fill_keys(array_filter((array)($data['crmCleared'] ?? []), 'is_string'), '')
+        ));
 
         // Verbindung zur Firmendatenbank
         $db = DbhCompany::begin();
 
-        // Gruppen, an denen Rechte hängen, ändert nur ein Systemadministrator
-        if (rightsGroupChangeDenied($db, $crmData)) {
+        // Gruppen, an denen Rechte hängen, ändert nur ein Systemadministrator —
+        // auch das Leeren ist eine Änderung
+        if (rightsGroupChangeDenied($db, $crmData + array_fill_keys($crmCleared, ''))) {
             return;
         }
 
@@ -395,6 +405,8 @@ function saveDefaults($data) {
         // gespeichert bleiben.
         $db->beginTransaction();
         $inTx = true;
+        _clearDefaults($db, array_diff($cleared, $protectedNumberRangeFields, $freeNumberRangeFields));
+        _clearDefaultsOserp($db, $crmCleared);
         foreach ($crmData as $key => $value) {
             $v = is_bool($value) ? ($value ? '1' : '0') : (string)$value;
             $db->execute(
@@ -429,6 +441,57 @@ function saveDefaults($data) {
         resultInfo(false, 'INTERNAL_ERROR', $e->getMessage());
         // writeLog("saveDefaults Error: " . $e->getMessage());
     }
+}
+
+/**
+ * Leert Spalten der Tabelle defaults: Text wird leer, alles andere NULL.
+ *
+ * Pflichtspalten (NOT NULL, etwa Währung und Forderungskonto) bleiben, wie sie
+ * sind; die Oberfläche setzt solche Felder selbst zurück.
+ * Die Spaltennamen im UPDATE stammen aus dem Datenbankkatalog, nicht aus der Anfrage.
+ *
+ * @param object   $db      Firmen-Datenbank
+ * @param string[] $columns Spaltennamen
+ * @return void
+ */
+function _clearDefaults($db, array $columns): void {
+    if (!$columns) {
+        return;
+    }
+    $row = $db->getOne(
+        "SELECT string_agg(format(CASE WHEN data_type IN ('text', 'character varying') THEN '%I = ''''' ELSE '%I = NULL' END, column_name), ', ') AS assignments
+           FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'defaults'
+            AND is_nullable = 'YES' AND data_type <> 'boolean'
+            AND column_name NOT IN ('id', 'itime', 'mtime')
+            AND column_name IN (SELECT jsonb_array_elements_text(CAST(:columns AS jsonb)))",
+        [':columns' => json_encode(array_values($columns))]
+    );
+    if (!empty($row['assignments'])) {
+        $db->execute('UPDATE defaults SET ' . $row['assignments'], []);
+    }
+}
+
+/**
+ * Leert Einstellungen der Tabelle defaults_oserp
+ *
+ * NULL statt '' oder DELETE: Die Vorgaben im Code greifen damit wie bei einer nie
+ * gesetzten Einstellung (COALESCE, ??), ein Datenbank-Update trägt keinen Startwert
+ * nach (ON CONFLICT DO NOTHING), und der Trigger des Shops bemerkt die Änderung.
+ *
+ * @param object   $db   Firmen-Datenbank
+ * @param string[] $keys Schlüssel
+ * @return void
+ */
+function _clearDefaultsOserp($db, array $keys): void {
+    if (!$keys) {
+        return;
+    }
+    $db->execute(
+        "UPDATE defaults_oserp SET value = NULL, mtime = now()
+          WHERE value IS NOT NULL AND key IN (SELECT jsonb_array_elements_text(CAST(:keys AS jsonb)))",
+        [':keys' => json_encode($keys)]
+    );
 }
 
 /**
