@@ -48,6 +48,13 @@ function getShopStatus($data) {
                         'id', c.id, 'type', c.type, 'name', c.name,
                         'parts', (SELECT COUNT(*) FROM parts_channel_shop pc
                                    WHERE pc.channel_id = c.id AND pc.active),
+                        -- eBay: angebotene Artikel ohne eigene Kategorie — sie
+                        -- brauchen die Standardkategorie des Kanals. Übernommene
+                        -- Angebote behalten die ihre (shopEbayReviseLegacy)
+                        'no_category', (SELECT COUNT(*) FROM parts_channel_shop pc
+                                         WHERE pc.channel_id = c.id AND pc.active AND c.type = 'ebay'
+                                           AND COALESCE(pc.settings ->> 'category_id', '') = ''
+                                           AND btrim(COALESCE(pc.sync_data ->> 'legacy_item_id', '')) = ''),
                         'carts', (SELECT COUNT(*) FROM carts_hugoshop k WHERE k.channel_id = c.id),
                         -- Kundenanmeldungen: Sitzungen mit Kundenkonto. Eine Sitzung
                         -- entsteht für jeden Besucher; Gäste haben kein Konto
@@ -188,7 +195,8 @@ function getShopStatus($data) {
     // Ursache in den Firmendaten liegt (Firmenkonfiguration → Firmendaten)
     $firmenlandFehlt = $hugoshops && !$wahr($stand['firmenland']);
 
-    // eBay-Kanäle: ohne diese Angaben lehnt eBay jedes Angebot ab
+    // eBay-Kanäle: ohne diese Angaben lehnt eBay jedes Angebot ab; die
+    // Standardkategorie fehlt nur, wenn ein Artikel keine eigene hat
     foreach (array_filter($kanaele, fn($k) => 'ebay' === $k['type']) as $kanal) {
         $ebay = function_exists('shopEbayConfig') ? shopEbayConfig($db, (int)$kanal['id']) : [];
         $leer = fn(string $key) => '' === trim((string)($ebay[$key] ?? ''));
@@ -196,7 +204,7 @@ function getShopStatus($data) {
         foreach ([
             'ebay_client_id'          => $leer('client_id') || $leer('client_secret') || $leer('refresh_token'),
             'ebay_public_host'        => $leer('public_host'),
-            'ebay_category_id'        => $leer('default_category_id'),
+            'ebay_category_id'        => $leer('default_category_id') && (int)$kanal['no_category'] > 0,
             'ebay_location_key'       => $leer('merchant_location_key'),
             'ebay_payment_policy'     => $leer('payment_policy_id'),
             'ebay_return_policy'      => $leer('return_policy_id'),
