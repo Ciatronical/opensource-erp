@@ -12,7 +12,7 @@
         <v-col cols="12" :md="breit ? 12 : 6">
             <v-checkbox
                 v-model="werte[field.name]"
-                :label="t(field.label)"
+                :label="beschriftung"
                 hide-details="auto"
                 density="compact"
             >
@@ -30,13 +30,13 @@
                 :is="feldKomponente(field)"
                 v-model="werte[field.name]"
                 v-bind="zusatz(field)"
-                :label="t(field.label)"
+                :label="beschriftung"
                 :type="field.inputType || 'text'"
                 :placeholder="field.type === 'password' ? t(hinterlegt ? 'crm_fields.shopSecretKeep' : 'crm_fields.shopSecretEmpty') : undefined"
                 :persistent-placeholder="field.type === 'password'"
-                :hint="sichtbar ? t('crm_fields.shopKeyGeneratedHint') : undefined"
+                :hint="sichtbar ? t('crm_fields.shopKeyGeneratedHint') : hinweis"
                 :rules="regeln(field)"
-                :persistent-hint="sichtbar"
+                :persistent-hint="sichtbar || Boolean(hinweis)"
                 :style="field.fieldstyle"
                 hide-details="auto"
                 density="compact"
@@ -70,7 +70,7 @@
             <v-select
                 v-model="werte[field.name]"
                 :items="auswahlwerte(field.items)"
-                :label="t(field.label)"
+                :label="beschriftung"
                 :style="field.fieldstyle"
                 hide-details="auto"
                 density="compact"
@@ -91,11 +91,13 @@
                 :items="auswahl(field.source)"
                 :item-title="field.itemTitle || 'title'"
                 :item-value="field.itemValue || 'value'"
-                :label="t(field.label)"
+                :label="beschriftung"
                 :style="field.fieldstyle"
                 hide-details="auto"
                 density="compact"
                 variant="outlined"
+                :hint="hinweis"
+                :persistent-hint="Boolean(hinweis)"
                 :clearable="field.clearable !== false"
             >
                 <template v-if="field.tooltip" #append-inner>
@@ -124,12 +126,14 @@
                 :items="auswahl(field.source)"
                 :item-title="field.itemTitle || 'title'"
                 :item-value="field.itemValue || 'value'"
-                :label="t(field.label)"
+                :label="beschriftung"
                 :style="field.fieldstyle"
                 :no-data-text="field.emptyText ? t(field.emptyText) : undefined"
                 hide-details="auto"
                 density="compact"
                 variant="outlined"
+                :hint="hinweis"
+                :persistent-hint="Boolean(hinweis)"
                 clearable
                 auto-select-first
             >
@@ -183,6 +187,13 @@ const props = defineProps({
      */
     gesetzt: { type: Object, default: () => ({}) },
 })
+
+/** Beschriftung, bei Feldern, die leer bleiben dürfen (field.optional), mit Zusatz */
+const beschriftung = computed(() => props.field.optional
+    ? t('crm_fields.fieldOptional', { label: t(props.field.label) })
+    : t(props.field.label))
+/** Satz unter dem Feld (field.hint), etwa wann es leer bleiben darf */
+const hinweis = computed(() => props.field.hint ? t(props.field.hint) : undefined)
 
 /** Ist zu diesem Feld ein Wert gespeichert? */
 const hinterlegt = computed(() => true === props.gesetzt[props.field.name])

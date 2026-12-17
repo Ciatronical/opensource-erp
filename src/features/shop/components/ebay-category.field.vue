@@ -16,7 +16,7 @@
             :items="eintraege"
             :loading="laedt"
             :hint="meldung || $attrs.hint"
-            :persistent-hint="Boolean(meldung)"
+            :persistent-hint="persistentHint || Boolean(meldung)"
             :no-data-text="t(begriff.length >= 3 ? 'ShopView.ebay.category.noData' : 'ShopView.ebay.category.typeToSearch')"
             no-filter
             clearable
@@ -50,6 +50,8 @@ const props = defineProps({
     channelId: { type: Number, required: true },
     /** Gespeicherte Umgebung und Marktplatz: andere Werte, andere Kategorien */
     market: { type: String, default: '' },
+    /** Hinweis (hint) auch ohne Fokus zeigen */
+    persistentHint: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue'])
 

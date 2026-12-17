@@ -199,6 +199,8 @@ Der Cronjob `backend/cli/ebay-orders.php` (`/etc/cron.d/oserp`, stündlich) holt
 
 ## Einstellungen (Kanalkarte)
 
+Felder mit dem Zusatz **(optional)** dürfen leer bleiben; hängt das an einer Bedingung, steht sie unter dem Feld.
+
 | Gruppe | Felder |
 |--------|--------|
 | eBay-Zugang | Umgebung (Produktion/Sandbox), Marktplatz, Client-ID, Client-Secret, RuName, Refresh-Token (setzt „Mit eBay verbinden“), Kategorie, Zustand, Richtlinien, Lagerort, Sammelartikel, Mitarbeiter |
