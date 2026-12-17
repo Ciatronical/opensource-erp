@@ -184,17 +184,27 @@ export function useMatching() {
         if (response.data.success) {
             return response.data.payload
         }
-        throw new Error(response.data.text || response.data.payload)
+        throw new Error(typeof response.data.payload === 'string' ? response.data.payload : response.data.text)
+    }
+
+    // Einen Umsatz auf mehrere Rechnungen, Gutschriften und Konten aufteilen
+    // (payload: {bank_transaction_id, entries}, siehe split_booking.php)
+    async function bookTransactionSplit(payload) {
+        const response = await axios.post(API_URL, { action: 'bookTransactionSplit', ...payload })
+        if (response.data.success) return response.data.payload
+        throw new Error(typeof response.data.payload === 'string' ? response.data.payload : response.data.text)
     }
 
     // Aufwandskonto + Steuersatz fuer einen Lieferanten vorschlagen (gelernte
     // Regel > zuletzt benutztes Konto > Hausstandard aus den Einstellungen)
     // Lieferant/Kunde zu einem Umsatz (für den direkt geöffneten AP-Dialog;
     // der Buchungsdialog bekommt den Kontakt schon mit den Kandidaten)
-    async function suggestTransactionContact(transactionId) {
+    // type 'vendor': nur Lieferanten, auch bei Geldeingang (Rückzahlung)
+    async function suggestTransactionContact(transactionId, type = undefined) {
         const response = await axios.post(API_URL, {
             action: 'suggestTransactionContact',
-            transaction_id: transactionId
+            transaction_id: transactionId,
+            type: type
         })
         return response.data.success ? (response.data.payload.contact ?? null) : null
     }
@@ -259,6 +269,7 @@ export function useMatching() {
         unmatchTransaction,
         bookMatchedTransactions,
         createApFromBankTransaction,
+        bookTransactionSplit,
         fetchChartBookingOptions,
         bookTransactionToChart,
         linkTransactionToGl,

@@ -260,6 +260,39 @@
                         </v-card-text>
                     </v-card>
                 </v-col>
+
+                <!-- Online-Teilesuche: Teilenummer im Auftrag bei allen Lieferanten
+                     gleichzeitig suchen. Standard an; Zugänge stehen am Lieferanten. -->
+                <v-col cols="12" md="6">
+                    <v-card
+                        data-field-name="feature_part_search"
+                        :variant="crmDefaults.feature_part_search ? 'outlined' : 'tonal'"
+                        :color="crmDefaults.feature_part_search ? 'primary' : undefined"
+                        class="feature-card"
+                    >
+                        <v-card-text class="pa-4">
+                            <div class="d-flex align-center justify-space-between ga-3">
+                                <div class="d-flex align-center ga-3 flex-grow-1" style="min-width: 0">
+                                    <v-icon size="32" :color="crmDefaults.feature_part_search ? 'primary' : 'grey'">mdi-magnify-scan</v-icon>
+                                    <div>
+                                        <div class="text-subtitle-1 font-weight-bold">{{ $t('featurePartSearch') }}</div>
+                                        <div class="text-caption text-medium-emphasis">{{ $t('featurePartSearchDesc') }}</div>
+                                    </div>
+                                </div>
+                                <v-switch
+                                    v-model="crmDefaults.feature_part_search"
+                                    :true-value="true"
+                                    :false-value="false"
+                                    color="primary"
+                                    hide-details
+                                    density="compact"
+                                    inset
+                                    class="flex-shrink-0"
+                                />
+                            </div>
+                        </v-card-text>
+                    </v-card>
+                </v-col>
             </v-row>
         </template>
 

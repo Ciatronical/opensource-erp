@@ -33,9 +33,6 @@
             "attachmentTotal": "{count} attachments, {size}",
             "signature": "Signature",
             "signatureTitle": "My signature",
-            "signatureHint": "The signature is placed below every new email and above the quoted text in replies. It applies to you only.",
-            "signatureSave": "Save",
-            "signatureSaved": "Signature saved",
             "missingSubject": "The email has no subject.",
             "missingAttachment": "The text mentions an attachment, but no file is attached.",
             "sendAnyway": "Send anyway",
@@ -131,7 +128,7 @@
         },
         "spam": {
             "title": "Spam filter",
-            "intro": "The spam filter learns from what you do: move a message to the spam folder and similar messages will end up there on their own. Use “Not spam” to correct it. Messages from customers, vendors and addresses you have written to always stay in the inbox. Nothing is deleted — spam is kept in the spam folder.",
+            "intro": "The spam filter learns from what you do: move a message to the spam folder and similar messages will go there by themselves. Use “Not spam” to correct it – moving messages on your phone or in Thunderbird counts too. Messages from customers, suppliers and addresses you have already written to always stay in the inbox. When in doubt, a message stays in the inbox. Nothing is deleted.",
             "modeAi": "Learning and AI",
             "modeAiHint": "The AI assesses new messages from unknown senders based on your previous decisions. Recommended.",
             "modeLocal": "Learning only (no AI)",
@@ -150,7 +147,7 @@
                 "user": "by you",
                 "filter": "filter",
                 "ai": "AI",
-                "folder": "was in the spam folder",
+                "folder": "in another mail program",
                 "known": "known sender"
             },
             "movedBack": "Moved to the inbox — the filter has learned from it",
@@ -161,7 +158,14 @@
                 "auto": "Moved by the spam filter."
             },
             "blocklists": "Check blocklists",
-            "blocklistsHint": "Delivering servers and the domains from sender and links are looked up in public blocklists of spam senders ({zones}). A hit counts as spam."
+            "blocklistsHint": "Sending servers and domains from sender and links are looked up in public blocklists of spam senders ({zones}). A match is a hint, but does not decide on its own.",
+            "recheck": {
+                "title": "Recheck spam folder",
+                "hint": "Assesses the messages of the last 30 days again and returns wanted ones to the inbox. Messages you marked as spam yourself stay there.",
+                "button": "Check now",
+                "progress": "{checked} of {total} checked, {restored} returned",
+                "stopped": "The AI is not responding right now. Please try again later – messages already checked are done."
+            }
         },
         "tags": {
             "title": "Tags",

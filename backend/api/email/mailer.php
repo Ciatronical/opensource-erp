@@ -81,6 +81,45 @@ function _createSmtpClient(array $config = null): SmtpClient {
 }
 
 /**
+ * Signatur mit Impressum unter eine ausgehende E-Mail setzen
+ *
+ * Vorlage und Firmenangaben kommen aus der Datenbank (email_signature, crm-Upstall).
+ * Ergänzt wird, was da ist: den HTML-Teil, den Textteil oder beide. Fehlt die
+ * Datenbankfunktion noch (Upstall steht aus), geht die E-Mail ohne Signatur hinaus —
+ * der Versand darf daran nicht scheitern.
+ *
+ * @param string   $html       HTML-Teil (leer = reine Textmail)
+ * @param string   $text       Textteil (leer = wird später aus dem HTML erzeugt)
+ * @param int|null $employeeId Mitarbeiter; null = der angemeldete
+ */
+function emailAppendSignature(string &$html, string &$text, ?int $employeeId = null): void {
+    $db = DbhCompany::begin();
+    // Eigene Abfrage statt try/catch: ein Fehler bräche eine laufende Transaktion des Aufrufers ab
+    if (empty($db->getOne("SELECT to_regprocedure('email_signature(integer, text)') IS NOT NULL AS ok")['ok'])) return;
+    $row = $db->getOne(
+        "SELECT email_signature(CAST(:employee_id AS integer), NULL)->>'html' AS html",
+        [':employee_id' => $employeeId ?: null]
+    );
+    $signature = trim((string)($row['html'] ?? ''));
+    $signatureText = emailHtmlToText($signature);
+    if ($signatureText === '') return;
+
+    if ($text !== '' || $html === '') $text = rtrim($text) . "\n\n-- \n" . $signatureText;
+    if ($html !== '') {
+        $block = '<div style="margin-top:20px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#475569">' . $signature . '</div>';
+        $end = strripos($html, '</body>');
+        $html = $end === false ? $html . $block : substr($html, 0, $end) . $block . substr($html, $end);
+    }
+}
+
+/** Einfaches HTML in Text: Umbrüche und Absätze bleiben erhalten */
+function emailHtmlToText(string $html): string {
+    $html = preg_replace(['#<br\b[^>]*>#i', '#<div\b[^>]*>#i', '#</(p|div|li|h[1-6])>#i'], ["\n", "\n$0", "\n\n"], $html);
+    $text = str_replace("\u{00a0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    return trim(preg_replace("/\n{3,}/", "\n\n", $text));
+}
+
+/**
  * Email-Journal-Eintrag erstellen (interne Hilfsfunktion)
  *
  * Mit $recordTable/$recordId wird der Eintrag wie in kivitendo über record_links

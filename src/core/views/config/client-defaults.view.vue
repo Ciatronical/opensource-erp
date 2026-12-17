@@ -175,7 +175,7 @@
                             v-else
                             :is="currentTabComponent"
                             :defaults="['crm','lxcars','shop','anpr','ai_health','employees','master_lists','portal'].includes(activeTab) ? undefined : defaults"
-                            :crm-defaults="['crm','lxcars','shop','anpr','bank','features','ai_health'].includes(activeTab) ? crmDefaults : undefined"
+                            :crm-defaults="['company','crm','lxcars','shop','anpr','bank','features','ai_health'].includes(activeTab) ? crmDefaults : undefined"
                             :crm-secrets="activeTab === 'shop' ? crmSecrets : undefined"
                             :search-query="searchQuery"
                             :open-panel="['add', 'crm', 'shop', 'master_lists'].includes(activeTab) ? pendingPanel : undefined"
@@ -702,6 +702,7 @@ const featureFields = [
     { name: 'reverse_charge_text',    label: 'reverseChargeText',    tooltip: 'reverseChargeTextHint',    headline: 'salesFeatures' },
     { name: 'feature_gutmann',        label: 'featureGutmann',       tooltip: 'featureGutmannDesc',       headline: 'workshopFeatures' },
     { name: 'feature_werkstattplaner', label: 'featureWorkshopPlanner', tooltip: 'featureWorkshopPlannerDesc', headline: 'workshopFeatures' },
+    { name: 'feature_part_search',    label: 'featurePartSearch',    tooltip: 'featurePartSearchDesc',    headline: 'workshopFeatures' },
     { name: 'developer_sql_tool_enabled', label: 'featureSqlTool',   tooltip: 'featureSqlToolDesc',       headline: 'toolsFeatures' },
     { name: 'feature_anpr',           label: 'ANPR',                 tooltip: 'featureAnprDesc',          headline: 'cameraAndSurveillance', plain: true },
     { name: 'feature_nvr',            label: 'NVR',                  tooltip: 'featureNvrDesc',           headline: 'cameraAndSurveillance', plain: true },
@@ -969,7 +970,7 @@ async function loadConfig() {
 
     // Feature-Booleans normalisieren (DB liefert Strings wie 'true'/'false'/'1'/'0')
     // Nicht gesetzt = Standard aktiviert
-    for (const key of ['feature_anpr', 'feature_nvr', 'feature_recurring', 'sumup_auto_send', 'ai_external_enabled']) {
+    for (const key of ['feature_anpr', 'feature_nvr', 'feature_recurring', 'feature_part_search', 'sumup_auto_send', 'ai_external_enabled']) {
         const v = crmDefaults.value[key];
         crmDefaults.value[key] = (v === null || v === undefined)
             ? true

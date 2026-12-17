@@ -2027,3 +2027,59 @@ END $$;
 -- 10.000 Fahrzeuge). Bringt nach KBA-Importen und Schemaänderungen alles auf Stand.
 SELECT special_tool_build_profiles_lxcars(NULL);
 SELECT special_tool_refresh_matches_lxcars(NULL, NULL);
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- ONLINE-TEILESUCHE (backend/api/part_search, Beschreibung: dev/teilesuche.md)
+-- Im Auftrag eine Teilenummer eingeben, alle Lieferanten mit „Onlinesuche“
+-- gleichzeitig abfragen; ohne lieferbaren Treffer weiter zu eBay und anderen
+-- Shops, zuletzt zur KI-Websuche. Schalter: defaults_oserp.feature_part_search,
+-- nicht gesetzt = eingeschaltet.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS part_search_sources_lxcars (
+    id            serial PRIMARY KEY,
+    vendor_id     integer UNIQUE REFERENCES vendor(id) ON DELETE CASCADE, -- NULL: weitere Quelle (eBay, Shop)
+    name          text,                             -- nur ohne Lieferant, sonst gilt dessen Name
+    stage         integer NOT NULL DEFAULT 1,       -- 1 = Lieferanten, 2 = wenn dort nichts lieferbar ist
+    active        boolean NOT NULL DEFAULT true,    -- Haken „Onlinesuche“
+    url           text,
+    username      text,
+    secret        text,                             -- Passwort und Schlüssel, AES-256-GCM (lib/secrets.php)
+    preset        text,                             -- Vorlage aus part_search_presets_lxcars (offizielle Schnittstelle)
+    engine        text NOT NULL DEFAULT 'http',     -- http = einzelne Anfragen, browser = Chrome ohne Fenster
+    recipe        jsonb,                            -- gelernter Abruf; leer = noch nicht eingerichtet
+    options       jsonb NOT NULL DEFAULT '{}'::jsonb, -- gross, vat, currency
+    test_number   text,
+    session       text,                             -- Cookies und Token der letzten Anmeldung, verschlüsselt
+    session_at    timestamp,
+    last_status   text,                             -- ok | login_failed | unreachable | …
+    last_message  text,
+    last_run_at   timestamp,
+    last_ok_at    timestamp,
+    last_ms       integer,
+    employee_id   integer,
+    itime         timestamp NOT NULL DEFAULT now(),
+    mtime         timestamp NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE part_search_sources_lxcars IS 'Online-Teilesuche: Lieferantenportale und weitere Quellen mit Zugang und gelerntem Abruf.';
+
+-- Vorlagen für offizielle Schnittstellen (Inhalt: company_data/part_search_presets_lxcars.csv)
+CREATE TABLE IF NOT EXISTS part_search_presets_lxcars (
+    id            integer PRIMARY KEY,
+    name          text NOT NULL,
+    title         text NOT NULL,
+    stage         integer NOT NULL DEFAULT 1,
+    url           text,
+    fields        jsonb NOT NULL DEFAULT '[]'::jsonb, -- Zugangsfelder der Schnittstelle
+    options       jsonb NOT NULL DEFAULT '{}'::jsonb,
+    recipe        jsonb NOT NULL
+);
+
+-- Erkennungsmuster: an welchen Feldnamen und Wörtern Preis, Bestand usw. zu erkennen
+-- sind (Inhalt: company_data/part_search_hints_lxcars.csv). Reihenfolge = Vorrang.
+CREATE TABLE IF NOT EXISTS part_search_hints_lxcars (
+    id            integer PRIMARY KEY,
+    field         text NOT NULL,
+    pattern       text NOT NULL,
+    value         text
+);

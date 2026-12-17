@@ -33,9 +33,6 @@
             "attachmentTotal": "{count} Anhänge, {size}",
             "signature": "Signatur",
             "signatureTitle": "Meine Signatur",
-            "signatureHint": "Die Signatur steht unter jeder neuen E-Mail und bei Antworten über dem zitierten Text. Sie gilt nur für Sie.",
-            "signatureSave": "Speichern",
-            "signatureSaved": "Signatur gespeichert",
             "missingSubject": "Die E-Mail hat keinen Betreff.",
             "missingAttachment": "Im Text ist von einem Anhang die Rede, es ist aber keine Datei angehängt.",
             "sendAnyway": "Trotzdem senden",
@@ -131,7 +128,7 @@
         },
         "spam": {
             "title": "Spamfilter",
-            "intro": "Der Spamfilter lernt aus dem, was Sie tun: Verschieben Sie eine Nachricht in den Spamordner, landen gleichartige Nachrichten künftig von selbst dort. Mit „Kein Spam“ korrigieren Sie ihn. Nachrichten von Kunden, Lieferanten und Adressen, denen Sie schon geschrieben haben, bleiben immer im Posteingang. Es wird nichts gelöscht — Spam liegt im Spamordner.",
+            "intro": "Der Spamfilter lernt aus dem, was Sie tun: Verschieben Sie eine Nachricht in den Spamordner, landen gleichartige Nachrichten künftig von selbst dort. Mit „Kein Spam“ korrigieren Sie ihn – auch wenn Sie Nachrichten am Handy oder in Thunderbird verschieben. Nachrichten von Kunden, Lieferanten und Adressen, denen Sie schon geschrieben haben, bleiben immer im Posteingang. Im Zweifel bleibt eine Nachricht im Posteingang. Es wird nichts gelöscht.",
             "modeAi": "Lernen und KI",
             "modeAiHint": "Die KI beurteilt neue Nachrichten unbekannter Absender anhand Ihrer bisherigen Entscheidungen. Empfohlen.",
             "modeLocal": "Nur lernen (ohne KI)",
@@ -150,7 +147,7 @@
                 "user": "von Ihnen",
                 "filter": "Filter",
                 "ai": "KI",
-                "folder": "lag im Spamordner",
+                "folder": "in einem anderen Mailprogramm",
                 "known": "bekannter Absender"
             },
             "movedBack": "In den Posteingang verschoben — der Filter hat dazugelernt",
@@ -161,7 +158,14 @@
                 "auto": "Vom Spamfilter verschoben."
             },
             "blocklists": "Sperrlisten abfragen",
-            "blocklistsHint": "Einliefernde Server und Domains aus Absender und Links werden bei öffentlichen Sperrlisten für Spamversender nachgeschlagen ({zones}). Ein Treffer gilt als Spam."
+            "blocklistsHint": "Einliefernde Server und Domains aus Absender und Links werden bei öffentlichen Sperrlisten für Spamversender nachgeschlagen ({zones}). Ein Treffer ist ein Hinweis, entscheidet aber nicht allein.",
+            "recheck": {
+                "title": "Spamordner neu prüfen",
+                "hint": "Beurteilt die Nachrichten der letzten 30 Tage noch einmal und holt Erwünschtes in den Posteingang zurück. Was Sie selbst als Spam markiert haben, bleibt liegen.",
+                "button": "Jetzt prüfen",
+                "progress": "{checked} von {total} geprüft, {restored} zurückgeholt",
+                "stopped": "Die KI antwortet gerade nicht. Bitte später noch einmal starten – bereits Geprüftes ist erledigt."
+            }
         },
         "tags": {
             "title": "Schlagwörter",

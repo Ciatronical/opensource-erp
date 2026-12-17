@@ -208,7 +208,7 @@
                 >
                     {{ t('EmailView.compose.ai.button') }}
                 </v-btn>
-                <v-btn variant="text" prepend-icon="mdi-draw-pen" @click="openSignature">
+                <v-btn variant="text" prepend-icon="mdi-draw-pen" @click="signatureDialog = true">
                     {{ t('EmailView.compose.signature') }}
                 </v-btn>
                 <!-- Formatiert oder nur Text; die Wahl gilt auch für die nächste E-Mail -->
@@ -226,7 +226,7 @@
         </v-card>
 
         <!-- Signatur bearbeiten -->
-        <v-dialog v-model="signatureDialog" max-width="640">
+        <v-dialog v-model="signatureDialog" max-width="720" scrollable>
             <v-card>
                 <div class="compose__head">
                     <v-icon size="small">mdi-draw-pen</v-icon>
@@ -235,14 +235,8 @@
                     <v-btn icon="mdi-close" size="x-small" variant="text" :title="t('EmailView.close')" @click="signatureDialog = false" />
                 </div>
                 <v-card-text class="compose__body">
-                    <div class="compose__muted">{{ t('EmailView.compose.signatureHint') }}</div>
-                    <HtmlEditorComponent v-model="signatureDraft" :min-height="140" :max-height="300" />
+                    <EmailSignatureEditor v-if="signatureDialog" @saved="onSignatureSaved" />
                 </v-card-text>
-                <div class="compose__actions">
-                    <v-spacer />
-                    <v-btn variant="text" @click="signatureDialog = false">{{ t('EmailView.cancel') }}</v-btn>
-                    <v-btn color="primary" variant="flat" :loading="signatureSaving" @click="saveSignature">{{ t('EmailView.compose.signatureSave') }}</v-btn>
-                </div>
             </v-card>
         </v-dialog>
     </v-dialog>
@@ -255,6 +249,7 @@ import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import * as toast from '@/core/utils/toasts.js'
 import HtmlEditorComponent from '@/core/components/html.editor.component.vue'
+import EmailSignatureEditor from '@/core/components/email-signature.editor.vue'
 
 const DRAFT_KEY = 'oserp-email-draft'
 const PLAIN_KEY = 'oserp-email-plain'
@@ -311,8 +306,6 @@ const aiUndo = ref(null)
 const aiField = ref(null)
 
 const signatureDialog = ref(false)
-const signatureDraft = ref('')
-const signatureSaving = ref(false)
 
 const modeIcon = computed(() => ({ reply: 'mdi-reply', replyAll: 'mdi-reply-all', forward: 'mdi-share' }[draft.origin_mode] || 'mdi-email-edit-outline'))
 const visibleFields = computed(() => ['to', ...(show.cc ? ['cc'] : []), ...(show.bcc ? ['bcc'] : [])])
@@ -684,31 +677,11 @@ function undoAi() {
 }
 
 // ---------- Signatur ----------
-function openSignature() {
-    signatureDraft.value = context.signature || ''
-    signatureDialog.value = true
-}
-
-async function saveSignature() {
-    signatureSaving.value = true
-    try {
-        const signature = htmlToText(signatureDraft.value) ? signatureDraft.value : ''
-        const resp = await axios.post('/api/email/', { action: 'saveEmailSignature', signature })
-        if (!resp.data.success) {
-            toast.error(resp.data.text)
-            return
-        }
-        // In der offenen Nachricht austauschen bzw. einfügen
-        const parts = splitBody(draft.body)
-        draft.body = (parts.own || '<p></p>') + signatureBlock(signature) + parts.quote
-        context.signature = signature
-        signatureDialog.value = false
-        toast.success(t('EmailView.compose.signatureSaved'))
-    } catch (err) {
-        toast.error(err.message || String(err))
-    } finally {
-        signatureSaving.value = false
-    }
+/** Signatur geändert: in der offenen Nachricht austauschen bzw. einfügen */
+function onSignatureSaved(signature) {
+    const parts = splitBody(draft.body)
+    draft.body = (parts.own || '<p></p>') + signatureBlock(signature.html) + parts.quote
+    context.signature = signature.html
 }
 
 // ---------- Senden ----------
@@ -744,6 +717,7 @@ async function send(force = false) {
             action: 'sendEmail',
             to, cc, bcc,
             from_name: context.from_name || '',
+            signature_included: true,   // steht schon im Text — auch wenn der Benutzer sie dort gelöscht hat
             subject: draft.subject,
             // Nur Text: ohne HTML-Teil — die Nachricht kommt als reine Textmail an
             body_html: plain.value ? '' : `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">${html}</div>`,

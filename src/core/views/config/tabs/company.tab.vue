@@ -60,6 +60,17 @@
                 />
             </v-col>
 
+            <!-- Angaben für Impressum, E-Mail-Signatur und Druckvorlagen (defaults_oserp) -->
+            <v-col v-for="field in imprintFields" :key="field.key" cols="12" md="6" :data-field-name="field.key">
+                <v-text-field
+                    v-model="crmDefaults[field.key]"
+                    :label="$t(field.label)"
+                    :hint="$t(field.hint)"
+                    variant="outlined"
+                    density="compact"
+                />
+            </v-col>
+
             <!-- Firmenlogo -->
             <v-col cols="12">
                 <v-divider class="my-4" />
@@ -543,8 +554,19 @@ const props = defineProps({
     defaults: {
         type: Object,
         required: true
+    },
+    crmDefaults: {
+        type: Object,
+        default: () => ({})
     }
 });
+
+const imprintFields = [
+    { key: 'company_ceo', label: 'companyCeo', hint: 'companyImprintHint' },
+    { key: 'company_register', label: 'companyRegister', hint: 'companyRegisterHint' },
+    { key: 'company_phone', label: 'companyPhone', hint: 'companyImprintHint' },
+    { key: 'company_homepage', label: 'companyHomepage', hint: 'companyImprintHint' },
+];
 
 // Lokaler State für Template-Auswahl
 const useTemplates = ref('existing');

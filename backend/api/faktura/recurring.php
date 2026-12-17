@@ -1136,6 +1136,8 @@ function recurringSendInvoiceEmail($db, int $periodicInvoiceId, ?int $employeeId
         if (!empty($info['signature'])) {
             $body .= '<p>' . nl2br(htmlspecialchars($info['signature'], ENT_QUOTES, 'UTF-8')) . '</p>';
         }
+        $text = '';
+        emailAppendSignature($body, $text, $employeeId);
         $toList = array_map(fn($e) => ['email' => $e, 'name' => ''], $recipients);
         $bccList = !empty($info['global_bcc']) ? [['email' => trim($info['global_bcc']), 'name' => '']] : [];
         $attachments = [['filename' => $filename, 'content_base64' => base64_encode($pdf), 'content_type' => 'application/pdf']];

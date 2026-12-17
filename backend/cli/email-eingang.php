@@ -115,6 +115,11 @@ class EmailEingangDienst {
                 if (!$client['pdo']) {
                     $client['pdo'] = connectPDO($row['dbhost'], $row['dbport'], $row['dbname'], $row['dbuser'], $row['dbpasswd']);
                 }
+                // Test-DB: dieselben Postfächer wie die Produktion — sie verschöbe echte Nachrichten
+                if (backgroundServicesDisabled($client['pdo'])) {
+                    unset($this->clients[$id]);
+                    continue;
+                }
                 $this->clients[$id] = $client;
                 foreach ($this->accounts($client['pdo']) as $key => $cfg) {
                     $wanted[$key] ??= ['cfg' => $cfg, 'clients' => []];

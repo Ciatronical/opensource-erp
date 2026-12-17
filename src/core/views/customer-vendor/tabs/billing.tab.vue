@@ -25,6 +25,7 @@
             />
             <numbers-ids-card v-if="cardVisible.numbersIds" v-model="localData" :entity-src="entitySrc" />
             <access-data-card v-if="cardVisible.accessData" v-model="localData" />
+            <part-search-vendor-card v-if="entitySrc === 'V'" :id="localData.id" />
             <currency-prices-tax-card
                 v-if="cardVisible.currencyPricesTax"
                 v-model="localData"
@@ -84,6 +85,7 @@
         <v-col cols="12" lg="6">
             <numbers-ids-card v-model="localData" :entity-src="entitySrc" />
             <access-data-card v-model="localData" class="mt-3" />
+            <part-search-vendor-card v-if="entitySrc === 'V'" :id="localData.id" class="mt-3" />
             <currency-prices-tax-card
                 v-model="localData"
                 :currencies="currencies"
@@ -105,7 +107,7 @@
 </template>
 
 <script>
-import { computed, provide } from 'vue'
+import { computed, defineAsyncComponent, provide } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCvEasymode } from '../composables/useCvEasymode.js'
 import { CV_FIELD_GROUPS } from '../cvFieldCatalog.js'
@@ -117,9 +119,13 @@ import AccessDataCard from '../cards/access.data.card.vue'
 import CurrencyPricesTaxCard from '../cards/currency.prices.tax.card.vue'
 import ConditionsCard from '../cards/conditions.card.vue'
 
+// Nur bei Lieferanten gebraucht (LxCars, Online-Teilesuche)
+const PartSearchVendorCard = defineAsyncComponent(() => import('@/features/part-search/components/part-search-vendor.card.vue'))
+
 export default {
     name: 'BillingTab',
     components: {
+        PartSearchVendorCard,
         NameAddressCard,
         CommunicationCard,
         InfoStatusCard,

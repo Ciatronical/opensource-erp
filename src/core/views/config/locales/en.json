@@ -516,6 +516,8 @@
     "featureGutmann": "Gutmann diagnostics",
     "featureGutmannDesc": "Hella Gutmann mega macs as a page inside LxCars, in OSERP colours. Menu item under Vehicles and a button in the vehicle form.",
     "featureGutmannHint": "Needs the forwarding to the device on the server once:",
+    "featurePartSearch": "Online part search",
+    "featurePartSearchDesc": "Enter a part number in the order and search all suppliers at once. If nothing is available, the search continues on eBay, in other shops and finally with Claude. Logins are kept at the supplier under “Online search”.",
     "featureWorkshopPlanner": "Workshop planner",
     "featureWorkshopPlannerDesc": "Planning board for the workshop: schedule orders per mechanic and time of day, with utilisation, absences and planned vs. actual time. Menu item under Cars.",
     "cameraAndSurveillance": "Camera & Surveillance",
@@ -2328,5 +2330,11 @@
         "finish": "Finish",
         "close": "Close",
         "stepOf": "Step {step} of {total}"
-    }
+    },
+    "companyCeo": "Managing director or owner",
+    "companyRegister": "Commercial register",
+    "companyPhone": "Phone",
+    "companyHomepage": "Website",
+    "companyImprintHint": "Shown in the legal notice below every email",
+    "companyRegisterHint": "Register court and number, e.g. Amtsgericht Musterstadt, HRB 12345"
 }

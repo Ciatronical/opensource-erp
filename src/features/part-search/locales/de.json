@@ -1,0 +1,154 @@
+{
+    "PartSearch": {
+        "title": "Teilesuche",
+        "input": "Teilenummer oder Ersatzteil",
+        "search": "Suchen",
+        "stop": "Abbrechen",
+        "manage": "Lieferanten einrichten",
+        "close": "Schließen",
+        "open": "Beim Händler öffnen",
+        "take": "Übernehmen",
+        "taken": "Übernommen",
+        "own": "Eigener Bestand",
+        "original": "Original",
+        "shipping": "+ {price} € Versand",
+        "listPrice": "UVP {price} €",
+        "hits": "kein Treffer | 1 Treffer | {count} Treffer",
+        "nothing": "Nichts gefunden.",
+        "noSources": "Es ist noch kein Lieferant für die Onlinesuche eingerichtet.",
+        "showUnavailable": "{count} nicht lieferbare anzeigen",
+        "hideUnavailable": "Nicht lieferbare ausblenden",
+        "alsoWeb": "Auch bei eBay und anderen Shops suchen",
+        "askAi": "Claude fragen",
+        "aiRunning": "Claude durchsucht das Web. Das dauert bis zu zwei Minuten.",
+        "aiNumbers": "Nummer bei den Lieferanten suchen:",
+        "aiCheck": "Angaben aus dem Web. Vor der Bestellung prüfen, ob das Teil zum Fahrzeug passt.",
+        "col": {
+            "supplier": "Lieferant",
+            "number": "Teilenummer",
+            "description": "Bezeichnung",
+            "stock": "Verfügbarkeit",
+            "cost": "EK netto"
+        },
+        "stock": {
+            "yes": "lieferbar",
+            "no": "nicht lieferbar",
+            "unknown": "keine Angabe",
+            "count": "{count} auf Lager"
+        },
+        "status": {
+            "ok": "Verbindung in Ordnung",
+            "login_failed": "Anmeldung abgelehnt",
+            "unreachable": "nicht erreichbar",
+            "timeout": "antwortet nicht",
+            "http_error": "Fehler beim Abruf",
+            "rate_limited": "zu viele Abfragen",
+            "recipe_error": "Abruf passt nicht mehr",
+            "not_configured": "noch nicht eingerichtet",
+            "browser_missing": "Browser fehlt auf dem Server",
+            "browser_error": "Ablauf gescheitert",
+            "not_replayable": "nur mit Browser abrufbar",
+            "internal_error": "interner Fehler",
+            "number_not_found": "Teilenummer nicht in den Treffern",
+            "verify_failed": "Gegenprobe gescheitert",
+            "search_field_missing": "Suchfeld nicht gefunden",
+            "login_form_missing": "Anmeldefeld nicht gefunden",
+            "har_invalid": "Das ist keine lesbare HAR-Datei",
+            "record_failed": "Aufzeichnung gescheitert",
+            "failed": "Das hat nicht geklappt"
+        },
+        "help": {
+            "login_failed": "Bitte Benutzername und Passwort prüfen. Damit der Zugang nicht gesperrt wird, versucht es OSERP nicht von selbst noch einmal.",
+            "number_not_found": "Bitte eine Nummer nehmen, die der Lieferant sicher führt und für die er einen Preis zeigt.",
+            "search_field_missing": "Dieses Portal ließ sich nicht von selbst bedienen. Zeigen Sie den Ablauf unten einmal vor.",
+            "login_form_missing": "Dieses Portal ließ sich nicht von selbst bedienen. Zeigen Sie den Ablauf unten einmal vor."
+        },
+        "notes": {
+            "no_price": "Einen Preis konnte OSERP in der Antwort nicht erkennen.",
+            "no_availability": "Ob das Teil lieferbar ist, zeigt dieses Portal nicht erkennbar an."
+        },
+        "vendor": {
+            "title": "Onlinesuche",
+            "checkbox": "Onlinesuche",
+            "hint": "Dieser Lieferant wird bei der Teilesuche im Auftrag mit abgefragt.",
+            "saveFirst": "Nach dem Speichern des Lieferanten lässt sich hier die Onlinesuche einrichten."
+        },
+        "fields": {
+            "client_id": "Client-ID",
+            "client_secret": "Client-Secret"
+        },
+        "form": {
+            "name": "Name",
+            "url": "Adresse des Portals",
+            "urlHint": "Die Seite, auf der Sie sich anmelden",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "stored": "gespeichert",
+            "testNumber": "Teilenummer zum Testen",
+            "testNumberHint": "Eine Nummer, die der Lieferant auf Lager hat",
+            "setUp": "Einrichten",
+            "test": "Testen",
+            "saveError": "Die Angaben ließen sich nicht speichern.",
+            "busy": {
+                "learn": "OSERP öffnet das Portal, meldet sich an und sucht die Teilenummer. Das dauert bis zu zwei Minuten.",
+                "record": "Die Aufzeichnung läuft im neuen Tab. Dort anmelden, die Teilenummer suchen und unten auf „Fertig“ klicken.",
+                "test": "Suche läuft …"
+            },
+            "works": "Die Suche funktioniert ({seconds} s).",
+            "compare": "Bitte Preis und Verfügbarkeit mit dem Portal vergleichen.",
+            "noHits": "Zu dieser Nummer gibt es hier keinen Treffer.",
+            "viaBrowser": "Dieses Portal läuft über einen Browser auf dem Server und braucht deshalb etwas länger.",
+            "gross": "Die Preise dieses Portals enthalten Mehrwertsteuer",
+            "presetActive": "Abruf über die offizielle Schnittstelle: {name}",
+            "presetLeave": "Stattdessen das Portal verwenden"
+        },
+        "other": {
+            "title": "Es klappt nicht von selbst? Einmal vormachen",
+            "titleAgain": "Neu einrichten",
+            "extension": "Mit der Browser-Erweiterung",
+            "extensionText": "Sie suchen das Teil einmal wie gewohnt im Portal, OSERP schaut zu und übernimmt den Ablauf. Für Chrome und Edge.",
+            "install1": "Erweiterung herunterladen und die ZIP-Datei entpacken.",
+            "install2": "Diese Adresse öffnen und oben rechts den Entwicklermodus einschalten:",
+            "install3": "„Entpackte Erweiterung laden“ wählen, den Ordner angeben und diese Seite neu laden.",
+            "download": "Erweiterung herunterladen",
+            "record": "Aufzeichnung starten",
+            "har": "Mit einer HAR-Datei",
+            "harText": "Im Portal F12 drücken, „Netzwerk“ öffnen und „Protokoll beibehalten“ ankreuzen. Dann anmelden, die Teilenummer suchen und alles als HAR mit Inhalten speichern. Die Datei enthält Ihr Passwort: danach löschen und nicht weitergeben.",
+            "harChoose": "HAR-Datei auswählen",
+            "auto": "Automatisch",
+            "autoText": "OSERP öffnet das Portal noch einmal selbst. Sinnvoll, wenn der Lieferant sein Portal umgebaut hat.",
+            "api": "Offizielle Schnittstelle",
+            "apiText": "Schneller und haltbarer als das Portal. Die Zugangsdaten gibt der Anbieter aus."
+        },
+        "recorder": {
+            "hint": "Bitte anmelden und nach {number} suchen. Wenn Preis und Bestand zu sehen sind:",
+            "done": "Fertig",
+            "cancel": "Abbrechen",
+            "sending": "Wird übertragen …"
+        },
+        "sources": {
+            "title": "Quellen der Teilesuche",
+            "stage1": "Lieferanten",
+            "stage1Text": "Werden bei jeder Suche gleichzeitig gefragt.",
+            "stage2": "eBay und weitere Shops",
+            "stage2Text": "Kommen dran, wenn bei den Lieferanten nichts lieferbar ist.",
+            "addVendor": "Lieferant hinzufügen",
+            "addShop": "Shop hinzufügen",
+            "new": "Neue Quelle",
+            "active": "Bei der Suche abfragen",
+            "inactive": "ausgeschaltet",
+            "remove": "Entfernen",
+            "removeConfirm": "{name} mit den Zugangsdaten aus der Teilesuche entfernen?"
+        },
+        "takeDialog": {
+            "title": "In den Auftrag übernehmen",
+            "qty": "Menge",
+            "cost": "EK netto",
+            "markup": "Aufschlag",
+            "sellprice": "VK netto",
+            "useListPrice": "UVP {price} € als VK nehmen",
+            "netHint": "Der Preis ist ohne Mehrwertsteuer umgerechnet.",
+            "unavailable": "Dieses Teil ist beim Lieferanten zurzeit nicht lieferbar."
+        }
+    }
+}

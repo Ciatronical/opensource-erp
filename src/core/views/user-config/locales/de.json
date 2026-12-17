@@ -18,7 +18,8 @@
         "accounting": "Buchhaltung",
         "accountingEasymode": "Einfacher Modus",
         "accountingEasymode_help": "Zeigt die Buchhaltung in Alltagssprache: ohne Soll und Haben, ohne Steuerschlüssel, nur mit der anstehenden Arbeit. Ausgeschaltet erscheint die fachliche Sicht. Lässt sich auch direkt in der Buchhaltung umschalten.",
-        "letters": "Briefe"
+        "letters": "Briefe",
+        "emailSignature": "E-Mail-Signatur und Impressum"
     },
     "UserSignature": {
         "title": "Unterschrift",
@@ -38,5 +39,44 @@
         "saved": "Unterschrift gespeichert",
         "unreadable": "Auf dem Bild ist keine Unterschrift zu erkennen.",
         "confirmRemove": "Unterschrift entfernen? Briefe bekommen dann wieder eine leere Linie zum Unterschreiben von Hand."
+    },
+    "EmailSignature": {
+        "intro": "So endet jede E-Mail, die Sie aus dem System senden – auch Rechnungen und Angebote. Name und Firmendaten setzt das System ein.",
+        "preview": "Vorschau der Signatur",
+        "noImprint": "In Ihrer Signatur fehlt das Impressum. Geschäftliche E-Mails müssen die Pflichtangaben der Firma enthalten.",
+        "addImprint": "Impressum einfügen",
+        "missingTitle": "Für ein vollständiges Impressum fehlt noch etwas",
+        "companyTitle": "Firmenangaben",
+        "companyHint": "Einmal eintragen genügt: Die Angaben gelten für alle Mitarbeiter und werden sofort gespeichert. Leere Felder erscheinen nicht in der E-Mail.",
+        "companyEdit": "Firmenangaben ändern",
+        "companySaved": "Firmenangaben gespeichert",
+        "masterMissing": "In den Firmenstammdaten fehlt: {fields}.",
+        "toCompany": "Zur Firmenkonfiguration",
+        "registerExample": "Amtsgericht Musterstadt, HRB 12345",
+        "placeholders": "Platzhalter",
+        "imprintHint": "Alle Pflichtangaben in einem Block",
+        "notSet": "noch nicht eingetragen",
+        "edit": "Anpassen",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "reset": "Standard wiederherstellen",
+        "saved": "Signatur gespeichert",
+        "resetDone": "Es gilt wieder die Standardsignatur",
+        "fields": {
+            "imprint": "Impressum",
+            "name": "Mein Name",
+            "company": "Firma",
+            "street": "Straße",
+            "zipcode": "PLZ",
+            "city": "Ort",
+            "phone": "Telefon",
+            "email": "E-Mail",
+            "website": "Webseite",
+            "ceo": "Geschäftsführer",
+            "register": "Handelsregister",
+            "vatId": "USt-IdNr."
+        },
+        "loadFailed": "Die Signatur konnte nicht geladen werden.",
+        "retry": "Erneut versuchen"
     }
 }

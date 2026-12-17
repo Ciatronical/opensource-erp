@@ -18,7 +18,8 @@
         "accounting": "Accounting",
         "accountingEasymode": "Simple mode",
         "accountingEasymode_help": "Shows accounting in everyday wording: no debit and credit, no tax keys, only the work at hand. Switched off, the professional view appears. Can also be toggled directly in accounting.",
-        "letters": "Letters"
+        "letters": "Letters",
+        "emailSignature": "Email signature and legal notice"
     },
     "UserSignature": {
         "title": "Signature",
@@ -38,5 +39,44 @@
         "saved": "Signature saved",
         "unreadable": "No signature could be detected in the image.",
         "confirmRemove": "Remove signature? Letters will get an empty line for a handwritten signature again."
+    },
+    "EmailSignature": {
+        "intro": "Every email you send from the system ends like this – including invoices and quotations. Your name and the company details are filled in for you.",
+        "preview": "Signature preview",
+        "noImprint": "Your signature has no legal notice. Business emails must contain the company’s mandatory details.",
+        "addImprint": "Insert legal notice",
+        "missingTitle": "Some details are still missing for a complete legal notice",
+        "companyTitle": "Company details",
+        "companyHint": "Enter them once: the details apply to all employees and are saved immediately. Empty fields do not appear in the email.",
+        "companyEdit": "Change company details",
+        "companySaved": "Company details saved",
+        "masterMissing": "Missing in the company master data: {fields}.",
+        "toCompany": "Go to company configuration",
+        "registerExample": "Amtsgericht Musterstadt, HRB 12345",
+        "placeholders": "Placeholders",
+        "imprintHint": "All mandatory details in one block",
+        "notSet": "not entered yet",
+        "edit": "Customise",
+        "save": "Save",
+        "cancel": "Cancel",
+        "reset": "Restore default",
+        "saved": "Signature saved",
+        "resetDone": "The default signature applies again",
+        "fields": {
+            "imprint": "Legal notice",
+            "name": "My name",
+            "company": "Company",
+            "street": "Street",
+            "zipcode": "Postcode",
+            "city": "City",
+            "phone": "Phone",
+            "email": "Email",
+            "website": "Website",
+            "ceo": "Managing director",
+            "register": "Commercial register",
+            "vatId": "VAT ID"
+        },
+        "loadFailed": "The signature could not be loaded.",
+        "retry": "Try again"
     }
 }

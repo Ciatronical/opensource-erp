@@ -709,6 +709,7 @@ function sendLetterEmail($data) {
     $subject = trim((string)($data['subject'] ?? '')) ?: (string)($print['letter']['subject'] ?? 'Unser Schreiben');
     $body    = (string)($data['body_html'] ?? '');
     $text    = strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $body));
+    emailAppendSignature($body, $text, mitarbeiterId($data));
     $attachments = [['filename' => $render['filename'], 'content_base64' => base64_encode($render['pdf']), 'content_type' => 'application/pdf']];
 
     $raw = $smtp->send($from, $print['sender_name'] ?: $print['company'], $toList, $subject, $body, $text, $ccList, [], $attachments);

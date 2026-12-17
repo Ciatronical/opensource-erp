@@ -353,8 +353,8 @@ function getEmail($data) {
 }
 
 /**
- * Angaben für den Verfassen-Dialog: Absender, Signatur des Mitarbeiters
- * (sonst die der Firma) und ob die KI Entwürfe schreiben kann
+ * Angaben für den Verfassen-Dialog: Absender, Signatur mit eingesetzten
+ * Firmenangaben und ob die KI Entwürfe schreiben kann
  *
  * @testdata {}
  */
@@ -362,9 +362,9 @@ function getComposeContext($data) {
     $row = DbhCompany::begin()->getOne(
         "WITH me AS (SELECT nullif(current_setting('oserp.employee_id', true), '')::integer AS id),
               own AS (SELECT c.key, c.value FROM employee_config_oserp c, me
-                       WHERE c.employee_id = me.id AND c.key IN ('email_address', 'email_username', 'email_signature')),
+                       WHERE c.employee_id = me.id AND c.key IN ('email_address', 'email_username')),
               company AS (SELECT key, value FROM defaults_oserp
-                           WHERE key IN ('email_address', 'email_username', 'email_signature', 'anthropic_api_key', 'ai_external_enabled'))
+                           WHERE key IN ('email_address', 'email_username', 'anthropic_api_key', 'ai_external_enabled'))
          SELECT jsonb_build_object(
                     'from_address', coalesce(
                         (SELECT nullif(trim(value), '') FROM own WHERE key = 'email_address'),
@@ -372,9 +372,7 @@ function getComposeContext($data) {
                         (SELECT nullif(trim(value), '') FROM own WHERE key = 'email_username'),
                         (SELECT nullif(trim(value), '') FROM company WHERE key = 'email_username'), ''),
                     'from_name', coalesce((SELECT e.name FROM employee e, me WHERE e.id = me.id), ''),
-                    'signature', coalesce(
-                        (SELECT value FROM own WHERE key = 'email_signature'),
-                        (SELECT value FROM company WHERE key = 'email_signature'), ''),
+                    'signature', email_signature(NULL::integer, NULL)->>'html',
                     'ai_available',
                         coalesce((SELECT trim(value) <> '' FROM company WHERE key = 'anthropic_api_key'), false)
                         AND coalesce((SELECT lower(trim(value)) IN ('1', 'true', 't') FROM company WHERE key = 'ai_external_enabled'), true)
@@ -384,26 +382,67 @@ function getComposeContext($data) {
 }
 
 /**
- * Signatur des angemeldeten Mitarbeiters speichern (HTML). Leer = keine eigene
- * Signatur; es gilt dann wieder die der Firma (defaults_oserp.email_signature).
+ * Signatur des angemeldeten Mitarbeiters: Vorlage, fertige Signatur mit Impressum
+ * und welche Firmenangaben noch fehlen (email_signature, crm-Upstall)
+ *
+ * @param string $data['template'] Vorschau dieser Vorlage statt der gespeicherten (optional, leer = Standardvorlage)
+ * @testdata {"template": "<p>{{name}}</p><p>{{impressum}}</p>"}
+ */
+function getEmailSignature($data) {
+    $row = DbhCompany::begin()->getOne(
+        "SELECT email_signature(NULL::integer, CAST(:template AS text)) AS signature",
+        // Leerzeichen statt leer: ein leerer Text käme als NULL an und hieße „die gespeicherte“
+        [':template' => isset($data['template']) ? (string)$data['template'] . ' ' : null]
+    );
+    resultInfo(true, '', json_decode($row['signature'] ?? '{}', true));
+}
+
+/**
+ * Signatur des angemeldeten Mitarbeiters speichern (HTML mit Platzhaltern). Leer =
+ * keine eigene Signatur; es gilt dann wieder die der Firma bzw. die Standardvorlage.
  *
  * @param string $data['signature'] Signatur als HTML
- * @testdata {"signature": "<p>Mit freundlichen Grüßen<br>Max Mustermann</p>"}
+ * @testdata {"signature": "<p>Viele Grüße<br>{{name}}</p><p>{{impressum}}</p>"}
  */
 function saveEmailSignature($data) {
     $row = DbhCompany::begin()->getOne(
-        "INSERT INTO employee_config_oserp (employee_id, key, value)
-         SELECT nullif(current_setting('oserp.employee_id', true), '')::integer, 'email_signature', :signature
-          WHERE nullif(current_setting('oserp.employee_id', true), '') IS NOT NULL
-         ON CONFLICT (employee_id, key) DO UPDATE SET value = EXCLUDED.value, mtime = now()
-         RETURNING value",
+        "WITH saved AS (
+             INSERT INTO employee_config_oserp (employee_id, key, value)
+             SELECT nullif(current_setting('oserp.employee_id', true), '')::integer, 'email_signature', :signature
+              WHERE nullif(current_setting('oserp.employee_id', true), '') IS NOT NULL
+             ON CONFLICT (employee_id, key) DO UPDATE SET value = EXCLUDED.value, mtime = now()
+             RETURNING value
+         )
+         SELECT email_signature(NULL::integer, coalesce(value, '')) AS signature FROM saved",
         [':signature' => (string)($data['signature'] ?? '')]
     );
     if (!$row) {
         resultInfo(false, 'EMAIL_NO_EMPLOYEE', 'Kein Mitarbeiter zur Anmeldung gefunden');
         return;
     }
-    resultInfo(true, '', ['signature' => $row['value']]);
+    resultInfo(true, '', json_decode($row['signature'], true));
+}
+
+/**
+ * Firmenangaben für das Impressum speichern (gelten für alle Mitarbeiter) und die
+ * Signatur damit zurückgeben. Nur übergebene Angaben werden geändert.
+ *
+ * @param array  $data['values']   {telefon, website, geschaeftsfuehrer, register}
+ * @param string $data['template'] gerade bearbeitete Vorlage für die Vorschau (optional)
+ * @testdata {"values": {"telefon": "033435 12345", "geschaeftsfuehrer": "Max Mustermann", "register": "Amtsgericht Musterstadt, HRB 12345"}}
+ */
+function saveEmailImprint($data) {
+    $db = DbhCompany::begin();
+    $db->execute(
+        "INSERT INTO defaults_oserp (key, value)
+         SELECT k.key, trim(v.value)
+           FROM json_each_text(CAST(:values AS json)) v
+           JOIN (VALUES ('telefon', 'company_phone'), ('website', 'company_homepage'),
+                        ('geschaeftsfuehrer', 'company_ceo'), ('register', 'company_register')) AS k(name, key) ON k.name = v.key
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, mtime = now()",
+        [':values' => json_encode((object)($data['values'] ?? []), JSON_UNESCAPED_UNICODE)]
+    );
+    getEmailSignature($data);
 }
 
 /**
@@ -736,8 +775,8 @@ function applyEmailRules($data) {
 
 /**
  * Spamfilter laufen lassen: neue Nachrichten im Posteingang beurteilen und Spam
- * verschieben; außerdem aus dem Spamordner lernen (was dort mit einem anderen
- * Mailprogramm abgelegt wurde).
+ * verschieben; außerdem lernen, was der Benutzer mit einem anderen Mailprogramm
+ * in den Spamordner gelegt hat.
  *
  * Der Dienst oserp-email-eingang erledigt das sofort beim Eintreffen; der Client
  * ruft diese Funktion zusätzlich nach dem Laden des Posteingangs — damit geht es
@@ -770,6 +809,38 @@ function checkSpam($data) {
             }
 
             resultInfo(true, '', ['moved' => $moved, 'learned' => $learned, 'junk_folder' => $junk]);
+        } finally {
+            $imap->disconnect();
+        }
+    }, $data);
+}
+
+/**
+ * Spamordner neu prüfen und Erwünschtes in den Posteingang zurückholen. Arbeitet in
+ * Häppchen: Die Oberfläche ruft die Funktion auf, bis remaining 0 ist oder stopped
+ * kommt, und zählt so den Fortschritt.
+ *
+ * @param int $data['days'] Nachrichten der letzten n Tage (Vorgabe 30, höchstens 90)
+ * @param int $data['elapsed'] Sekunden seit dem ersten Aufruf dieses Laufs (Vorgabe 0)
+ * @testdata {"days": 30, "elapsed": 0}
+ */
+function recheckSpam($data) {
+    _emailApiCall(function($data) {
+        @set_time_limit(180);
+        $days = min(90, max(1, (int)($data['days'] ?? 30)));
+        $minutes = (int)ceil(max(0, (int)($data['elapsed'] ?? 0)) / 60) + 1;
+
+        $imap = _createImapClient();
+        try {
+            $junk = $imap->findSpecialFolder('junk');
+            if (!$junk) {
+                resultInfo(true, '', ['checked' => 0, 'remaining' => 0, 'stopped' => false, 'restored' => []]);
+                return;
+            }
+            $imap->selectFolder($junk);
+            $uids = $imap->search('SINCE "' . date('d-M-Y', strtotime('-' . $days . ' days')) . '"');
+            rsort($uids, SORT_NUMERIC);
+            resultInfo(true, '', emailSpamRecheck(DbhCompany::begin()->getPDO(), $imap, array_slice($uids, 0, 300), $minutes));
         } finally {
             $imap->disconnect();
         }
@@ -835,6 +906,8 @@ function saveSpamSettings($data) {
  *   customer_id: Kunde (optional) – für {{portal_link}} in Betreff und Text, den
  *                 persönlichen Link ins Kundenportal; fehlt er, gilt der Kunde
  *                 zur Adresse des einzigen Empfängers
+ *   signature_included: true = die Signatur steht schon im Text (Verfassen-Dialog);
+ *                 sonst wird sie mit dem Impressum angehängt
  */
 function sendEmail($data) {
     _emailApiCall(function($data) {
@@ -873,6 +946,13 @@ function sendEmail($data) {
             $subject  = portalLinkFill($db, (string)$subject, $kunde);
             $bodyHtml = portalLinkFill($db, (string)$bodyHtml, $kunde);
             $bodyText = portalLinkFill($db, (string)$bodyText, $kunde);
+        }
+
+        // Signatur mit Impressum unter jede E-Mail, die sie nicht schon enthält
+        if (empty($data['signature_included'])) {
+            $bodyHtml = (string)$bodyHtml;
+            $bodyText = (string)$bodyText;
+            emailAppendSignature($bodyHtml, $bodyText, (int)($data['employee_id'] ?? 0) ?: null);
         }
 
         // Fallback: Text aus HTML generieren

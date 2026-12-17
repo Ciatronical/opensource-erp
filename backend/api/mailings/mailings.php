@@ -1518,6 +1518,7 @@ function mailingSendEmail(string $to, string $name, string $subject, string $tex
     $from = $config['email_address'] ?? $config['email_username'] ?? '';
     $fromName = trim((string)(DbhCompany::begin()->getOne("SELECT company FROM defaults LIMIT 1")['company'] ?? ''));
     if ($html === '') $html = '<p>'.nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8')).'</p>';
+    emailAppendSignature($html, $text, $employeeId);
     $toList = [['email' => $to, 'name' => $name]];
     $smtp->send($from, $fromName, $toList, $subject, $html, $text, [], [], []);
     $jid = 0;

@@ -326,6 +326,18 @@ function updateChartBooking($data) {
     if ($gl['storno']) { resultInfo(false, 'VALIDATION_ERROR', 'Stornierte Buchung kann nicht geändert werden'); return; }
     if ($err = _bd_closedError($db, $gl['transdate'])) { resultInfo(false, 'PERIOD_CLOSED', $err); return; }
 
+    // Hängen noch andere Buchungen am Umsatz (aufgeteilter Umsatz: Rechnungen +
+    // Gebühr), steht diese Dialogbuchung nur für einen Teil des Betrags. Hier
+    // würde sie auf den ganzen Umsatz umgeschrieben.
+    $other = $db->getOne(<<<SQL
+        SELECT 1 AS x FROM bank_transaction_acc_trans m JOIN acc_trans at ON at.acc_trans_id = m.acc_trans_id
+        WHERE m.bank_transaction_id = :bt AND at.trans_id <> :gl LIMIT 1
+    SQL, ['bt' => $btId, 'gl' => intval($gl['id'])]);
+    if ($other) {
+        resultInfo(false, 'SPLIT_BOOKING', 'Dieser Umsatz ist auf mehrere Buchungen aufgeteilt. Bitte die Buchung rückgängig machen und neu aufteilen.');
+        return;
+    }
+
     $amount = round(floatval($bt['amount']), 2);
     $gross  = abs($amount);
     $lines  = is_array($data['lines'] ?? null) ? array_values($data['lines']) : [];
@@ -413,17 +425,22 @@ function updateApFromBankTransaction($data) {
 
     $lines = is_array($data['lines'] ?? null) ? array_values($data['lines']) : [];
     if (!$lines) { resultInfo(false, 'VALIDATION_ERROR', 'Keine Positionen angegeben'); return; }
-    foreach ($lines as $i => $l) { $lines[$i]['gross'] = round(abs(floatval($l['gross'] ?? 0)), 2); unset($lines[$i]['net'], $lines[$i]['tax']); }
+    // Gutschrift (negativer Rechnungsbetrag): Positionen kommen positiv an und werden gedreht
+    $sign = floatval($ap['amount']) < 0 ? -1 : 1;
+    foreach ($lines as $i => $l) { $lines[$i]['gross'] = $sign * round(abs(floatval($l['gross'] ?? 0)), 2); unset($lines[$i]['net'], $lines[$i]['tax']); }
     try { $norm = _iv_normalizeLines($db, $lines); }
     catch (ApiError $e) { resultInfo(false, $e->getMessage()); return; }
 
     $gross = round(array_sum(array_column($norm, 'gross')), 2);
     $net   = round(array_sum(array_column($norm, 'net')), 2);
     if (abs($gross - round(floatval($ap['amount']), 2)) > 0.005) {
-        resultInfo(false, 'VALIDATION_ERROR', 'Die Positionen ergeben ' . number_format($gross, 2, ',', '.') . ' €, die Rechnung lautet über '
-            . number_format(floatval($ap['amount']), 2, ',', '.') . ' € (durch die Zahlung festgelegt). Bitte die Aufteilung prüfen.');
+        resultInfo(false, 'VALIDATION_ERROR', 'Die Positionen ergeben ' . number_format(abs($gross), 2, ',', '.') . ' €, die Rechnung lautet über '
+            . number_format(abs(floatval($ap['amount'])), 2, ',', '.') . ' € (durch die Zahlung festgelegt). Bitte die Aufteilung prüfen.');
         return;
     }
+
+    $invnumber = trim($data['invnumber'] ?? '') ?: $ap['invnumber'];
+    if ($conflict = _bt_apInvnumberConflict($db, $invnumber, $apId)) { resultInfo(false, 'INVNUMBER_EXISTS', $conflict); return; }
 
     $apAcc = _iv_apAccount($db);
     if (!$apAcc) { resultInfo(false, 'DATA_ERROR', 'Verbindlichkeitskonto (AP) nicht im Kontenrahmen'); return; }
@@ -453,7 +470,6 @@ function updateApFromBankTransaction($data) {
     $db->execute("INSERT INTO acc_trans (trans_id, chart_id, amount, transdate, gldate, source, memo, chart_link, taxkey, tax_id) VALUES " . implode(', ', $values), $params);
 
     $vendorId  = intval($data['vendor_id'] ?? 0) ?: intval($ap['vendor_id']);
-    $invnumber = trim($data['invnumber'] ?? '') ?: $ap['invnumber'];
     $notes     = array_key_exists('notes', $data) ? (trim($data['notes']) ?: null) : $ap['notes'];
     $db->execute(
         "UPDATE ap SET vendor_id = :v, invnumber = :inv, notes = :notes, netamount = :net, amount = :gross, mtime = now() WHERE id = :id",

@@ -1,0 +1,154 @@
+{
+    "PartSearch": {
+        "title": "Part search",
+        "input": "Part number or spare part",
+        "search": "Search",
+        "stop": "Cancel",
+        "manage": "Set up suppliers",
+        "close": "Close",
+        "open": "Open at the shop",
+        "take": "Add",
+        "taken": "Added",
+        "own": "Own stock",
+        "original": "Original",
+        "shipping": "+ €{price} shipping",
+        "listPrice": "RRP €{price}",
+        "hits": "no match | 1 match | {count} matches",
+        "nothing": "Nothing found.",
+        "noSources": "No supplier has been set up for the online search yet.",
+        "showUnavailable": "Show {count} unavailable",
+        "hideUnavailable": "Hide unavailable",
+        "alsoWeb": "Also search eBay and other shops",
+        "askAi": "Ask Claude",
+        "aiRunning": "Claude is searching the web. This takes up to two minutes.",
+        "aiNumbers": "Search suppliers for this number:",
+        "aiCheck": "Information from the web. Check that the part fits the vehicle before ordering.",
+        "col": {
+            "supplier": "Supplier",
+            "number": "Part number",
+            "description": "Description",
+            "stock": "Availability",
+            "cost": "Net cost"
+        },
+        "stock": {
+            "yes": "available",
+            "no": "not available",
+            "unknown": "not stated",
+            "count": "{count} in stock"
+        },
+        "status": {
+            "ok": "Connection works",
+            "login_failed": "login rejected",
+            "unreachable": "not reachable",
+            "timeout": "no response",
+            "http_error": "request failed",
+            "rate_limited": "too many requests",
+            "recipe_error": "setup no longer matches",
+            "not_configured": "not set up yet",
+            "browser_missing": "browser missing on the server",
+            "browser_error": "procedure failed",
+            "not_replayable": "works with a browser only",
+            "internal_error": "internal error",
+            "number_not_found": "part number not in the results",
+            "verify_failed": "cross-check failed",
+            "search_field_missing": "search field not found",
+            "login_form_missing": "login field not found",
+            "har_invalid": "This is not a readable HAR file",
+            "record_failed": "recording failed",
+            "failed": "That did not work"
+        },
+        "help": {
+            "login_failed": "Please check user name and password. To keep the account from being locked, OSERP does not try again on its own.",
+            "number_not_found": "Please use a number that the supplier definitely carries and shows a price for.",
+            "search_field_missing": "This portal could not be operated automatically. Show the procedure once, see below.",
+            "login_form_missing": "This portal could not be operated automatically. Show the procedure once, see below."
+        },
+        "notes": {
+            "no_price": "OSERP could not recognise a price in the response.",
+            "no_availability": "This portal does not recognisably show whether the part is available."
+        },
+        "vendor": {
+            "title": "Online search",
+            "checkbox": "Online search",
+            "hint": "This supplier is included in the part search in the order.",
+            "saveFirst": "Once the supplier has been saved, the online search can be set up here."
+        },
+        "fields": {
+            "client_id": "Client ID",
+            "client_secret": "Client secret"
+        },
+        "form": {
+            "name": "Name",
+            "url": "Address of the portal",
+            "urlHint": "The page where you log in",
+            "username": "User name",
+            "password": "Password",
+            "stored": "saved",
+            "testNumber": "Part number for testing",
+            "testNumberHint": "A number the supplier has in stock",
+            "setUp": "Set up",
+            "test": "Test",
+            "saveError": "The details could not be saved.",
+            "busy": {
+                "learn": "OSERP opens the portal, logs in and searches for the part number. This takes up to two minutes.",
+                "record": "Recording is running in the new tab. Log in there, search for the part number and click “Done” at the bottom.",
+                "test": "Searching …"
+            },
+            "works": "The search works ({seconds} s).",
+            "compare": "Please compare price and availability with the portal.",
+            "noHits": "There is no match for this number here.",
+            "viaBrowser": "This portal runs through a browser on the server and therefore takes a little longer.",
+            "gross": "Prices in this portal include VAT",
+            "presetActive": "Using the official interface: {name}",
+            "presetLeave": "Use the portal instead"
+        },
+        "other": {
+            "title": "Does not work automatically? Show it once",
+            "titleAgain": "Set up again",
+            "extension": "With the browser extension",
+            "extensionText": "You search for the part once in the portal as usual, OSERP watches and takes over the procedure. For Chrome and Edge.",
+            "install1": "Download the extension and unpack the ZIP file.",
+            "install2": "Open this address and switch on developer mode at the top right:",
+            "install3": "Choose “Load unpacked”, select the folder and reload this page.",
+            "download": "Download extension",
+            "record": "Start recording",
+            "har": "With a HAR file",
+            "harText": "In the portal press F12, open “Network” and tick “Preserve log”. Then log in, search for the part number and save everything as HAR with content. The file contains your password: delete it afterwards and do not pass it on.",
+            "harChoose": "Choose HAR file",
+            "auto": "Automatically",
+            "autoText": "OSERP opens the portal again by itself. Useful if the supplier has changed the portal.",
+            "api": "Official interface",
+            "apiText": "Faster and longer-lasting than the portal. The provider issues the credentials."
+        },
+        "recorder": {
+            "hint": "Please log in and search for {number}. When price and stock are visible:",
+            "done": "Done",
+            "cancel": "Cancel",
+            "sending": "Transferring …"
+        },
+        "sources": {
+            "title": "Part search sources",
+            "stage1": "Suppliers",
+            "stage1Text": "Asked at the same time in every search.",
+            "stage2": "eBay and other shops",
+            "stage2Text": "Asked if nothing is available from the suppliers.",
+            "addVendor": "Add supplier",
+            "addShop": "Add shop",
+            "new": "New source",
+            "active": "Include in the search",
+            "inactive": "switched off",
+            "remove": "Remove",
+            "removeConfirm": "Remove {name} and its login from the part search?"
+        },
+        "takeDialog": {
+            "title": "Add to the order",
+            "qty": "Quantity",
+            "cost": "Net cost",
+            "markup": "Markup",
+            "sellprice": "Net sales price",
+            "useListPrice": "Use RRP €{price} as sales price",
+            "netHint": "The price has been converted to exclude VAT.",
+            "unavailable": "This part is currently not available from the supplier."
+        }
+    }
+}

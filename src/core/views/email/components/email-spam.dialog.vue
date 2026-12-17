@@ -2,6 +2,7 @@
 <!--
     Spamfilter: Schalter, Umfang des Gelernten und das Protokoll der Einstufungen.
     Jede Einstufung lässt sich hier zurücknehmen („Kein Spam“) — daraus lernt der Filter.
+    „Spamordner neu prüfen“ beurteilt den Ordner noch einmal und holt Erwünschtes zurück.
 -->
 <template>
     <v-dialog :model-value="modelValue" max-width="760" scrollable @update:model-value="$emit('update:modelValue', $event)">
@@ -18,6 +19,32 @@
                 <v-progress-linear v-if="loading" indeterminate />
                 <template v-if="overview">
                     <p class="spam__intro">{{ t('EmailView.spam.intro') }}</p>
+
+                    <!-- Spamordner neu prüfen: holt zu Unrecht verschobene Nachrichten zurück -->
+                    <div v-if="overview.mode !== 'off'" class="spam__recheck">
+                        <div class="spam__recheck-head">
+                            <div class="spam__entry-text">
+                                <strong>{{ t('EmailView.spam.recheck.title') }}</strong>
+                                <div class="spam__hint">{{ t('EmailView.spam.recheck.hint') }}</div>
+                            </div>
+                            <v-btn v-if="recheck.running" variant="text" @click="recheck.cancel = true">{{ t('EmailView.cancel') }}</v-btn>
+                            <v-btn v-else color="primary" variant="flat" prepend-icon="mdi-email-search-outline" @click="startRecheck">
+                                {{ t('EmailView.spam.recheck.button') }}
+                            </v-btn>
+                        </div>
+                        <template v-if="recheck.running || recheck.done">
+                            <v-progress-linear v-if="recheck.running" :model-value="recheckPercent" :indeterminate="!recheck.checked" color="primary" rounded />
+                            <div class="spam__hint">
+                                {{ t('EmailView.spam.recheck.progress', { checked: recheck.checked, total: recheck.checked + recheck.remaining, restored: recheck.restored.length }) }}
+                            </div>
+                            <v-alert v-if="recheck.stopped" type="warning" variant="tonal" density="compact">{{ t('EmailView.spam.recheck.stopped') }}</v-alert>
+                            <div v-for="(mail, i) in recheck.restored" :key="i" class="spam__restored">
+                                <v-icon size="small" color="success">mdi-email-check-outline</v-icon>
+                                <span class="spam__entry-subject">{{ mail.subject || t('EmailView.noSubject') }}</span>
+                                <span class="spam__hint">{{ mail.from_name || mail.from }}</span>
+                            </div>
+                        </template>
+                    </div>
 
                     <v-radio-group v-model="overview.mode" density="compact" hide-details @update:model-value="save">
                         <v-radio value="ai">
@@ -127,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import * as toast from '@/core/utils/toasts.js'
@@ -195,12 +222,52 @@ async function notSpam(entry) {
     }
 }
 
+// Spamordner neu prüfen: das Backend arbeitet in Häppchen, hier zählt der Fortschritt
+const recheck = reactive({ running: false, done: false, cancel: false, stopped: false, checked: 0, remaining: 0, restored: [] })
+const recheckPercent = computed(() => Math.round(100 * recheck.checked / Math.max(1, recheck.checked + recheck.remaining)))
+
+async function startRecheck() {
+    Object.assign(recheck, { running: true, done: false, cancel: false, stopped: false, checked: 0, remaining: 0, restored: [] })
+    const started = Date.now()
+    try {
+        do {
+            const resp = await axios.post('/api/email/', {
+                action: 'recheckSpam', days: 30, elapsed: Math.round((Date.now() - started) / 1000),
+            })
+            if (!resp.data.success) {
+                toast.error(resp.data.text)
+                break
+            }
+            const part = resp.data.payload
+            recheck.checked += part.checked
+            recheck.remaining = part.remaining
+            recheck.stopped = part.stopped
+            recheck.restored.push(...part.restored)
+            if (!part.checked) break
+        } while (recheck.remaining && !recheck.stopped && !recheck.cancel)
+    } catch (err) {
+        toast.error(err.message || String(err))
+    } finally {
+        recheck.running = false
+        recheck.done = true
+        if (recheck.restored.length) emit('changed')
+        load()
+    }
+}
+
 function formatDate(value) {
     const d = new Date(value)
     return isNaN(d.getTime()) ? '' : d.toLocaleString(locale.value, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-watch(() => props.modelValue, (open) => { if (open) load() }, { immediate: true })
+watch(() => props.modelValue, (open) => {
+    if (!open) {
+        recheck.cancel = true   // Dialog zu: nach dem laufenden Häppchen aufhören
+        return
+    }
+    if (!recheck.running) recheck.done = false
+    load()
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -225,6 +292,33 @@ watch(() => props.modelValue, (open) => { if (open) load() }, { immediate: true 
 .spam__hint {
     font-size: 0.8125rem;
     color: var(--oserp-text-muted);
+}
+
+.spam__recheck {
+    display: flex;
+    flex-direction: column;
+    gap: var(--oserp-gap-sm);
+    padding: var(--oserp-gap);
+    background: var(--oserp-primary-faint);
+    border-radius: var(--oserp-radius-sm);
+}
+
+.spam__recheck-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--oserp-gap);
+}
+
+.spam__restored {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-sm);
+    min-width: 0;
+}
+
+.spam__restored .spam__hint {
+    flex-shrink: 0;
 }
 
 .spam__label {

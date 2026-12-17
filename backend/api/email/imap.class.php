@@ -474,6 +474,9 @@ class ImapClient {
         $headerPart = preg_split('/\r?\n\r?\n/', $raw, 2)[0] ?? '';
         preg_match_all('/^Received:[ \t]*((?:.*)(?:\r?\n[ \t].*)*)/mi', $headerPart, $rm);
         $parsed['received'] = array_map(fn($l) => preg_replace('/\s+/', ' ', $l), $rm[1] ?? []);
+        // Oberste Echtheitsprüfung (SPF, DKIM, DMARC) — die hat der empfangende Server eingetragen
+        $parsed['auth_results'] = preg_match('/^Authentication-Results:[ \t]*((?:.*)(?:\r?\n[ \t].*)*)/mi', $headerPart, $am)
+            ? preg_replace('/\s+/', ' ', $am[1]) : '';
         $parsed['attachment_names'] = array_column($parsed['attachments'], 'filename');
         unset($parsed['attachments']);
         return $parsed;

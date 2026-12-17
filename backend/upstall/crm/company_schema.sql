@@ -6985,12 +6985,15 @@ $function$;
 -- Der Filter merkt sich, was der Benutzer tut (in den Spamordner verschieben,
 -- „Kein Spam“), und beurteilt neue Nachrichten danach:
 --   1. Absender ist Kunde/Lieferant/Ansprechperson oder wurde schon angeschrieben → kein Spam
---   2. Absender wurde vom Benutzer als Spam markiert → Spam
---   2a. Einliefernder Server oder Domain steht auf einer Sperrliste (DNSBL, z. B. Spamhaus) → Spam
---   3. Wortstatistik (naiver Bayes über email_spam_tokens) aus den Entscheidungen
---   4. KI (backend/api/email/spam.php) mit den ähnlichsten Entscheidungen des
+--   2. Letzte Entscheidung des Benutzers zu dieser Adresse → gilt weiter
+--   3. KI (backend/api/email/spam.php) mit den ähnlichsten Entscheidungen des
 --      Benutzers als Beispielen — so wird aus einer verschobenen Nachricht eine Regel
---      für gleichartige Nachrichten
+--      für gleichartige Nachrichten. Wortstatistik (email_spam_tokens), Sperrlisten
+--      (DNSBL, z. B. Spamhaus) und die Echtheitsprüfung des Mailservers sind Hinweise
+--   4. Ohne KI entscheiden Wortstatistik und Sperrlisten allein, mit strengeren Hürden
+-- Gelernt wird nur aus Entscheidungen des Benutzers und bekannten Absendern, nie aus
+-- eigenen Einstufungen und nicht daraus, dass etwas im Spamordner liegt: Dorthin
+-- sortiert auch der Filter des Mailanbieters, und der Filter lernte sonst aus Fehlern.
 -- Gelernt wird aus Inhalt und Absenderadresse. Der Personenname des Absenders
 -- ist bewusst kein Merkmal (email_spam_tokenize nimmt ihn heraus).
 --
@@ -7032,7 +7035,7 @@ COMMENT ON COLUMN email_spam_messages.message_id IS 'Message-ID der Nachricht';
 COMMENT ON COLUMN email_spam_messages.excerpt IS 'Textanfang — Beispiel für die KI und Anzeige im Protokoll';
 COMMENT ON COLUMN email_spam_messages.tokens IS 'Merkmale der Nachricht (email_spam_tokenize) — zum Umlernen und für ähnliche Nachrichten';
 COMMENT ON COLUMN email_spam_messages.verdict IS 'spam | ham';
-COMMENT ON COLUMN email_spam_messages.source IS 'user (Benutzer im Client) | folder (lag im Spamordner) | known (bekannter Absender) | filter (Statistik, Absenderregel) | ai (KI)';
+COMMENT ON COLUMN email_spam_messages.source IS 'user (Benutzer im Client) | folder (Benutzer hat mit einem anderen Mailprogramm verschoben) | known (bekannter Absender) | filter (Statistik, Absenderregel) | ai (KI)';
 COMMENT ON COLUMN email_spam_messages.trained IS 'Ist in email_spam_tokens eingerechnet (user, folder, known)';
 COMMENT ON COLUMN email_spam_messages.score IS 'Sicherheit der Einstufung als Spam, 0–1';
 COMMENT ON COLUMN email_spam_messages.category IS 'Art laut KI (werbung, phishing, bewerbung …)';
@@ -7092,7 +7095,9 @@ AS $function$
 $function$;
 
 -- Wortstatistik: Wahrscheinlichkeit für Spam (Verfahren nach Robinson — je Merkmal
--- eine geglättete Spamquote, die 20 aussagekräftigsten werden verrechnet).
+-- eine geglättete Spamquote, die 20 aussagekräftigsten werden über das geometrische
+-- Mittel verrechnet). Das Produkt der Quoten (naiver Bayes) landete bei wenigen
+-- Beispielen fast immer bei 0 oder 1 und täuschte Sicherheit vor.
 -- NULL, solange weder Spam noch Erwünschtes gelernt wurde.
 CREATE OR REPLACE FUNCTION email_spam_score(p_tokens TEXT[])
     RETURNS NUMERIC
@@ -7115,7 +7120,8 @@ AS $function$
     ),
     top AS (SELECT f FROM p ORDER BY abs(f - 0.5) DESC LIMIT 20)
     SELECT CASE WHEN count(*) = 0 THEN NULL
-                ELSE round((1 / (1 + exp(-sum(ln(f / (1 - f))))))::numeric, 4) END
+                ELSE round(((1 + (exp(avg(ln(f))) - exp(avg(ln(1 - f))))
+                               / (2 - exp(avg(ln(f))) - exp(avg(ln(1 - f))))) / 2)::numeric, 4) END
       FROM top
 $function$;
 
@@ -7123,7 +7129,10 @@ $function$;
 -- Entscheidung braucht, in einem JSON.
 --   existing     frühere Einstufung dieser Nachricht (oder null)
 --   sender_known Absender ist Kunde/Lieferant/Ansprechperson oder wurde angeschrieben
---   sender_spam / sender_ham  Entscheidungen des Benutzers zu dieser Adresse
+--   sender_last  letzte Entscheidung des Benutzers zu dieser Adresse (spam | ham | null);
+--                Zustellberichte (mailer-daemon, postmaster) nicht — die sagen nichts über den Absender
+--   partner_domain  die Domain gehört zu einem Lieferanten (Domains, die sich viele Kunden
+--                und Lieferanten teilen, sind Freemail-Anbieter und zählen nicht)
 --   score        Wortstatistik (null = noch nichts gelernt)
 --   trained_spam / trained_ham  Umfang des Gelernten
 --   examples     die ähnlichsten Entscheidungen des Benutzers (für die KI)
@@ -7144,10 +7153,17 @@ BEGIN
             EXISTS (SELECT 1 FROM cv_ids_by_email(ARRAY[v_from]))
             OR EXISTS (SELECT 1 FROM email_journal j WHERE lower(j.recipients) LIKE '%' || replace(replace(v_from, '%', '\%'), '_', '\_') || '%')
         ),
-        'sender_spam', (SELECT count(*) FROM email_spam_messages m
-                         WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'spam'),
-        'sender_ham', (SELECT count(*) FROM email_spam_messages m
-                        WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'ham'),
+        'sender_last', (SELECT m.verdict FROM email_spam_messages m
+                         WHERE m.from_address = v_from AND v_from <> '' AND v_from !~ '^(mailer-daemon|postmaster)@'
+                           AND (m.source = 'user' OR (m.source = 'folder' AND m.trained AND m.verdict = 'ham'))
+                         ORDER BY m.mtime DESC, m.id DESC LIMIT 1),
+        'partner_domain', position('@' IN v_from) > 0 AND (
+            SELECT count(DISTINCT d.cv_id) <= 3 AND coalesce(bool_or(d.is_vendor), false)
+              FROM (SELECT d.cv_id, d.is_vendor
+                      FROM (SELECT c.id AS cv_id, false AS is_vendor, c.email FROM customer c
+                            UNION ALL SELECT v.id, true, v.email FROM vendor v
+                            UNION ALL SELECT k.cp_cv_id, false, k.cp_email FROM contacts k) d
+                     WHERE lower(d.email) LIKE '%@' || replace(replace(split_part(v_from, '@', 2), '%', '\%'), '_', '\_') || '%') d),
         'score', email_spam_score(v_tokens),
         'trained_spam', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'spam'),
         'trained_ham', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'ham'),
@@ -7158,7 +7174,8 @@ BEGIN
                        FROM (SELECT m.verdict, m.from_domain, m.subject, m.excerpt, m.mtime,
                                     (SELECT count(*) FROM unnest(m.tokens) x WHERE x = ANY(v_tokens)) AS overlap
                                FROM email_spam_messages m
-                              WHERE m.source IN ('user', 'folder') AND m.tokens && v_tokens
+                              WHERE m.trained AND m.source IN ('user', 'folder') AND m.tokens && v_tokens
+                                AND m.from_address !~ '^(mailer-daemon|postmaster)@'
                                 AND m.message_id IS DISTINCT FROM p_message_id
                               ORDER BY overlap DESC, m.mtime DESC
                               LIMIT 8) s),
@@ -7246,6 +7263,23 @@ BEGIN
 END;
 $function$;
 
+-- Einmalige Korrektur: Früher galt alles, was im Spamordner lag, als Entscheidung des
+-- Benutzers — auch was der Filter des Mailanbieters oder eine Testkopie mit demselben
+-- Postfach dorthin verschoben hatte. Das wird aus dem Gelernten genommen und die
+-- Wortstatistik aus den verbleibenden Entscheidungen neu aufgebaut.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM email_spam_messages WHERE source = 'folder' AND trained AND reason = 'Lag im Spamordner') THEN
+        UPDATE email_spam_messages SET trained = false
+         WHERE source = 'folder' AND trained AND reason = 'Lag im Spamordner';
+        DELETE FROM email_spam_tokens;
+        INSERT INTO email_spam_tokens (token, spam_count, ham_count)
+        SELECT t, count(*) FILTER (WHERE m.verdict = 'spam'), count(*) FILTER (WHERE m.verdict = 'ham')
+          FROM email_spam_messages m CROSS JOIN LATERAL unnest(m.tokens) t
+         WHERE m.trained
+         GROUP BY t;
+    END IF;
+END $$;
+
 -- Übersicht für den Dialog „Spamfilter“ im E-Mail-Client: Schalter, Umfang des
 -- Gelernten und die letzten Einstufungen als Spam.
 CREATE OR REPLACE FUNCTION email_spam_overview()
@@ -7274,4 +7308,151 @@ AS $function$
                          ORDER BY m.mtime DESC
                          LIMIT 60) l)
     )
+$function$;
+
+-- ============================================================================
+-- E-Mail-Signatur mit Impressum
+-- ============================================================================
+-- Jede ausgehende E-Mail trägt die Pflichtangaben der Firma (§ 35a GmbHG, § 37a HGB).
+-- Vorlage: eigene des Mitarbeiters (employee_config_oserp.email_signature), sonst die
+-- der Firma (defaults_oserp.email_signature), sonst die eingebaute — ohne jede
+-- Einrichtung steht also schon alles darin, was in der Firmenkonfiguration steht.
+-- Platzhalter: {{impressum}} (kompletter Block) oder einzeln {{name}}, {{firma}},
+-- {{strasse}}, {{plz}}, {{ort}}, {{telefon}}, {{email}}, {{website}},
+-- {{geschaeftsfuehrer}}, {{register}}, {{ustid}}.
+-- Werte: defaults (Name, Anschrift, USt-IdNr.) und defaults_oserp (company_phone,
+-- company_homepage, company_ceo, company_register — dieselben Schlüssel wie im
+-- Druckvorlagen-Designer).
+
+-- Platzhalter einsetzen. Eine Zeile, deren Platzhalter alle leer sind, entfällt ganz
+-- (kein „Telefon:“ ohne Nummer). Unbekannte Platzhalter bleiben stehen, damit ein
+-- Tippfehler in der Vorschau auffällt.
+CREATE OR REPLACE FUNCTION email_signature_fill(p_template TEXT, p_values JSONB)
+    RETURNS TEXT
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $function$
+DECLARE
+    v_piece  TEXT;
+    v_out    TEXT := '';
+    v_key    TEXT;
+    v_value  TEXT;
+    v_known  BOOLEAN;
+    v_filled BOOLEAN;
+    v_gap    BOOLEAN;
+    m        RECORD;
+BEGIN
+    FOREACH v_piece IN ARRAY string_to_array(
+        regexp_replace(p_template, '(<br\s*/?>|</?(?:p|div|li|ul|ol|h[1-6])\M[^>]*>)', E'\x01\\1\x01', 'gi'), E'\x01')
+    LOOP
+        v_known := false; v_filled := false; v_gap := false;
+        FOR m IN SELECT DISTINCT r[1] AS raw, lower(r[2]) AS name
+                   FROM regexp_matches(v_piece, '(\{\{\s*([[:alpha:]_-]+)\s*\}\})', 'g') r
+        LOOP
+            v_key := replace(replace(replace(replace(m.name, 'ä', 'ae'), 'ö', 'oe'), 'ü', 'ue'), 'ß', 'ss');
+            v_key := CASE v_key WHEN 'homepage' THEN 'website' WHEN 'handelsregister' THEN 'register'
+                                WHEN 'inhaber' THEN 'geschaeftsfuehrer' WHEN 'company' THEN 'firma' ELSE v_key END;
+            IF NOT jsonb_exists(p_values, v_key) THEN  -- nicht „?“: das hielte PDO für einen Parameter
+                v_filled := true;
+                CONTINUE;
+            END IF;
+            v_value := coalesce(p_values->>v_key, '');
+            v_known := true;
+            IF v_value = '' THEN v_gap := true; ELSE v_filled := true; END IF;
+            v_piece := replace(v_piece, m.raw, replace(replace(replace(v_value, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'));
+        END LOOP;
+        IF v_known AND NOT v_filled THEN
+            v_piece := E'\x02';
+        ELSIF v_gap THEN
+            v_piece := regexp_replace(v_piece, '^\s*[,·|]+\s*|\s*[,·|]+\s*$', '', 'g');
+        END IF;
+        v_out := v_out || v_piece;
+    END LOOP;
+    -- Entfallene Zeilen samt ihrem Umbruch bzw. leer gewordenem Absatz entfernen
+    v_out := regexp_replace(v_out, E'<(p|div|li)\\M[^>]*>(?:\\s|\x02|<br\\s*/?>)*\x02(?:\\s|\x02|<br\\s*/?>)*</\\1>', '', 'gi');
+    v_out := regexp_replace(v_out, E'\x02\\s*<br\\s*/?>', '', 'gi');
+    v_out := regexp_replace(v_out, E'<br\\s*/?>\\s*\x02', '', 'gi');
+    RETURN regexp_replace(replace(v_out, E'\x02', ''), '<(ul|ol)\M[^>]*>\s*</\1>', '', 'gi');
+END;
+$function$;
+
+-- Signatur eines Mitarbeiters (ohne Angabe: der angemeldete; ist keiner angemeldet,
+-- etwa bei automatischen Rechnungen, nur die Firma).
+-- p_template: diese Vorlage statt der gespeicherten verwenden (Vorschau beim
+-- Bearbeiten); leerer Text = so, als hätte der Mitarbeiter keine eigene.
+-- Rückgabe: {template, html, own, default_template, has_imprint, ceo_label, values, missing[]}
+CREATE OR REPLACE FUNCTION email_signature(p_employee_id INTEGER, p_template TEXT)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+    STABLE
+AS $function$
+DECLARE
+    v_employee_id INTEGER := coalesce(p_employee_id, nullif(current_setting('oserp.employee_id', true), '')::integer);
+    v_default  TEXT := '<p>{{name}}</p><p>{{impressum}}</p>';
+    v_own      TEXT := p_template;
+    v_template TEXT;
+    v_html     TEXT;
+    v_values   JSONB;
+    v_firma    TEXT;
+    v_german   BOOLEAN;
+    v_ceo      TEXT;
+    v_imprint  TEXT;
+BEGIN
+    IF p_template IS NULL THEN
+        SELECT c.value INTO v_own FROM employee_config_oserp c WHERE c.employee_id = v_employee_id AND c.key = 'email_signature';
+    END IF;
+    IF trim(regexp_replace(coalesce(v_own, ''), '<[^>]*>|&nbsp;', '', 'g')) = '' THEN v_own := NULL; END IF;
+    v_template := coalesce(v_own, (SELECT nullif(trim(d.value), '') FROM defaults_oserp d WHERE d.key = 'email_signature'), v_default);
+
+    WITH o AS (
+        SELECT jsonb_object_agg(key, trim(value)) AS j FROM defaults_oserp
+         WHERE key IN ('company_phone', 'company_homepage', 'company_ceo', 'company_register', 'company_email', 'email_address')
+    )
+    SELECT jsonb_build_object(
+               'name', coalesce((SELECT trim(e.name) FROM employee e WHERE e.id = v_employee_id), ''),
+               'firma', coalesce(trim(d.company), ''),
+               'strasse', concat_ws(', ', nullif(trim(d.address_street1), ''), nullif(trim(d.address_street2), '')),
+               'plz', coalesce(trim(d.address_zipcode), ''),
+               'ort', coalesce(trim(d.address_city), ''),
+               'telefon', coalesce(o.j->>'company_phone', ''),
+               'email', coalesce((SELECT nullif(trim(c.value), '') FROM employee_config_oserp c
+                                   WHERE c.employee_id = v_employee_id AND c.key = 'email_address'),
+                                 nullif(o.j->>'email_address', ''), o.j->>'company_email', ''),
+               'website', coalesce(o.j->>'company_homepage', ''),
+               'geschaeftsfuehrer', coalesce(o.j->>'company_ceo', ''),
+               'register', coalesce(o.j->>'company_register', ''),
+               'ustid', coalesce(trim(d.co_ustid), '')),
+           coalesce(trim(d.address_country), '') ~* '^(|d|de|deu|germany|deutschland|a|at|aut|austria|österreich|ch|che|switzerland|schweiz)$'
+      INTO v_values, v_german
+      FROM (SELECT 1) one LEFT JOIN defaults d ON true CROSS JOIN o
+     LIMIT 1;
+
+    v_firma := v_values->>'firma';
+    v_ceo := CASE WHEN v_firma ~* '\m(gmbh|mbh|ug)\M' THEN CASE WHEN v_german THEN 'Geschäftsführer' ELSE 'Managing director' END
+                  WHEN v_firma ~ '\m(AG|SE|eG)\M' THEN CASE WHEN v_german THEN 'Vorstand' ELSE 'Executive board' END
+                  ELSE CASE WHEN v_german THEN 'Inhaber' ELSE 'Owner' END END;
+    v_imprint := '<strong>{{firma}}</strong><br>{{strasse}}, {{plz}} {{ort}}<br>'
+        || CASE WHEN v_german THEN 'Telefon' ELSE 'Phone' END || ': {{telefon}}<br>'
+        || CASE WHEN v_german THEN 'E-Mail' ELSE 'Email' END || ': {{email}}<br>{{website}}<br>'
+        || v_ceo || ': {{geschaeftsfuehrer}}<br>{{register}}<br>'
+        || CASE WHEN v_german THEN 'USt-IdNr.' ELSE 'VAT ID' END || ': {{ustid}}';
+    v_html := email_signature_fill(regexp_replace(v_template, '\{\{\s*(impressum|imprint)\s*\}\}', v_imprint, 'gi'), v_values);
+
+    RETURN jsonb_build_object(
+        'template', v_template,
+        'html', v_html,
+        'own', v_own IS NOT NULL,
+        'default_template', v_default,
+        'has_imprint', v_template ~* '\{\{\s*(impressum|imprint)\s*\}\}'
+                       OR (v_firma <> '' AND position(replace(v_firma, '&', '&amp;') IN v_html) > 0
+                           AND position(v_values->>'ort' IN v_html) > 0),
+        'ceo_label', v_ceo,
+        'values', v_values,
+        -- Was im Impressum noch fehlt; das Handelsregister nur bei eingetragenen Rechtsformen
+        'missing', (SELECT coalesce(jsonb_agg(k.key ORDER BY k.ord), '[]'::jsonb)
+                      FROM (VALUES (1, 'firma'), (2, 'strasse'), (3, 'ort'), (4, 'telefon'), (5, 'geschaeftsfuehrer'), (6, 'register'), (7, 'ustid')) AS k(ord, key)
+                     WHERE v_values->>k.key = ''
+                       AND (k.key <> 'register' OR v_firma ~* '\m(gmbh|mbh|ug|kg|ohg)\M' OR v_firma ~ '\m(AG|SE|eG)\M' OR v_firma ~* 'e\. ?k(fm|fr)?\M'))
+    );
+END;
 $function$;

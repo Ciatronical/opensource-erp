@@ -340,6 +340,16 @@
                 :ar-id="fakturaId"
             />
 
+            <!-- Online-Teilesuche (LxCars, Schalter feature_part_search, nur Auftrag) -->
+            <section class="faktura-section" v-if="partSearchVisible" :class="{ 'section-disabled': !hasCustomer }">
+                <PartSearchSectionCard
+                    :car-id="vehicle?.selectedCarId.value"
+                    :taxzone-id="faktura.data.common?.taxzone_id"
+                    :transdate="faktura.data.common?.transdate || ''"
+                    @take="onPartSearchTake"
+                />
+            </section>
+
             <!-- Positionen -->
             <section class="faktura-section" v-if="faktura.data" :class="{ 'section-disabled': !hasCustomer }">
                 <faktura-items-table-component
@@ -1349,6 +1359,7 @@ import { useDiagPortals } from '@/features/lxcars/composables/useDiagPortals.js'
 import { parseMonthYear, formatMonthYear } from '@/features/lxcars/utils/validation.js'
 
 // Shop-Erweiterung: Bestell- und Lieferstatus der Rechnung, nur bei aktiver Erweiterung geladen
+const PartSearchSectionCard = defineAsyncComponent(() => import('@/features/part-search/components/part-search.section.card.vue'))
 const InvoiceShopStatusCard = defineAsyncComponent(() => import('@/features/shop/components/invoice-shop-status.card.vue'))
 
 const specialDialogModules = import.meta.glob('../special/special.dialog.vue')
@@ -1381,6 +1392,7 @@ export default defineComponent({
         AbtretungDialog,
         PaymentSectionCard,
         InvoiceShopStatusCard,
+        PartSearchSectionCard,
         RecurringSectionCard,
         HtmlEditorComponent,
         InstructionsSectionCard,
@@ -1664,6 +1676,18 @@ export default defineComponent({
             try {
                 partsRequestsList.value = await carsStore.getPartsRequestsByOrder(fakturaId.value)
             } catch { partsRequestsList.value = [] }
+        }
+
+        // ── Online-Teilesuche ──
+        const partSearchVisible = computed(() =>
+            oserp.isPartSearchEnabled() && fakturaType.value === 'order' && !isVendor.value && !!faktura.data && oserp.checkPermission('sales_order_edit'))
+
+        /** Gefundenes Teil wie einen ausgewählten Artikel in die letzte leere Zeile setzen */
+        async function onPartSearchTake(article) {
+            const list = fakturaItems.value
+            const last = list[list.length - 1]
+            if (!last || last.id || last.parts_id || last.description) list.push(items.createEmptyItem())
+            await items.onArticleSelect(list[list.length - 1], list.length - 1, article)
         }
 
         async function onRequestPart(item) {
@@ -4517,6 +4541,8 @@ export default defineComponent({
             wallDisplayEnabled,
             mechanicModeEnabled,
             wartungEnabled,
+            partSearchVisible,
+            onPartSearchTake,
             partsRequestsList,
             recentVendorsList,
             onRequestPart,

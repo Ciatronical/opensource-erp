@@ -518,6 +518,8 @@
     "featureGutmann": "Gutmann-Diagnose",
     "featureGutmannDesc": "Hella Gutmann mega macs als Seite in LxCars, in den Farben von OSERP. Menüpunkt unter Fahrzeuge und Knopf in der Fahrzeugmaske.",
     "featureGutmannHint": "Braucht einmalig die Weiterleitung zum Gerät auf dem Server:",
+    "featurePartSearch": "Online-Teilesuche",
+    "featurePartSearchDesc": "Teilenummer im Auftrag eingeben und bei allen Lieferanten gleichzeitig suchen. Ist nichts lieferbar, geht es weiter zu eBay, anderen Shops und zuletzt zu Claude. Zugänge stehen beim Lieferanten unter „Onlinesuche“.",
     "featureWorkshopPlanner": "Werkstattplaner",
     "featureWorkshopPlannerDesc": "Planungstafel für die Werkstatt: Aufträge je Mechaniker und Uhrzeit einplanen, mit Auslastung, Abwesenheiten und Soll-Ist-Vergleich. Menüpunkt unter Fahrzeuge.",
     "cameraAndSurveillance": "Kamera & Überwachung",
@@ -2328,5 +2330,11 @@
         "finish": "Fertig",
         "close": "Schließen",
         "stepOf": "Schritt {step} von {total}"
-    }
+    },
+    "companyCeo": "Geschäftsführer bzw. Inhaber",
+    "companyRegister": "Handelsregister",
+    "companyPhone": "Telefon",
+    "companyHomepage": "Webseite",
+    "companyImprintHint": "Steht im Impressum unter jeder E-Mail",
+    "companyRegisterHint": "Registergericht und Nummer, z. B. Amtsgericht Musterstadt, HRB 12345"
 }

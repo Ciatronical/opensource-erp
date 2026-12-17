@@ -966,6 +966,8 @@ function dunningEmailSenden($db, array $letter, string $pdf, string $filename, s
 
         $subject = dunningPlatzhalter($letter['email_subject'] ?: '<%dunning%> <%dunning_id%>', $letter);
         $body    = dunningPlatzhalter($letter['email_body'], $letter);
+        $html    = '';
+        emailAppendSignature($html, $body);
         $toList  = array_values(array_filter(array_map(
             fn($e) => ['email' => trim($e), 'name' => ''], preg_split('/[,;]/', $to)
         ), fn($e) => $e['email'] !== ''));

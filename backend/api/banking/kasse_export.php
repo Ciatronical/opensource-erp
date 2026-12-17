@@ -479,6 +479,7 @@ function sendCashbookEmail($data) {
     $fromEmail = $config['email_address'] ?? $config['email_username'] ?? '';
     $fromName  = (string)($report['company'] ?? '');
     $bodyHtml  = nl2br(htmlspecialchars($body, ENT_QUOTES, 'UTF-8'));
+    emailAppendSignature($bodyHtml, $body, (int)($data['employee_id'] ?? 0) ?: null);
 
     try {
         $smtp = _createSmtpClient($config);
