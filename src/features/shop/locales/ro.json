@@ -1055,9 +1055,17 @@
                     "general": "Generală, pentru articole fără politică de livrare proprie",
                     "shippingHint": "Se creează doar rândurile cu un serviciu de livrare ales.",
                     "service": "Serviciu de livrare",
+                    "serviceHint": "Servicii de livrare: {count}. Tastați pentru a filtra.",
+                    "serviceGroup": {
+                        "STANDARD": "Livrare standard",
+                        "ECONOMY": "Livrare economică",
+                        "EXPEDITED": "Livrare expres",
+                        "OTHER": "Din străinătate și altele"
+                    },
                     "cost": "Cost de livrare",
                     "costHint": "0 = livrare gratuită",
                     "handlingDays": "Timp de procesare în zile lucrătoare",
+                    "localPickup": "Oferă și ridicare personală",
                     "noServices": "eBay nu a returnat servicii de livrare. Politica de livrare nu va fi creată.",
                     "submit": "Creează pe eBay",
                     "done": "Politici create pe eBay"

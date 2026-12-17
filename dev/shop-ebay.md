@@ -76,7 +76,9 @@ von Hand prüfen, Produktseiten mit KI gestalten.
 - **E12 Standardrichtlinien** (2026-12-17): `createEbayPolicies` legt für
   Zahlung und Rücknahme an, was im Konto fehlt („OSERP Standard“), dazu
   Versandrichtlinien allgemein und je Versandart („OSERP: <Versandart>“); Versanddienste und Fristen
-  zur Auswahl liefert `getEbayPolicyOptions` (GeteBayDetails).
+  zur Auswahl liefert `getEbayPolicyOptions` (GeteBayDetails). `local_pickup`
+  je Zeile setzt `localPickup` in derselben Richtlinie, denn ein Angebot hat
+  bei eBay genau eine Versandrichtlinie.
 - **E13 Kein zweites Angebot** (2026-12-17): `shopEbayCheckForeignListing` hält
   neue und wieder eingestellte Angebote an, wenn ein laufendes, nicht
   zugeordnetes Angebot dieselbe SKU, EAN oder Herstellernummer hat (Regeln wie

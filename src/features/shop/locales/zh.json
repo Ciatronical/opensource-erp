@@ -1055,9 +1055,17 @@
                     "general": "通用，适用于没有单独运送政策的商品",
                     "shippingHint": "仅创建已选择物流服务的行。",
                     "service": "物流服务",
+                    "serviceHint": "共 {count} 种配送服务。输入文字可筛选。",
+                    "serviceGroup": {
+                        "STANDARD": "标准配送",
+                        "ECONOMY": "经济配送",
+                        "EXPEDITED": "快速配送",
+                        "OTHER": "来自国外及其他"
+                    },
                     "cost": "运费",
                     "costHint": "0 = 免运费",
                     "handlingDays": "处理时间（工作日）",
+                    "localPickup": "同时提供上门自提",
                     "noServices": "eBay 未返回任何物流服务，因此不会创建运送政策。",
                     "submit": "在 eBay 上创建",
                     "done": "已在 eBay 上创建政策"

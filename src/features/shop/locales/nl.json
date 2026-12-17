@@ -1055,9 +1055,17 @@
                     "general": "Algemeen, voor artikelen zonder eigen verzendbeleid",
                     "shippingHint": "Alleen regels met een gekozen verzendservice worden aangemaakt.",
                     "service": "Verzendservice",
+                    "serviceHint": "{count} verzendservices. Typ om te filteren.",
+                    "serviceGroup": {
+                        "STANDARD": "Standaardverzending",
+                        "ECONOMY": "Voordelige verzending",
+                        "EXPEDITED": "Expresverzending",
+                        "OTHER": "Uit het buitenland en overige"
+                    },
                     "cost": "Verzendkosten",
                     "costHint": "0 = gratis verzending",
                     "handlingDays": "Verwerkingstijd in werkdagen",
+                    "localPickup": "Ook afhalen aanbieden",
                     "noServices": "eBay heeft geen verzendservices teruggegeven. Het verzendbeleid wordt niet aangemaakt.",
                     "submit": "Aanmaken op eBay",
                     "done": "Beleid aangemaakt op eBay"

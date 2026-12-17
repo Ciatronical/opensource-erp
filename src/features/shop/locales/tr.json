@@ -1055,9 +1055,17 @@
                     "general": "Genel, kendi kargo politikası olmayan ürünler için",
                     "shippingHint": "Yalnızca kargo hizmeti seçilen satırlar oluşturulur.",
                     "service": "Kargo hizmeti",
+                    "serviceHint": "{count} gönderim hizmeti. Filtrelemek için yazın.",
+                    "serviceGroup": {
+                        "STANDARD": "Standart gönderim",
+                        "ECONOMY": "Ekonomik gönderim",
+                        "EXPEDITED": "Ekspres gönderim",
+                        "OTHER": "Yurt dışından ve diğer"
+                    },
                     "cost": "Kargo ücreti",
                     "costHint": "0 = ücretsiz kargo",
                     "handlingDays": "İş günü olarak hazırlık süresi",
+                    "localPickup": "Ayrıca elden teslim alma seçeneği sun",
                     "noServices": "eBay hiçbir kargo hizmeti döndürmedi. Kargo politikası oluşturulmayacak.",
                     "submit": "eBay’de oluştur",
                     "done": "Politikalar eBay’de oluşturuldu"

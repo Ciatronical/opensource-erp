@@ -1055,9 +1055,17 @@
                     "general": "Bendra, prekėms be savo siuntimo taisyklės",
                     "shippingHint": "Sukuriamos tik eilutės, kuriose pasirinkta siuntimo paslauga.",
                     "service": "Siuntimo paslauga",
+                    "serviceHint": "Siuntimo paslaugų: {count}. Rašykite, kad filtruotumėte.",
+                    "serviceGroup": {
+                        "STANDARD": "Standartinis siuntimas",
+                        "ECONOMY": "Ekonominis siuntimas",
+                        "EXPEDITED": "Skubus siuntimas",
+                        "OTHER": "Iš užsienio ir kita"
+                    },
                     "cost": "Siuntimo kaina",
                     "costHint": "0 = nemokamas siuntimas",
                     "handlingDays": "Paruošimo laikas darbo dienomis",
+                    "localPickup": "Papildomai siūlyti atsiėmimą vietoje",
                     "noServices": "eBay nepateikė siuntimo paslaugų. Siuntimo taisyklė nebus sukurta.",
                     "submit": "Sukurti eBay",
                     "done": "Taisyklės sukurtos eBay"

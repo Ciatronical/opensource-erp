@@ -259,9 +259,10 @@ function getEbayPolicyOptions($data) {
  * @param int $data['return_days'] Rücknahmefrist in Tagen
  * @param string $data['return_payer'] Wer zahlt die Rücksendung: BUYER oder SELLER
  * @param array $data['shipping'] Versandrichtlinien: method_id (Versandart, 0 = allgemein), service
- *                                (Versanddienst), cost (0 = kostenlos), handling_days (Werktage)
+ *                                (Versanddienst), cost (0 = kostenlos), handling_days (Werktage),
+ *                                local_pickup (Selbstabholung zusätzlich anbieten)
  * @return void created (Liste aus list, method_id, value, title), errors
- * @testdata {"channel_id": 2, "immediate_pay": true, "return_days": 30, "return_payer": "BUYER", "shipping": [{"method_id": 0, "service": "DE_DHLPaket", "cost": 5.99, "handling_days": 2}]}
+ * @testdata {"channel_id": 2, "immediate_pay": true, "return_days": 30, "return_payer": "BUYER", "shipping": [{"method_id": 0, "service": "DE_DHLPaket", "cost": 5.99, "handling_days": 2, "local_pickup": false}]}
  */
 function createEbayPolicies($data) {
     permit(['edit_shop_config'], false);

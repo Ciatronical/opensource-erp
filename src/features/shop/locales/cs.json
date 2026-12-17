@@ -1055,9 +1055,17 @@
                     "general": "Obecná, pro zboží bez vlastní zásady dopravy",
                     "shippingHint": "Vytvoří se jen řádky s vybranou přepravní službou.",
                     "service": "Přepravní služba",
+                    "serviceHint": "Přepravních služeb: {count}. Psaním filtrujete.",
+                    "serviceGroup": {
+                        "STANDARD": "Standardní doprava",
+                        "ECONOMY": "Ekonomická doprava",
+                        "EXPEDITED": "Expresní doprava",
+                        "OTHER": "Ze zahraničí a další"
+                    },
                     "cost": "Poštovné",
                     "costHint": "0 = doprava zdarma",
                     "handlingDays": "Doba zpracování v pracovních dnech",
+                    "localPickup": "Nabídnout navíc osobní odběr",
                     "noServices": "eBay nevrátil žádné přepravní služby. Zásada dopravy se nevytvoří.",
                     "submit": "Vytvořit na eBay",
                     "done": "Zásady byly na eBay vytvořeny"

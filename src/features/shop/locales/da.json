@@ -1055,9 +1055,17 @@
                     "general": "Generel, til varer uden egen forsendelsespolitik",
                     "shippingHint": "Kun rækker med en valgt forsendelsestjeneste oprettes.",
                     "service": "Forsendelsestjeneste",
+                    "serviceHint": "{count} forsendelsestjenester. Skriv for at filtrere.",
+                    "serviceGroup": {
+                        "STANDARD": "Standardforsendelse",
+                        "ECONOMY": "Økonomiforsendelse",
+                        "EXPEDITED": "Ekspresforsendelse",
+                        "OTHER": "Fra udlandet og andre"
+                    },
                     "cost": "Forsendelsesomkostninger",
                     "costHint": "0 = gratis forsendelse",
                     "handlingDays": "Ekspeditionstid i hverdage",
+                    "localPickup": "Tilbyd også afhentning",
                     "noServices": "eBay returnerede ingen forsendelsestjenester. Forsendelsespolitikken oprettes ikke.",
                     "submit": "Opret på eBay",
                     "done": "Politikker oprettet på eBay"

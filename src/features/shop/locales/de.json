@@ -1055,9 +1055,17 @@
                     "general": "Allgemein, für Artikel ohne eigene Versandrichtlinie",
                     "shippingHint": "Angelegt wird nur, wo ein Versanddienst gewählt ist.",
                     "service": "Versanddienst",
+                    "serviceHint": "{count} Versanddienste. Zum Filtern tippen.",
+                    "serviceGroup": {
+                        "STANDARD": "Standardversand",
+                        "ECONOMY": "Sparversand",
+                        "EXPEDITED": "Expressversand",
+                        "OTHER": "Aus dem Ausland und weitere"
+                    },
                     "cost": "Versandkosten",
                     "costHint": "0 = kostenloser Versand",
                     "handlingDays": "Bearbeitungszeit in Werktagen",
+                    "localPickup": "Selbstabholung zusätzlich anbieten",
                     "noServices": "eBay hat keine Versanddienste geliefert. Die Versandrichtlinie wird nicht angelegt.",
                     "submit": "Bei eBay anlegen",
                     "done": "Richtlinien bei eBay angelegt"

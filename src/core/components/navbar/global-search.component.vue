@@ -9,6 +9,7 @@
         :loading="loading"
         :placeholder="t('GlobalSearch.placeholder')"
         :hide-no-data="!searchQuery || searchQuery.length < 2 || loading"
+        :menu-props="{ class: 'global-search-menu' }"
         variant="outlined"
         density="compact"
         hide-details
@@ -305,12 +306,16 @@ export default defineComponent({
 }
 </style>
 
+<!-- Das Menü hängt am <body>, deshalb ohne scoped. Nur über die eigene Klasse:
+     Auf .v-autocomplete__content allein wirkten die Regeln auf jede
+     Auswahlliste mit Suchfeld — lange Listen liefen aus dem Fenster und
+     ließen sich nicht scrollen. -->
 <style>
-.v-autocomplete__content {
+.global-search-menu .v-autocomplete__content {
     max-height: none !important;
 }
 
-.v-autocomplete__content .v-list {
+.global-search-menu .v-autocomplete__content .v-list {
     max-height: none !important;
     overflow: visible !important;
 }

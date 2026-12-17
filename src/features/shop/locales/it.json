@@ -1055,9 +1055,17 @@
                     "general": "Generale, per articoli senza una propria regola di spedizione",
                     "shippingHint": "Vengono create solo le righe con un servizio di spedizione scelto.",
                     "service": "Servizio di spedizione",
+                    "serviceHint": "{count} servizi di spedizione. Digitare per filtrare.",
+                    "serviceGroup": {
+                        "STANDARD": "Spedizione standard",
+                        "ECONOMY": "Spedizione economica",
+                        "EXPEDITED": "Spedizione espressa",
+                        "OTHER": "Dall’estero e altri"
+                    },
                     "cost": "Spese di spedizione",
                     "costHint": "0 = spedizione gratuita",
                     "handlingDays": "Tempi di imballaggio in giorni lavorativi",
+                    "localPickup": "Offri anche il ritiro di persona",
                     "noServices": "eBay non ha restituito servizi di spedizione. La regola di spedizione non verrà creata.",
                     "submit": "Crea su eBay",
                     "done": "Regole create su eBay"

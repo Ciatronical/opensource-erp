@@ -1055,9 +1055,17 @@
                     "general": "Générale, pour les articles sans politique de livraison propre",
                     "shippingHint": "Seules les lignes avec un service de livraison choisi sont créées.",
                     "service": "Service de livraison",
+                    "serviceHint": "{count} services de livraison. Saisissez du texte pour filtrer.",
+                    "serviceGroup": {
+                        "STANDARD": "Livraison standard",
+                        "ECONOMY": "Livraison économique",
+                        "EXPEDITED": "Livraison express",
+                        "OTHER": "Depuis l’étranger et autres"
+                    },
                     "cost": "Frais de livraison",
                     "costHint": "0 = livraison gratuite",
                     "handlingDays": "Délai de traitement en jours ouvrés",
+                    "localPickup": "Proposer aussi le retrait sur place",
                     "noServices": "eBay n’a renvoyé aucun service de livraison. La politique de livraison ne sera pas créée.",
                     "submit": "Créer sur eBay",
                     "done": "Politiques créées sur eBay"

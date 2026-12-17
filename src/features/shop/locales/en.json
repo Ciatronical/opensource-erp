@@ -1055,9 +1055,17 @@
                     "general": "General, for items without their own shipping policy",
                     "shippingHint": "Only rows with a selected shipping service are created.",
                     "service": "Shipping service",
+                    "serviceHint": "{count} shipping services. Type to filter.",
+                    "serviceGroup": {
+                        "STANDARD": "Standard shipping",
+                        "ECONOMY": "Economy shipping",
+                        "EXPEDITED": "Express shipping",
+                        "OTHER": "From abroad and other"
+                    },
                     "cost": "Shipping cost",
                     "costHint": "0 = free shipping",
                     "handlingDays": "Handling time in business days",
+                    "localPickup": "Also offer local pickup",
                     "noServices": "eBay returned no shipping services. The shipping policy will not be created.",
                     "submit": "Create on eBay",
                     "done": "Policies created on eBay"

@@ -208,13 +208,14 @@ export function useShop() {
     const publishPart = (parts_id) => call('publishShopPart', { parts_id })
 
     /**
-     * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen
+     * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen,
+     * mit channel_id nur in diesem
      *
      * Je Kanal, in dem er angeboten wird, ein Auftrag; der Läufer startet
      * gleich dafür. Antwort: channels (queued, skipped, message je Kanal),
      * job_ids, started, running, start_error.
      */
-    const publishPartAll = (parts_id) => call('publishShopPartAll', { parts_id })
+    const publishPartAll = (parts_id, channel_id = 0) => call('publishShopPartAll', { parts_id, channel_id })
 
     /** Nimmt alle Artikel des Shops in die Veröffentlichung auf */
     const publishAll = (channel_ids = []) => call('publishShopAll', { channel_ids })

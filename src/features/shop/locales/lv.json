@@ -1055,9 +1055,17 @@
                     "general": "Vispārīgi, precēm bez saviem piegādes noteikumiem",
                     "shippingHint": "Tiek izveidotas tikai rindas ar izvēlētu piegādes pakalpojumu.",
                     "service": "Piegādes pakalpojums",
+                    "serviceHint": "Piegādes pakalpojumi: {count}. Rakstiet, lai filtrētu.",
+                    "serviceGroup": {
+                        "STANDARD": "Standarta piegāde",
+                        "ECONOMY": "Ekonomiskā piegāde",
+                        "EXPEDITED": "Ātrā piegāde",
+                        "OTHER": "No ārvalstīm un citi"
+                    },
                     "cost": "Piegādes maksa",
                     "costHint": "0 = bezmaksas piegāde",
                     "handlingDays": "Apstrādes laiks darba dienās",
+                    "localPickup": "Papildus piedāvāt saņemšanu uz vietas",
                     "noServices": "eBay neatgrieza piegādes pakalpojumus. Piegādes noteikumi netiks izveidoti.",
                     "submit": "Izveidot eBay",
                     "done": "Noteikumi izveidoti eBay"

@@ -1055,9 +1055,17 @@
                     "general": "Yleinen, tuotteille ilman omaa toimituskäytäntöä",
                     "shippingHint": "Vain rivit, joille on valittu toimituspalvelu, luodaan.",
                     "service": "Toimituspalvelu",
+                    "serviceHint": "Toimituspalveluja: {count}. Suodata kirjoittamalla.",
+                    "serviceGroup": {
+                        "STANDARD": "Vakiotoimitus",
+                        "ECONOMY": "Edullinen toimitus",
+                        "EXPEDITED": "Pikatoimitus",
+                        "OTHER": "Ulkomailta ja muut"
+                    },
                     "cost": "Toimituskulut",
                     "costHint": "0 = ilmainen toimitus",
                     "handlingDays": "Käsittelyaika arkipäivinä",
+                    "localPickup": "Tarjoa lisäksi noutoa",
                     "noServices": "eBay ei palauttanut toimituspalveluja. Toimituskäytäntöä ei luoda.",
                     "submit": "Luo eBayhin",
                     "done": "Käytännöt luotu eBayhin"

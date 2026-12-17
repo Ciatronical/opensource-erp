@@ -1055,9 +1055,17 @@
                     "general": "Generell, for varer uten egen fraktregel",
                     "shippingHint": "Bare rader med valgt frakttjeneste blir opprettet.",
                     "service": "Frakttjeneste",
+                    "serviceHint": "{count} frakttjenester. Skriv for å filtrere.",
+                    "serviceGroup": {
+                        "STANDARD": "Standardfrakt",
+                        "ECONOMY": "Økonomifrakt",
+                        "EXPEDITED": "Ekspressfrakt",
+                        "OTHER": "Fra utlandet og andre"
+                    },
                     "cost": "Fraktkostnad",
                     "costHint": "0 = gratis frakt",
                     "handlingDays": "Behandlingstid i virkedager",
+                    "localPickup": "Tilby også henting",
                     "noServices": "eBay returnerte ingen frakttjenester. Fraktregelen blir ikke opprettet.",
                     "submit": "Opprett på eBay",
                     "done": "Regler opprettet på eBay"

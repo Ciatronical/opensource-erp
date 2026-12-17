@@ -3158,9 +3158,10 @@ function publishShopPart($data) {
 }
 
 /**
- * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen
+ * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen oder in einem
  *
- * Für den Knopf am Ende der Artikelmaske. Je eingeschaltetem Kanal, in dem
+ * Für den Knopf am Ende der Artikelmaske (alle) und den im Bereich eines
+ * eBay-Kanals der Artikelkarte (channel_id: nur dieser). Je eingeschaltetem Kanal, in dem
  * der Artikel angeboten wird (parts_channel_shop.active), entsteht der Auftrag
  * publish_part — gleich, ob HugoShop, eBay oder Kleinanzeigen; das Modul des
  * Kanals arbeitet ihn ab. Steht derselbe Auftrag schon offen, wird er
@@ -3176,7 +3177,8 @@ function publishShopPart($data) {
  * Lässt sich der Läufer nicht starten, bleiben die Aufträge für den Cron
  * stehen; start_error nennt den Grund.
  *
- * @param array $data['parts_id'] Artikel
+ * @param int $data['parts_id'] Artikel
+ * @param int $data['channel_id'] nur dieser Verkaufskanal; leer = alle
  * @return void channels (channel_id, type, name, job_id, queued, skipped, message,
  *              missing), job_ids, started, running, start_error
  * @testdata {"parts_id": 1}
@@ -3190,6 +3192,7 @@ function publishShopPartAll($data) {
         resultInfo(false, 'VALIDATION_ERROR', null, 'parts_id fehlt');
         return;
     }
+    $nurKanal = (int)($data['channel_id'] ?? 0);
 
     // Eine Anweisung: Kanäle des Artikels in der Reihenfolge der Artikelkarte,
     // Versandprüfung je HugoShop, Pflichtangaben je Kleinanzeigen-Kanal mit
@@ -3218,6 +3221,7 @@ function publishShopPartAll($data) {
                JOIN sales_channel_shop c ON c.id = pc.channel_id AND c.active
               CROSS JOIN dienst d
               WHERE p.id = :parts_id
+                AND CAST(:nur_kanal AS integer) IN (0, c.id)
          ), geprueft AS (
              SELECT k.*,
                     (k.versand IS NULL OR COALESCE(k.versand ->> 'status', '') = 'ok')
@@ -3235,7 +3239,7 @@ function publishShopPartAll($data) {
                      ELSE 0 END AS job_id
            FROM geprueft g
           ORDER BY g.sortkey DESC NULLS FIRST, g.channel_id DESC",
-        [':parts_id' => $partsId]
+        [':parts_id' => $partsId, ':nur_kanal' => $nurKanal]
     ) ?: [];
 
     $wahr = fn($wert) => true === $wert || 't' === $wert || '1' === $wert;

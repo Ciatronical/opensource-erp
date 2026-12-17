@@ -1055,9 +1055,17 @@
                     "general": "Üldine, oma saatmisreeglita artiklitele",
                     "shippingHint": "Luuakse ainult read, kus saatmisteenus on valitud.",
                     "service": "Saatmisteenus",
+                    "serviceHint": "Saatmisteenuseid: {count}. Filtreerimiseks tippige.",
+                    "serviceGroup": {
+                        "STANDARD": "Tavasaadetis",
+                        "ECONOMY": "Soodne saadetis",
+                        "EXPEDITED": "Kiirsaadetis",
+                        "OTHER": "Välismaalt ja muud"
+                    },
                     "cost": "Saatmiskulu",
                     "costHint": "0 = tasuta saatmine",
                     "handlingDays": "Käsitlusaeg tööpäevades",
+                    "localPickup": "Paku lisaks ise järeletulemist",
                     "noServices": "eBay ei tagastanud ühtegi saatmisteenust. Saatmisreeglit ei looda.",
                     "submit": "Loo eBays",
                     "done": "Reeglid on eBays loodud"

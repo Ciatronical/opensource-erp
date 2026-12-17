@@ -790,8 +790,19 @@
                                             · {{ t('ShopView.partCard.listingId', { id: kanal.external_id }) }}
                                         </span>
                                         <div v-if="kanal.sync_error" class="text-caption">{{ kanal.sync_error }}</div>
-                                        <!-- eBay: Produktseite im eBay-Board gestalten (dev/shop-ebay.md) -->
-                                        <div v-if="kanal.type === 'ebay'" class="mt-2">
+                                        <!-- eBay: nur diesen Kanal veröffentlichen; Produktseite im
+                                             eBay-Board gestalten (dev/shop-ebay.md) -->
+                                        <div v-if="kanal.type === 'ebay'" class="mt-2 d-flex flex-wrap ga-2">
+                                            <v-btn
+                                                v-if="kanal.active && veroeffentlichbar"
+                                                size="small"
+                                                variant="tonal"
+                                                prepend-icon="mdi-cloud-upload-outline"
+                                                :loading="veroeffentlicht"
+                                                @click="veroeffentlichenUeberall(kanal.channel_id)"
+                                            >
+                                                {{ t('ShopView.partCard.publish') }}
+                                            </v-btn>
                                             <v-btn
                                                 size="small"
                                                 variant="tonal"
@@ -1845,17 +1856,19 @@ const veroeffentlichbar = computed(() =>
     !!props.partsId && daten.value.listed && aktiveKanaele.value.length > 0 && darfBearbeiten.value && !laedt.value)
 
 /**
- * Veröffentlicht den Artikel sofort in allen Verkaufskanälen
+ * Veröffentlicht den Artikel sofort in allen Verkaufskanälen oder in einem
  *
- * Für den Knopf am Ende der Artikelmaske. Legt je Kanal den Auftrag an und
+ * Für den Knopf am Ende der Artikelmaske (alle) und den im Bereich eines
+ * eBay-Kanals (nur dieser). Legt je Kanal den Auftrag an und
  * startet den Läufer dafür (publishShopPartAll). Ausstehende Änderungen der
  * Karte gehen vorher raus, sonst entstünde die Seite aus altem Stand. Die
  * Meldung nennt die Kanäle, in denen es losgeht, und die übersprungenen mit
  * dem Grund — etwa ein HugoShop ohne passende Versandart.
  *
+ * @param {number} nurKanal nur dieser Kanal, 0 = alle
  * @returns {Promise<boolean>} false, wenn in keinem Kanal ein Auftrag entstand
  */
-async function veroeffentlichenUeberall() {
+async function veroeffentlichenUeberall(nurKanal = 0) {
     if (!veroeffentlichbar.value) return false
     if (timer) {
         clearTimeout(timer)
@@ -1865,7 +1878,7 @@ async function veroeffentlichenUeberall() {
     }
 
     veroeffentlicht.value = true
-    const ergebnis = await shop.publishPartAll(Number(props.partsId))
+    const ergebnis = await shop.publishPartAll(Number(props.partsId), Number(nurKanal))
     veroeffentlicht.value = false
 
     if (shop.error.value) {

@@ -171,6 +171,7 @@
                         :key="bestellung.id"
                         :ref="el => (karten[i] = el)"
                         :order="bestellung"
+                        :order-url="ebayBestellung(bestellung.ebay_order_id)"
                         :busy="entscheidet === bestellung.id"
                         class="mb-3"
                         @entscheiden="wahl => entscheiden(bestellung, wahl, i)"
@@ -439,7 +440,8 @@ const letzterAbruf = computed(() => (kanal.value.last_check
 const zahl = (w, stellen = 2) => formatNumber(w ?? 0, locale.value, stellen)
 const geld = w => `${formatNumber(w ?? 0, locale.value, 2)} €`
 const zeit = w => (w ? new Date(String(w).replace(' ', 'T') + (/[Z+]/.test(String(w).slice(10)) ? '' : 'Z')).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' }) : '')
-const ebayBestellung = id => `https://www.ebay.de/sh/ord/details?orderid=${encodeURIComponent(id)}`
+/** Bestellung im Seller Hub — bei einem Sandbox-Kanal in der Sandbox */
+const ebayBestellung = id => `https://www.${kanal.value.environment === 'sandbox' ? 'sandbox.' : ''}ebay.de/sh/ord/details?orderid=${encodeURIComponent(id)}`
 
 const kennzahlen = computed(() => {
     const c = zahlen.value

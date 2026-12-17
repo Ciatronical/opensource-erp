@@ -1055,9 +1055,17 @@
                     "general": "Allmän, för artiklar utan egen fraktpolicy",
                     "shippingHint": "Bara rader med vald frakttjänst skapas.",
                     "service": "Frakttjänst",
+                    "serviceHint": "{count} frakttjänster. Skriv för att filtrera.",
+                    "serviceGroup": {
+                        "STANDARD": "Standardfrakt",
+                        "ECONOMY": "Ekonomifrakt",
+                        "EXPEDITED": "Expressfrakt",
+                        "OTHER": "Från utlandet och övriga"
+                    },
                     "cost": "Fraktkostnad",
                     "costHint": "0 = fri frakt",
                     "handlingDays": "Hanteringstid i arbetsdagar",
+                    "localPickup": "Erbjud även avhämtning",
                     "noServices": "eBay returnerade inga frakttjänster. Fraktpolicyn skapas inte.",
                     "submit": "Skapa på eBay",
                     "done": "Policyer skapade på eBay"

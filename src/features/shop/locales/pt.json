@@ -1055,9 +1055,17 @@
                     "general": "Geral, para artigos sem política de envio própria",
                     "shippingHint": "Só são criadas as linhas com um serviço de envio escolhido.",
                     "service": "Serviço de envio",
+                    "serviceHint": "{count} serviços de envio. Escreva para filtrar.",
+                    "serviceGroup": {
+                        "STANDARD": "Envio normal",
+                        "ECONOMY": "Envio económico",
+                        "EXPEDITED": "Envio expresso",
+                        "OTHER": "Do estrangeiro e outros"
+                    },
                     "cost": "Custos de envio",
                     "costHint": "0 = envio grátis",
                     "handlingDays": "Prazo de preparação em dias úteis",
+                    "localPickup": "Oferecer também levantamento no local",
                     "noServices": "O eBay não devolveu serviços de envio. A política de envio não será criada.",
                     "submit": "Criar no eBay",
                     "done": "Políticas criadas no eBay"

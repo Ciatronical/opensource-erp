@@ -1055,9 +1055,17 @@
                     "general": "Ogólna, dla artykułów bez własnej zasady wysyłki",
                     "shippingHint": "Tworzone są tylko wiersze z wybraną usługą wysyłkową.",
                     "service": "Usługa wysyłkowa",
+                    "serviceHint": "Usługi wysyłkowe: {count}. Wpisz tekst, aby filtrować.",
+                    "serviceGroup": {
+                        "STANDARD": "Wysyłka standardowa",
+                        "ECONOMY": "Wysyłka ekonomiczna",
+                        "EXPEDITED": "Wysyłka ekspresowa",
+                        "OTHER": "Z zagranicy i inne"
+                    },
                     "cost": "Koszt wysyłki",
                     "costHint": "0 = bezpłatna wysyłka",
                     "handlingDays": "Czas realizacji w dniach roboczych",
+                    "localPickup": "Zaoferuj dodatkowo odbiór osobisty",
                     "noServices": "eBay nie zwrócił żadnych usług wysyłkowych. Zasada wysyłki nie zostanie utworzona.",
                     "submit": "Utwórz w eBay",
                     "done": "Zasady utworzone w eBay"

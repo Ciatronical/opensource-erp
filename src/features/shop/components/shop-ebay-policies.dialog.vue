@@ -41,7 +41,7 @@
                             <div class="text-body-2 font-weight-medium mb-2">{{ zeile.id ? zeile.description : t(`${P}.general`) }}</div>
                             <v-row density="compact">
                                 <v-col cols="12">
-                                    <v-autocomplete v-model="versand[zeile.id].service" :items="angebot.services" :label="t(`${P}.service`)" clearable v-bind="FELD" />
+                                    <v-autocomplete v-model="versand[zeile.id].service" :items="dienste" :label="t(`${P}.service`)" :hint="t(`${P}.serviceHint`, { count: angebot.services.length })" persistent-hint :menu-props="{ maxHeight: 320, class: 'oserp-scroll-menu' }" :list-props="{ density: 'compact' }" clearable v-bind="FELD" />
                                 </v-col>
                                 <template v-if="versand[zeile.id].service">
                                     <v-col cols="12" sm="6">
@@ -49,6 +49,9 @@
                                     </v-col>
                                     <v-col cols="12" sm="6">
                                         <v-select v-model="versand[zeile.id].handling_days" :items="angebot.handling_days" :label="t(`${P}.handlingDays`)" v-bind="FELD" />
+                                    </v-col>
+                                    <v-col cols="12">
+                                        <v-switch v-model="versand[zeile.id].local_pickup" :label="t(`${P}.localPickup`)" color="primary" density="compact" hide-details />
                                     </v-col>
                                 </template>
                             </v-row>
@@ -94,9 +97,9 @@ const fehler = ref('')
 /** Fristen, falls eBay keine nennt: laut eBay in fast allen Kategorien zulässig */
 const angebot = reactive({ services: [], handling_days: [1, 2, 3], return_days: [30, 60], currency: '' })
 const form = reactive({ immediate_pay: true, return_days: 30, return_payer: 'BUYER' })
-/** Eingaben je Versandzeile: id => service, cost, handling_days */
+/** Eingaben je Versandzeile: id => service, cost, handling_days, local_pickup */
 const versand = reactive({})
-watch(() => props.rows, zeilen => zeilen.forEach(z => { versand[z.id] ??= { service: null, cost: '', handling_days: 2 } }), { immediate: true })
+watch(() => props.rows, zeilen => zeilen.forEach(z => { versand[z.id] ??= { service: null, cost: '', handling_days: 2, local_pickup: false } }), { immediate: true })
 
 const zahler = computed(() => [
     { value: 'BUYER', title: t(`${P}.buyer`) },
@@ -104,6 +107,11 @@ const zahler = computed(() => [
 ])
 
 const fehlt = liste => props.missing.includes(liste)
+/** Versanddienste unter Überschriften nach den Gruppen von eBay, das Ausland zuletzt */
+const dienste = computed(() => ['STANDARD', 'ECONOMY', 'EXPEDITED', 'OTHER'].flatMap(gruppe => {
+    const eintraege = angebot.services.filter(s => s.category === gruppe)
+    return eintraege.length ? [{ type: 'subheader', title: t(`${P}.serviceGroup.${gruppe}`) }, ...eintraege] : []
+}))
 /** Nur Zeilen mit Versanddienst werden angelegt */
 const gewaehlt = computed(() => props.rows.filter(z => versand[z.id]?.service).map(z => ({ method_id: z.id, ...versand[z.id] })))
 const vollstaendig = computed(() => gewaehlt.value.every(z => z.cost !== '' && z.cost !== null && Number(z.cost) >= 0)

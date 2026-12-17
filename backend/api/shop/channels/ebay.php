@@ -700,7 +700,13 @@ function shopEbayPolicyOptions($db, int $kanal): array {
             || 'PICKUP' === (string)$dienst->ShippingCategory || ($arten && !in_array('Flat', $arten, true))) {
             continue;
         }
-        $dienste[$code] = ['value' => $code, 'title' => trim((string)$dienst->Description) ?: $code];
+        // Gruppe für die Auswahlliste; was eBay sonst nennt (OTHER, NONE …), steht unter OTHER
+        $gruppe = (string)$dienst->ShippingCategory;
+        $dienste[$code] = [
+            'value'    => $code,
+            'title'    => trim((string)$dienst->Description) ?: $code,
+            'category' => in_array($gruppe, ['STANDARD', 'ECONOMY', 'EXPEDITED'], true) ? $gruppe : 'OTHER',
+        ];
     }
     usort($dienste, fn($a, $b) => strnatcasecmp($a['title'], $b['title']));
 
@@ -738,7 +744,8 @@ function shopEbayPolicyOptions($db, int $kanal): array {
  * @param int $kanal eBay-Kanal
  * @param array $wahl immediate_pay, return_days, return_payer (BUYER, SELLER),
  *                    shipping (Liste aus method_id, 0 = allgemein; service,
- *                    cost, 0 = kostenlos; handling_days)
+ *                    cost, 0 = kostenlos; handling_days; local_pickup =
+ *                    Selbstabholung zusätzlich zum Versanddienst)
  * @return array created (Liste aus list, method_id, value, title), errors
  * @throws ApiError VALIDATION_ERROR, EBAY_API_ERROR
  */
@@ -807,7 +814,7 @@ function shopEbayCreatePolicies($db, int $kanal, array $wahl): array {
                     ],
                 ]],
             ]],
-        ]];
+        ] + (!empty($zeile['local_pickup']) ? ['localPickup' => true] : [])];
     }
 
     $ergebnis = ['created' => [], 'errors' => []];
