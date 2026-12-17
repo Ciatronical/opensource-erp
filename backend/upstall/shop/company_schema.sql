@@ -3539,7 +3539,7 @@ DELETE FROM defaults_oserp WHERE key IN ('shop_sites_dir', 'shop_publish_command
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_retention_days', '30') ON CONFLICT (key) DO NOTHING;
 -- shop_job_autorun: Neue Auftraege arbeitet das ERP von selbst ab, sobald sie
 -- entstehen (backend/api/shop/lib/autorun.php). 0 schaltet das ab; dann
--- bleibt es bei Cron und „Jetzt ausführen“.
+-- bleibt es bei „Jetzt ausführen“ und einem Cron mit --client=<id>.
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_autorun', '1') ON CONFLICT (key) DO NOTHING;
 -- Groesse der Vorschaubilder (laengste Seite in Pixeln), fuer alle HugoShops
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_thumbnail_size', '200') ON CONFLICT (key) DO NOTHING;
@@ -5072,6 +5072,14 @@ $$;
 -- Variante), sonst der Sammelartikel des Kanals. Stück = Menge × Los: bei
 -- übernommenen Angeboten das Los des Angebots, bei eingestellten die
 -- Mindestabnahme des Artikels (W10).
+--
+-- Eine Variante gilt nur, wenn sie dieselbe ist: gleiche SKU, sonst gleiche
+-- Merkmale (variationAspects gegen variation_text, Reihenfolge egal). Ist sie
+-- nicht zu erkennen, bleibt die Position ohne Angebot — eine andere Variante
+-- desselben Angebots wäre der falsche Artikel.
+--
+-- total ist der Betrag nach Rabatt: discountedLineItemCost liefert eBay nur
+-- bei rabattierten Positionen, lineItemCost ist der Betrag davor.
 CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb) RETURNS jsonb
     LANGUAGE sql STABLE AS $$
     WITH kanal AS (
@@ -5081,14 +5089,25 @@ CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb)
         SELECT l.ord, l.e,
                btrim(COALESCE(l.e ->> 'sku', '')) AS sku,
                btrim(COALESCE(l.e ->> 'legacyItemId', '')) AS item_id,
-               btrim(COALESCE(l.e ->> 'legacyVariationId', '')) AS variante
+               -- ohne Varianten lässt eBay die Kennung weg oder meldet 0
+               btrim(COALESCE(l.e ->> 'legacyVariationId', '')) NOT IN ('', '0') AS ist_variante,
+               -- beide Seiten gleich zerlegt und sortiert, siehe variation_text
+               (SELECT array_agg(t ORDER BY t)
+                  FROM regexp_split_to_table(
+                           (SELECT string_agg(lower((a ->> 'name') || ': ' || (a ->> 'value')), ', ')
+                              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(l.e -> 'variationAspects') = 'array'
+                                                             THEN l.e -> 'variationAspects' ELSE '[]'::jsonb END) a), ', ') t) AS merkmale
           FROM jsonb_array_elements(COALESCE(p_order -> 'lineItems', '[]'::jsonb)) WITH ORDINALITY l(e, ord)
     ), zuordnung AS (
         SELECT p.*,
                (SELECT x.id FROM parts x WHERE p.sku <> '' AND x.partnumber = p.sku AND NOT COALESCE(x.obsolete, false) LIMIT 1) AS per_sku,
                (SELECT li FROM ebay_listing_shop li
                  WHERE li.channel_id = p_channel_id AND li.item_id = p.item_id AND li.parts_id IS NOT NULL
-                 ORDER BY (li.variation_sku = p.sku) DESC, li.variation_sku = '' DESC LIMIT 1) AS angebot
+                   AND CASE WHEN li.variation_sku = '' THEN NOT p.ist_variante
+                            ELSE li.variation_sku = p.sku
+                                 OR p.merkmale = (SELECT array_agg(t ORDER BY t)
+                                                    FROM regexp_split_to_table(lower(li.variation_text), ', ') t) END
+                 ORDER BY (li.variation_sku = p.sku) DESC, (li.status = 'active') DESC, li.id LIMIT 1) AS angebot
           FROM pos p
     ), ergebnis AS (
         SELECT z.*,
@@ -5109,7 +5128,8 @@ CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb)
                'item_id',      e.item_id,
                'quantity',     GREATEST(COALESCE((e.e ->> 'quantity')::int, 1), 1),
                'pieces',       GREATEST(COALESCE((e.e ->> 'quantity')::int, 1), 1) * e.los,
-               'total',        COALESCE((e.e -> 'lineItemCost' ->> 'value')::numeric, 0),
+               'total',        COALESCE((e.e -> 'discountedLineItemCost' ->> 'value')::numeric,
+                                        (e.e -> 'lineItemCost' ->> 'value')::numeric, 0),
                'parts_id',     e.parts_id,
                'source',       e.quelle,
                'partnumber',   p.partnumber,
@@ -5139,7 +5159,13 @@ $$;
 --
 -- action = invoice: der Aufrufer legt die Rechnung an (customer_id leer =
 -- neuer Kunde) — Rechnungen schreibt PHP (createFakturaCore).
-CREATE OR REPLACE FUNCTION ebay_order_upsert(p_channel_id integer, p_order jsonb) RETURNS jsonb
+--
+-- p_timezone: Zeitzone von OSERP. import_since steht in Ortszeit (so trägt es
+-- der Benutzer ein), die Bestellzeit von eBay wird in UTC festgehalten —
+-- verglichen wird in UTC. Die Zeitzone der Datenbank taugt dafür nicht, sie
+-- kann von der in OSERP eingestellten abweichen.
+DROP FUNCTION IF EXISTS ebay_order_upsert(integer, jsonb);
+CREATE OR REPLACE FUNCTION ebay_order_upsert(p_channel_id integer, p_order jsonb, p_timezone text) RETURNS jsonb
     LANGUAGE plpgsql AS $$
 DECLARE
     v_kanal     sales_channel_shop;
@@ -5157,7 +5183,7 @@ DECLARE
 BEGIN
     v_neu := NOT EXISTS (SELECT 1 FROM ebay_orders WHERE ebay_order_id = p_order ->> 'orderId');
     SELECT * INTO v_kanal FROM sales_channel_shop WHERE id = p_channel_id;
-    v_ab := NULLIF(btrim(v_kanal.settings ->> 'import_since'), '')::timestamp;
+    v_ab := NULLIF(btrim(v_kanal.settings ->> 'import_since'), '')::timestamp AT TIME ZONE p_timezone AT TIME ZONE 'UTC';
     v_auto := COALESCE(lower(btrim(v_kanal.settings ->> 'auto_invoice')), '1') IN ('1', 't', 'true', 'on');
 
     INSERT INTO ebay_orders (ebay_order_id, buyer_username, order_status, total, raw, channel_id, state,

@@ -108,8 +108,15 @@ Webseite (`dev/shop-medienbibliothek.md`).
 ```
 php tools/shop-publish.php [--client=<id>] [--db=<name>] [--limit=500]
                            [--no-build] [--quiet] [--reconcile-payments]
+php tools/shop-publish.php --all-clients [weitere Optionen]
 php tools/shop-publish.php --list-clients
 ```
+
+`--all-clients` führt den Lauf nacheinander für jeden Mandanten mit aktiver
+Shop-Erweiterung aus, je Mandant in einem eigenen Prozess. Übersprungen werden
+Mandanten mit `background_services_disabled = 1` (Test-Datenbank) oder
+`shop_job_autorun = 0` in `defaults_oserp`; für sie bleibt ein Eintrag mit
+`--client=<id>` möglich. Nicht zusammen mit `--client`, `--db`, `--ids`, `--auto`.
 
 Ein Lauf tut der Reihe nach:
 
@@ -156,12 +163,17 @@ Je Mandant läuft nur einer. Zwei Sperren sichern das:
 
 Ein zweiter Lauf endet damit ohne Fehler, nachdem er das gemeldet hat. Der
 Rückgabewert ist 1, sobald ein Auftrag
-fehlgeschlagen ist — so meldet sich der Cron. Beispiel:
+fehlgeschlagen ist — so meldet sich der Cron. Lässt sich die Sperrdatei nicht schreiben, ist das ein
+Fehler (Fehlerausgabe, Protokoll, Rückgabewert 1) und kein laufender Lauf.
+
+Die Cron-Einträge legt `install/install.sh --only cron` in `/etc/cron.d/oserp` an:
 
 ```
-*/5 * * * *  php /pfad/tools/shop-publish.php --client=1 --quiet
-17 * * * *   php /pfad/tools/shop-publish.php --client=1 --quiet --reconcile-payments
+*/5 * * * * www-data cd /pfad && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1
+17 * * * * www-data cd /pfad && php tools/shop-publish.php --all-clients --quiet --reconcile-payments >> backend/log/shop-publish.log 2>&1
 ```
+
+Von Hand ebenso als Webserver-Benutzer starten (`sudo -u www-data php …`).
 
 ## Aufträge
 
@@ -310,7 +322,8 @@ sie entstehen; niemand muss dafür in die Auftragsliste.
   wirkt nach außen und kann Geld kosten. Sie bleiben beim Cron und bei „Jetzt
   ausführen“.
 - Abschalten je Firma: `shop_job_autorun = 0` in `defaults_oserp` (Vorgabe 1,
-  noch ohne Feld in der Firmenkonfiguration). **Für die Kopie einer
+  noch ohne Feld in der Firmenkonfiguration). Auch
+  `--all-clients` überspringt die Firma dann. **Für die Kopie einer
   Firmen-Datenbank zum Testen abschalten** — sie veröffentlicht sonst auf
   dieselbe Webseite wie das Original.
 - Voraussetzungen wie bei „Jetzt ausführen“ (unten). Der Cron bleibt für den

@@ -279,7 +279,8 @@ function decideEbayOrder($data) {
     try {
         $ergebnis = shopEbayInvoiceOrder($db, $id, $kunde > 0 ? $kunde : null, !empty($data['update_address']), shopEbayLogin() ?: 'user');
     } catch (ApiError $e) {
-        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler WHERE id = :id",
+        // Hat ein anderer Lauf sie inzwischen abgerechnet, bleibt sie abgerechnet
+        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler WHERE id = :id AND ar_id IS NULL",
                      [':fehler' => $e->getMessage(), ':id' => $id]);
         throw $e;
     }
@@ -324,7 +325,11 @@ function acceptEbayOrderSuggestions($data) {
                                  in_array($zeile['umgezogen'], [true, 't', 1, '1'], true), $wer);
             $gut++;
         } catch (\Throwable $e) {
-            $db->execute("UPDATE ebay_orders SET error = :fehler WHERE id = :id", [':fehler' => $e->getMessage(), ':id' => (int)$zeile['id']]);
+            // Ein anderer Lauf (Cron) war schneller — die Rechnung gibt es, kein Fehler
+            if ($e instanceof ApiError && 'EBAY_ORDER_INVOICED' === $e->getId()) {
+                continue;
+            }
+            $db->execute("UPDATE ebay_orders SET error = :fehler WHERE id = :id AND ar_id IS NULL", [':fehler' => $e->getMessage(), ':id' => (int)$zeile['id']]);
             $fehler[] = $e->getMessage();
         }
     }

@@ -41,7 +41,9 @@ von Hand prüfen, Produktseiten mit KI gestalten.
 - **E4 Bestellungen erst festhalten, dann abrechnen.** `ebay_order_upsert` ist
   die eine Regel (bezahlt? storniert? vor `import_since`? Käufer klar?); PHP legt
   nur die Rechnung an. Abruf nach Änderungsdatum mit 10 Minuten Überlappung —
-  Wiederholungen sind gefahrlos.
+  Wiederholungen sind gefahrlos. `shopEbayInvoiceOrder` sperrt die Bestellung
+  (`FOR UPDATE`), damit Cron und Board nicht zwei Rechnungen anlegen.
+  `import_since` ist Ortszeit, `ordered_at` UTC; verglichen wird in UTC.
 - **E5 Käuferabgleich in SQL mit Punkten und Gründen** (`ebay_customer_match`).
   Sicher ≥ 85 ohne zweiten in Reichweite, neu < 40. „Straße ähnlich“ nur bei
   gleicher Hausnummer — sonst wurden Nachbarn Kandidaten. Lernen über
@@ -57,14 +59,25 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   Aufbau in `parts_channel_shop.settings.page`, HTML in `description`, Titel in
   `title`; Merkmale gehen als `aspects` (Inventory) bzw. `ItemSpecifics` (Trading).
 
+- **E9 Varianten nur bei sicherer Übereinstimmung** (2026-12-16): gleiche SKU,
+  sonst gleiche Merkmale (`variationAspects`). Eine nicht erkannte Variante wird
+  nie durch eine andere desselben Angebots ersetzt — es gilt der Sammelartikel,
+  ohne ihn die Prüfung. Menge und Preis einer Variante ohne SKU ändert
+  `shopEbayReviseVariation` über `ReviseFixedPriceItem` mit den Merkmalen aus
+  `GetItem`; `ReviseInventoryStatus` kennt Varianten nur über die SKU.
+- **E10 Beträge nach Rabatt** (2026-12-16): `discountedLineItemCost` vor
+  `lineItemCost`, Versand abzüglich `deliveryDiscount` — sonst passt die Summe
+  nicht zum gezahlten Betrag und die Rechnung bleibt ungebucht.
+
 ## Offen
 
 - Gegen ein echtes eBay-Konto bzw. die Sandbox noch nicht gelaufen (keine
   Zugangsdaten auf dem Entwicklungsrechner). Zuerst in der Sandbox prüfen:
   Verbinden, GetSellerList mit `OutputSelector`, ReviseInventoryStatus,
-  shipping_fulfillment, `buyerRegistrationAddress` in den Bestellungen.
+  shipping_fulfillment, `buyerRegistrationAddress` in den Bestellungen, eine
+  Variante ohne SKU (`variationAspects`; Abgleich ändert nur diese Variante) und eine Bestellung mit Artikel- und
+  Versandrabatt.
 - eBay-Auszahlungen (Sammelzahlungen) im Banking zuordnen — wie SumUp/Flatpay.
 - Richtlinien und Lagerorte als Auswahl (`getEbaySellerSetup`) und „Lagerort anlegen“
   (`createEbayLocation`) und Geschäftsrichtlinien freischalten (`optInEbayPolicies`)
   sind gebaut, aber noch nicht vollständig gegen eBay gelaufen.
-- 19 Sprachen der neuen Texte.

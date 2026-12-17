@@ -22,6 +22,17 @@
     <NavbarView />
     <v-container fluid>
         <page-header :title="t('ShopView.ebay.title')" :subtitle="untertitel" :back-to="{ name: 'shop-overview' }">
+            <!-- Name des Kanals führt zu seinen Einstellungen -->
+            <template v-if="board && darfKanaele" #subtitle>
+                <router-link
+                    :to="{ name: 'shop-channels', query: { channel: kanalId } }"
+                    :title="t('ShopView.channelConfig.settings', { name: kanal.name || t('ShopView.ebay.title') })"
+                    class="kanal-link"
+                >
+                    {{ untertitel }}
+                    <v-icon size="x-small" icon="mdi-cog-outline" />
+                </router-link>
+            </template>
             <template v-if="board">
                 <v-chip v-if="kanal.connected" size="small" color="success" variant="flat" prepend-icon="mdi-link-variant">
                     {{ kanal.account || t('ShopView.ebay.connected') }}
@@ -731,4 +742,6 @@ onBeforeUnmount(() => window.removeEventListener('message', nachrichtEmpfangen))
 
 <style scoped>
 .positionen { max-width: 340px; }
+.kanal-link { color: inherit; text-decoration: none; }
+.kanal-link:hover, .kanal-link:focus-visible { text-decoration: underline; }
 </style>

@@ -23,7 +23,8 @@
 // hinterher.
 //
 // Abschalten: shop_job_autorun = 0 in defaults_oserp. Dann bleibt es bei
-// Cron und „Jetzt ausführen“.
+// „Jetzt ausführen“ und einem Cron mit --client=<id>; --all-clients überspringt
+// die Firma.
 
 /**
  * Startet den Läufer, wenn diese Anfrage Aufträge angelegt hat

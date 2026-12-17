@@ -119,7 +119,7 @@ declare -A STEP_DESC=(
   [go2rtc]="go2rtc Stream-Server als systemd-Dienst"
   [camera_monitor]="Kamera-Objekterkennung als systemd-Dienst"
   [camera_sudoers]="sudoers-Regel damit die UI die Kameradienste steuern darf"
-  [cron]="Cronjobs (WhatsApp-Reminder, eBay, Nachbuchen, asanetwork ...)"
+  [cron]="Cronjobs (WhatsApp-Reminder, eBay, Shop, Nachbuchen, asanetwork ...)"
   [dyndns]="DynDNS-Updater + systemd-Timer (Zugang in /etc/oserp/dyndns.conf)"
   [asterisk]="Asterisk/CRMTI-Telefonie (Paket + Konfig-Gerüst)"
   [borg]="Borg-Backup zur Storage Box (install/storage_backup, fragt Zugang ab, backup.env bleibt erhalten)"
@@ -865,7 +865,7 @@ setup_camera_sudoers() {
 setup_cron() {
     step "Cronjobs"
     local frag="/etc/cron.d/oserp"
-    # System-cron.d: läuft als OSERP_USER, Pfade absolut. Nur vorhandene CLIs eintragen.
+    # System-cron.d: läuft als OSERP_USER (Shop: www-data), Pfade absolut. Nur vorhandene CLIs eintragen.
     sudo tee "$frag" >/dev/null <<EOF
 # OpensourceERP Cronjobs — erzeugt von install.sh
 SHELL=/bin/bash
@@ -880,9 +880,15 @@ MAILTO=""
 30 2 * * * $OSERP_USER cd $OSERP_ROOT && php backend/cli/post-unbooked-invoices.php >> log/post-unbooked.log 2>&1
 # Wiederkehrende Rechnungen erzeugen (täglich morgens)
 30 5 * * * $OSERP_USER cd $OSERP_ROOT && php backend/cli/recurring-invoices.php >> log/recurring-invoices.log 2>&1
+# Shop: offene Aufträge und Pflege der Webseiten, alle Mandanten mit Shop-Erweiterung (alle 5 Minuten)
+# Als www-data: Cron und „Jetzt ausführen“ teilen sich Sperre und Bereitstellung in backend/tmp/
+*/5 * * * * www-data cd $OSERP_ROOT && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1
+# Shop: schwebende PayPal-Zahlungen und Kleinanzeigen-Anfragen (stündlich)
+17 * * * * www-data cd $OSERP_ROOT && php tools/shop-publish.php --all-clients --quiet --reconcile-payments >> backend/log/shop-publish.log 2>&1
 EOF
     sudo chmod 644 "$frag"
     ok "Cron-Fragment: $frag"
+    todo "Shop: offene eBay- und Kleinanzeigen-Aufträge gehen jetzt von selbst hinaus — Auftragsliste prüfen; ältere eigene Cron-Einträge für tools/shop-publish.php entfernen"
     todo "asanetwork-Sweep (project_esitronic_asanetwork) und weitere Jobs bei Bedarf ergänzen"
 }
 

@@ -263,6 +263,23 @@ dass der Versand ohne Browser weiterlaeuft.
 
 Nur ein Mandant: `--client <id>`. Details in `docs/features/rundschreiben.md`.
 
+### Shop (Veröffentlichung, Zahlungsabgleich, Marktplätze)
+
+`install.sh` trägt beide Zeilen im Schritt `cron` in `/etc/cron.d/oserp` ein. Sie
+durchlaufen alle Mandanten mit aktiver Shop-Erweiterung:
+
+```
+*/5 * * * * www-data cd /home/work/opensource-erp && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1
+17 * * * * www-data cd /home/work/opensource-erp && php tools/shop-publish.php --all-clients --quiet --reconcile-payments >> backend/log/shop-publish.log 2>&1
+```
+
+Der Benutzer muss der von PHP-FPM sein (hier `www-data`), weil Cron und „Jetzt
+ausführen“ dieselben Dateien in `backend/tmp/` schreiben. Offene Aufträge für
+eBay und Kleinanzeigen gehen damit ohne weiteres Zutun hinaus; vor dem
+Einrichten die Auftragsliste prüfen. Testkopien einer Firmen-Datenbank werden
+übersprungen, wenn dort `background_services_disabled = 1` oder
+`shop_job_autorun = 0` steht. Details in `dev/shop-betrieb.md`.
+
 ### WhatsApp-Erinnerungen (Termine + HU)
 
 Automatischer Versand von WhatsApp-Erinnerungen an Kunden. Das Script durchlauft alle Mandanten und versendet:

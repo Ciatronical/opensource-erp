@@ -14,6 +14,7 @@
 //   Abgleich    Für zugeordnete Angebote ändert shopEbayReviseLegacy() Menge,
 //               Preis und Text des bestehenden Angebots (ReviseInventoryStatus,
 //               ReviseFixedPriceItem) — je nach legacy_sync des Kanals.
+//               Varianten ohne SKU: shopEbayReviseVariation().
 //
 // Die Trading-API nimmt dasselbe OAuth-Token wie die REST-Aufrufe.
 
@@ -363,10 +364,7 @@ function shopEbayListingRows(SimpleXMLElement $item): array {
 
     $zeilen = [];
     foreach ($item->Variations->Variation as $variante) {
-        $text = [];
-        foreach ($variante->VariationSpecifics->NameValueList ?? [] as $nv) {
-            $text[] = (string)$nv->Name.': '.(string)$nv->Value;
-        }
+        $text = shopEbayVariationText($variante);
         $verkauft = (int)($variante->SellingStatus->QuantitySold ?? 0);
         $sku = trim((string)$variante->SKU);
         $zeilen[] = array_merge($basis, [
@@ -379,6 +377,23 @@ function shopEbayListingRows(SimpleXMLElement $item): array {
         ]);
     }
     return $zeilen;
+}
+
+/**
+ * Merkmale einer Variante als Texte „Name: Wert“
+ *
+ * Mit ' / ' verbunden sind sie die Kennung (variation_sku) einer Variante
+ * ohne SKU, mit ', ' ihre Anzeige (variation_text).
+ *
+ * @param SimpleXMLElement $variante Variation
+ * @return array
+ */
+function shopEbayVariationText(SimpleXMLElement $variante): array {
+    $text = [];
+    foreach ($variante->VariationSpecifics->NameValueList ?? [] as $nv) {
+        $text[] = (string)$nv->Name.': '.(string)$nv->Value;
+    }
+    return $text;
 }
 
 /**
@@ -479,6 +494,56 @@ function shopEbayUnitAspects(array $merkmale, array $inhalt, int $los, string $m
 }
 
 /**
+ * Ändert Menge und Preis einer Variante ohne SKU
+ *
+ * ReviseInventoryStatus kennt Varianten nur über ihre SKU. Ohne SKU geht es
+ * über ReviseFixedPriceItem mit den Merkmalen der Variante. Sie kommen frisch
+ * aus GetItem statt aus dem gemerkten Text: so stimmen Namen und Werte genau,
+ * und ohne neuen Preis geht der jetzige mit — eBay verlangt ihn je Variante,
+ * der gemerkte könnte eine Änderung im Seller Hub zurücknehmen. Gesendet wird
+ * nur diese Variante, die übrigen bleiben, wie sie sind.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param string $itemId eBay-Artikelnummer
+ * @param string $kennung variation_sku des Angebots („Farbe: Rot / Größe: XL“)
+ * @param int $menge neue Menge
+ * @param string|null $preis neuer Preis, null = unverändert
+ * @return void
+ * @throws ApiError EBAY_VARIATION_NOT_FOUND, EBAY_API_ERROR
+ */
+function shopEbayReviseVariation($db, int $kanal, string $itemId, string $kennung, int $menge, ?string $preis): void {
+    $item = '<ItemID>'.shopEbayXml($itemId).'</ItemID>';
+    $xml = shopEbayTrading($db, $kanal, 'GetItem', $item.'<DetailLevel>ReturnAll</DetailLevel>'
+        .'<OutputSelector>Item.Variations</OutputSelector><OutputSelector>Ack</OutputSelector><OutputSelector>Errors</OutputSelector>');
+
+    $gefunden = null;
+    foreach ($xml->Item->Variations->Variation ?? [] as $variante) {
+        if (implode(' / ', shopEbayVariationText($variante)) === $kennung) {
+            $gefunden = $variante;
+            break;
+        }
+    }
+    if (null === $gefunden) {
+        throw new ApiError('EBAY_VARIATION_NOT_FOUND', 'Variante „'.$kennung.'“ gibt es im Angebot '.$itemId
+            .' nicht mehr — Angebote neu abgleichen und die Variante wieder zuordnen');
+    }
+
+    $merkmale = '';
+    foreach ($gefunden->VariationSpecifics->NameValueList as $nv) {
+        $merkmale .= '<NameValueList><Name>'.shopEbayXml((string)$nv->Name).'</Name><Value>'.shopEbayXml((string)$nv->Value).'</Value></NameValueList>';
+    }
+    // Hat die Variante inzwischen eine SKU, geht sie mit — sonst verlöre sie sie
+    $sku = trim((string)$gefunden->SKU);
+    shopEbayTrading($db, $kanal, 'ReviseFixedPriceItem', '<Item>'.$item.'<Variations><Variation>'
+        .('' !== $sku ? '<SKU>'.shopEbayXml($sku).'</SKU>' : '')
+        .'<StartPrice>'.($preis ?? shopEbayXml((string)$gefunden->StartPrice)).'</StartPrice>'
+        .'<Quantity>'.$menge.'</Quantity>'
+        .'<VariationSpecifics>'.$merkmale.'</VariationSpecifics>'
+        .'</Variation></Variations></Item>');
+}
+
+/**
  * Gleicht ein übernommenes Angebot mit dem Artikel ab
  *
  * Was geschrieben wird, sagt legacy_sync des Kanals:
@@ -506,6 +571,8 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
                 pe.content_qty, pe.content_unit,
                 COALESCE(NULLIF(c.settings ->> 'marketplace_id', ''), 'EBAY_DE') AS markt,
                 COALESCE(NULLIF(c.settings ->> 'legacy_sync', ''), 'off') AS modus,
+                -- Variante ohne SKU: als Kennung dient der Text ihrer Merkmale
+                l.variation_sku <> '' AND replace(l.variation_sku, ' / ', ', ') = replace(l.variation_text, ' / ', ', ') AS ohne_sku,
                 COALESCE(l.lot_size, 1) AS los, l.listing_type, l.quantity AS menge_ebay, l.price AS preis_ebay, l.id AS listing_id,
                 CASE WHEN shop_part_available(p.id, c.id) AND NOT COALESCE(p.obsolete, false)
                      THEN FLOOR(shop_part_offer_quantity(p.id) / GREATEST(COALESCE(l.lot_size, 1), 1)::numeric)::int ELSE 0 END AS menge,
@@ -524,17 +591,20 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
     }
 
     $teile = [];
-    $itemXml = '<ItemID>'.shopEbayXml((string)$z['item_id']).'</ItemID>'
-        .('' !== $z['variante'] ? '<SKU>'.shopEbayXml((string)$z['variante']).'</SKU>' : '');
-
     // Menge und Preis — nur bei Festpreisangeboten
     $festpreis = in_array($z['listing_type'] ?? 'FixedPriceItem', ['FixedPriceItem', 'StoresFixedPrice', null, ''], true);
     if ('off' !== $z['modus'] && $festpreis) {
         $preis = 'stock_price' === $z['modus'] ? number_format((float)$z['preis'], 2, '.', '') : null;
-        $xml = '<InventoryStatus>'.$itemXml.'<Quantity>'.(int)$z['menge'].'</Quantity>'
-            .(null !== $preis ? '<StartPrice>'.$preis.'</StartPrice>' : '').'</InventoryStatus>';
         try {
-            shopEbayTrading($db, $kanal, 'ReviseInventoryStatus', $xml);
+            if (in_array($z['ohne_sku'], [true, 't', 1, '1'], true)) {
+                shopEbayReviseVariation($db, $kanal, (string)$z['item_id'], (string)$z['variante'], (int)$z['menge'], $preis);
+            } else {
+                shopEbayTrading($db, $kanal, 'ReviseInventoryStatus',
+                    '<InventoryStatus><ItemID>'.shopEbayXml((string)$z['item_id']).'</ItemID>'
+                    .('' !== $z['variante'] ? '<SKU>'.shopEbayXml((string)$z['variante']).'</SKU>' : '')
+                    .'<Quantity>'.(int)$z['menge'].'</Quantity>'
+                    .(null !== $preis ? '<StartPrice>'.$preis.'</StartPrice>' : '').'</InventoryStatus>');
+            }
         } catch (ApiError $e) {
             $hinweis = 0 === (int)$z['menge']
                 ? ' — Menge 0 nimmt eBay nur mit der Option „Nicht vorrätige Artikel weiter anzeigen“ im eBay-Konto an'
