@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Ingen annonser i dette filteret",
                 "ended": "avsluttet",
                 "lot": "Parti på {anzahl}",
-                "oversellHint": "Mer tilgjengelig hos eBay enn på lager",
-                "stockDiffHint": "Antall hos eBay avviker fra lageret",
+                "quantityHint": "Det andre tallet er antallet OSERP tilbyr: lagerbeholdningen, for dropshipping-varer minst det tilbudte antallet fra firmakonfigurasjonen.",
+                "oversellHint": "Mer tilgjengelig hos eBay enn OSERP tilbyr",
+                "stockDiffHint": "Antall hos eBay avviker fra antallet i OSERP",
                 "priceDiffHint": "Pris i OSERP (kanalpris, brutto)",
                 "designPage": "Utform produktside",
                 "unlink": "Fjern tilknytning",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Ingen butikk-lagerplass satt opp – beholdning ble ikke bokført (Firmakonfigurasjon → Butikk).",
                 "col": {
                     "title": "Annonse",
-                    "quantity": "eBay / lager",
+                    "quantity": "eBay / OSERP",
                     "price": "Pris",
                     "part": "Artikkel i OSERP"
                 },

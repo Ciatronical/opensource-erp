@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Šajā filtrā nav sludinājumu",
                 "ended": "beidzies",
                 "lot": "Komplekts pa {anzahl}",
-                "oversellHint": "eBay pieejams vairāk nekā noliktavā",
-                "stockDiffHint": "Daudzums eBay atšķiras no noliktavas",
+                "quantityHint": "Otrais skaitlis ir daudzums, ko piedāvā OSERP: noliktavas atlikums, dropshipping precēm vismaz uzņēmuma iestatījumos norādītais piedāvātais daudzums.",
+                "oversellHint": "eBay pieejams vairāk, nekā piedāvā OSERP",
+                "stockDiffHint": "Daudzums eBay atšķiras no daudzuma OSERP",
                 "priceDiffHint": "Cena OSERP (kanāla cena, bruto)",
                 "designPage": "Veidot produkta lapu",
                 "unlink": "Atsaistīt",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Nav iestatīta veikala noliktavas vieta – krājums netika iegrāmatots (Uzņēmuma konfigurācija → Veikals).",
                 "col": {
                     "title": "Sludinājums",
-                    "quantity": "eBay / noliktava",
+                    "quantity": "eBay / OSERP",
                     "price": "Cena",
                     "part": "Artikuls OSERP"
                 },

@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Šiame filtre skelbimų nėra",
                 "ended": "baigtas",
                 "lot": "Partija po {anzahl}",
-                "oversellHint": "eBay prieinama daugiau nei sandėlyje",
-                "stockDiffHint": "Kiekis eBay skiriasi nuo sandėlio",
+                "quantityHint": "Antrasis skaičius yra OSERP siūlomas kiekis: sandėlio likutis, o dropshipping prekių – bent įmonės nustatymuose nurodytas siūlomas kiekis.",
+                "oversellHint": "eBay prieinama daugiau, nei siūlo OSERP",
+                "stockDiffHint": "Kiekis eBay skiriasi nuo kiekio OSERP",
                 "priceDiffHint": "Kaina OSERP (kanalo kaina, su PVM)",
                 "designPage": "Kurti prekės puslapį",
                 "unlink": "Atsieti",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Parduotuvės sandėlio vieta nenustatyta – likutis neužregistruotas (Įmonės konfigūracija → Parduotuvė).",
                 "col": {
                     "title": "Skelbimas",
-                    "quantity": "eBay / sandėlis",
+                    "quantity": "eBay / OSERP",
                     "price": "Kaina",
                     "part": "Prekė OSERP"
                 },

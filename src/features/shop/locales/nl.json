@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Geen aanbiedingen in dit filter",
                 "ended": "beëindigd",
                 "lot": "Partij van {anzahl}",
-                "oversellHint": "Bij eBay meer beschikbaar dan in het magazijn",
-                "stockDiffHint": "Aantal bij eBay wijkt af van het magazijn",
+                "quantityHint": "Het tweede getal is het aantal dat OSERP aanbiedt: de voorraad, bij dropshipping-artikelen minstens het aangeboden aantal uit de bedrijfsconfiguratie.",
+                "oversellHint": "Bij eBay meer beschikbaar dan OSERP aanbiedt",
+                "stockDiffHint": "Aantal bij eBay wijkt af van het aantal in OSERP",
                 "priceDiffHint": "Prijs in OSERP (kanaalprijs, bruto)",
                 "designPage": "Productpagina ontwerpen",
                 "unlink": "Koppeling opheffen",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Geen shop-magazijnlocatie ingericht – voorraad is niet geboekt (Bedrijfsconfiguratie → Shop).",
                 "col": {
                     "title": "Aanbieding",
-                    "quantity": "eBay / magazijn",
+                    "quantity": "eBay / OSERP",
                     "price": "Prijs",
                     "part": "Artikel in OSERP"
                 },

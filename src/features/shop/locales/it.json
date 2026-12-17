@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Nessuna inserzione in questo filtro",
                 "ended": "terminata",
                 "lot": "Lotto da {anzahl}",
-                "oversellHint": "Su eBay disponibile più che in magazzino",
-                "stockDiffHint": "La quantità su eBay differisce dal magazzino",
+                "quantityHint": "Il secondo numero è la quantità offerta da OSERP: la giacenza o, per gli articoli in dropshipping, almeno la quantità offerta impostata nella configurazione aziendale.",
+                "oversellHint": "Su eBay disponibile più di quanto offre OSERP",
+                "stockDiffHint": "La quantità su eBay differisce dalla quantità in OSERP",
                 "priceDiffHint": "Prezzo in OSERP (prezzo del canale, lordo)",
                 "designPage": "Progetta pagina prodotto",
                 "unlink": "Scollega",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Nessuna ubicazione di magazzino shop configurata – la giacenza non è stata registrata (Configurazione azienda → Shop).",
                 "col": {
                     "title": "Inserzione",
-                    "quantity": "eBay / magazzino",
+                    "quantity": "eBay / OSERP",
                     "price": "Prezzo",
                     "part": "Articolo in OSERP"
                 },

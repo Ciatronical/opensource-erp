@@ -24,7 +24,7 @@
       "obsolete": "Veraltet / Nicht mehr verwenden",
       "partnumberHint": "Leer lassen, um die nächste freie Nummer zu vergeben",
       "stockable": "Lagerfähig",
-      "stockableHint": "Bestand wird nur für lagerfähige Artikel geführt",
+      "stockableHint": "Kennzeichnet Ware mit eigenem Lagerbestand. Wird bei einer Lagerbuchung automatisch eingeschaltet.",
       "rop": "Meldebestand",
       "ropHint": "Leer = keine Überwachung",
       "defaultWarehouse": "Standardlager",

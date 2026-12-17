@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Aucune annonce dans ce filtre",
                 "ended": "terminée",
                 "lot": "Lot de {anzahl}",
-                "oversellHint": "Plus disponible sur eBay qu'en stock",
-                "stockDiffHint": "La quantité sur eBay diffère du stock",
+                "quantityHint": "Le second nombre est la quantité proposée par OSERP : le stock ou, pour les articles en dropshipping, au moins la quantité proposée définie dans la configuration de l’entreprise.",
+                "oversellHint": "Plus disponible sur eBay que ce que propose OSERP",
+                "stockDiffHint": "La quantité sur eBay diffère de la quantité dans OSERP",
                 "priceDiffHint": "Prix dans OSERP (prix du canal, TTC)",
                 "designPage": "Concevoir la page produit",
                 "unlink": "Dissocier",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Aucun emplacement de stock boutique configuré – le stock n'a pas été comptabilisé (Configuration de l'entreprise → Boutique).",
                 "col": {
                     "title": "Annonce",
-                    "quantity": "eBay / stock",
+                    "quantity": "eBay / OSERP",
                     "price": "Prix",
                     "part": "Article dans OSERP"
                 },

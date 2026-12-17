@@ -24,7 +24,7 @@
             "obsolete": "Forael det / Brug ikke laengere",
             "partnumberHint": "Lad feltet stå tomt for at tildele det næste ledige nummer",
             "stockable": "Lagerført",
-            "stockableHint": "Beholdning føres kun for lagerførte varer",
+            "stockableHint": "Markerer varer med egen lagerbeholdning. Slås automatisk til ved en lagerpostering.",
             "rop": "Genbestillingspunkt",
             "ropHint": "Tom = ingen overvågning",
             "defaultWarehouse": "Standardlager",

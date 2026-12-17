@@ -1216,8 +1216,9 @@
                 "noneInFilter": "V tomto filtru nejsou žádné nabídky",
                 "ended": "ukončeno",
                 "lot": "Sada po {anzahl}",
-                "oversellHint": "Na eBay dostupné více než na skladě",
-                "stockDiffHint": "Množství na eBay se liší od skladu",
+                "quantityHint": "Druhé číslo je množství, které nabízí OSERP: stav skladu, u dropshippingových položek nejméně nabízené množství z nastavení firmy.",
+                "oversellHint": "Na eBay dostupné více, než nabízí OSERP",
+                "stockDiffHint": "Množství na eBay se liší od množství v OSERP",
                 "priceDiffHint": "Cena v OSERP (cena kanálu, s DPH)",
                 "designPage": "Navrhnout produktovou stránku",
                 "unlink": "Zrušit přiřazení",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Není nastaveno skladové místo shopu – zásoba nebyla zaúčtována (Konfigurace firmy → Shop).",
                 "col": {
                     "title": "Nabídka",
-                    "quantity": "eBay / sklad",
+                    "quantity": "eBay / OSERP",
                     "price": "Cena",
                     "part": "Položka v OSERP"
                 },

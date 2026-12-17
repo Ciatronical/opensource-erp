@@ -1216,8 +1216,9 @@
                 "noneInFilter": "此筛选条件下没有刊登",
                 "ended": "已结束",
                 "lot": "{anzahl} 件装",
-                "oversellHint": "eBay 上可售数量多于库存",
-                "stockDiffHint": "eBay 上的数量与库存不同",
+                "quantityHint": "第二个数字是 OSERP 提供的数量：即库存数量；代发货商品则至少为公司配置中设定的供应数量。",
+                "oversellHint": "eBay 上可售数量多于 OSERP 提供的数量",
+                "stockDiffHint": "eBay 上的数量与 OSERP 中的数量不同",
                 "priceDiffHint": "OSERP 中的价格（渠道价格，含税）",
                 "designPage": "设计商品页面",
                 "unlink": "解除关联",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "未设置商店库位，库存未记账（公司配置 → 商店）。",
                 "col": {
                     "title": "刊登",
-                    "quantity": "eBay / 库存",
+                    "quantity": "eBay / OSERP",
                     "price": "价格",
                     "part": "OSERP 中的商品"
                 },

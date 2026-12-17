@@ -714,7 +714,9 @@ function shopEbayPageData($db, int $kanal, int $partsId): ?array {
          ), artikel AS (
              SELECT p.id, p.partnumber, p.description, p.notes, p.ean, p.unit, p.onhand, p.weight,
                     (SELECT pg.partsgroup FROM partsgroup pg WHERE pg.id = p.partsgroup_id) AS partsgroup,
-                    pc.title, pc.description AS kanal_text, pc.settings -> 'page' AS seite, COALESCE(pc.active, false) AS im_kanal,
+                    pc.title, pc.description AS kanal_text, COALESCE(pc.active, false) AS im_kanal,
+                    -- nur ein vollständiger Aufbau zählt als gespeicherte Seite
+                    CASE WHEN jsonb_typeof(pc.settings -> 'page') = 'object' THEN pc.settings -> 'page' END AS seite,
                     pe.hugoshop_technical_data AS technik, pe.hugoshop_properties AS eigenschaften
                FROM parts p
                LEFT JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal_zeile AS integer)
@@ -739,7 +741,8 @@ function shopEbayPageData($db, int $kanal, int $partsId): ?array {
                                FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.eigenschaften) = 'array' THEN a.eigenschaften ELSE '[]' END) x) t
          ), merkmale AS (
              SELECT COALESCE(jsonb_agg(jsonb_build_object('name', e.key, 'value', e.value)), '[]'::jsonb) AS aspects
-               FROM angebot g, jsonb_each_text(COALESCE(g.raw -> 'specifics', '{}'::jsonb)) e
+               -- ohne Merkmale steht dort eine leere Liste statt eines Objekts
+               FROM angebot g, jsonb_each_text(CASE WHEN jsonb_typeof(g.raw -> 'specifics') = 'object' THEN g.raw -> 'specifics' ELSE '{}'::jsonb END) e
          )
          SELECT jsonb_build_object(
              'page', COALESCE(a.seite, jsonb_build_object(

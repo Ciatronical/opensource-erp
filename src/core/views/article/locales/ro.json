@@ -24,7 +24,7 @@
             "obsolete": "Expirat / Nu mai utiliza",
             "partnumberHint": "Lăsați gol pentru a atribui următorul număr liber",
             "stockable": "Stocabil",
-            "stockableHint": "Stocul este urmărit doar pentru articolele stocabile",
+            "stockableHint": "Marchează marfa cu stoc propriu. Se activează automat la o mișcare de stoc.",
             "rop": "Stoc minim",
             "ropHint": "Gol = fără monitorizare",
             "defaultWarehouse": "Depozit implicit",

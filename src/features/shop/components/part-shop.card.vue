@@ -790,40 +790,40 @@
                                             · {{ t('ShopView.partCard.listingId', { id: kanal.external_id }) }}
                                         </span>
                                         <div v-if="kanal.sync_error" class="text-caption">{{ kanal.sync_error }}</div>
-                                        <!-- eBay: nur diesen Kanal veröffentlichen; Produktseite im
-                                             eBay-Board gestalten (dev/shop-ebay.md) -->
-                                        <div v-if="kanal.type === 'ebay'" class="mt-2 d-flex flex-wrap ga-2">
-                                            <v-btn
-                                                v-if="kanal.active && veroeffentlichbar"
-                                                size="small"
-                                                variant="tonal"
-                                                prepend-icon="mdi-cloud-upload-outline"
-                                                :loading="veroeffentlicht"
-                                                @click="veroeffentlichenUeberall(kanal.channel_id)"
-                                            >
-                                                {{ t('ShopView.partCard.publish') }}
-                                            </v-btn>
-                                            <v-btn
-                                                size="small"
-                                                variant="tonal"
-                                                prepend-icon="mdi-palette-outline"
-                                                :to="{ name: 'shop-ebay', query: { channel: kanal.channel_id, tab: 'offered', page: partsId } }"
-                                            >
-                                                {{ t('ShopView.ebay.designPage') }}
-                                            </v-btn>
-                                        </div>
-                                        <!-- Kleinanzeigen: eingestellt wird im Board (dev/shop-kleinanzeigen.md) -->
-                                        <div v-if="kanal.type === 'kleinanzeigen'" class="mt-2">
-                                            <v-btn
-                                                size="small"
-                                                variant="tonal"
-                                                prepend-icon="mdi-bullhorn-outline"
-                                                :to="{ name: 'shop-kleinanzeigen', query: { channel: kanal.channel_id, tab: kanal.sync_status === 'active' || kanal.sync_status === 'reserved' ? 'online' : 'drafts' } }"
-                                            >
-                                                {{ t('ShopView.kleinanzeigen.openBoard') }}
-                                            </v-btn>
-                                        </div>
                                     </v-alert>
+                                    <!-- eBay: nur diesen Kanal veröffentlichen; Produktseite im
+                                         eBay-Board gestalten (dev/shop-ebay.md) -->
+                                    <div v-if="kanal.type === 'ebay'" class="mt-2 d-flex flex-wrap ga-2">
+                                        <v-btn
+                                            v-if="kanal.active && veroeffentlichbar"
+                                            color="primary"
+                                            variant="flat"
+                                            prepend-icon="mdi-cloud-upload-outline"
+                                            :loading="veroeffentlicht"
+                                            @click="veroeffentlichenUeberall(kanal.channel_id)"
+                                        >
+                                            {{ t('ShopView.partCard.publish') }}
+                                        </v-btn>
+                                        <v-btn
+                                            color="primary"
+                                            variant="tonal"
+                                            prepend-icon="mdi-palette-outline"
+                                            :to="{ name: 'shop-ebay', query: { channel: kanal.channel_id, tab: 'offered', page: partsId } }"
+                                        >
+                                            {{ t('ShopView.ebay.designPage') }}
+                                        </v-btn>
+                                    </div>
+                                    <!-- Kleinanzeigen: eingestellt wird im Board (dev/shop-kleinanzeigen.md) -->
+                                    <div v-if="kanal.type === 'kleinanzeigen'" class="mt-2">
+                                        <v-btn
+                                            color="primary"
+                                            variant="tonal"
+                                            prepend-icon="mdi-bullhorn-outline"
+                                            :to="{ name: 'shop-kleinanzeigen', query: { channel: kanal.channel_id, tab: kanal.sync_status === 'active' || kanal.sync_status === 'reserved' ? 'online' : 'drafts' } }"
+                                        >
+                                            {{ t('ShopView.kleinanzeigen.openBoard') }}
+                                        </v-btn>
+                                    </div>
                                 </v-col>
                             </v-row>
                         </v-expansion-panel-text>
@@ -1476,8 +1476,9 @@ function nutzdaten(partsId) {
             title: k.title.trim(),
             description: k.description.trim(),
             unavailable: !!k.unavailable,
+            // ohne die eBay-Produktseite (page): sie speichert nur das eBay-Board
             settings: Object.fromEntries(Object.entries(k.settings || {})
-                .filter(([, wert]) => wert !== undefined && wert !== null && String(wert).trim() !== '')
+                .filter(([name, wert]) => name !== 'page' && wert !== undefined && wert !== null && String(wert).trim() !== '')
                 .map(([name, wert]) => [name, String(wert).trim()])),
         })),
     }

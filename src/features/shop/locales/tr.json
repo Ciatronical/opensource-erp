@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Bu filtrede ilan yok",
                 "ended": "sonlandı",
                 "lot": "{anzahl} adetlik parti",
-                "oversellHint": "eBay'de stoktan daha fazla mevcut",
-                "stockDiffHint": "eBay'deki miktar stoktan farklı",
+                "quantityHint": "İkinci sayı OSERP'in sunduğu miktardır: stok miktarı, dropshipping ürünlerinde en az firma yapılandırmasındaki sunulan miktar.",
+                "oversellHint": "eBay'de OSERP'in sunduğundan daha fazla mevcut",
+                "stockDiffHint": "eBay'deki miktar OSERP'teki miktardan farklı",
                 "priceDiffHint": "OSERP'deki fiyat (kanal fiyatı, brüt)",
                 "designPage": "Ürün sayfası tasarla",
                 "unlink": "Eşleştirmeyi kaldır",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Mağaza depo yeri tanımlı değil – stok kaydedilmedi (Şirket yapılandırması → Mağaza).",
                 "col": {
                     "title": "İlan",
-                    "quantity": "eBay / Stok",
+                    "quantity": "eBay / OSERP",
                     "price": "Fiyat",
                     "part": "OSERP'deki ürün"
                 },

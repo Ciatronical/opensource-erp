@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Selles filtris pakkumisi pole",
                 "ended": "lõppenud",
                 "lot": "Partii {anzahl} tk",
-                "oversellHint": "eBays saadaval rohkem kui laos",
-                "stockDiffHint": "Kogus eBays erineb laoseisust",
+                "quantityHint": "Teine arv on kogus, mida OSERP pakub: laoseis, dropshipping-artiklitel vähemalt ettevõtte seadetes määratud pakutav kogus.",
+                "oversellHint": "eBays saadaval rohkem, kui OSERP pakub",
+                "stockDiffHint": "Kogus eBays erineb kogusest OSERP-is",
                 "priceDiffHint": "Hind OSERP-is (kanalihind, brutto)",
                 "designPage": "Kujunda tooteleht",
                 "unlink": "Eemalda seos",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Poe laokohta pole seadistatud – laoseisu ei kirjendatud (Ettevõtte seadistus → Pood).",
                 "col": {
                     "title": "Pakkumine",
-                    "quantity": "eBay / ladu",
+                    "quantity": "eBay / OSERP",
                     "price": "Hind",
                     "part": "Toode OSERP-is"
                 },

@@ -989,10 +989,12 @@ function savePartShopData($data) {
                         NULLIF(btrim(e.title), '') AS title,
                         NULLIF(btrim(e.description), '') AS description,
                         COALESCE(e.unavailable, false) AS unavailable,
-                        -- leere Angaben fallen weg: sie hießen „Vorgabe des Kanals“
+                        -- leere Angaben fallen weg: sie hießen „Vorgabe des Kanals“.
+                        -- page (eBay-Produktseite) gehört dem eBay-Board (saveEbayPage)
                         (SELECT jsonb_object_agg(a.key, a.value)
                            FROM jsonb_each(CASE WHEN jsonb_typeof(e.settings) = 'object' THEN e.settings END) a
-                          WHERE a.value NOT IN ('null'::jsonb, to_jsonb(''::text))) AS settings
+                          WHERE a.key <> 'page'
+                            AND a.value NOT IN ('null'::jsonb, to_jsonb(''::text))) AS settings
                    FROM jsonb_to_recordset(:kanaele::jsonb)
                         AS e(channel_id integer, active boolean, markup_type text, markup_value numeric,
                              title text, description text, unavailable boolean, settings jsonb)
@@ -1011,7 +1013,13 @@ function savePartShopData($data) {
                         title        = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.title        ELSE parts_channel_shop.title END,
                         description  = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.description  ELSE parts_channel_shop.description END,
                         unavailable  = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.unavailable  ELSE parts_channel_shop.unavailable END,
-                        settings     = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.settings     ELSE parts_channel_shop.settings END,
+                        -- die gespeicherte eBay-Produktseite bleibt stehen
+                        settings     = CASE WHEN :vollstaendig = 1
+                                            THEN NULLIF(COALESCE(EXCLUDED.settings, '{}'::jsonb)
+                                                        || CASE WHEN jsonb_typeof(parts_channel_shop.settings -> 'page') = 'object'
+                                                                THEN jsonb_build_object('page', parts_channel_shop.settings -> 'page')
+                                                                ELSE '{}'::jsonb END, '{}'::jsonb)
+                                            ELSE parts_channel_shop.settings END,
                         mtime        = now()
                  RETURNING channel_id, active
              ), versand AS (

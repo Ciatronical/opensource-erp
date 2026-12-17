@@ -98,7 +98,7 @@ Wichtig dafür, dass Verkäufe die richtigen Artikel bekommen: jedes Angebot, da
 
 ### 8. Bestand abgleichen (wenn der Lagerbestand stimmt)
 
-Filter **Überverkauf** zeigt Angebote, bei denen eBay mehr anbietet als im Lager liegt. Stimmt der Bestand in OSERP, in der Kanalkarte **Übernommene Angebote abgleichen** auf **Menge = Lagerbestand** (oder mit Preis) stellen. Ab dann senkt jeder Verkauf — eBay, Laden, Webshop — die Menge bei eBay.
+Filter **Überverkauf** zeigt Angebote, bei denen eBay mehr anbietet als OSERP. Die Menge in OSERP ist der Lagerbestand, bei Dropshipping-Artikeln mindestens die **Angebotsmenge für Dropshipping-Artikel** aus der Firmenkonfiguration. Stimmt der Bestand in OSERP, in der Kanalkarte **Übernommene Angebote abgleichen** auf **Menge = Lagerbestand** (oder mit Preis) stellen. Ab dann senkt jeder Verkauf — eBay, Laden, Webshop — die Menge bei eBay.
 
 Im eBay-Konto unter den Verkaufseinstellungen **„Nicht vorrätige Artikel weiter anzeigen“** (Out-of-stock control) einschalten: Sonst beendet eBay ein Angebot bei Menge 0, statt es als ausverkauft stehen zu lassen. Das Board weist darauf hin.
 
@@ -181,7 +181,7 @@ Der Reiter **Angebote** zeigt alles, was im eBay-Konto läuft — auch im Seller
 - **von Hand** über die Artikelsuche in der Zeile
 - **Als Artikel anlegen**: Ware, die es bisher nur bei eBay gab, wird Artikel — Nummer = SKU, Bezeichnung, Preis, EAN, Hauptbild, auf Wunsch die eBay-Menge als Lagerbestand
 
-Filter zeigen, was zu tun ist: ohne Artikel, mit Vorschlag, **Überverkauf** (bei eBay mehr verfügbar als im Lager), Menge oder Preis weichen ab, beendet.
+Filter zeigen, was zu tun ist: ohne Artikel, mit Vorschlag, **Überverkauf** (bei eBay mehr verfügbar, als OSERP anbietet), Menge oder Preis weichen ab, beendet.
 
 **Abgleich** zugeordneter Angebote, je Kanal einstellbar: nichts ändern (Vorgabe — erst einschalten, wenn der Bestand in OSERP stimmt), Menge = Lagerbestand, oder Menge und Preis. Ein Verkauf im Laden oder im Webshop senkt damit sofort die Menge bei eBay. Auch bei „nichts ändern“ gehen Titel und Produktseite zu eBay, sobald sie in OSERP gestaltet wurden. Beenden und Abwählen in OSERP beenden ein übernommenes Angebot nie — es wird nur nicht mehr abgeglichen.
 

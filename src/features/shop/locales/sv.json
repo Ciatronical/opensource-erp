@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Inga annonser i detta filter",
                 "ended": "avslutad",
                 "lot": "Parti om {anzahl}",
-                "oversellHint": "Mer tillgängligt på eBay än i lager",
-                "stockDiffHint": "Antalet på eBay avviker från lagret",
+                "quantityHint": "Det andra talet är antalet som OSERP erbjuder: lagersaldot, för dropshipping-artiklar minst det erbjudna antalet från företagskonfigurationen.",
+                "oversellHint": "Mer tillgängligt på eBay än OSERP erbjuder",
+                "stockDiffHint": "Antalet på eBay avviker från antalet i OSERP",
                 "priceDiffHint": "Pris i OSERP (kanalpris, inkl. moms)",
                 "designPage": "Utforma produktsida",
                 "unlink": "Ta bort koppling",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Ingen lagerplats för butiken inställd – lagersaldot bokfördes inte (Företagskonfiguration → Butik).",
                 "col": {
                     "title": "Annons",
-                    "quantity": "eBay / lager",
+                    "quantity": "eBay / OSERP",
                     "price": "Pris",
                     "part": "Artikel i OSERP"
                 },

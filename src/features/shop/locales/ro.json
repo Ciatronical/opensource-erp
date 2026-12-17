@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Niciun anunț în acest filtru",
                 "ended": "încheiat",
                 "lot": "Lot de {anzahl}",
-                "oversellHint": "Mai mult disponibil pe eBay decât în stoc",
-                "stockDiffHint": "Cantitatea de pe eBay diferă de stoc",
+                "quantityHint": "Al doilea număr este cantitatea oferită de OSERP: stocul sau, pentru articolele dropshipping, cel puțin cantitatea oferită din configurația firmei.",
+                "oversellHint": "Mai mult disponibil pe eBay decât oferă OSERP",
+                "stockDiffHint": "Cantitatea de pe eBay diferă de cantitatea din OSERP",
                 "priceDiffHint": "Preț în OSERP (preț de canal, brut)",
                 "designPage": "Creează pagina de produs",
                 "unlink": "Anulează asocierea",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Nicio locație de depozit a magazinului configurată – stocul nu a fost înregistrat (Configurare firmă → Magazin).",
                 "col": {
                     "title": "Anunț",
-                    "quantity": "eBay / stoc",
+                    "quantity": "eBay / OSERP",
                     "price": "Preț",
                     "part": "Articol în OSERP"
                 },

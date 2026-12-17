@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Brak ofert w tym filtrze",
                 "ended": "zakończona",
                 "lot": "Zestaw po {anzahl}",
-                "oversellHint": "W eBay dostępnych więcej niż w magazynie",
-                "stockDiffHint": "Ilość w eBay różni się od stanu magazynu",
+                "quantityHint": "Druga liczba to ilość oferowana przez OSERP: stan magazynowy, a dla artykułów dropshippingowych co najmniej oferowana ilość z konfiguracji firmy.",
+                "oversellHint": "W eBay dostępnych więcej, niż oferuje OSERP",
+                "stockDiffHint": "Ilość w eBay różni się od ilości w OSERP",
                 "priceDiffHint": "Cena w OSERP (cena kanału, brutto)",
                 "designPage": "Zaprojektuj stronę produktu",
                 "unlink": "Usuń przypisanie",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Nie skonfigurowano miejsca magazynowego sklepu – stan nie został zaksięgowany (Konfiguracja firmy → Sklep).",
                 "col": {
                     "title": "Oferta",
-                    "quantity": "eBay / magazyn",
+                    "quantity": "eBay / OSERP",
                     "price": "Cena",
                     "part": "Artykuł w OSERP"
                 },

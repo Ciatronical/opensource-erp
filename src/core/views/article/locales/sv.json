@@ -24,7 +24,7 @@
             "obsolete": "Foraaldrad / Anvand inte langre",
             "partnumberHint": "Lämna tomt för att tilldela nästa lediga nummer",
             "stockable": "Lagerförd",
-            "stockableHint": "Saldo förs endast för lagerförda artiklar",
+            "stockableHint": "Markerar varor med eget lagersaldo. Slås på automatiskt vid en lagerbokning.",
             "rop": "Beställningspunkt",
             "ropHint": "Tom = ingen bevakning",
             "defaultWarehouse": "Standardlager",

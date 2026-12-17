@@ -1216,8 +1216,9 @@
                 "noneInFilter": "Keine Angebote in diesem Filter",
                 "ended": "beendet",
                 "lot": "Los zu {anzahl}",
-                "oversellHint": "Bei eBay mehr verfügbar als im Lager",
-                "stockDiffHint": "Menge bei eBay weicht vom Lager ab",
+                "quantityHint": "Die zweite Zahl ist die Menge, die OSERP anbietet: der Lagerbestand, bei Dropshipping-Artikeln mindestens die Angebotsmenge aus der Firmenkonfiguration.",
+                "oversellHint": "Bei eBay mehr verfügbar, als OSERP anbietet",
+                "stockDiffHint": "Menge bei eBay weicht von der Menge in OSERP ab",
                 "priceDiffHint": "Preis in OSERP (Kanalpreis, brutto)",
                 "designPage": "Produktseite gestalten",
                 "unlink": "Zuordnung lösen",
@@ -1237,7 +1238,7 @@
                 "noStockBin": "Kein Shop-Lagerplatz eingerichtet – Bestand wurde nicht gebucht (Firmenkonfiguration → Shop).",
                 "col": {
                     "title": "Angebot",
-                    "quantity": "eBay / Lager",
+                    "quantity": "eBay / OSERP",
                     "price": "Preis",
                     "part": "Artikel in OSERP"
                 },
