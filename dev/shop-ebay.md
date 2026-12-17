@@ -64,5 +64,7 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   Verbinden, GetSellerList mit `OutputSelector`, ReviseInventoryStatus,
   shipping_fulfillment, `buyerRegistrationAddress` in den Bestellungen.
 - eBay-Auszahlungen (Sammelzahlungen) im Banking zuordnen — wie SumUp/Flatpay.
-- Richtlinien und Lagerorte über die Account-API als Auswahl statt Kennung.
+- Richtlinien und Lagerorte als Auswahl (`getEbaySellerSetup`) und „Lagerort anlegen“
+  (`createEbayLocation`) und Geschäftsrichtlinien freischalten (`optInEbayPolicies`)
+  sind gebaut, aber noch nicht vollständig gegen eBay gelaufen.
 - 19 Sprachen der neuen Texte.

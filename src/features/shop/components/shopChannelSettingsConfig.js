@@ -133,16 +133,17 @@ const ebay = [
                     { title: "crm_fields.ebayEnvironmentProduction", value: "production" },
                     { title: "crm_fields.ebayEnvironmentSandbox", value: "sandbox" },
                 ],
-                label: "crm_fields.ebayEnvironment", tooltip: "crm_fields.ebayEnvironment_help"
+                label: "crm_fields.ebayEnvironment", tooltip: "crm_fields.ebayEnvironment_help", help: "crm_fields.ebayEnvironment_long"
             },
-            { name: "marketplace_id", type: "input", size: 20, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayMarketplaceId", tooltip: "crm_fields.ebayMarketplaceId_help" },
-            { name: "client_id", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayClientId", tooltip: "crm_fields.ebayClientId_help" },
-            { name: "client_secret", type: "password", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayClientSecret", tooltip: "crm_fields.ebayClientSecret_help" },
+            { name: "marketplace_id", type: "input", size: 20, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayMarketplaceId", tooltip: "crm_fields.ebayMarketplaceId_help", help: "crm_fields.ebayMarketplaceId_long" },
+            { name: "client_id", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayClientId", tooltip: "crm_fields.ebayClientId_help", help: "crm_fields.ebayCredentials_long" },
+            { name: "client_secret", type: "password", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayClientSecret", tooltip: "crm_fields.ebayClientSecret_help", help: "crm_fields.ebayCredentials_long" },
             // „Mit eBay verbinden“ (dev/shop-ebay.md): eBay-Name der Rücksprungadresse;
-            // das Refresh-Token holt dann die Anmeldung selbst
-            { name: "ru_name", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRuName", tooltip: "crm_fields.ebayRuName_help" },
-            { name: "refresh_token", type: "password", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRefreshToken", tooltip: "crm_fields.ebayRefreshToken_help" },
-            { name: "default_category_id", type: "input", size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayCategoryId", tooltip: "crm_fields.ebayCategoryId_help" },
+            // das Refresh-Token holt dann die Anmeldung selbst. before: über dem Feld
+            // steht die Rücksprungadresse, für die eBay den RuName vergibt
+            { name: "ru_name", type: "input", before: "ebayAcceptUrl", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRuName", tooltip: "crm_fields.ebayRuName_help", help: "crm_fields.ebayRuName_long" },
+            { name: "refresh_token", type: "password", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRefreshToken", tooltip: "crm_fields.ebayRefreshToken_help", help: "crm_fields.ebayRefreshToken_long" },
+            { name: "default_category_id", type: "input", size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayCategoryId", tooltip: "crm_fields.ebayCategoryId_help", help: "crm_fields.ebayListingDefaults_long" },
             {
                 name: "default_condition", type: "select", fieldstyle: "max-width: 40ch",
                 items: [
@@ -152,14 +153,17 @@ const ebay = [
                     { title: "ShopView.ebayCondition.USED_ACCEPTABLE", value: "USED_ACCEPTABLE" },
                     { title: "ShopView.ebayCondition.FOR_PARTS_OR_NOT_WORKING", value: "FOR_PARTS_OR_NOT_WORKING" },
                 ],
-                label: "crm_fields.ebayCondition", tooltip: "crm_fields.ebayCondition_help"
+                label: "crm_fields.ebayCondition", tooltip: "crm_fields.ebayCondition_help", help: "crm_fields.ebayListingDefaults_long"
             },
-            { name: "payment_policy_id", type: "input", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayPaymentPolicy", tooltip: "crm_fields.ebayPaymentPolicy_help" },
-            { name: "return_policy_id", type: "input", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayReturnPolicy", tooltip: "crm_fields.ebayReturnPolicy_help" },
-            { name: "fulfillment_policy_id", type: "input", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayFulfillmentPolicy", tooltip: "crm_fields.ebayFulfillmentPolicy_help" },
-            { name: "merchant_location_key", type: "input", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayLocationKey", tooltip: "crm_fields.ebayLocationKey_help" },
+            // ebayList: Auswahlliste aus dem eBay-Konto (getEbaySellerSetup); ohne
+            // Verbindung oder ohne Einträge bleibt das Feld frei beschreibbar.
+            // after: darunter stehen die abweichenden Richtlinien je Versandart
+            { name: "payment_policy_id", type: "input", before: "ebaySellerSetup", ebayList: "payment_policies", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayPaymentPolicy", tooltip: "crm_fields.ebayPaymentPolicy_help", help: "crm_fields.ebayPolicies_long" },
+            { name: "return_policy_id", type: "input", ebayList: "return_policies", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayReturnPolicy", tooltip: "crm_fields.ebayReturnPolicy_help", help: "crm_fields.ebayPolicies_long" },
+            { name: "fulfillment_policy_id", type: "input", after: "ebayShippingPolicies", ebayList: "fulfillment_policies", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayFulfillmentPolicy", tooltip: "crm_fields.ebayFulfillmentPolicy_help", help: "crm_fields.ebayPolicies_long" },
+            { name: "merchant_location_key", type: "input", before: "ebayLocation", ebayList: "locations", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayLocationKey", tooltip: "crm_fields.ebayLocationKey_help", help: "crm_fields.ebayLocationKey_long" },
             // Bestellimport
-            { name: "default_parts_id", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayDefaultPartsId", tooltip: "crm_fields.ebayDefaultPartsId_help" },
+            { name: "default_parts_id", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayDefaultPartsId", tooltip: "crm_fields.ebayDefaultPartsId_help", help: "crm_fields.ebayDefaultPartsId_long" },
             { name: "employee_login", type: "input", size: 30, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayEmployeeLogin", tooltip: "crm_fields.ebayEmployeeLogin_help" },
         ],
     },
@@ -176,8 +180,8 @@ const ebay = [
         label: "crm_fields.ebaySales",
         tooltip: "crm_fields.ebaySales_help",
         fields: [
-            { name: "auto_invoice", type: "checkbox", label: "crm_fields.ebayAutoInvoice", tooltip: "crm_fields.ebayAutoInvoice_help" },
-            { name: "import_since", type: "input", inputType: "datetime-local", size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayImportSince", tooltip: "crm_fields.ebayImportSince_help" },
+            { name: "auto_invoice", type: "checkbox", label: "crm_fields.ebayAutoInvoice", tooltip: "crm_fields.ebayAutoInvoice_help", help: "crm_fields.ebayAutoInvoice_long" },
+            { name: "import_since", type: "input", inputType: "datetime-local", size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayImportSince", tooltip: "crm_fields.ebayImportSince_help", help: "crm_fields.ebayImportSince_long" },
             {
                 name: "legacy_sync", type: "select", fieldstyle: "max-width: 50ch",
                 items: [
@@ -185,7 +189,7 @@ const ebay = [
                     { title: "crm_fields.ebayLegacySyncStock", value: "stock" },
                     { title: "crm_fields.ebayLegacySyncStockPrice", value: "stock_price" },
                 ],
-                label: "crm_fields.ebayLegacySync", tooltip: "crm_fields.ebayLegacySync_help"
+                label: "crm_fields.ebayLegacySync", tooltip: "crm_fields.ebayLegacySync_help", help: "crm_fields.ebayLegacySync_long"
             },
             { name: "default_buchungsgruppen_id", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayDefaultBuchungsgruppe", tooltip: "crm_fields.ebayDefaultBuchungsgruppe_help" },
         ],
@@ -205,12 +209,12 @@ const ebay = [
                     { title: "ShopView.ebay.page.templates.modern", value: "modern" },
                     { title: "ShopView.ebay.page.templates.kompakt", value: "kompakt" },
                 ],
-                label: "crm_fields.ebayPageTemplate", tooltip: "crm_fields.ebayPageTemplate_help"
+                label: "crm_fields.ebayPageTemplate", tooltip: "crm_fields.ebayPageTemplate_help", help: "crm_fields.ebayPages_long"
             },
-            { name: "page_color", type: "input", inputType: "color", size: 10, fieldstyle: "max-width: 15ch", label: "crm_fields.ebayPageColor", tooltip: "crm_fields.ebayPageColor_help" },
-            { name: "page_shipping", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageShipping", tooltip: "crm_fields.ebayPageShipping_help" },
-            { name: "page_returns", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageReturns", tooltip: "crm_fields.ebayPageReturns_help" },
-            { name: "page_about", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageAbout", tooltip: "crm_fields.ebayPageAbout_help" },
+            { name: "page_color", type: "input", inputType: "color", size: 10, fieldstyle: "max-width: 15ch", label: "crm_fields.ebayPageColor", tooltip: "crm_fields.ebayPageColor_help", help: "crm_fields.ebayPages_long" },
+            { name: "page_shipping", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageShipping", tooltip: "crm_fields.ebayPageShipping_help", help: "crm_fields.ebayPages_long" },
+            { name: "page_returns", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageReturns", tooltip: "crm_fields.ebayPageReturns_help", help: "crm_fields.ebayPages_long" },
+            { name: "page_about", type: "textarea", rows: 3, fieldstyle: "max-width: 70ch", label: "crm_fields.ebayPageAbout", tooltip: "crm_fields.ebayPageAbout_help", help: "crm_fields.ebayPages_long" },
         ],
     },
 ]

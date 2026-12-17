@@ -54,14 +54,68 @@
                 </v-card-item>
 
                 <v-card-text class="pt-0">
-                    <ShopConfigField
-                        v-for="unterfeld in feld.fields"
-                        :key="unterfeld.name"
-                        :field="unterfeld"
-                        :werte="werte"
-                        :quellen="quellen"
-                        :gesetzt="gesetzt"
-                    />
+                    <template v-for="unterfeld in feld.fields" :key="unterfeld.name">
+                        <!-- eBay: Rücksprungadresse, die beim RuName einzutragen ist -->
+                        <div v-if="unterfeld.before === 'ebayAcceptUrl'" class="text-body-2 mt-2 mb-3 d-flex align-center flex-wrap ga-2">
+                            <template v-if="ebayAcceptUrl">
+                                {{ t('ShopView.ebay.setup.acceptUrl') }}
+                                <code class="adresse">{{ ebayAcceptUrl }}</code>
+                                <v-btn size="x-small" variant="tonal" prepend-icon="mdi-content-copy" @click="adresseKopieren(ebayAcceptUrl)">{{ t('ShopView.ebay.setup.copy') }}</v-btn>
+                            </template>
+                            <template v-else>
+                                <span class="text-warning">{{ t('ShopView.ebay.setup.publicHostMissing') }}</span>
+                                <v-btn size="x-small" variant="tonal" prepend-icon="mdi-cog-outline" :to="{ name: 'client-defaults', query: { tab: 'shop', focus: 'ebay_public_host' } }">{{ t('ShopView.ebay.setup.enterPublicHost') }}</v-btn>
+                            </template>
+                        </div>
+                        <!-- eBay: Richtlinien und Lagerorte aus dem eBay-Konto laden -->
+                        <div v-if="unterfeld.before === 'ebaySellerSetup'" class="text-body-2 mt-4 mb-3">
+                            <div v-if="!gesetzt.refresh_token" class="text-medium-emphasis">{{ t('ShopView.ebay.setup.sellerHint') }}</div>
+                            <template v-else>
+                                <v-btn size="small" variant="tonal" prepend-icon="mdi-cloud-download-outline" :loading="verkaeuferLaedt" @click="verkaeuferLaden">{{ t('ShopView.ebay.setup.sellerLoad') }}</v-btn>
+                                <v-alert v-if="verkaeuferFehler" type="warning" variant="tonal" density="compact" class="mt-2">{{ verkaeuferFehler }}</v-alert>
+                                <v-alert v-if="verkaeufer?.policies_off" type="info" variant="tonal" density="compact" class="mt-2">
+                                    <template v-if="verkaeufer.policies_pending || freischaltungBeantragt">{{ t('ShopView.ebay.setup.policiesPending') }}</template>
+                                    <template v-else>
+                                        <div>{{ t('ShopView.ebay.setup.policiesOff') }}</div>
+                                        <v-btn v-if="verkaeufer.can_opt_in" size="small" variant="tonal" class="mt-2" prepend-icon="mdi-lock-open-check-outline" :loading="schaltetFrei" @click="richtlinienFreischalten">{{ t('ShopView.ebay.setup.policiesOptIn') }}</v-btn>
+                                    </template>
+                                </v-alert>
+                                <v-alert v-if="rechtFehlt" type="warning" variant="tonal" density="compact" class="mt-2">
+                                    {{ t('ShopView.ebay.setup.sellerReconnect') }}
+                                    <v-btn size="small" variant="text" :to="{ name: 'shop-ebay', query: { channel: channelId } }">{{ t('ShopView.ebay.openBoard') }}</v-btn>
+                                </v-alert>
+                                <v-alert v-else-if="!verkaeufer?.policies_off && fehlendeRichtlinien.length" type="info" variant="tonal" density="compact" class="mt-2">
+                                    {{ t('ShopView.ebay.setup.sellerEmpty', { fields: fehlendeRichtlinien.join(', ') }) }}
+                                </v-alert>
+                            </template>
+                        </div>
+                        <!-- eBay: noch kein Lagerort — mit der Firmenadresse anlegen -->
+                        <v-alert v-if="unterfeld.before === 'ebayLocation' && lagerortFehlt" type="info" variant="tonal" density="compact" class="mt-2 mb-3">
+                            <template v-if="verkaeufer.address?.complete">
+                                <div>{{ t('ShopView.ebay.setup.locationMissing') }}</div>
+                                <div class="font-weight-medium">{{ firmenadresse }}</div>
+                                <v-btn size="small" variant="tonal" class="mt-2" prepend-icon="mdi-map-marker-plus-outline" :loading="lagerortEntsteht" @click="lagerortAnlegen">{{ t('ShopView.ebay.setup.locationCreate') }}</v-btn>
+                            </template>
+                            <template v-else>
+                                {{ t('ShopView.ebay.setup.locationNoAddress') }}
+                                <v-btn size="small" variant="tonal" prepend-icon="mdi-cog-outline" :to="{ name: 'client-defaults', query: { tab: 'company', focus: 'address_country' } }">{{ t('ShopView.ebay.setup.enterPublicHost') }}</v-btn>
+                            </template>
+                        </v-alert>
+                        <ShopConfigField
+                            :field="feldMitAuswahl(unterfeld)"
+                            :werte="werte"
+                            :quellen="quellenMitEbay"
+                            :gesetzt="gesetzt"
+                        />
+                        <!-- eBay: abweichende Versandrichtlinie je Versandart -->
+                        <EbayShippingPolicies
+                            v-if="unterfeld.after === 'ebayShippingPolicies'"
+                            :channel-id="channelId"
+                            :methods="shippingMethods"
+                            :policies="settings.fulfillment_policies || {}"
+                            :options="verkaeufer?.fulfillment_policies || []"
+                        />
+                    </template>
 
                     <!-- eBay: Verbindungstest, Bestellabruf, Stand dieses Kanals -->
                     <EbayStatusConfig v-if="feld.action === 'ebayPanel'" :channel-id="channelId" class="mt-2" />
@@ -265,6 +319,7 @@ import * as toasts from '@/core/utils/toasts.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 
 const EbayStatusConfig = defineAsyncComponent(() => import('./shop-ebay-status.vue'))
+const EbayShippingPolicies = defineAsyncComponent(() => import('./shop-ebay-shipping-policies.vue'))
 const KleinanzeigenStatusConfig = defineAsyncComponent(() => import('./shop-kleinanzeigen-status.vue'))
 
 /** Kategoriebaum von Kleinanzeigen neu geladen — die Kanalkarte holt die Auswahlliste nach */
@@ -286,6 +341,10 @@ const props = defineProps({
     quellen: { type: Object, default: () => ({}) },
     /** Adresse, unter der OpensourceERP gerade läuft, mit Shop-Zugang — für ein leeres backend_url */
     backendUrlVorschlag: { type: String, default: '' },
+    /** Rücksprungadresse für eBay (getShopChannels); leer, solange die öffentliche Adresse fehlt */
+    ebayAcceptUrl: { type: String, default: '' },
+    /** Versandarten (getShopChannels) — für ihre Versandrichtlinie bei eBay */
+    shippingMethods: { type: Array, default: () => [] },
 })
 
 const i18n = useI18n()
@@ -557,6 +616,139 @@ async function signaturKopieren() {
     }
 }
 
+/** Rücksprungadresse für eBay in die Zwischenablage */
+async function adresseKopieren(text) {
+    try {
+        await navigator.clipboard.writeText(text)
+        toasts.success(t('ShopView.ebay.setup.copied'), { timer: 1500 })
+    } catch {
+        toasts.error(t('ShopView.kleinanzeigen.ad.copyFailed'))
+    }
+}
+
+// ── eBay: Richtlinien und Lagerorte des Verkäuferkontos ──
+
+/** Antwort von getEbaySellerSetup, null = (noch) nicht geladen */
+const verkaeufer = ref(null)
+const verkaeuferLaedt = ref(false)
+const verkaeuferFehler = ref('')
+const lagerortEntsteht = ref(false)
+const schaltetFrei = ref(false)
+/** Eben beantragt: eBay nennt das Programm womöglich erst später als gewählt */
+const freischaltungBeantragt = ref(false)
+
+/** Dem Zugang fehlt das Recht, Richtlinien zu lesen oder freizuschalten: neu verbinden */
+const rechtFehlt = computed(() => {
+    const v = verkaeufer.value
+    return Boolean(v) && (v.scope_missing || (v.policies_off && !v.can_opt_in && !v.policies_pending))
+})
+
+/** Felder, deren Auswahl aus dem eBay-Konto kommt */
+const ebayFelder = computed(() => alleFelder.value.filter(feld => feld.ebayList))
+
+/**
+ * Auswahllisten samt denen aus dem eBay-Konto
+ *
+ * Ein gespeicherter Wert, den das Konto nicht kennt (Wechsel zwischen Sandbox
+ * und Produktion), bleibt als solcher erkennbar in der Liste.
+ */
+const quellenMitEbay = computed(() => {
+    const listen = {}
+    ebayFelder.value.forEach(feld => {
+        const eintraege = verkaeufer.value?.[feld.ebayList] || []
+        const wert = werte[feld.name]
+        listen[feld.ebayList] = wert && eintraege.length && !eintraege.some(e => e.value === wert)
+            ? [...eintraege, { value: wert, title: t('ShopView.ebay.setup.sellerUnknown', { id: wert }) }]
+            : eintraege
+    })
+    return { ...props.quellen, ...listen }
+})
+
+/** Mit geladenen Einträgen wird aus dem Eingabefeld eine Auswahl */
+function feldMitAuswahl(feld) {
+    return feld.ebayList && verkaeufer.value?.[feld.ebayList]?.length
+        ? { ...feld, type: 'dynamic-select', source: feld.ebayList }
+        : feld
+}
+
+/** Leer und ohne Fehler geladen: das gibt es im eBay-Konto noch nicht */
+const listeLeer = liste => Boolean(verkaeufer.value) && !verkaeufer.value[liste]?.length && !verkaeufer.value.failed?.includes(liste)
+
+const fehlendeRichtlinien = computed(() => ebayFelder.value
+    .filter(feld => feld.ebayList !== 'locations' && listeLeer(feld.ebayList))
+    .map(feld => t(feld.label)))
+const lagerortFehlt = computed(() => listeLeer('locations'))
+const firmenadresse = computed(() => {
+    const a = verkaeufer.value?.address || {}
+    return [a.company, a.street1, a.street2, `${a.zipcode} ${a.city}`, a.country].filter(Boolean).join(', ')
+})
+
+async function verkaeuferLaden() {
+    verkaeuferLaedt.value = true
+    verkaeuferFehler.value = ''
+    try {
+        const antwort = await axios.post('/api/shop/', { action: 'getEbaySellerSetup', channel_id: props.channelId })
+        if (!antwort.data?.success) {
+            verkaeuferFehler.value = shopFehler(antwort.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text
+            return
+        }
+        verkaeufer.value = antwort.data.payload
+        const meldungen = verkaeufer.value.errors || []
+        if (meldungen.length) verkaeuferFehler.value = `${t('ShopView.errors.EBAY_API_ERROR')} (${meldungen.join(' | ')})`
+    } catch (e) {
+        verkaeuferFehler.value = shopFehler(e?.response?.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text
+    } finally {
+        verkaeuferLaedt.value = false
+    }
+}
+
+/** Geschäftsrichtlinien im eBay-Konto freischalten; danach zeigt die Karte den Stand */
+async function richtlinienFreischalten() {
+    schaltetFrei.value = true
+    try {
+        const antwort = await axios.post('/api/shop/', { action: 'optInEbayPolicies', channel_id: props.channelId })
+        if (!antwort.data?.success) {
+            toasts.error(shopFehler(antwort.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text)
+            return
+        }
+        freischaltungBeantragt.value = true
+        await verkaeuferLaden()
+    } catch (e) {
+        toasts.error(shopFehler(e?.response?.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text)
+    } finally {
+        schaltetFrei.value = false
+    }
+}
+
+async function lagerortAnlegen() {
+    lagerortEntsteht.value = true
+    try {
+        const antwort = await axios.post('/api/shop/', { action: 'createEbayLocation', channel_id: props.channelId })
+        if (!antwort.data?.success) {
+            toasts.error(shopFehler(antwort.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text)
+            return
+        }
+        // Gespeichert wird wie bei jeder Eingabe (watch auf werte)
+        werte.merchant_location_key = antwort.data.payload?.merchant_location_key || ''
+        toasts.success(t('ShopView.ebay.setup.locationCreated'))
+        await verkaeuferLaden()
+    } catch (e) {
+        toasts.error(shopFehler(e?.response?.data, i18n, 'ShopView.errors.EBAY_API_ERROR').text)
+    } finally {
+        lagerortEntsteht.value = false
+    }
+}
+
+if ('ebay' === props.type) {
+    if (gesetzt.value.refresh_token) verkaeuferLaden()
+    // Andere Umgebung oder anderer Marktplatz: die Listen gelten nicht mehr
+    watch(() => [werte.environment, werte.marketplace_id], () => {
+        verkaeufer.value = null
+        verkaeuferFehler.value = ''
+        freischaltungBeantragt.value = false
+    })
+}
+
 // Nur HugoShops haben die HugoCMS-Gruppe
 if (alleFelder.value.some(feld => feld.name === 'hugocms_url')) {
     signaturLaden()
@@ -661,3 +853,7 @@ function hugocmsBericht(stand) {
 
 defineExpose({ speichert })
 </script>
+
+<style scoped>
+.adresse { padding: 2px 6px; border-radius: var(--oserp-radius-sm, 4px); background: var(--oserp-surface-2, rgba(0, 0, 0, 0.05)); word-break: break-all; }
+</style>

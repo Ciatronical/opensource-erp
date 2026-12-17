@@ -162,7 +162,7 @@ Keine Kivitendo-Tabelle wird geändert. Namen mit der Endung `_shop` wie
 | --- | --- |
 | `country_shop` | Länderliste: `iso_code` (ISO 3166-1 alpha-2, Schlüssel), `sortkey`, `eu` |
 | `country_alias_shop` | Freitext → Land: `alias` (bereinigt: getrimmt, klein), `iso_code` |
-| `shipping_method_shop` | Versandart: Name, `vendor_id` (Anbieter, leer = allgemein), `parts_id` (Versandartikel für Buchung und Steuer), `rank` (W1), Grenzen (`max_weight`, `max_length`, `max_girth`), `free_shipping_applies` (W6), `ebay_fulfillment_policy_id` (W4: die Versandrichtlinie für Angebote mit dieser Versandart; leer = die allgemeine aus der Kanal-Einstellung), `active` |
+| `shipping_method_shop` | Versandart: Name, `vendor_id` (Anbieter, leer = allgemein), `parts_id` (Versandartikel für Buchung und Steuer), `rank` (W1), Grenzen (`max_weight`, `max_length`, `max_girth`), `free_shipping_applies` (W6), `active`. Die eBay-Versandrichtlinie je Versandart (W4) steht seit 2026-12-17 beim Kanal (`sales_channel_shop.settings.fulfillment_policies`) |
 | `shipping_zone_shop` / `shipping_zone_country_shop` | Länderzonen und ihre Länder |
 | `shipping_rate_shop` | Preis je Versandart, Kanal (leer = alle), Zone, `weight_from`, `qty_from` — es gilt die Zeile mit den höchsten erreichten Schwellen |
 | `sales_channel_country_shop` | Lieferländer je Kanal; keine Zeile = keine Begrenzung |
@@ -450,9 +450,14 @@ wenn `countries` fehlt, unbekannte Codes werden übergangen. Geprüft wird in
 
 ### Schritt 8: eBay (2026-10-01)
 
-- **Versandrichtlinie je Versandart** (W4): Hat der Artikel eine Versandart mit
-  `ebay_fulfillment_policy_id`, gilt deren Richtlinie, sonst die allgemeine
-  aus der eBay-Konfiguration. eBay rechnet den Versand selbst.
+- **Versandrichtlinie je Versandart** (W4): Gibt der eBay-Kanal einer Versandart
+  des Artikels eine eigene Richtlinie, gilt diese, sonst die allgemeine des
+  Kanals. eBay rechnet den Versand selbst. Seit 2026-12-17 steht die Zuordnung
+  je Kanal in `sales_channel_shop.settings.fulfillment_policies` (Versandart =>
+  Richtlinie, `saveEbayShippingPolicies`): Richtlinien gehören zum eBay-Konto.
+  Das Schema übernimmt die früheren Werte aus
+  `shipping_method_shop.ebay_fulfillment_policy_id` in jeden eBay-Kanal und
+  entfernt die Spalte.
 - **Lose** (W10): Mindestabnahme > 1 → eBay-Angebot als Los
   (`lotSize` = aufgerundete Mindestabnahme), Titel mit „– 10 Stck", Preis je
   Los, Menge = ganze Lose aus dem Bestand. Der Bestellimport rechnet Lose in

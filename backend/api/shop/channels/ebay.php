@@ -49,12 +49,13 @@ const SHOP_EBAY_IDENTITY_SANDBOX = 'https://apiz.sandbox.ebay.com/commerce/ident
 const SHOP_EBAY_SCOPES         = 'https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly'
                                .' https://api.ebay.com/oauth/api_scope/sell.inventory';
 // Rechte bei „Mit eBay verbinden“ (dev/shop-ebay.md): dazu Versand melden
-// (sell.fulfillment), Richtlinien lesen und das Konto bestimmen. Gemerkt in
+// (sell.fulfillment), Richtlinien lesen und freischalten (sell.account) und das
+// Konto bestimmen. Gemerkt in
 // settings.scopes — ein Refresh fragt nie mehr an, als erteilt wurde.
 const SHOP_EBAY_SCOPES_CONNECT = 'https://api.ebay.com/oauth/api_scope'
                                .' https://api.ebay.com/oauth/api_scope/sell.inventory'
                                .' https://api.ebay.com/oauth/api_scope/sell.fulfillment'
-                               .' https://api.ebay.com/oauth/api_scope/sell.account.readonly'
+                               .' https://api.ebay.com/oauth/api_scope/sell.account'
                                .' https://api.ebay.com/oauth/api_scope/commerce.identity.readonly';
 const SHOP_EBAY_AUTHORIZE_PROD    = 'https://auth.ebay.com/oauth2/authorize';
 const SHOP_EBAY_AUTHORIZE_SANDBOX = 'https://auth.sandbox.ebay.com/oauth2/authorize';
@@ -88,6 +89,20 @@ const SHOP_EBAY_TOKEN_SKEW     = 300;  // Puffer vor Ablauf
 function shopEbayConfig($db, int $kanal): array {
     $zeile = $db->getOne("SELECT value FROM defaults_oserp WHERE key = 'ebay_public_host'");
     return shopChannelConfig($db, $kanal) + ['public_host' => (string)($zeile['value'] ?? '')];
+}
+
+/**
+ * Rücksprungadresse für „Mit eBay verbinden“ (webhook/ebay-oauth.php)
+ *
+ * Bei eBay einzutragen als „Auth accepted URL“ und „Auth declined URL“ des
+ * RuName. Die Kanalkarte zeigt sie über dem Feld RuName.
+ *
+ * @param string|null $publicHost ebay_public_host aus defaults_oserp
+ * @return string Adresse; leer, solange die öffentliche Adresse fehlt
+ */
+function shopEbayAcceptUrl(?string $publicHost): string {
+    $host = preg_replace('#^https?://#i', '', rtrim(trim((string)$publicHost), '/'));
+    return '' !== $host ? 'https://'.$host.'/webhook/ebay-oauth.php' : '';
 }
 
 /** Laufzeitwerte, die als Geheimnis gespeichert werden */
@@ -391,6 +406,198 @@ function shopEbayErrorMessage(array $antwort): string {
     return $teile ? implode(' | ', $teile) : 'HTTP '.($antwort['status'] ?? '?');
 }
 
+// ── Richtlinien und Lagerorte des Verkäuferkontos ──
+
+/** merchantLocationKey des Lagerorts, den OSERP anlegt — einer je eBay-Konto */
+const SHOP_EBAY_LOCATION_KEY = 'oserp-lager';
+/** Geschäftsrichtlinien der Account-API: Name der Auswahlliste => [Pfad, Schlüssel der Liste, Schlüssel der Kennung] */
+const SHOP_EBAY_POLICIES = [
+    'payment_policies'     => ['payment_policy', 'paymentPolicies', 'paymentPolicyId'],
+    'return_policies'      => ['return_policy', 'returnPolicies', 'returnPolicyId'],
+    'fulfillment_policies' => ['fulfillment_policy', 'fulfillmentPolicies', 'fulfillmentPolicyId'],
+];
+
+/** Programm der Account-API, das Geschäftsrichtlinien freischaltet */
+const SHOP_EBAY_POLICY_PROGRAM = 'SELLING_POLICY_MANAGEMENT';
+
+/**
+ * Lehnt eBay ab, weil das Konto keine Geschäftsrichtlinien nutzt?
+ *
+ * @param array $antwort Ergebnis von shopEbayApi()
+ * @return bool
+ */
+function shopEbayPoliciesOff(array $antwort): bool {
+    foreach ($antwort['body']['errors'] ?? [] as $fehler) {
+        if (20403 === (int)($fehler['errorId'] ?? 0)
+            || preg_match('/not eligible for business polic/i', ($fehler['message'] ?? '').' '.($fehler['longMessage'] ?? ''))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Schaltet das eBay-Konto für Geschäftsrichtlinien frei
+ *
+ * eBay nimmt den Antrag sofort an, braucht bis zur Freischaltung aber bis zu
+ * 24 Stunden. Ein schon gestellter Antrag (409) gilt als Erfolg.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @return void
+ * @throws ApiError EBAY_API_ERROR
+ */
+function shopEbayOptInPolicies($db, int $kanal): void {
+    $antwort = shopEbayApi($db, $kanal, 'POST', '/sell/account/v1/program/opt_in', ['programType' => SHOP_EBAY_POLICY_PROGRAM]);
+    if ($antwort['status'] >= 400 && 409 !== $antwort['status']) {
+        throw new ApiError('EBAY_API_ERROR', 'Geschäftsrichtlinien: '.shopEbayErrorMessage($antwort));
+    }
+}
+
+/**
+ * Firmenadresse für den Lagerort bei eBay
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @return array company, street1, street2, zipcode, city, country (ISO-Code), complete
+ */
+function shopEbayCompanyAddress($db): array {
+    $zeile = $db->getOne(
+        "SELECT btrim(COALESCE(company, '')) AS company,
+                btrim(COALESCE(address_street1, '')) AS street1,
+                btrim(COALESCE(address_street2, '')) AS street2,
+                btrim(COALESCE(address_zipcode, '')) AS zipcode,
+                btrim(COALESCE(address_city, '')) AS city,
+                COALESCE(shop_country_code(address_country), '') AS country
+           FROM defaults LIMIT 1"
+    ) ?: [];
+    $adresse = [];
+    foreach (['company', 'street1', 'street2', 'zipcode', 'city', 'country'] as $feld) {
+        $adresse[$feld] = (string)($zeile[$feld] ?? '');
+    }
+    $adresse['complete'] = '' !== $adresse['street1'] && '' !== $adresse['zipcode']
+        && '' !== $adresse['city'] && '' !== $adresse['country'];
+    return $adresse;
+}
+
+/**
+ * Richtlinien und Lagerorte des Verkäuferkontos als Auswahllisten
+ *
+ * Scheitert ein Aufruf, bleibt seine Liste leer und die Meldung von eBay steht
+ * in errors — die übrigen Listen sind trotzdem brauchbar. Richtlinien liest nur,
+ * wer sell.account erteilt hat („Mit eBay verbinden“); einem von Hand
+ * eingetragenen Refresh-Token fehlt das Recht (scope_missing).
+ *
+ * policies_off: das Konto nutzt keine Geschäftsrichtlinien. policies_pending:
+ * die Freischaltung ist beantragt. can_opt_in: der Zugang darf sie beantragen —
+ * vor dem 16.12.2026 verbundene Kanäle haben nur das Leserecht.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @return array payment_policies, return_policies, fulfillment_policies, locations, failed, errors, scope_missing,
+ *               policies_off, policies_pending, can_opt_in
+ * @throws ApiError EBAY_NO_CREDENTIALS, EBAY_AUTH_FAILED, EBAY_API_ERROR
+ */
+function shopEbaySellerSetup($db, int $kanal): array {
+    $cfg   = shopEbayConfig($db, $kanal);
+    $markt = trim((string)($cfg['marketplace_id'] ?? '')) ?: 'EBAY_DE';
+    $ergebnis = [
+        'payment_policies' => [], 'return_policies' => [], 'fulfillment_policies' => [], 'locations' => [],
+        'failed' => [], 'errors' => [],
+        'scope_missing' => !str_contains((string)($cfg['scopes'] ?? ''), '/sell.account'),
+        'policies_off' => false, 'policies_pending' => false,
+        'can_opt_in' => 1 === preg_match('#/sell\.account(\s|$)#', (string)($cfg['scopes'] ?? '')),
+    ];
+    $gescheitert = function (string $liste, array $antwort) use (&$ergebnis): void {
+        $ergebnis['failed'][] = $liste;
+        $ergebnis['errors'][] = shopEbayErrorMessage($antwort);
+    };
+
+    if (!$ergebnis['scope_missing']) {
+        foreach (SHOP_EBAY_POLICIES as $liste => [$pfad, $eintraege, $kennung]) {
+            $antwort = shopEbayApi($db, $kanal, 'GET', '/sell/account/v1/'.$pfad, null, ['marketplace_id' => $markt]);
+            if (shopEbayPoliciesOff($antwort)) {
+                // Gilt für alle drei Arten — nur noch fragen, ob schon beantragt ist
+                $programme = shopEbayApi($db, $kanal, 'GET', '/sell/account/v1/program/get_opted_in_programs');
+                $ergebnis['policies_off'] = true;
+                $ergebnis['policies_pending'] = in_array(SHOP_EBAY_POLICY_PROGRAM,
+                    array_column($programme['body']['programs'] ?? [], 'programType'), true);
+                break;
+            }
+            if ($antwort['status'] >= 400) {
+                $gescheitert($liste, $antwort);
+                continue;
+            }
+            foreach ($antwort['body'][$eintraege] ?? [] as $richtlinie) {
+                $id = (string)($richtlinie[$kennung] ?? '');
+                if ('' !== $id) {
+                    $ergebnis[$liste][] = ['value' => $id, 'title' => trim((string)($richtlinie['name'] ?? '')) ?: $id];
+                }
+            }
+        }
+    }
+
+    $antwort = shopEbayApi($db, $kanal, 'GET', '/sell/inventory/v1/location', null, ['limit' => 100]);
+    if ($antwort['status'] >= 400) {
+        $gescheitert('locations', $antwort);
+    }
+    foreach ($antwort['body']['locations'] ?? [] as $ort) {
+        $key = (string)($ort['merchantLocationKey'] ?? '');
+        // An einem abgeschalteten Lagerort lässt sich nichts einstellen
+        if ('' === $key || 'DISABLED' === ($ort['merchantLocationStatus'] ?? '')) {
+            continue;
+        }
+        $stadt = trim((string)($ort['location']['address']['city'] ?? ''));
+        $ergebnis['locations'][] = [
+            'value' => $key,
+            'title' => (trim((string)($ort['name'] ?? '')) ?: $key).('' !== $stadt ? ', '.$stadt : ''),
+        ];
+    }
+    $ergebnis['errors'] = array_values(array_unique($ergebnis['errors']));
+    return $ergebnis;
+}
+
+/**
+ * Legt den Lagerort mit der Firmenadresse bei eBay an
+ *
+ * Gibt es den Lagerort von OSERP schon, bleibt er, wie er ist; abgeschaltet
+ * wird er wieder eingeschaltet.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @return string merchantLocationKey
+ * @throws ApiError VALIDATION_ERROR ohne vollständige Firmenadresse, EBAY_API_ERROR
+ */
+function shopEbayCreateLocation($db, int $kanal): string {
+    $pfad = '/sell/inventory/v1/location/'.SHOP_EBAY_LOCATION_KEY;
+    $antwort = shopEbayApi($db, $kanal, 'GET', $pfad);
+    if ($antwort['status'] < 400) {
+        if ('DISABLED' === ($antwort['body']['merchantLocationStatus'] ?? '')) {
+            $antwort = shopEbayApi($db, $kanal, 'POST', $pfad.'/enable');
+        }
+    } else {
+        $adresse = shopEbayCompanyAddress($db);
+        if (!$adresse['complete']) {
+            throw new ApiError('VALIDATION_ERROR', 'Firmenadresse unvollständig: Straße, PLZ, Ort und Land eintragen (Firmenkonfiguration)');
+        }
+        $antwort = shopEbayApi($db, $kanal, 'POST', $pfad, [
+            'location' => ['address' => array_filter([
+                'addressLine1' => $adresse['street1'],
+                'addressLine2' => $adresse['street2'],
+                'postalCode'   => $adresse['zipcode'],
+                'city'         => $adresse['city'],
+                'country'      => $adresse['country'],
+            ], fn($wert) => '' !== $wert)],
+            'name'                   => $adresse['company'] ?: SHOP_EBAY_LOCATION_KEY,
+            'merchantLocationStatus' => 'ENABLED',
+            'locationTypes'          => ['WAREHOUSE'],
+        ]);
+    }
+    if ($antwort['status'] >= 400) {
+        throw new ApiError('EBAY_API_ERROR', 'Lagerort: '.shopEbayErrorMessage($antwort));
+    }
+    return SHOP_EBAY_LOCATION_KEY;
+}
+
 // ── Modul (channels/channels.php) ──
 
 /**
@@ -515,7 +722,7 @@ function shopEbayImageUrls($db, int $kanal, int $partsId, array $cfg): array {
     $host = preg_replace('#^https?://#i', '', rtrim($host, '/'));
     if ('' === $host) {
         throw new ApiError('EBAY_NO_PUBLIC_HOST',
-            'Öffentliche Adresse für die Bilder fehlt (Einstellungen → Shop → eBay: ebay_public_host)');
+            'Öffentliche Adresse für eBay fehlt (Firmenkonfiguration → Shop → eBay)');
     }
 
     // Ohne eigene Bilder die des Artikels übernehmen (HugoShop, anderer
@@ -661,13 +868,13 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
                 p.unit, ps.min_qty,
                 -- Gebindeinhalt für den Grundpreis (shopEbayUnitAspects)
                 pe.content_qty, pe.content_unit,
-                (SELECT NULLIF(btrim(m.ebay_fulfillment_policy_id), '')
+                (SELECT NULLIF(btrim(c.settings -> 'fulfillment_policies' ->> m.id::text), '')
                    FROM parts_shipping_method_shop pm
                    JOIN shipping_method_shop m ON m.id = pm.shipping_method_id AND m.active
                   WHERE pm.parts_id = p.id
                     -- nur im Verbund erlaubte zählen nicht: der Artikel allein versendet so nicht
                     AND NOT pm.together_only
-                    AND NULLIF(btrim(m.ebay_fulfillment_policy_id), '') IS NOT NULL
+                    AND NULLIF(btrim(c.settings -> 'fulfillment_policies' ->> m.id::text), '') IS NOT NULL
                   ORDER BY m.rank DESC, m.id
                   LIMIT 1) AS versandrichtlinie,
                 -- die Lieferbedingung, die in diesem Kanal gilt: die des Artikels
@@ -729,14 +936,15 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
     $lagerort  = trim((string)($cfg['merchant_location_key'] ?? ''));
     $zahlung   = trim((string)($cfg['payment_policy_id'] ?? ''));
     $rueckgabe = trim((string)($cfg['return_policy_id'] ?? ''));
-    // W4: die Versandrichtlinie der zugeordneten Versandart, sonst die allgemeine
+    // W4: die Versandrichtlinie, die der Kanal der zugeordneten Versandart gibt,
+    // sonst seine allgemeine
     $versand   = trim((string)($artikel['versandrichtlinie'] ?? '')) ?: trim((string)($cfg['fulfillment_policy_id'] ?? ''));
     $markt     = trim((string)($cfg['marketplace_id'] ?? '')) ?: 'EBAY_DE';
     $waehrung  = trim((string)($cfg['currency'] ?? '')) ?: 'EUR';
 
     $fehlt = array_keys(array_filter([
-        'Kategorie' => '' === $kategorie, 'Lagerort' => '' === $lagerort, 'Zahlungs-Policy' => '' === $zahlung,
-        'Rücknahme-Policy' => '' === $rueckgabe, 'Versand-Policy' => '' === $versand,
+        'Kategorie' => '' === $kategorie, 'Lagerort' => '' === $lagerort, 'Zahlungsrichtlinie' => '' === $zahlung,
+        'Rücknahmerichtlinie' => '' === $rueckgabe, 'Versandrichtlinie' => '' === $versand,
     ]));
     if ($fehlt) {
         shopEbayFail($db, $kanal, $partsId, 'eBay-Einstellungen unvollständig: '.implode(', ', $fehlt)

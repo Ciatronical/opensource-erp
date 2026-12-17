@@ -25,7 +25,7 @@ Erst in der **Sandbox** testen, dann auf das echte Konto umstellen. Die Schritte
 - **Schema aktualisieren**: Der Kanal braucht neue Tabellen und Spalten. Das Update läuft beim nächsten Anmelden in der Firma von selbst, oder auf dem Server: `sudo -u www-data php tools/oserp-upstall.php`.
 - **Oberfläche bauen** (wo `dist/` live ausgeliefert wird, ist das der Deploy). Danach steht im Shop-Menü **eBay**.
 - **Firmenkonfiguration → Shop**:
-  - **Öffentliche Adresse für Bilder** (`ebay_public_host`): die Adresse, unter der der Server aus dem Internet per https erreichbar ist, etwa `erp.autoprofis24.de`. Darüber holt eBay die Bilder, und darunter liegt die Rücksprungadresse der Anmeldung.
+  - **eBay → Öffentliche Adresse für eBay** (`ebay_public_host`): die Adresse, unter der der Server aus dem Internet per https erreichbar ist, etwa `erp.autoprofis24.de`. Darüber holt eBay die Bilder, und darunter liegt die Rücksprungadresse der Anmeldung. Ist das Feld leer, trägt OSERP beim Öffnen des Reiters die Adresse aus dem Browser ein, sofern sie mit https beginnt und kein interner Rechnername ist.
   - **Lagerplatz für Verkäufe**: von hier bucht OSERP verkaufte Ware aus.
   - **Anthropic-API-Schlüssel** (Firmenkonfiguration → KI) für die Produktseiten mit KI.
 - **Cronjob**: Der Abruf `backend/cli/ebay-orders.php` steht nach der Installation in `/etc/cron.d/oserp` (stündlich, Minute 7). Wer Verkäufe schneller abgerechnet haben will, stellt ihn auf alle 15 Minuten.
@@ -45,7 +45,7 @@ Erst in der **Sandbox** testen, dann auf das echte Konto umstellen. Die Schritte
 
 1. Im Entwicklerportal **User Tokens** → **Get a Token from eBay via Your Application** → **Add eBay Redirect URL**.
 2. Ausfüllen:
-   - **Your auth accepted URL**: `https://<öffentliche Adresse>/webhook/ebay-oauth.php` — die genaue Adresse zeigt das eBay-Board mit Kopierknopf
+   - **Your auth accepted URL**: `https://<öffentliche Adresse>/webhook/ebay-oauth.php` — die genaue Adresse steht mit Kopierknopf in der Kanalkarte (**Shop → Verkaufskanäle**) über dem Feld RuName
    - **Your auth declined URL**: dieselbe Adresse
    - **Your privacy policy URL**: die Datenschutzseite der Firmenwebseite
    - **OAuth** auswählen (nicht „Auth'n'Auth“)
@@ -115,11 +115,18 @@ Produktions-Schlüsselsatz und Produktions-RuName anlegen (Schritt 2 und 3), in 
 
 ### Nur für neue Angebote aus OSERP
 
-Übernehmen, Abrechnen, Versand und Produktseiten übernommener Angebote brauchen nichts weiter. Wer Artikel **neu aus OSERP** bei eBay einstellen will (Inventory-API), trägt zusätzlich in der Kanalkarte ein: Kategorie (eBay-Kategorienummer), Zustand, die Kennungen der **Geschäftsrichtlinien** für Zahlung, Rücknahme und Versand (Seller Hub → Konto → Geschäftsrichtlinien, die Nummer steht in der Adresse der Richtlinie) und den **Lagerort-Schlüssel** (merchantLocationKey). Den Lagerort legt eBay nur über die Schnittstelle an — eine Schaltfläche dafür hat OSERP noch nicht.
+Übernehmen, Abrechnen, Versand und Produktseiten übernommener Angebote brauchen nichts weiter. Wer Artikel **neu aus OSERP** bei eBay einstellen will (Inventory-API), stellt zusätzlich in der Kanalkarte ein:
+
+- **Kategorie** (eBay-Kategorienummer) und **Zustand**
+- **Zahlungs-, Rücknahme- und Versandrichtlinie**: Nach „Mit eBay verbinden“ stehen die Geschäftsrichtlinien des eBay-Kontos zur Auswahl. Fehlen sie, im Seller Hub unter Konto → Geschäftsrichtlinien anlegen und in der Kanalkarte **Von eBay laden** drücken. Nutzt das Konto noch keine Geschäftsrichtlinien, zeigt die Kanalkarte **Geschäftsrichtlinien freischalten**; eBay braucht dafür bis zu 24 Stunden. Kanäle, die vor dieser Funktion verbunden wurden, vorher im eBay-Board **Neu verbinden**.
+- **Abweichende Versandrichtlinie je Versandart**: Artikel mit einer bestimmten Versandart (etwa Spedition) können eine eigene Richtlinie bekommen; leer gilt die allgemeine darüber. Die Einstellung gilt je eBay-Kanal.
+- **Lagerort**: Gibt es im eBay-Konto noch keinen, legt **Lagerort anlegen** ihn mit der Firmenadresse an.
+
+Ohne Verbindung bleiben die Felder frei beschreibbar. Richtlinien und Lagerort gehören zum eBay-Konto — nach dem Wechsel von der Sandbox in die Produktion neu auswählen.
 
 ## Mit eBay verbinden — was dahinter passiert
 
-Die Anmeldung läuft über OAuth: eBay schickt nach der Zustimmung einen Code an die Rücksprungadresse, die Seite reicht ihn an das OSERP-Fenster weiter, und OSERP tauscht ihn mit dem Client-Secret gegen ein Refresh-Token (gilt 18 Monate) und kurzlebige Zugriffstoken. Danach gilt der Kanal als verbunden; „Mit eBay verbinden“ lässt sich jederzeit wiederholen.
+Die Anmeldung läuft über OAuth: eBay schickt nach der Zustimmung einen Code an die Rücksprungadresse, die Seite reicht ihn an das OSERP-Fenster weiter, und OSERP tauscht ihn mit dem Client-Secret gegen ein Refresh-Token (gilt 18 Monate) und kurzlebige Zugriffstoken. Danach gilt der Kanal als verbunden; die Anmeldung lässt sich jederzeit wiederholen (eBay-Board → **Neu verbinden**).
 
 ## Prüfen — nur, was unklar ist
 

@@ -36,8 +36,15 @@
             {{ t('ShopView.errors.NO_PERMISSION') }}
         </v-alert>
 
-        <!-- ?channel=… (Kennzahlen der Übersicht): diesen Kanal öffnen -->
-        <ShopChannelsConfig v-else ref="kanaele" :mit-ueberschrift="false" :fokus="Number(route.query.channel) || 0" />
+        <!-- ?channel=… (Kennzahlen der Übersicht): diesen Kanal öffnen;
+             ?new=… (etwa „eBay-Kanal anlegen“): Art im Feld „Neuer Verkaufskanal“ vorwählen -->
+        <ShopChannelsConfig
+            v-else
+            ref="kanaele"
+            :mit-ueberschrift="false"
+            :fokus="Number(route.query.channel) || 0"
+            :neue-art="String(route.query.new || '')"
+        />
     </ShopNavLayout>
     <!-- Hilfsanzeige für Felder mit Langfassung der Hilfe (field.help), etwa
          die Adressmuster der Shop-Webseite -->

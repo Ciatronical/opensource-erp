@@ -1494,7 +1494,7 @@ function getShopShipping($data) {
                          'rank', m.rank, 'max_weight', m.max_weight, 'max_length', m.max_length,
                          'max_girth', m.max_girth, 'max_width', m.max_width, 'max_height', m.max_height,
                          'max_size', m.max_size, 'free_shipping_applies', m.free_shipping_applies,
-                         'ebay_fulfillment_policy_id', m.ebay_fulfillment_policy_id, 'active', m.active,
+                         'active', m.active,
                          'customer_note', m.customer_note, 'selectable', m.selectable,
                          'parts', (SELECT count(*) FROM parts_shipping_method_shop pm WHERE pm.shipping_method_id = m.id),
                          -- Artikel des Anbieters und wie viele davon die Versandart
@@ -1610,13 +1610,12 @@ function getShopShipping($data) {
  * @param float|null $data['max_height'] Höhe (kürzeste Seite) in cm, leer = ohne
  * @param float|null $data['max_size'] Größe nach Hermes (längste + kürzeste Seite) in cm, leer = ohne
  * @param bool $data['free_shipping_applies'] Freigrenze gilt
- * @param string $data['ebay_fulfillment_policy_id'] eBay-Versandrichtlinie, leer = die allgemeine
  * @param string $data['customer_note'] Hinweis für Kunden in der Kasse (Lieferzeit, Abholort), leer = keiner
  * @param bool $data['selectable'] Für Kunden wählbar (Vorgabe true); false = nur über die Zuordnung eines Artikels
  * @param bool $data['active'] aktiv
  * @param array $data['rates'] Liste aus channel_id, zone_id (leer = alle), weight_from, qty_from, price
  *              und cost (Kosten des Versanddienstleisters, netto, leer = nicht gepflegt)
- * @testdata {"id": 0, "description": "DHL Paket", "vendor_id": null, "part": {"partnumber": "", "description": "Versand", "buchungsgruppen_id": 1, "suggested": true}, "rank": 10, "max_weight": 31.5, "max_length": 120, "max_girth": 300, "max_width": null, "max_height": null, "max_size": null, "free_shipping_applies": true, "ebay_fulfillment_policy_id": "", "customer_note": "Lieferung in 2–3 Werktagen", "selectable": true, "active": true, "rates": [{"channel_id": null, "zone_id": null, "weight_from": 0, "qty_from": 0, "price": 5.99, "cost": 4.49}]}
+ * @testdata {"id": 0, "description": "DHL Paket", "vendor_id": null, "part": {"partnumber": "", "description": "Versand", "buchungsgruppen_id": 1, "suggested": true}, "rank": 10, "max_weight": 31.5, "max_length": 120, "max_girth": 300, "max_width": null, "max_height": null, "max_size": null, "free_shipping_applies": true, "customer_note": "Lieferung in 2–3 Werktagen", "selectable": true, "active": true, "rates": [{"channel_id": null, "zone_id": null, "weight_from": 0, "qty_from": 0, "price": 5.99, "cost": 4.49}]}
  */
 function saveShopShippingMethod($data) {
     permit(['edit_shop_config'], false);
@@ -1691,13 +1690,13 @@ function saveShopShippingMethod($data) {
                  INSERT INTO shipping_method_shop AS m
                         (id, description, vendor_id, parts_id, rank, max_weight, max_length, max_girth,
                          max_width, max_height, max_size,
-                         free_shipping_applies, ebay_fulfillment_policy_id, active, customer_note, selectable)
+                         free_shipping_applies, active, customer_note, selectable)
                  OVERRIDING SYSTEM VALUE
                  SELECT COALESCE(NULLIF(:id, 0), nextval(pg_get_serial_sequence('shipping_method_shop', 'id'))),
                         :description, CAST(NULLIF(:vendor_id, 0) AS integer), :parts_id, :rank,
                         CAST(:max_weight AS numeric), CAST(:max_length AS numeric), CAST(:max_girth AS numeric),
                         CAST(:max_width AS numeric), CAST(:max_height AS numeric), CAST(:max_size AS numeric),
-                        :free_shipping_applies, NULLIF(btrim(:ebay_policy), ''), :active,
+                        :free_shipping_applies, :active,
                         NULLIF(btrim(:customer_note), ''), :selectable
                   WHERE NULLIF(:id_neu, 0) IS NULL
                      OR EXISTS (SELECT 1 FROM shipping_method_shop WHERE id = :id_vorhanden)
@@ -1708,7 +1707,6 @@ function saveShopShippingMethod($data) {
                         max_girth = EXCLUDED.max_girth, max_width = EXCLUDED.max_width,
                         max_height = EXCLUDED.max_height, max_size = EXCLUDED.max_size,
                         free_shipping_applies = EXCLUDED.free_shipping_applies,
-                        ebay_fulfillment_policy_id = EXCLUDED.ebay_fulfillment_policy_id,
                         active = EXCLUDED.active, customer_note = EXCLUDED.customer_note,
                         selectable = EXCLUDED.selectable, mtime = now()
                  RETURNING m.id
@@ -1750,7 +1748,6 @@ function saveShopShippingMethod($data) {
                 ':max_height'            => null === $grenzen['max_height'] ? null : (string)$grenzen['max_height'],
                 ':max_size'              => null === $grenzen['max_size'] ? null : (string)$grenzen['max_size'],
                 ':free_shipping_applies' => !empty($data['free_shipping_applies']),
-                ':ebay_policy'           => (string)($data['ebay_fulfillment_policy_id'] ?? ''),
                 ':active'                => !empty($data['active']),
                 ':customer_note'         => (string)($data['customer_note'] ?? ''),
                 // Vorgabe freigeschaltet: ältere Oberflächen schicken das Feld nicht
@@ -2198,6 +2195,7 @@ function getShopChannelSecrets($data) {
  * die dort angeboten werden. tax_included sagt der Oberfläche, ob ein fester
  * Aufschlag netto oder brutto gemeint ist. backend_url_suggestion belegt
  * ein leeres Feld „Adresse des Shop-Zugangs“ in der Kanalkarte vor.
+ * ebay_accept_url zeigt die Karte eines eBay-Kanals über dem Feld RuName.
  *
  * @return void
  * @testdata {}
@@ -2208,6 +2206,9 @@ function getShopChannels($data) {
 
     resultInfo(true, '', [
         'backend_url_suggestion' => shopBackendUrlSuggestion(),
+        'ebay_accept_url' => shopEbayAcceptUrl(
+            $db->getOne("SELECT value FROM defaults_oserp WHERE key = 'ebay_public_host'")['value'] ?? ''
+        ),
         // Webseiten des Kundenportals (website_oserp) — ein HugoShop läuft auf
         // genau einer; die Kanalkarte wählt sie aus (dev/kundenportal.md)
         'websites' => $db->getAll(
@@ -2257,7 +2258,11 @@ function getShopChannels($data) {
         // Arten, von denen sich Kanäle anlegen lassen (channels/channels.php)
         'types'        => SHOP_CHANNEL_TYPES,
         // Auswahllisten: Länder für die Lieferländer, Lieferbedingungen für
-        // den Ausschluss langer Lieferzeiten bei eBay (W11)
+        // den Ausschluss langer Lieferzeiten bei eBay (W11), Versandarten für
+        // ihre Versandrichtlinie je eBay-Kanal (W4)
+        'shipping_methods' => $db->getAll(
+            "SELECT id, description, active FROM shipping_method_shop ORDER BY rank DESC, description, id"
+        ),
         'all_countries'  => array_column($db->getAll("SELECT iso_code FROM country_shop ORDER BY iso_code"), 'iso_code'),
         'delivery_terms' => $db->getAll(
             "SELECT id, description, description_long, obsolete FROM delivery_terms ORDER BY sortkey, id"

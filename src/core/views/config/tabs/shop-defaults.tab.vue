@@ -124,6 +124,28 @@
                     </div>
                 </v-alert>
 
+                <!-- eBay: Zugang und Richtlinien je Kanal stehen in der Kanalkarte -->
+                <v-alert
+                    v-else-if="field.type === 'component' && field.component === 'ebay-channels-link'"
+                    type="info"
+                    variant="tonal"
+                    density="compact"
+                    class="my-4"
+                >
+                    <div class="d-flex flex-wrap align-center ga-2">
+                        <span>{{ t('crm_fields.ebayChannelsHint') }}</span>
+                        <v-spacer />
+                        <v-btn
+                            size="small"
+                            variant="tonal"
+                            prepend-icon="mdi-store-cog"
+                            :to="{ name: 'shop-channels' }"
+                        >
+                            {{ t('ShopView.channelConfig.open') }}
+                        </v-btn>
+                    </div>
+                </v-alert>
+
                 <!-- Länder: Zuordnung der Freitexte, lädt und speichert selbst -->
                 <ShopCountriesConfig v-else-if="field.type === 'component' && field.component === 'countries'" />
 
@@ -168,6 +190,7 @@ import ShopConfigField from './shop-config-field.component.vue'
 import HelpPanel from '@/core/components/layout/help-panel.vue'
 import { useHelpPanel } from '@/core/composables/useHelpPanel.js'
 import { shopMediaApi } from '@/features/shop/composables/shopMediaApi.js'
+import { oeffentlicherRechnername } from './publicHost.js'
 
 const ShopDeliveryTermDialog = defineAsyncComponent(() => import('@/features/shop/components/shop-delivery-term.dialog.vue'))
 const ShopCountriesConfig = defineAsyncComponent(() => import('@/features/shop/components/shop-countries.config.vue'))
@@ -386,6 +409,20 @@ function normalizeShopDefaults() {
 }
 
 /**
+ * Leere „Öffentliche Adresse für eBay“ mit der Adresse vorbelegen, unter der
+ * OpensourceERP gerade aufgerufen wird
+ *
+ * Wie beim Shop-Zugang in der Kanalkarte (shop-channel-settings.vue) wird der
+ * Wert gespeichert, sonst stünde er nur im Formular. Ein eingetragener Wert
+ * bleibt; eine Adresse, die eBay nicht erreicht, wird nicht vorgeschlagen.
+ */
+function ebayAdresseVorbelegen() {
+    if (String(props.crmDefaults.ebay_public_host ?? '').trim() !== '') return
+    const rechner = oeffentlicherRechnername(window.location)
+    if (rechner) props.crmDefaults.ebay_public_host = rechner
+}
+
+/**
  * Normalisieren, ohne dass die Elternansicht daraus eine Nutzeränderung macht
  *
  * Fallback für den Fall, dass der Tab außerhalb der Firmenkonfiguration
@@ -402,6 +439,10 @@ onMounted(async () => {
     await Promise.all([ladeLagerplaetze(), ladeLieferbedingungen(), ladeBildformate()])
     if (!configError.value) {
         ohneSpeichern(normalizeShopDefaults)
+        // Erst danach: die Vorbelegung zählt als Änderung und wird gespeichert
+        await nextTick()
+        await nextTick()
+        ebayAdresseVorbelegen()
     }
 })
 

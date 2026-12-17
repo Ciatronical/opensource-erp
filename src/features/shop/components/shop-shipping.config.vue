@@ -345,18 +345,6 @@
                                 hide-details="auto"
                             />
                         </v-col>
-                        <v-col cols="12" sm="6" md="4" class="py-1">
-                            <v-text-field
-                                v-model="methode.ebay_fulfillment_policy_id"
-                                :label="t('ShopView.shippingConfig.ebayPolicy')"
-                                :hint="t('ShopView.shippingConfig.ebayPolicyHint')"
-                                persistent-hint
-                                variant="outlined"
-                                density="compact"
-                                hide-details="auto"
-                                autocomplete="off"
-                            />
-                        </v-col>
 
                         <!-- Sammelzuweisung: die Versandart allen Artikeln ihres Anbieters zuordnen -->
                         <v-col v-if="methode.id && methode.vendor_id && methode.vendor_parts" cols="12" class="py-1 d-flex align-center flex-wrap ga-2">
@@ -764,7 +752,6 @@ function alsMethode(m) {
         max_height: zahlOderLeer(m.max_height),
         max_size: zahlOderLeer(m.max_size),
         free_shipping_applies: WAHR.includes(m.free_shipping_applies),
-        ebay_fulfillment_policy_id: m.ebay_fulfillment_policy_id || '',
         customer_note: m.customer_note || '',
         // Vorgabe freigeschaltet (neue Versandart, ältere Antworten ohne das Feld)
         selectable: m.selectable === undefined || m.selectable === null ? true : WAHR.includes(m.selectable),
@@ -905,7 +892,6 @@ function methodeNutzdaten(m) {
         max_height: zahl(m.max_height),
         max_size: zahl(m.max_size),
         free_shipping_applies: m.free_shipping_applies,
-        ebay_fulfillment_policy_id: m.ebay_fulfillment_policy_id.trim(),
         customer_note: m.customer_note.trim(),
         selectable: m.selectable,
         active: m.active,

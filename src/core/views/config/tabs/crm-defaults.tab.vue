@@ -248,20 +248,11 @@
                 </v-col>
             </v-row>
 
-            <!-- eBay: jetzt ein Verkaufskanal der Shop-Erweiterung (V15, V18) -->
-            <v-row v-else-if="field.type === 'component' && field.component === 'ebay-moved'" class="my-4">
+            <!-- eBay eingeschaltet, aber ohne Shop-Erweiterung (V18) -->
+            <v-row v-else-if="field.type === 'component' && field.component === 'ebay-needs-shop'" class="my-4">
                 <v-col cols="12">
-                    <v-alert
-                        v-if="ebayOhneShop"
-                        type="warning"
-                        variant="tonal"
-                        density="compact"
-                        class="mb-2"
-                    >
+                    <v-alert type="warning" variant="tonal" density="compact">
                         {{ t('crm_fields.ebayNeedsShop') }}
-                    </v-alert>
-                    <v-alert type="info" variant="tonal" density="compact">
-                        {{ t('crm_fields.ebayMoved') }}
                     </v-alert>
                 </v-col>
             </v-row>
@@ -359,15 +350,11 @@ const props = defineProps({
     }
 });
 
-/** eBay eingeschaltet, aber ohne Shop-Erweiterung: dann arbeitet der Kanal nicht (V14, V18) */
-const ebayOhneShop = computed(() =>
-    ['1', 't', 'true', 'on', true].includes(props.crmDefaults.ebay_enabled) && !oserp.isExtensionEnabled('shop'));
-
 // State für Config und Fehler
 const crmDefaultsConfig = ref([]);
-// Felder mit showIf(crmDefaults) erscheinen nur, wenn die Bedingung zutrifft
+// Felder mit showIf(crmDefaults, oserpStore) erscheinen nur, wenn die Bedingung zutrifft
 // (z. B. Zugangsdaten nur für den gewählten Briefdienstleister)
-const visibleFields = computed(() => crmDefaultsConfig.value.filter(f => !f.showIf || f.showIf(props.crmDefaults)));
+const visibleFields = computed(() => crmDefaultsConfig.value.filter(f => !f.showIf || f.showIf(props.crmDefaults, oserp)));
 const configError = ref(null);
 const configLoaded = ref(false);
 

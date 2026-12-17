@@ -113,9 +113,13 @@ const shopDefaultsConfig = [
     { name: "shop_media_dir_downloads", type: "path", hiddenWhen: { field: "shop_media_dir_internal", value: true }, size: 80, fieldstyle: "max-width: 80ch", label: "crm_fields.shopMediaDirDownloads", tooltip: "crm_fields.shopMediaDir_help", help: "crm_fields.shopMediaDir_long" },
     // Vorgabe für neu angelegte HugoShops; je HugoShop in der Kanalkarte (media_transfer)
     { name: "shop_media_transfer_default", type: "checkbox", label: "crm_fields.shopMediaTransferDefault", tooltip: "crm_fields.shopMediaTransferDefault_help", help: "crm_fields.shopMediaTransferDefault_long" },
-    // Adresse von OpensourceERP, unter der eBay die Artikelbilder abholt —
-    // für alle eBay-Kanäle dieselbe; Zugang und Richtlinien stehen je
-    // eBay-Kanal in seiner Karte
+
+    // eBay: nur, was für alle eBay-Kanäle gilt — Zugang und Richtlinien stehen
+    // je eBay-Kanal in seiner Karte (shop-channels). Die Adresse von
+    // OpensourceERP braucht eBay für die Artikelbilder und für die
+    // Rücksprungadresse der Anmeldung (backend/webhook/ebay-oauth.php).
+    { name: "shop_ebay", type: "headline", label: "crm_fields.shopEbay", keywords: ["ebay", "marktplatz", "runame"] },
+    { name: "ebay_channels", type: "component", component: "ebay-channels-link" },
     { name: "ebay_public_host", type: "input", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayPublicHost", tooltip: "crm_fields.ebayPublicHost_help", help: "crm_fields.ebayPublicHost_long" },
 
     // Kleinanzeigen-Dienst (dev/shop-kleinanzeigen.md, Teil 2): Headless-Chrome

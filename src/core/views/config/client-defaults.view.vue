@@ -359,7 +359,7 @@ import axios from 'axios';
 import NavbarView from '@/core/components/navbar/navbar.view.vue';
 import OverviewTab from './tabs/overview.tab.vue';
 import shopDefaultsConfig from './tabs/shopDefaultsConfig.js';
-import crmDefaultsConfig from './tabs/crmDefaultsConfig.js';
+import crmDefaultsConfig, { ebayOhneShop } from './tabs/crmDefaultsConfig.js';
 import lxcarsDefaultsConfig from './tabs/lxcarsDefaultsConfig.js';
 import anprDefaultsConfig from './tabs/anprDefaultsConfig.js';
 import masterLists from './tabs/masterListsConfig.js';
@@ -597,7 +597,7 @@ const tabGroups = computed(() => [
                     { key: 'wall_display',     title: t('crm_fields.wallDisplay'),        panel: 'wall_display',     keywords: ['wanddisplay', 'display', 'anzeige', 'monitor'] },
                     { key: 'dhl',              title: t('crm_fields.dhl'),                panel: 'dhl',              keywords: ['dhl', 'versand', 'paket', 'pakete', 'shipping', 'label'] },
                     { key: 'accounting',       title: t('crm_fields.accountingHeadline'), panel: 'accounting',       keywords: ['buchhaltung', 'accounting', 'fibu'] },
-                    { key: 'ebay',             title: t('crm_fields.ebayHeadline'),       panel: 'ebay',             keywords: ['ebay', 'marktplatz'] },
+                    ...(ebayOhneShop(crmDefaults.value, store) ? [{ key: 'ebay',             title: t('crm_fields.ebayHeadline'),       panel: 'ebay',             keywords: ['ebay', 'marktplatz'] }] : []),
                 ],
             },
         ]
@@ -637,7 +637,7 @@ const tabGroups = computed(() => [
                 // Unterbereiche: die Überschriften in shopDefaultsConfig.js — wie beim CRM-Tab
                 subsections: shopDefaultsConfig
                     .filter((feld) => feld.type === 'headline')
-                    .map((feld) => ({ key: feld.name, title: t(feld.label), panel: feld.name, keywords: [] })),
+                    .map((feld) => ({ key: feld.name, title: t(feld.label), panel: feld.name, keywords: feld.keywords || [] })),
             }] : []),
             ...(store.isAnprEnabled() ? [{ value: 'anpr', title: 'ANPR', icon: 'mdi-car-search', keywords: ['anpr', 'kennzeichen', 'kamera', 'nummernschild'] }] : []),
             { value: 'ai_health', title: t('aiHealth.tabTitle'), icon: 'mdi-robot-happy-outline', keywords: ['ki', 'ai', 'whisper', 'llm', 'ollama', 'spracheingabe', 'glossar', 'fachbegriffe', 'gesundheit', 'health', 'cloud', 'api-key', 'positionsvorschläge', 'modell', 'model', 'claude', 'opus', 'sonnet', 'haiku', 'assistent', 'extern', 'externe ki', 'datenschutz', 'abschalten', 'anthropic'] },

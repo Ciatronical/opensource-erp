@@ -53,8 +53,8 @@ function shopEbayChannelOrNull($db, array $data): ?int {
  * Kanal und Vorschläge zum Einstellen — eine Abfrage
  *
  * Ohne eBay-Kanal kommt board = null: die Ansicht bietet dann an, einen
- * anzulegen. accept_url ist die Adresse, die bei eBay als Rücksprung der
- * Anmeldung einzutragen ist.
+ * anzulegen. accept_url ist die Rücksprungadresse der Anmeldung; leer heißt,
+ * dass die öffentliche Adresse für eBay noch fehlt.
  *
  * @param int $data['channel_id'] Kanal; fehlt = der erste eBay-Kanal
  * @return void board, channels, suggestions, ai_ready, accept_url, carriers
@@ -79,13 +79,12 @@ function getEbayBoard($data) {
         [':kanal' => $kanal ?? 0, ':kanal_board' => $kanal ?? 0, ':kanal_vorschlaege' => $kanal ?? 0, ':kanal_da' => $kanal ?? 0]
     );
 
-    $host = preg_replace('#^https?://#i', '', rtrim((string)($zeile['public_host'] ?? ''), '/'));
     resultInfo(true, '', [
         'board'       => json_decode((string)($zeile['board'] ?? 'null'), true),
         'suggestions' => json_decode((string)($zeile['suggestions'] ?? '[]'), true) ?: [],
         'channels'    => json_decode((string)($zeile['channels'] ?? '[]'), true) ?: [],
         'ai_ready'    => in_array($zeile['ai_ready'] ?? false, [true, 't', 1, '1'], true),
-        'accept_url'  => '' !== $host ? 'https://'.$host.'/webhook/ebay-oauth.php' : '',
+        'accept_url'  => shopEbayAcceptUrl($zeile['public_host'] ?? ''),
         'carriers'    => SHOP_EBAY_CARRIERS,
     ]);
 }
@@ -161,6 +160,92 @@ function finishEbayConnect($data) {
     $kanal = shopChannelOfRequest($db, $data, 'ebay');
     $konto = shopEbayExchangeCode($db, $kanal, trim((string)($data['code'] ?? '')), trim((string)($data['state'] ?? '')));
     resultInfo(true, 'EBAY_CONNECTED', ['account' => $konto]);
+}
+
+/**
+ * Richtlinien und Lagerorte des eBay-Kontos für die Auswahl in der Kanalkarte
+ *
+ * address ist die Firmenadresse, mit der createEbayLocation einen Lagerort
+ * anlegen würde.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void payment_policies, return_policies, fulfillment_policies, locations (je value, title),
+ *              failed, errors, scope_missing, policies_off, policies_pending, can_opt_in, address
+ * @testdata {"channel_id": 2}
+ */
+function getEbaySellerSetup($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    resultInfo(true, '', shopEbaySellerSetup($db, $kanal) + ['address' => shopEbayCompanyAddress($db)]);
+}
+
+/**
+ * Speichert die Versandrichtlinien eines eBay-Kanals je Versandart (W4)
+ *
+ * Richtlinien gehören zum eBay-Konto, deshalb stehen sie beim Kanal
+ * (settings.fulfillment_policies: Versandart => Richtlinie). Die Liste ersetzt
+ * die gespeicherte; leere Werte und unbekannte Versandarten fallen heraus —
+ * dort gilt die allgemeine Versandrichtlinie des Kanals.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param array $data['policies'] Versandart (id) => Versandrichtlinie, leer = die allgemeine
+ * @return void fulfillment_policies, wie gespeichert
+ * @testdata {"channel_id": 2, "policies": {"1": "6196932000"}}
+ */
+function saveEbayShippingPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $richtlinien = array_filter(is_array($data['policies'] ?? null) ? $data['policies'] : [], 'is_scalar');
+
+    $zeile = $db->getOne(
+        "UPDATE sales_channel_shop c
+            SET settings = COALESCE(c.settings, '{}'::jsonb)
+                           || jsonb_build_object('fulfillment_policies', COALESCE(
+                                  (SELECT jsonb_object_agg(m.id::text, btrim(e.value))
+                                     FROM jsonb_each_text(CAST(:richtlinien AS jsonb)) e
+                                     JOIN shipping_method_shop m ON m.id::text = e.key
+                                    WHERE btrim(e.value) <> ''), '{}'::jsonb)),
+                mtime = now()
+          WHERE c.id = CAST(:kanal AS integer)
+         RETURNING c.settings -> 'fulfillment_policies' AS fulfillment_policies",
+        [':richtlinien' => json_encode($richtlinien, JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE), ':kanal' => $kanal]
+    );
+    resultInfo(true, 'CHANNEL_SETTINGS_SAVED', [
+        'fulfillment_policies' => json_decode((string)($zeile['fulfillment_policies'] ?? '{}'), true) ?: (object)[],
+    ]);
+}
+
+/**
+ * Schaltet das eBay-Konto für Geschäftsrichtlinien frei
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void
+ * @testdata {"channel_id": 2}
+ */
+function optInEbayPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    shopEbayOptInPolicies($db, shopChannelOfRequest($db, $data, 'ebay'));
+    resultInfo(true, 'EBAY_POLICIES_REQUESTED');
+}
+
+/**
+ * Legt bei eBay einen Lagerort mit der Firmenadresse an
+ *
+ * Gespeichert wird der Schlüssel nicht hier: die Kanalkarte trägt ihn in ihr
+ * Feld ein und speichert ihn wie jede andere Eingabe.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void merchant_location_key
+ * @testdata {"channel_id": 2}
+ */
+function createEbayLocation($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $key = shopEbayCreateLocation($db, shopChannelOfRequest($db, $data, 'ebay'));
+    resultInfo(true, 'EBAY_LOCATION_CREATED', ['merchant_location_key' => $key]);
 }
 
 /**

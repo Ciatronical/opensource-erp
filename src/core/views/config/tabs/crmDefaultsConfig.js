@@ -1,5 +1,15 @@
 // opensource-erp/frontend/src/views/config/tabs/crmDefaultsConfig.js
 
+/**
+ * eBay eingeschaltet, aber ohne Shop-Erweiterung: dann arbeitet der Kanal nicht (V14, V18)
+ *
+ * @param {Object} werte Firmenkonfiguration (defaults_oserp)
+ * @param {Object} oserp oserpStore
+ * @returns {boolean}
+ */
+export const ebayOhneShop = (werte, oserp) =>
+    ['1', 't', 'true', 'on', true].includes(werte?.ebay_enabled) && !oserp.isExtensionEnabled('shop');
+
 const crmDefaultsConfig = [
     { name: "debug", type: "headline", label: "crm_fields.debug" },
 
@@ -419,12 +429,11 @@ const crmDefaultsConfig = [
     { name: "accounting_default_credit_account", type: "input", size: 10, fieldstyle: "max-width: 15ch", label: "crm_fields.accountingDefaultCreditAccount", tooltip: "crm_fields.accountingDefaultCreditAccount_help" },
     { name: "accounting_auto_create_vendor", type: "checkbox", label: "crm_fields.accountingAutoCreateVendor", tooltip: "crm_fields.accountingAutoCreateVendor_help" },
 
-    // eBay ist ein Verkaufskanal der Shop-Erweiterung geworden
-    // (dev/shop-verkaufskanaele.md, V15): alle Einstellungen stehen im Reiter
-    // Shop. Hier nur der Hinweis dorthin — mit Warnung, wenn eBay noch
-    // eingeschaltet ist, die Shop-Erweiterung aber nicht (V18).
-    { name: "ebay", type: "headline", label: "crm_fields.ebayHeadline" },
-    { name: "ebay_moved", type: "component", component: "ebay-moved" },
+    // eBay ist ein Verkaufskanal der Shop-Erweiterung (dev/shop-verkaufskanaele.md,
+    // V15); hier steht nur noch die Warnung, wenn eBay eingeschaltet ist, die
+    // Shop-Erweiterung aber nicht (V18).
+    { name: "ebay", type: "headline", label: "crm_fields.ebayHeadline", showIf: ebayOhneShop },
+    { name: "ebay_needs_shop", type: "component", component: "ebay-needs-shop", showIf: ebayOhneShop },
 ];
 
 export default crmDefaultsConfig;

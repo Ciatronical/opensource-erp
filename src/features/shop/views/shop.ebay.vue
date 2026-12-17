@@ -46,6 +46,10 @@
                 <v-btn v-if="board && kanal.connected" variant="tonal" color="primary" size="small" prepend-icon="mdi-sync" :loading="gleichtAb" @click="abgleichen">
                     {{ t('ShopView.ebay.syncNow') }}
                 </v-btn>
+                <!-- Andere Rechte, anderes Konto oder abgelaufener Zugang: Anmeldung wiederholen -->
+                <v-btn v-if="board && kanal.connected && darfKanaele" variant="text" size="small" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden">
+                    {{ t('ShopView.ebay.setup.reconnect') }}
+                </v-btn>
                 <v-btn variant="text" size="small" prepend-icon="mdi-open-in-new" :href="sellerHub" target="_blank" rel="noopener">
                     {{ t('ShopView.ebay.sellerHub') }}
                 </v-btn>
@@ -61,7 +65,7 @@
         <!-- Noch kein eBay-Kanal -->
         <section-card v-if="geladen && !board" :title="t('ShopView.ebay.setup.noChannelTitle')" icon="mdi-shopping-outline">
             <p class="text-body-2 mb-3">{{ t('ShopView.ebay.setup.noChannelText') }}</p>
-            <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'shop-channels' }">{{ t('ShopView.ebay.setup.createChannel') }}</v-btn>
+            <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'shop-channels', query: { new: 'ebay' } }">{{ t('ShopView.ebay.setup.createChannel') }}</v-btn>
         </section-card>
 
         <template v-if="board">
@@ -69,12 +73,10 @@
             <v-alert v-if="!kanal.connected" type="info" variant="tonal" class="mb-3" icon="mdi-link-variant">
                 <div class="font-weight-medium">{{ t('ShopView.ebay.setup.connectTitle') }}</div>
                 <div class="text-body-2">{{ t('ShopView.ebay.setup.connectText') }}</div>
-                <div v-if="acceptUrl" class="text-body-2 mt-2 d-flex align-center flex-wrap ga-2">
-                    {{ t('ShopView.ebay.setup.acceptUrl') }}
-                    <code class="url">{{ acceptUrl }}</code>
-                    <v-btn size="x-small" variant="tonal" prepend-icon="mdi-content-copy" @click="kopieren(acceptUrl)">{{ t('ShopView.ebay.setup.copy') }}</v-btn>
+                <div v-if="!acceptUrl" class="text-body-2 mt-2 d-flex align-center flex-wrap ga-2">
+                    <span class="text-warning">{{ t('ShopView.ebay.setup.publicHostMissing') }}</span>
+                    <v-btn v-if="darfKanaele" size="x-small" variant="tonal" prepend-icon="mdi-cog-outline" :to="{ name: 'client-defaults', query: { tab: 'shop', focus: 'ebay_public_host' } }">{{ t('ShopView.ebay.setup.enterPublicHost') }}</v-btn>
                 </div>
-                <div v-else class="text-body-2 mt-2 text-warning">{{ t('ShopView.ebay.setup.publicHostMissing') }}</div>
                 <div class="mt-3 d-flex flex-wrap ga-2">
                     <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden">{{ t('ShopView.ebay.setup.connect') }}</v-btn>
                     <v-btn v-if="darfKanaele" variant="text" :to="{ name: 'shop-channels', query: { channel: kanalId } }">{{ t('ShopView.ebay.setup.settings') }}</v-btn>
@@ -708,15 +710,6 @@ function nachrichtEmpfangen(ereignis) {
     anmeldungAbschliessen(nachricht)
 }
 
-async function kopieren(text) {
-    try {
-        await navigator.clipboard.writeText(text)
-        toasts.success(t('ShopView.ebay.setup.copied'), { timer: 1500 })
-    } catch {
-        toasts.error(t('ShopView.kleinanzeigen.ad.copyFailed'))
-    }
-}
-
 onMounted(async () => {
     window.addEventListener('message', nachrichtEmpfangen)
     await laden()
@@ -737,6 +730,5 @@ onBeforeUnmount(() => window.removeEventListener('message', nachrichtEmpfangen))
 </script>
 
 <style scoped>
-.url { padding: 2px 6px; border-radius: var(--oserp-radius-sm, 4px); background: var(--oserp-surface-2, rgba(0, 0, 0, 0.05)); word-break: break-all; }
 .positionen { max-width: 340px; }
 </style>

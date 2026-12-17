@@ -1513,7 +1513,6 @@ CREATE TABLE IF NOT EXISTS shipping_method_shop
     max_height                 numeric(15,5),
     max_size                   numeric(15,5),
     free_shipping_applies      boolean NOT NULL DEFAULT true,
-    ebay_fulfillment_policy_id text,
     active                     boolean NOT NULL DEFAULT true,
     itime                      timestamp without time zone DEFAULT now(),
     mtime                      timestamp without time zone
@@ -1540,7 +1539,27 @@ COMMENT ON COLUMN shipping_method_shop.max_width  IS 'Breite (mittlere Seite) de
 COMMENT ON COLUMN shipping_method_shop.max_height IS 'Höhe (kürzeste Seite) des größten Artikels in cm, NULL = ohne Grenze — etwa Warensendung, Brief';
 COMMENT ON COLUMN shipping_method_shop.max_size   IS 'Größe nach Hermes: längste + kürzeste Seite in cm, NULL = ohne Grenze';
 COMMENT ON COLUMN shipping_method_shop.free_shipping_applies IS 'Freigrenze des Kanals gilt für diese Versandart (W6)';
-COMMENT ON COLUMN shipping_method_shop.ebay_fulfillment_policy_id IS 'eBay-Versandrichtlinie für Angebote mit dieser Versandart, NULL = die allgemeine';
+
+-- Versandrichtlinie je Versandart (W4): seit 2026-12-17 je eBay-Kanal in
+-- sales_channel_shop.settings.fulfillment_policies (Versandart => Richtlinie).
+-- Richtlinien gehören zum eBay-Konto, eine Kennung an der Versandart passte
+-- nur zu einem Kanal. Vorhandene galten für alle eBay-Kanäle und werden
+-- einmalig in jeden übernommen, die Spalte danach entfernt.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'shipping_method_shop' AND column_name = 'ebay_fulfillment_policy_id') THEN
+        UPDATE sales_channel_shop c
+           SET settings = COALESCE(c.settings, '{}'::jsonb)
+                          || jsonb_build_object('fulfillment_policies',
+                                 alt.richtlinien || COALESCE(c.settings -> 'fulfillment_policies', '{}'::jsonb))
+          FROM (SELECT jsonb_object_agg(m.id::text, btrim(m.ebay_fulfillment_policy_id)) AS richtlinien
+                  FROM shipping_method_shop m
+                 WHERE btrim(m.ebay_fulfillment_policy_id) <> '') alt
+         WHERE c.type = 'ebay' AND alt.richtlinien IS NOT NULL;
+        ALTER TABLE shipping_method_shop DROP COLUMN ebay_fulfillment_policy_id;
+    END IF;
+END $$;
 
 -- Versandwahl in der Kasse (dev/shop-versand.md, 2026-10-30): ein Hinweis
 -- für den Kunden an der Versandart (Lieferzeit, Abholort, Bedingungen) und
