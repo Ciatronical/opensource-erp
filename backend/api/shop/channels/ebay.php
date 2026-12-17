@@ -1267,6 +1267,12 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
         shopEbayFail($db, $kanal, $partsId, 'Lieferzeit zu lang für eBay (Lieferbedingung in der eBay-Kanalkarte ausgeschlossen) — nicht angeboten.');
     }
 
+    // E13: Läuft der Artikel schon in einem nicht zugeordneten Angebot, entstünde
+    // ein zweites. Hat das Einlesen ihn gerade zugeordnet, gilt das bestehende.
+    if (shopEbayCheckForeignListing($db, $kanal, $partsId)) {
+        return shopEbayReviseLegacy($db, $kanal, $partsId);
+    }
+
     try {
         $bilder = shopEbayImageUrls($db, $kanal, $partsId, $cfg);
     } catch (ApiError $e) {
@@ -1383,7 +1389,7 @@ function shopEbayPublishPartNow($db, int $kanal, int $partsId): string {
         shopEbayFail($db, $kanal, $partsId, 'Veröffentlichen abgelehnt: '.shopEbayErrorMessage($antwort));
     }
     $listing = (string)($antwort['body']['listingId'] ?? '');
-    shopEbayRecord($db, $kanal, $partsId, 'active', '', [], '' !== $listing ? $listing : null);
+    shopEbayRecord($db, $kanal, $partsId, 'active', '', ['withdrawn' => null], '' !== $listing ? $listing : null);
 
     return 1 === $los
         ? sprintf('eingestellt (%s EUR, %d Stück)', $preis, $menge)
@@ -1435,8 +1441,10 @@ function shopEbayEndPartNow($db, int $kanal, int $partsId): string {
     if ($antwort['status'] >= 400 && 404 !== $antwort['status']) {
         shopEbayFail($db, $kanal, $partsId, 'Beenden abgelehnt: '.shopEbayErrorMessage($antwort));
     }
-    // Die Angebotskennung bleibt: ein Wiedereinstellen verwendet sie weiter
-    shopEbayRecord($db, $kanal, $partsId, 'ended', '');
+    // Die Angebotskennung bleibt: ein Wiedereinstellen verwendet sie weiter.
+    // withdrawn bleibt auch stehen, wenn ein späterer Fehler den Stand
+    // überschreibt — das Wiedereinstellen wird dann wie ein neues geprüft (E13)
+    shopEbayRecord($db, $kanal, $partsId, 'ended', '', ['withdrawn' => true]);
     return 'beendet';
 }
 

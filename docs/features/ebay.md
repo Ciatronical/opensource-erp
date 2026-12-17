@@ -177,6 +177,8 @@ Filter zeigen, was zu tun ist: ohne Artikel, mit Vorschlag, **Überverkauf** (be
 
 **Abgleich** zugeordneter Angebote, je Kanal einstellbar: nichts ändern (Vorgabe — erst einschalten, wenn der Bestand in OSERP stimmt), Menge = Lagerbestand, oder Menge und Preis. Ein Verkauf im Laden oder im Webshop senkt damit sofort die Menge bei eBay. Beenden und Abwählen in OSERP beenden ein übernommenes Angebot nie — es wird nur nicht mehr abgeglichen.
 
+**Keine doppelten Angebote:** Bevor OSERP einen Artikel neu bei eBay einstellt, sucht es unter den laufenden Angeboten nach einem noch nicht zugeordneten mit gleicher SKU, EAN oder Herstellernummer. Gibt es eines, wird nicht eingestellt; die Meldung am Artikel nennt das Angebot. Nach dem Zuordnen im Reiter **Angebote** gilt das bestehende Angebot. Sind die Angebote noch nicht oder vor mehr als sechs Stunden eingelesen, holt OSERP das vorher nach. Ein ähnlicher Titel allein hält das Einstellen nicht an.
+
 ## Produktseiten mit KI
 
 Für jeden Artikel im Kanal gibt es einen **Seiten-Editor** mit Live-Vorschau (Rechner und Telefon):

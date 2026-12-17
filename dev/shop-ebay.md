@@ -77,6 +77,13 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   Zahlung und Rücknahme an, was im Konto fehlt („OSERP Standard“), dazu
   Versandrichtlinien allgemein und je Versandart („OSERP: <Versandart>“); Versanddienste und Fristen
   zur Auswahl liefert `getEbayPolicyOptions` (GeteBayDetails).
+- **E13 Kein zweites Angebot** (2026-12-17): `shopEbayCheckForeignListing` hält
+  neue und wieder eingestellte Angebote an, wenn ein laufendes, nicht
+  zugeordnetes Angebot dieselbe SKU, EAN oder Herstellernummer hat (Regeln wie
+  `ebay_listing_autolink`, abgelehnte zählen nicht). Laufende eigene Angebote
+  bleiben unberührt; `sync_data.withdrawn` merkt ein von OSERP beendetes. Sind die
+  Angebote nie oder vor mehr als sechs Stunden gelesen, liest die Prüfung sie erst;
+  scheitert das, wird nicht eingestellt.
 
 ## Offen
 

@@ -437,6 +437,94 @@ function shopEbayStoreListings($db, int $kanal, array $zeilen): void {
     );
 }
 
+// ── Doppelte Angebote verhindern ──
+
+/**
+ * Hält das Einstellen an, wenn der Artikel schon in einem nicht zugeordneten
+ * Angebot läuft (dev/shop-ebay.md, E13)
+ *
+ * Gilt nur für neue und wieder eingestellte Angebote; ein laufendes Angebot
+ * von OSERP wird weiter aktualisiert. Verglichen wird wie in
+ * ebay_listing_autolink(): SKU, EAN, Herstellernummer. Ein für diesen Artikel
+ * abgelehntes Angebot zählt nicht. Geprüft wird gegen die eingelesenen
+ * Angebote — fehlen sie oder sind sie älter als sechs Stunden (Takt des
+ * Cronjobs), werden sie vorher gelesen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @return bool true = das Einlesen hat dem Artikel sein Angebot zugeordnet
+ * @throws ApiError EBAY_LISTING_FAILED
+ */
+function shopEbayCheckForeignListing($db, int $kanal, int $partsId): bool {
+    $eigen = $db->getOne(
+        "SELECT 1 AS laeuft
+           FROM parts_channel_shop pc
+          WHERE pc.parts_id = :parts_id AND pc.channel_id = CAST(:kanal AS integer)
+            AND COALESCE(pc.external_id, '') <> '' AND COALESCE(pc.sync_status, '') <> 'ended'
+            AND pc.sync_data ->> 'withdrawn' IS NULL
+            AND NOT EXISTS (SELECT 1 FROM ebay_listing_shop l
+                             WHERE l.channel_id = pc.channel_id AND l.item_id = pc.external_id AND l.status = 'ended')",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+    if ($eigen) {
+        return false;
+    }
+
+    $gelesen = shopChannelValue($db, $kanal, 'listings_last_sync');
+    if ('' === $gelesen || strtotime($gelesen) < time() - 6 * 3600) {
+        try {
+            shopEbaySyncListings($db, $kanal);
+        } catch (ApiError $e) {
+            shopEbayFail($db, $kanal, $partsId,
+                'Nicht eingestellt: Die laufenden eBay-Angebote ließen sich nicht lesen, ein doppeltes Angebot ist nicht auszuschließen. '.$e->getMessage());
+        }
+    }
+
+    $z = $db->getOne(
+        "SELECT COALESCE(pc.sync_data ->> 'legacy_item_id', '') AS zugeordnet, f.item_id, f.title, f.merkmal
+           FROM parts p
+           JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal AS integer)
+           LEFT JOIN LATERAL (
+                SELECT l.item_id, l.title, m.merkmal
+                  FROM ebay_listing_shop l
+                 CROSS JOIN LATERAL (SELECT CASE
+                       WHEN btrim(COALESCE(NULLIF(l.variation_sku, ''), l.sku, '')) = btrim(p.partnumber) THEN 'SKU'
+                       WHEN length(regexp_replace(COALESCE(l.ean, ''), '\D', '', 'g')) >= 8
+                            AND regexp_replace(l.ean, '\D', '', 'g') = regexp_replace(p.ean, '\D', '', 'g') THEN 'EAN'
+                       WHEN length(regexp_replace(COALESCE(l.mpn, ''), '[^A-Za-z0-9]', '', 'g')) >= 4
+                            AND lower(regexp_replace(l.mpn, '[^A-Za-z0-9]', '', 'g'))
+                              = lower(regexp_replace(p.partnumber, '[^A-Za-z0-9]', '', 'g')) THEN 'Herstellernummer'
+                       END AS merkmal) m
+                 WHERE l.channel_id = pc.channel_id AND l.status = 'active' AND l.parts_id IS NULL
+                   AND l.item_id IS DISTINCT FROM pc.external_id
+                   AND l.dismissed_parts_id IS DISTINCT FROM p.id
+                   AND m.merkmal IS NOT NULL
+                 ORDER BY array_position(ARRAY['SKU', 'EAN', 'Herstellernummer'], m.merkmal), l.id
+                 LIMIT 1) f ON true
+          WHERE p.id = :parts_id",
+        [':kanal' => $kanal, ':parts_id' => $partsId]
+    );
+    if ('' !== (string)($z['zugeordnet'] ?? '')) {
+        return true;
+    }
+    if (empty($z['item_id'])) {
+        return false;
+    }
+
+    // Die Nummer eines beendeten eigenen Angebots stünde dem Zuordnen im Weg
+    // (ebay_listing_link: EBAY_PART_HAS_OFFER)
+    $db->execute(
+        "UPDATE parts_channel_shop SET external_id = NULL
+          WHERE parts_id = :parts_id AND channel_id = CAST(:kanal AS integer)",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+    shopEbayFail($db, $kanal, $partsId, sprintf(
+        'Nicht eingestellt: Bei eBay läuft schon das Angebot %s „%s“ mit derselben %s. Bitte im eBay-Board unter „Angebote“ diesem Artikel zuordnen, sonst entstünde ein zweites Angebot.',
+        $z['item_id'], $z['title'], $z['merkmal']
+    ));
+}
+
 // ── Übernommene Angebote ändern ──
 
 /**
