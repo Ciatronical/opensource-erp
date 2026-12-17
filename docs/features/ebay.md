@@ -71,7 +71,7 @@ In der Kanalkarte unter **Verkäufe und Angebote**:
 
 - **Eindeutige Käufer automatisch abrechnen**: an lassen. Aus = jeder Verkauf wartet auf Bestätigung.
 - **Rechnungen ab**: bleibt leer — beim Verbinden setzt OSERP „jetzt“. Ältere Verkäufe sind schon abgerechnet und bekommen keine Rechnung.
-- **Übernommene Angebote abgleichen**: zunächst **Nichts ändern**. Erst umstellen, wenn der Lagerbestand in OSERP stimmt (siehe Schritt 8).
+- **Übernommene Angebote abgleichen**: zunächst **Nichts ändern**. Erst umstellen, wenn der Lagerbestand in OSERP stimmt (siehe Schritt 8). Das betrifft nur Menge und Preis: Titel und Produktseite gehen zu eBay, sobald sie in OSERP gestaltet wurden.
 
 Unter **eBay-Zugang** außerdem:
 
@@ -121,6 +121,12 @@ Produktions-Schlüsselsatz und Produktions-RuName anlegen (Schritt 2 und 3), in 
 - **Zahlungs-, Rücknahme- und Versandrichtlinie**: Nach „Mit eBay verbinden“ stehen die Geschäftsrichtlinien des eBay-Kontos zur Auswahl. Fehlen sie, legt **Standardrichtlinien anlegen** in der Kanalkarte die fehlenden direkt im eBay-Konto an: sofortige Bezahlung und Rücknahmefrist wählt man vorher im Dialog, dazu Versanddienst, Versandkosten und Bearbeitungszeit für die allgemeine Versandrichtlinie und je Versandart. Zeilen ohne Versanddienst entfallen, der Versand kann also ganz wegbleiben. Vorhandene Richtlinien bleiben unverändert, ändern lassen sich alle später bei eBay. Oder im Seller Hub unter Konto → Geschäftsrichtlinien selbst anlegen und **Von eBay laden** drücken. Nutzt das Konto noch keine Geschäftsrichtlinien, zeigt die Kanalkarte **Geschäftsrichtlinien freischalten**; eBay braucht dafür bis zu 24 Stunden. Kanäle, die vor dieser Funktion verbunden wurden, vorher im eBay-Board **Neu verbinden**.
 - **Abweichende Versandrichtlinie je Versandart**: Artikel mit einer bestimmten Versandart (etwa Spedition) können eine eigene Richtlinie bekommen; leer gilt die allgemeine darüber. Die allgemeine darf leer bleiben, wenn jeder angebotene Artikel über eine ihm zugeordnete Versandart eine Richtlinie bekommt; sonst nennt die Shop-Übersicht sie als fehlend. Artikel ohne zugeordnete Versandart brauchen immer die allgemeine. Die Einstellung gilt je eBay-Kanal.
 - **Lagerort**: Gibt es im eBay-Konto noch keinen, legt **Lagerort anlegen** ihn mit der Firmenadresse an.
+- **Bei eBay nicht anbieten mit Lieferbedingung**: eBay kann lange Lieferzeiten nicht abbilden. Artikel mit einer der gewählten Lieferbedingungen stellt OSERP nicht ein; ein laufendes, von OSERP eingestelltes Angebot beendet es. Hat ein Artikel keine eigene Lieferbedingung, zählt die Vorgabe des Kanals. Übernommene Angebote bleiben stehen.
+
+Aus dem Artikel übernimmt OSERP dabei:
+
+- **Mindestabnahme**: eBay kennt keine Mindestmenge je Käufer. Ab einer Mindestabnahme von 2 bietet OSERP den Artikel deshalb als Los an: Preis je Los, Menge in ganzen Losen, die Losgröße steht im Titel. Die Rechnung nennt wieder die Stückzahl.
+- **Inhalt des Gebindes** (Rolle, Stange, Sack): Daraus entstehen bei eBay in Deutschland, Österreich und der Schweiz die Artikelmerkmale Maßeinheit und Anzahl der Einheiten für den Grundpreis, sofern sie nicht schon auf der Produktseite stehen. Bei übernommenen Angeboten gehen sie zusammen mit Titel oder Produktseite zu eBay.
 
 Ohne Verbindung bleiben die Felder frei beschreibbar. Richtlinien und Lagerort gehören zum eBay-Konto — nach dem Wechsel von der Sandbox in die Produktion neu auswählen.
 
@@ -155,6 +161,8 @@ Positionen ohne Artikel (Angebot noch keinem Artikel zugeordnet, kein Sammelarti
 ## Rechnung
 
 - Brutto wie bei eBay, eine Position je Kaufposition (Menge × Los), Versandkosten als eigene Position (Sammelartikel des Kanals oder Versandartikel der ersten Versandart)
+- Rabatte sind abgezogen: Artikel- und Versandrabatte mindern die Beträge der Positionen, damit die Rechnung zum gezahlten Betrag passt
+- Varianten: Der Verkauf bekommt den Artikel der Variante mit gleicher SKU, sonst mit gleichen Merkmalen. Erkennt OSERP die Variante nicht sicher, gilt der Sammelartikel; ohne ihn wartet der Verkauf in **Prüfen**
 - Lieferanschrift der Bestellung an der Rechnung, eBay-Bestellnummer als Bestellnummer des Kunden
 - Buchung ins Hauptbuch, Nettobetrag aus den Erlöszeilen, Lager vom Shop-Lagerplatz ausgebucht
 - Nicht bezahlte Bestellungen warten (**Wartet auf Zahlung**) und werden abgerechnet, sobald eBay die Zahlung meldet; stornierte oder erstattete bekommen keine Rechnung. Wird eine schon abgerechnete Bestellung storniert, zeigt das Board **Gutschrift nötig**
@@ -175,7 +183,7 @@ Der Reiter **Angebote** zeigt alles, was im eBay-Konto läuft — auch im Seller
 
 Filter zeigen, was zu tun ist: ohne Artikel, mit Vorschlag, **Überverkauf** (bei eBay mehr verfügbar als im Lager), Menge oder Preis weichen ab, beendet.
 
-**Abgleich** zugeordneter Angebote, je Kanal einstellbar: nichts ändern (Vorgabe — erst einschalten, wenn der Bestand in OSERP stimmt), Menge = Lagerbestand, oder Menge und Preis. Ein Verkauf im Laden oder im Webshop senkt damit sofort die Menge bei eBay. Beenden und Abwählen in OSERP beenden ein übernommenes Angebot nie — es wird nur nicht mehr abgeglichen.
+**Abgleich** zugeordneter Angebote, je Kanal einstellbar: nichts ändern (Vorgabe — erst einschalten, wenn der Bestand in OSERP stimmt), Menge = Lagerbestand, oder Menge und Preis. Ein Verkauf im Laden oder im Webshop senkt damit sofort die Menge bei eBay. Auch bei „nichts ändern“ gehen Titel und Produktseite zu eBay, sobald sie in OSERP gestaltet wurden. Beenden und Abwählen in OSERP beenden ein übernommenes Angebot nie — es wird nur nicht mehr abgeglichen.
 
 **Keine doppelten Angebote:** Bevor OSERP einen Artikel neu bei eBay einstellt, sucht es unter den laufenden Angeboten nach einem noch nicht zugeordneten mit gleicher SKU, EAN oder Herstellernummer. Gibt es eines, wird nicht eingestellt; die Meldung am Artikel nennt das Angebot. Nach dem Zuordnen im Reiter **Angebote** gilt das bestehende Angebot. Sind die Angebote noch nicht oder vor mehr als sechs Stunden eingelesen, holt OSERP das vorher nach. Ein ähnlicher Titel allein hält das Einstellen nicht an.
 
@@ -197,7 +205,7 @@ Der Assistent heißt **eBay** und hat eine eigene Modellwahl (Vorgabe Claude Son
 
 ## Automatik
 
-Der Cronjob `backend/cli/ebay-orders.php` (`/etc/cron.d/oserp`, stündlich) holt die geänderten Bestellungen jedes eingeschalteten eBay-Kanals, rechnet eindeutige ab, meldet Versand und liest alle sechs Stunden die Angebote neu.
+Der Cronjob `backend/cli/ebay-orders.php` (`/etc/cron.d/oserp`, stündlich) holt die geänderten Bestellungen jedes eingeschalteten eBay-Kanals, rechnet eindeutige ab, meldet Versand und liest alle sechs Stunden die Angebote neu. Die Angebote liest er nur bei Kanälen, die über **Mit eBay verbinden** angemeldet sind; ein von Hand eingetragenes Refresh-Token reicht dafür nicht.
 
 ## Einstellungen (Kanalkarte)
 
@@ -205,8 +213,10 @@ Felder mit dem Zusatz **(optional)** dürfen leer bleiben; hängt das an einer B
 
 | Gruppe | Felder |
 |--------|--------|
-| eBay-Zugang | Umgebung (Produktion/Sandbox), Marktplatz, Client-ID, Client-Secret, RuName, Refresh-Token (setzt „Mit eBay verbinden“), Kategorie, Zustand, Richtlinien, Lagerort, Sammelartikel, Mitarbeiter |
+| eBay-Zugang | Umgebung (Produktion/Sandbox), Marktplatz, Client-ID, Client-Secret, RuName, Refresh-Token (setzt „Mit eBay verbinden“), Kategorie, Zustand, Richtlinien, abweichende Versandrichtlinie je Versandart, Lagerort, Sammelartikel, Mitarbeiter |
+| Bildformat für den Marktplatz | Format, in dem eBay die Bilder bekommt; „Beibehalten“ lässt sie, wie sie in der Medienbibliothek liegen. Nimmt eBay das Format nicht an, geht das Bild als JPEG hinaus |
 | Verkäufe und Angebote | eindeutige Käufer automatisch abrechnen, Rechnungen ab, Abgleich übernommener Angebote, Buchungsgruppe für neue Artikel |
 | Produktseiten | Vorlage, Akzentfarbe, Texte Versand / Rückgabe / Über uns |
+| Lieferung | bei eBay nicht anbieten mit Lieferbedingung |
 
 Technik: `dev/shop-ebay.md`.
