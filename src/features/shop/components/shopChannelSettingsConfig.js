@@ -142,8 +142,8 @@ const ebay = [
             // das Refresh-Token holt dann die Anmeldung selbst. before: über dem Feld
             // steht die Rücksprungadresse, für die eBay den RuName vergibt
             { name: "ru_name", type: "input", before: "ebayAcceptUrl", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRuName", tooltip: "crm_fields.ebayRuName_help", help: "crm_fields.ebayRuName_long" },
-            { name: "refresh_token", type: "password", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRefreshToken", tooltip: "crm_fields.ebayRefreshToken_help", help: "crm_fields.ebayRefreshToken_long" },
-            { name: "default_category_id", type: "input", size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayCategoryId", tooltip: "crm_fields.ebayCategoryId_help", help: "crm_fields.ebayListingDefaults_long" },
+            { name: "refresh_token", type: "password", after: "ebayConnect", size: 60, fieldstyle: "max-width: 60ch", label: "crm_fields.ebayRefreshToken", tooltip: "crm_fields.ebayRefreshToken_help", help: "crm_fields.ebayRefreshToken_long" },
+            { name: "default_category_id", type: "input", ebayCategory: true, size: 20, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayCategoryId", tooltip: "crm_fields.ebayCategoryId_help", help: "crm_fields.ebayListingDefaults_long" },
             {
                 name: "default_condition", type: "select", fieldstyle: "max-width: 40ch",
                 items: [

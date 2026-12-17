@@ -106,7 +106,7 @@ function shopEbayAcceptUrl(?string $publicHost): string {
 }
 
 /** Laufzeitwerte, die als Geheimnis gespeichert werden */
-const SHOP_EBAY_SECRET_KEYS = ['access_token', 'access_token_exp', 'client_secret', 'refresh_token'];
+const SHOP_EBAY_SECRET_KEYS = ['access_token', 'access_token_exp', 'app_token', 'client_secret', 'refresh_token'];
 
 /**
  * Schreibt einen Laufzeitwert in den Kanal (Token-Cache, letzter Abruf, Konto)
@@ -404,6 +404,192 @@ function shopEbayErrorMessage(array $antwort): string {
     }
     $teile = array_filter($teile);
     return $teile ? implode(' | ', $teile) : 'HTTP '.($antwort['status'] ?? '?');
+}
+
+// ── Kategorien (Taxonomy-API) ──
+
+/**
+ * Anwendungs-Token für Auskünfte ohne Verkäuferkonto (Client-Credentials)
+ *
+ * Braucht nur Client-ID und Client-Secret, also auch vor „Mit eBay
+ * verbinden“. Zwischengespeichert in den Geheimnissen des Kanals; gilt nur
+ * für die Umgebung und Client-ID, mit der es geholt wurde.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param bool $erneuern Zwischenspeicher übergehen
+ * @return string
+ * @throws ApiError EBAY_NO_CREDENTIALS, EBAY_AUTH_FAILED
+ */
+function shopEbayAppToken($db, int $kanal, bool $erneuern = false): string {
+    $cfg      = shopEbayConfig($db, $kanal);
+    $clientId = trim((string)($cfg['client_id'] ?? ''));
+    $geheim   = trim((string)($cfg['client_secret'] ?? ''));
+    $umgebung = 'sandbox' === ($cfg['environment'] ?? 'production') ? 'sandbox' : 'production';
+    if ('' === $clientId || '' === $geheim) {
+        throw new ApiError('EBAY_NO_CREDENTIALS', 'Client-ID und Client-Secret des Kanals fehlen');
+    }
+
+    $gemerkt = json_decode((string)($cfg['app_token'] ?? ''), true) ?: [];
+    if (!$erneuern && ($gemerkt['for'] ?? '') === $umgebung.'|'.$clientId
+        && (int)($gemerkt['exp'] ?? 0) > time() + SHOP_EBAY_TOKEN_SKEW) {
+        return (string)$gemerkt['token'];
+    }
+
+    $curl = curl_init('sandbox' === $umgebung ? SHOP_EBAY_OAUTH_SANDBOX : SHOP_EBAY_OAUTH_PROD);
+    curl_setopt_array($curl, [
+        CURLOPT_HTTPHEADER     => [
+            'Content-Type: application/x-www-form-urlencoded',
+            'Authorization: Basic '.base64_encode($clientId.':'.$geheim),
+        ],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_POSTFIELDS     => http_build_query([
+            'grant_type' => 'client_credentials',
+            'scope'      => 'https://api.ebay.com/oauth/api_scope',
+        ]),
+    ]);
+    $antwort = curl_exec($curl);
+    $fehler  = curl_error($curl);
+    curl_close($curl);
+    $daten = json_decode((string)$antwort, true) ?: [];
+    if ($fehler || empty($daten['access_token'])) {
+        throw new ApiError('EBAY_AUTH_FAILED', 'eBay hat Client-ID und Client-Secret nicht angenommen: '
+            .($fehler ?: ($daten['error_description'] ?? ($daten['error'] ?? 'unbekannter Fehler'))));
+    }
+    shopEbaySetConfig($db, $kanal, 'app_token', json_encode([
+        'for'   => $umgebung.'|'.$clientId,
+        'exp'   => time() + max(60, (int)($daten['expires_in'] ?? SHOP_EBAY_TOKEN_TTL)),
+        'token' => (string)$daten['access_token'],
+    ]));
+    return (string)$daten['access_token'];
+}
+
+/**
+ * Aufruf der Taxonomy-API von eBay
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param string $pfad unterhalb von /commerce/taxonomy/v1
+ * @param array $abfrage Abfrageparameter
+ * @param bool $nochmal intern
+ * @return array ['status' => int, 'body' => array], wie shopEbayApi()
+ * @throws ApiError EBAY_NO_CREDENTIALS, EBAY_AUTH_FAILED, EBAY_API_ERROR
+ */
+function shopEbayTaxonomy($db, int $kanal, string $pfad, array $abfrage, bool $nochmal = true): array {
+    $token = shopEbayAppToken($db, $kanal, !$nochmal);
+    $cfg   = shopEbayConfig($db, $kanal);
+
+    $curl = curl_init(shopEbayApiBase($cfg).'/commerce/taxonomy/v1'.$pfad.'?'.http_build_query($abfrage));
+    curl_setopt_array($curl, [
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer '.$token,
+            'Accept: application/json',
+            'Accept-Language: '.(trim((string)($cfg['content_language'] ?? '')) ?: 'de-DE'),
+        ],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_ENCODING       => '',
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT        => 20,
+    ]);
+    $antwort = curl_exec($curl);
+    $status  = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $fehler  = curl_error($curl);
+    curl_close($curl);
+    if ($fehler) {
+        throw new ApiError('EBAY_API_ERROR', 'eBay-API nicht erreichbar: '.$fehler);
+    }
+    if (401 === $status && $nochmal) {
+        return shopEbayTaxonomy($db, $kanal, $pfad, $abfrage, false);
+    }
+    $daten = json_decode((string)$antwort, true);
+    return ['status' => $status, 'body' => is_array($daten) ? $daten : []];
+}
+
+/**
+ * Kennung des Kategoriebaums für den Marktplatz des Kanals
+ *
+ * Ändert sich praktisch nie und wird deshalb im Kanal gemerkt (category_tree).
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @return string
+ * @throws ApiError EBAY_API_ERROR
+ */
+function shopEbayCategoryTreeId($db, int $kanal): string {
+    $cfg   = shopEbayConfig($db, $kanal);
+    $markt = trim((string)($cfg['marketplace_id'] ?? '')) ?: 'EBAY_DE';
+    $fuer  = ('sandbox' === ($cfg['environment'] ?? 'production') ? 'sandbox' : 'production').'|'.$markt.'|';
+    $gemerkt = (string)($cfg['category_tree'] ?? '');
+    if (str_starts_with($gemerkt, $fuer)) {
+        return substr($gemerkt, strlen($fuer));
+    }
+
+    $antwort = shopEbayTaxonomy($db, $kanal, '/get_default_category_tree_id', ['marketplace_id' => $markt]);
+    $baum = (string)($antwort['body']['categoryTreeId'] ?? '');
+    if ($antwort['status'] >= 400 || '' === $baum) {
+        throw new ApiError('EBAY_API_ERROR', shopEbayErrorMessage($antwort));
+    }
+    shopEbaySetConfig($db, $kanal, 'category_tree', $fuer.$baum);
+    return $baum;
+}
+
+/**
+ * Vorschläge von eBay zu einem Begriff oder die Kategorie zu einer Nummer
+ *
+ * Zu einem Begriff liefert eBay nur Kategorien der untersten Ebene, die beste
+ * zuerst. In der Sandbox stehen dort Platzhalter statt echter Namen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param string $q Begriff oder Kategorienummer
+ * @return array Liste aus id, name, path, leaf; leer = nichts gefunden
+ * @throws ApiError EBAY_NO_CREDENTIALS, EBAY_AUTH_FAILED, EBAY_API_ERROR
+ */
+function shopEbayCategorySearch($db, int $kanal, string $q): array {
+    $baum = '/category_tree/'.rawurlencode(shopEbayCategoryTreeId($db, $kanal));
+
+    if (ctype_digit($q)) {
+        $antwort = shopEbayTaxonomy($db, $kanal, $baum.'/get_category_subtree', ['category_id' => $q]);
+        $fehler = array_map('intval', array_column($antwort['body']['errors'] ?? [], 'errorId'));
+        // 62005: gibt es im Baum nicht; 62008: Wurzel des Baums
+        if (404 === $antwort['status'] || array_intersect($fehler, [62005, 62008])) {
+            return [];
+        }
+        if ($antwort['status'] >= 400) {
+            throw new ApiError('EBAY_API_ERROR', shopEbayErrorMessage($antwort));
+        }
+        $knoten = $antwort['body']['categorySubtreeNode'] ?? [];
+        $name = trim((string)($knoten['category']['categoryName'] ?? ''));
+        return '' === $name ? [] : [[
+            'id' => $q, 'name' => $name, 'path' => '',
+            'leaf' => !empty($knoten['leafCategoryTreeNode']) || empty($knoten['childCategoryTreeNodes']),
+        ]];
+    }
+
+    $antwort = shopEbayTaxonomy($db, $kanal, $baum.'/get_category_suggestions', ['q' => $q]);
+    if ($antwort['status'] >= 400) {
+        throw new ApiError('EBAY_API_ERROR', shopEbayErrorMessage($antwort));
+    }
+    $treffer = [];
+    foreach ($antwort['body']['categorySuggestions'] ?? [] as $vorschlag) {
+        $id = (string)($vorschlag['category']['categoryId'] ?? '');
+        if ('' === $id) {
+            continue;
+        }
+        // Der Pfad kommt von unten nach oben; die Wurzel hat Ebene 0 und keinen Namen, der hilft
+        $ahnen = array_filter($vorschlag['categoryTreeNodeAncestors'] ?? [], fn($a) => (int)($a['categoryTreeNodeLevel'] ?? 1) > 0);
+        usort($ahnen, fn($a, $b) => (int)($a['categoryTreeNodeLevel'] ?? 0) <=> (int)($b['categoryTreeNodeLevel'] ?? 0));
+        $treffer[] = [
+            'id'   => $id,
+            'name' => trim((string)($vorschlag['category']['categoryName'] ?? '')) ?: $id,
+            'path' => implode(' › ', array_filter(array_map(fn($a) => trim((string)($a['categoryName'] ?? '')), $ahnen))),
+            'leaf' => true,
+        ];
+    }
+    return $treffer;
 }
 
 // ── Richtlinien und Lagerorte des Verkäuferkontos ──

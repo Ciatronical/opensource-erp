@@ -151,7 +151,7 @@ function getEbayConnectUrl($data) {
  * @param int $data['channel_id'] Kanal
  * @param string $data['code'] Code aus dem Rücksprung von eBay
  * @param string $data['state'] Zustand aus dem Rücksprung
- * @return void account
+ * @return void account, import_since (beim ersten Verbinden gesetzt)
  * @testdata {"channel_id": 2, "code": "v^1.1#i^1#…", "state": "eyJrIjoyfQ.abc"}
  */
 function finishEbayConnect($data) {
@@ -159,7 +159,10 @@ function finishEbayConnect($data) {
     $db = DbhCompany::begin();
     $kanal = shopChannelOfRequest($db, $data, 'ebay');
     $konto = shopEbayExchangeCode($db, $kanal, trim((string)($data['code'] ?? '')), trim((string)($data['state'] ?? '')));
-    resultInfo(true, 'EBAY_CONNECTED', ['account' => $konto]);
+    resultInfo(true, 'EBAY_CONNECTED', [
+        'account'      => $konto,
+        'import_since' => (string)(shopEbayConfig($db, $kanal)['import_since'] ?? ''),
+    ]);
 }
 
 /**
@@ -950,6 +953,59 @@ PROMPT;
 }
 
 // ── Auswahlfelder ──
+
+/**
+ * eBay-Kategorien für die Auswahl in Kanalkarte und Artikelkarte
+ *
+ * Zuerst die Kategorien der gelesenen Angebote dieses Kanals, die häufigste
+ * oben; ohne Begriff nur sie. Dazu die Vorschläge von eBay zum Begriff oder
+ * die Kategorie zur Nummer (Taxonomy-API). Ein Fehler von eBay steht in error
+ * und verdeckt die eigenen Kategorien nicht.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param string $data['q'] Begriff oder Kategorienummer, leer = eigene Kategorien
+ * @return void results (id, name, path, leaf, own), error, no_credentials, sandbox
+ * @testdata {"channel_id": 2, "q": "Wechselrichter"}
+ */
+function searchEbayCategories($data) {
+    permit(['shop_part_edit', 'edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $q = mb_substr(trim((string)($data['q'] ?? '')), 0, 100);
+
+    // category_name ist der ganze Pfad, mit „:“ getrennt
+    $treffer = [];
+    foreach ($db->getAll(
+        "SELECT l.category_id AS id,
+                regexp_replace(max(l.category_name), '^.*:', '') AS name,
+                replace(COALESCE(substring(max(l.category_name) FROM '^(.*):'), ''), ':', ' › ') AS path
+           FROM ebay_listing_shop l
+          WHERE l.channel_id = CAST(:kanal AS integer) AND l.category_id <> ''
+            AND (CAST(:leer AS text) = '' OR l.category_id = :nummer OR l.category_name ILIKE :teil)
+          GROUP BY l.category_id
+          ORDER BY count(DISTINCT l.item_id) DESC, l.category_id
+          LIMIT 20",
+        [':kanal' => $kanal, ':leer' => $q, ':nummer' => $q, ':teil' => '%'.$q.'%']
+    ) ?: [] as $zeile) {
+        $id = (string)$zeile['id'];
+        $treffer[$id] = ['id' => $id, 'name' => (string)$zeile['name'] ?: $id, 'path' => (string)$zeile['path'],
+                         'leaf' => true, 'own' => true];
+    }
+
+    $antwort = ['error' => '', 'no_credentials' => false,
+                'sandbox' => 'sandbox' === (shopEbayConfig($db, $kanal)['environment'] ?? 'production')];
+    if (mb_strlen($q) >= 3 && !isset($treffer[$q])) {
+        try {
+            foreach (shopEbayCategorySearch($db, $kanal, $q) as $kategorie) {
+                $treffer[$kategorie['id']] ??= $kategorie + ['own' => false];
+            }
+        } catch (ApiError $e) {
+            $antwort['no_credentials'] = 'EBAY_NO_CREDENTIALS' === $e->getId();
+            $antwort['error'] = $e->getMessage();
+        }
+    }
+    resultInfo(true, '', ['results' => array_values($treffer)] + $antwort);
+}
 
 /**
  * Artikel für die Zuordnung eines Angebots: Nummer, EAN oder Bezeichnung

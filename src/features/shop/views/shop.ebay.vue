@@ -58,7 +58,7 @@
                     {{ t('ShopView.ebay.syncNow') }}
                 </v-btn>
                 <!-- Andere Rechte, anderes Konto oder abgelaufener Zugang: Anmeldung wiederholen -->
-                <v-btn v-if="board && kanal.connected && darfKanaele" variant="text" size="small" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden">
+                <v-btn v-if="board && kanal.connected && darfKanaele" variant="text" size="small" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden()">
                     {{ t('ShopView.ebay.setup.reconnect') }}
                 </v-btn>
                 <v-btn variant="text" size="small" prepend-icon="mdi-open-in-new" :href="sellerHub" target="_blank" rel="noopener">
@@ -89,7 +89,7 @@
                     <v-btn v-if="darfKanaele" size="x-small" variant="tonal" prepend-icon="mdi-cog-outline" :to="{ name: 'client-defaults', query: { tab: 'shop', focus: 'ebay_public_host' } }">{{ t('ShopView.ebay.setup.enterPublicHost') }}</v-btn>
                 </div>
                 <div class="mt-3 d-flex flex-wrap ga-2">
-                    <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden">{{ t('ShopView.ebay.setup.connect') }}</v-btn>
+                    <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden()">{{ t('ShopView.ebay.setup.connect') }}</v-btn>
                     <v-btn v-if="darfKanaele" variant="text" :to="{ name: 'shop-channels', query: { channel: kanalId } }">{{ t('ShopView.ebay.setup.settings') }}</v-btn>
                     <v-btn variant="text" href="https://developer.ebay.com/my/keys" target="_blank" rel="noopener" prepend-icon="mdi-open-in-new">{{ t('ShopView.ebay.setup.developerKeys') }}</v-btn>
                 </div>
@@ -366,7 +366,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
@@ -376,6 +376,7 @@ import EbayReviewCard from '@/features/shop/components/ebay-review.card.vue'
 import EbayListingsSection from '@/features/shop/components/ebay-listings.section.vue'
 import EbayPageDialog from '@/features/shop/components/ebay-page.dialog.vue'
 import { useShop } from '@/features/shop/composables/useShop.js'
+import { useEbayConnect, ebayAnmeldungAbholen, ebayKanalAusZustand } from '@/features/shop/composables/useEbayConnect.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { entityRoute } from '@/core/constants/routes.js'
 import { formatNumber } from '@/core/utils/numberFormat.js'
@@ -404,7 +405,6 @@ const reiter = ref(route.query.tab ? String(route.query.tab) : 'review')
 const fehler = ref('')
 const gleichtAb = ref(false)
 const holt = ref(false)
-const verbindet = ref(false)
 const uebernimmt = ref(false)
 const entscheidet = ref(0)
 const nimmtAuf = ref(false)
@@ -665,38 +665,15 @@ async function anbieten(ids) {
 }
 
 // ── Mit eBay verbinden ──
-let erwarteterZustand = ''
-let popup = null
+const { verbindet, verbinden, abschliessen } = useEbayConnect({
+    channelId: () => kanalId.value,
+    onConnected: nachVerbinden,
+    onError: text => { fehler.value = text },
+    onCancelled: () => toasts.warning(t('ShopView.ebay.setup.connectCancelled')),
+})
 
-async function verbinden() {
-    verbindet.value = true
-    const antwort = await shop.fetchEbayConnectUrl(kanalId.value)
-    if (!antwort?.url) {
-        verbindet.value = false
-        fehler.value = shop.error.value
-        return
-    }
-    erwarteterZustand = new URL(antwort.url).searchParams.get('state') || ''
-    popup = window.open(antwort.url, 'oserp-ebay-oauth', 'width=520,height=760')
-    if (!popup) {
-        // Popup blockiert: im selben Fenster, der Rücksprung legt den Code in localStorage
-        window.location.href = antwort.url
-    }
-}
-
-async function anmeldungAbschliessen(nachricht) {
-    verbindet.value = false
-    if (nachricht.error || !nachricht.code) {
-        toasts.warning(t('ShopView.ebay.setup.connectCancelled'))
-        return
-    }
-    verbindet.value = true
-    const ergebnis = await shop.finishEbayConnect(kanalId.value, nachricht.code, nachricht.state)
-    verbindet.value = false
-    if (!ergebnis) {
-        fehler.value = shop.error.value
-        return
-    }
+async function nachVerbinden(ergebnis, kanal) {
+    kanalId.value = kanal
     toasts.success(t('ShopView.ebay.setup.connectedAs', { konto: ergebnis.account || '—' }))
     await laden()
     // Gleich die Angebote lesen — das ist der erste Schritt nach dem Verbinden
@@ -713,31 +690,15 @@ async function anmeldungAbschliessen(nachricht) {
     }
 }
 
-function nachrichtEmpfangen(ereignis) {
-    const nachricht = ereignis.data
-    if (!nachricht || nachricht.type !== 'oserp-ebay-oauth') return
-    // Nur die Antwort auf den eigenen Aufruf; den Code prüft das Backend ohnehin
-    if (erwarteterZustand && nachricht.state && nachricht.state !== erwarteterZustand) return
-    anmeldungAbschliessen(nachricht)
-}
-
 onMounted(async () => {
-    window.addEventListener('message', nachrichtEmpfangen)
+    // Rücksprung ohne Popup: gleich den Kanal öffnen, zu dem die Anmeldung gehört
+    const gemerkt = ebayAnmeldungAbholen()
+    if (gemerkt) kanalId.value = ebayKanalAusZustand(gemerkt.state) || kanalId.value
     await laden()
     // Aus der Artikelkarte: gleich die Produktseite dieses Artikels
     if (board.value && Number(route.query.page)) seiteOeffnen(route.query.page)
-    // Rücksprung ohne Popup: Code liegt in localStorage
-    try {
-        const gemerkt = JSON.parse(localStorage.getItem('oserp-ebay-oauth') || 'null')
-        if (gemerkt?.type === 'oserp-ebay-oauth' && board.value) {
-            localStorage.removeItem('oserp-ebay-oauth')
-            anmeldungAbschliessen(gemerkt)
-        }
-    } catch {
-        // kein localStorage: nichts abzuholen
-    }
+    if (gemerkt && board.value) abschliessen(gemerkt)
 })
-onBeforeUnmount(() => window.removeEventListener('message', nachrichtEmpfangen))
 </script>
 
 <style scoped>

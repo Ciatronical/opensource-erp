@@ -69,6 +69,11 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   `lineItemCost`, Versand abzüglich `deliveryDiscount` — sonst passt die Summe
   nicht zum gezahlten Betrag und die Rechnung bleibt ungebucht.
 
+- **E11 Kategoriesuche** (2026-12-17): `searchEbayCategories` über die
+  Taxonomy-API mit einem Anwendungs-Token (`shopEbayAppToken`, Client-Credentials,
+  ohne Verkäuferkonto), davor die Kategorien aus `ebay_listing_shop`. Der
+  Kategoriebaum des Marktplatzes ist in `settings.category_tree` gemerkt.
+
 ## Offen
 
 - Gegen ein echtes eBay-Konto bzw. die Sandbox noch nicht gelaufen (keine

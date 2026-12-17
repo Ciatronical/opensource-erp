@@ -624,6 +624,18 @@
                                         clearable
                                         auto-select-first
                                     />
+                                    <!-- eBay: Suche nach Begriff oder Nummer, leer = Kanalvorgabe -->
+                                    <EbayCategoryField
+                                        v-else-if="feld.ebayCategory"
+                                        v-model="kanal.settings[feld.name]"
+                                        :channel-id="Number(kanal.channel_id)"
+                                        :label="t(feld.label)"
+                                        :hint="t(feld.hint)"
+                                        :readonly="!darfBearbeiten"
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details="auto"
+                                    />
                                     <v-text-field
                                         v-else
                                         v-model="kanal.settings[feld.name]"
@@ -823,6 +835,7 @@ import { useShop } from '@/features/shop/composables/useShop.js'
 import { mediaPreviewUrl } from '@/features/shop/composables/shopMediaApi.js'
 import * as toasts from '@/core/utils/toasts.js'
 import ShopKeyValueEditor from './shop-key-value.editor.vue'
+import EbayCategoryField from './ebay-category.field.vue'
 import ShopPartMedia from './shop-part-media.vue'
 import ShopDeliveryTermDialog from './shop-delivery-term.dialog.vue'
 
@@ -1109,7 +1122,7 @@ const KLEINANZEIGEN_VERSAND = ['pickup', 'shipping', 'both']
 const KLEINANZEIGEN_ZUSTAENDE = ['new', 'like_new', 'very_good', 'good', 'ok', 'defective']
 const KANAL_FELDER = {
     ebay: [
-        { name: 'category_id', label: 'ShopView.partCard.ebayCategory', hint: 'ShopView.partCard.channelDefaultHint' },
+        { name: 'category_id', ebayCategory: true, label: 'ShopView.partCard.ebayCategory', hint: 'ShopView.partCard.channelDefaultHint' },
         { name: 'condition', label: 'ShopView.partCard.ebayCondition', items: EBAY_ZUSTAENDE, prefix: 'ShopView.ebayCondition.' },
     ],
     // Kleinanzeigen (dev/shop-kleinanzeigen.md): Preis in ganzen Euro, leer = Kanalpreis

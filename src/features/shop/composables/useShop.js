@@ -135,6 +135,7 @@ export function useShop() {
     const previewEbayPage = (parts_id, channel_id, page) => call('previewEbayPage', { parts_id, channel_id, page })
     const saveEbayPage = (parts_id, channel_id, page, publish = false) => call('saveEbayPage', { parts_id, channel_id, page, publish })
     const generateEbayPage = (parts_id, channel_id, daten) => call('generateEbayPage', { parts_id, channel_id, ...daten })
+    const searchEbayCategories = (channel_id, q) => call('searchEbayCategories', { channel_id, q })
     const searchEbayParts = (q) => call('searchEbayParts', { q })
     const searchEbayCustomers = (q) => call('searchEbayCustomers', { q })
 
@@ -343,6 +344,7 @@ export function useShop() {
         acceptEbayListingSuggestions,
         createEbayListingParts,
         addEbayParts,
+        searchEbayCategories,
         fetchEbayPage,
         previewEbayPage,
         saveEbayPage,

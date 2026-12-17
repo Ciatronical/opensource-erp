@@ -82,9 +82,9 @@ Unter **Produktseiten** Vorlage, Farbe und die Fußtexte Versand, Rückgabe, Üb
 
 ### 6. Mit eBay verbinden
 
-**Shop → eBay** → **Mit eBay verbinden**. Es öffnet sich ein kleines eBay-Fenster: mit dem eBay-Verkäuferkonto anmelden (in der Sandbox mit dem Testverkäufer) und zustimmen. Das Fenster schließt sich, im Kopf steht der Kontoname. Token kopiert man nicht — OSERP holt und erneuert sie selbst.
+In der Kanalkarte unter dem Refresh-Token oder unter **Shop → eBay**: **Mit eBay verbinden**. Es öffnet sich ein kleines eBay-Fenster: mit dem eBay-Verkäuferkonto anmelden (in der Sandbox mit dem Testverkäufer) und zustimmen. Das Fenster schließt sich, und OSERP nennt den Kontonamen. Token kopiert man nicht — OSERP holt und erneuert sie selbst.
 
-Gleich danach liest OSERP alle laufenden Angebote (Reiter **Angebote**). Blockiert der Browser das Fenster, öffnet sich eBay im selben Tab; danach das eBay-Board wieder öffnen.
+Beim Verbinden im eBay-Board liest OSERP gleich danach alle laufenden Angebote (Reiter **Angebote**), in der Kanalkarte lädt es stattdessen Richtlinien und Lagerort; die Angebote holt dann **Jetzt abgleichen** im Board. Blockiert der Browser das Fenster, öffnet sich eBay im selben Tab; danach das eBay-Board wieder öffnen.
 
 ### 7. Angebote zuordnen
 
@@ -117,7 +117,7 @@ Produktions-Schlüsselsatz und Produktions-RuName anlegen (Schritt 2 und 3), in 
 
 Übernehmen, Abrechnen, Versand und Produktseiten übernommener Angebote brauchen nichts weiter. Wer Artikel **neu aus OSERP** bei eBay einstellen will (Inventory-API), stellt zusätzlich in der Kanalkarte ein:
 
-- **Kategorie** (eBay-Kategorienummer) und **Zustand**
+- **Kategorie** und **Zustand**: Im Feld Kategorie einen Begriff eingeben, eBay schlägt passende Kategorien vor; ohne Eingabe stehen die Kategorien der eigenen Angebote zur Auswahl. Eine bekannte Kategorienummer geht auch. Nötig sind nur Client-ID und Client-Secret. In der Sandbox liefert eBay Platzhalter statt echter Vorschläge. Dieselbe Suche steht in der Artikelkarte.
 - **Zahlungs-, Rücknahme- und Versandrichtlinie**: Nach „Mit eBay verbinden“ stehen die Geschäftsrichtlinien des eBay-Kontos zur Auswahl. Fehlen sie, im Seller Hub unter Konto → Geschäftsrichtlinien anlegen und in der Kanalkarte **Von eBay laden** drücken. Nutzt das Konto noch keine Geschäftsrichtlinien, zeigt die Kanalkarte **Geschäftsrichtlinien freischalten**; eBay braucht dafür bis zu 24 Stunden. Kanäle, die vor dieser Funktion verbunden wurden, vorher im eBay-Board **Neu verbinden**.
 - **Abweichende Versandrichtlinie je Versandart**: Artikel mit einer bestimmten Versandart (etwa Spedition) können eine eigene Richtlinie bekommen; leer gilt die allgemeine darüber. Die Einstellung gilt je eBay-Kanal.
 - **Lagerort**: Gibt es im eBay-Konto noch keinen, legt **Lagerort anlegen** ihn mit der Firmenadresse an.

@@ -82,7 +82,7 @@
                                 </v-alert>
                                 <v-alert v-if="rechtFehlt" type="warning" variant="tonal" density="compact" class="mt-2">
                                     {{ t('ShopView.ebay.setup.sellerReconnect') }}
-                                    <v-btn size="small" variant="text" :to="{ name: 'shop-ebay', query: { channel: channelId } }">{{ t('ShopView.ebay.openBoard') }}</v-btn>
+                                    <v-btn size="small" variant="tonal" prepend-icon="mdi-login" :loading="verbindet" :disabled="Boolean(zumVerbindenFehlt.length)" @click="mitEbayVerbinden">{{ t('ShopView.ebay.setup.reconnect') }}</v-btn>
                                 </v-alert>
                                 <v-alert v-else-if="!verkaeufer?.policies_off && fehlendeRichtlinien.length" type="info" variant="tonal" density="compact" class="mt-2">
                                     {{ t('ShopView.ebay.setup.sellerEmpty', { fields: fehlendeRichtlinien.join(', ') }) }}
@@ -107,6 +107,21 @@
                             :quellen="quellenMitEbay"
                             :gesetzt="gesetzt"
                         />
+                        <!-- eBay: Anmeldung, die das Refresh-Token holt -->
+                        <div v-if="unterfeld.after === 'ebayConnect'" class="text-body-2 mt-n2 mb-4 d-flex align-center flex-wrap ga-2">
+                            <v-btn
+                                size="small"
+                                color="primary"
+                                :variant="gesetzt.refresh_token ? 'tonal' : 'flat'"
+                                prepend-icon="mdi-login"
+                                :loading="verbindet"
+                                :disabled="Boolean(zumVerbindenFehlt.length)"
+                                @click="mitEbayVerbinden"
+                            >
+                                {{ t(gesetzt.refresh_token ? 'ShopView.ebay.setup.reconnect' : 'ShopView.ebay.setup.connect') }}
+                            </v-btn>
+                            <span v-if="zumVerbindenFehlt.length" class="text-medium-emphasis">{{ t('ShopView.ebay.setup.connectMissing', { fields: zumVerbindenFehlt.join(', ') }) }}</span>
+                        </div>
                         <!-- eBay: abweichende Versandrichtlinie je Versandart -->
                         <EbayShippingPolicies
                             v-if="unterfeld.after === 'ebayShippingPolicies'"
@@ -315,6 +330,8 @@ import SiteConfigApply from '@/core/views/config/tabs/portal/site-config-apply.v
 import ShopConfigField from '@/core/views/config/tabs/shop-config-field.component.vue'
 import shopChannelSettingsConfig, { channelSettingFields } from './shopChannelSettingsConfig.js'
 import { shopFehler } from '../composables/useShop.js'
+import { useEbayConnect } from '../composables/useEbayConnect.js'
+import EbayCategoryField from './ebay-category.field.vue'
 import * as toasts from '@/core/utils/toasts.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 
@@ -358,6 +375,9 @@ const WAHR = [true, 't', 'true', '1', 1, 'y', 'yes']
 
 /** Werte für die Felder: Wahrheitswerte als boolean, Geheimnisse aus secrets (sonst leer) */
 const werte = reactive({})
+/** Gespeicherte Umgebung, Marktplatz und Sprache — danach sucht das Backend eBay-Kategorien */
+const ebayMarkt = ref('')
+const ebayMarktMerken = () => { ebayMarkt.value = [werte.environment, werte.marketplace_id, werte.content_language].join('|') }
 const gesetzt = ref({ ...props.secretsSet })
 
 function uebernehmen() {
@@ -402,6 +422,7 @@ function nutzdaten() {
 }
 
 let zuletzt = JSON.stringify(nutzdaten())
+ebayMarktMerken()
 let timer = null
 const speichert = ref(false)
 
@@ -436,6 +457,7 @@ async function speichern() {
             alleFelder.value.filter(feld => feld.type === 'password').forEach(feld => { werte[feld.name] = '' })
         }
         zuletzt = JSON.stringify(nutzdaten())
+        ebayMarktMerken()
         // Felder, die das Backend nicht kennt (shop_channel_setting_keys), sind
         // nicht gespeichert — meist fehlt das Upstall. Beschriftung statt Schlüssel.
         const abgelehnt = antwort.data.payload?.rejected_keys || []
@@ -626,6 +648,65 @@ async function adresseKopieren(text) {
     }
 }
 
+// ── eBay: Anmeldung ──
+
+const { verbindet, verbinden } = useEbayConnect({
+    channelId: () => props.channelId,
+    onConnected: nachVerbinden,
+    onError: text => toasts.error(text),
+    onCancelled: () => toasts.warning(t('ShopView.ebay.setup.connectCancelled')),
+})
+
+/** Was für die Anmeldung noch fehlt, als Beschriftungen */
+const zumVerbindenFehlt = computed(() => {
+    if ('ebay' !== props.type) return []
+    const leer = name => String(werte[name] || '').trim() === ''
+    return [
+        leer('client_id') && t('crm_fields.ebayClientId'),
+        leer('client_secret') && !gesetzt.value.client_secret && t('crm_fields.ebayClientSecret'),
+        leer('ru_name') && t('crm_fields.ebayRuName'),
+        !props.ebayAcceptUrl && t('crm_fields.ebayPublicHost'),
+    ].filter(Boolean)
+})
+
+/**
+ * Meldet bei eBay an; vorher wird gespeichert, was noch aussteht
+ *
+ * Das Refresh-Token verschwindet dabei aus dem Feld: Systemadministratoren
+ * sehen es dort, und das nächste Speichern schriebe sonst das alte über das
+ * neue. Ein leeres Feld lässt das hinterlegte stehen.
+ */
+function mitEbayVerbinden() {
+    return verbinden(async () => {
+        clearTimeout(timer)
+        timer = null
+        await speichern()
+        if (JSON.stringify(nutzdaten()) !== zuletzt) return false
+        ohneSpeichern(() => { werte.refresh_token = '' })
+        return true
+    })
+}
+
+/** Ändert Werte, die das Backend schon kennt; offene Eingaben bleiben zu speichern */
+function ohneSpeichern(aendern) {
+    const gespeichert = JSON.stringify(nutzdaten()) === zuletzt
+    aendern()
+    if (gespeichert) zuletzt = JSON.stringify(nutzdaten())
+}
+
+async function nachVerbinden(ergebnis) {
+    // „Rechnungen ab“ setzt das Backend beim ersten Verbinden — ohne die
+    // Übernahme schriebe das nächste Speichern das leere Feld zurück
+    ohneSpeichern(() => {
+        werte.refresh_token = ''
+        if (ergebnis.import_since) werte.import_since = ergebnis.import_since
+    })
+    gesetzt.value = { ...gesetzt.value, refresh_token: true }
+    toasts.success(t('ShopView.ebay.setup.connectedShort', { konto: ergebnis.account || '—' }))
+    freischaltungBeantragt.value = false
+    await verkaeuferLaden()
+}
+
 // ── eBay: Richtlinien und Lagerorte des Verkäuferkontos ──
 
 /** Antwort von getEbaySellerSetup, null = (noch) nicht geladen */
@@ -666,6 +747,15 @@ const quellenMitEbay = computed(() => {
 
 /** Mit geladenen Einträgen wird aus dem Eingabefeld eine Auswahl */
 function feldMitAuswahl(feld) {
+    // Standardkategorie: Suche bei eBay statt einer Nummer von Hand
+    if (feld.ebayCategory) {
+        return {
+            ...feld,
+            fieldstyle: 'max-width: 60ch',
+            komponente: EbayCategoryField,
+            attrs: { channelId: props.channelId, market: ebayMarkt.value },
+        }
+    }
     return feld.ebayList && verkaeufer.value?.[feld.ebayList]?.length
         ? { ...feld, type: 'dynamic-select', source: feld.ebayList }
         : feld

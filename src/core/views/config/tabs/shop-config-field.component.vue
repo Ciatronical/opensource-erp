@@ -205,6 +205,9 @@ const sichtbar = ref(false)
  * @returns {object} Vue-Komponente
  */
 function feldKomponente(field) {
+    // Eigene Komponente der Ansicht (field.komponente, Eigenschaften in
+    // field.attrs), etwa die Suche nach der eBay-Kategorie
+    if (field.komponente) return field.komponente
     if ('password' === field.type) return PasswordField
     if ('textarea' === field.type) return VTextarea
     // Pfad auf dem Server: Textfeld mit Verzeichnisauswahl (nur Systemadministratoren
@@ -220,6 +223,7 @@ function feldKomponente(field) {
  * @returns {object}
  */
 function zusatz(field) {
+    if (field.komponente) return field.attrs || {}
     if ('password' === field.type) {
         return { visible: sichtbar.value, 'onUpdate:visible': (wert) => (sichtbar.value = wert) }
     }
