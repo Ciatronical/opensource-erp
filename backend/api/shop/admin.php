@@ -55,6 +55,17 @@ function getShopStatus($data) {
                                          WHERE pc.channel_id = c.id AND pc.active AND c.type = 'ebay'
                                            AND COALESCE(pc.settings ->> 'category_id', '') = ''
                                            AND btrim(COALESCE(pc.sync_data ->> 'legacy_item_id', '')) = ''),
+                        -- eBay: angebotene Artikel, denen keine Versandart eine
+                        -- Versandrichtlinie gibt — sie brauchen die allgemeine
+                        -- des Kanals (Bedingung wie in shopEbayPublishPartNow)
+                        'no_fulfillment', (SELECT COUNT(*) FROM parts_channel_shop pc
+                                            WHERE pc.channel_id = c.id AND pc.active AND c.type = 'ebay'
+                                              AND btrim(COALESCE(pc.sync_data ->> 'legacy_item_id', '')) = ''
+                                              AND NOT EXISTS (
+                                                  SELECT 1 FROM parts_shipping_method_shop pm
+                                                    JOIN shipping_method_shop m ON m.id = pm.shipping_method_id AND m.active
+                                                   WHERE pm.parts_id = pc.parts_id AND NOT pm.together_only
+                                                     AND btrim(COALESCE(c.settings -> 'fulfillment_policies' ->> m.id::text, '')) <> '')),
                         'carts', (SELECT COUNT(*) FROM carts_hugoshop k WHERE k.channel_id = c.id),
                         -- Kundenanmeldungen: Sitzungen mit Kundenkonto. Eine Sitzung
                         -- entsteht für jeden Besucher; Gäste haben kein Konto
@@ -196,7 +207,8 @@ function getShopStatus($data) {
     $firmenlandFehlt = $hugoshops && !$wahr($stand['firmenland']);
 
     // eBay-Kanäle: ohne diese Angaben lehnt eBay jedes Angebot ab; die
-    // Standardkategorie fehlt nur, wenn ein Artikel keine eigene hat
+    // Standardkategorie fehlt nur, wenn ein Artikel keine eigene hat, die
+    // Versandrichtlinie nur, wenn einer keine über seine Versandart bekommt
     foreach (array_filter($kanaele, fn($k) => 'ebay' === $k['type']) as $kanal) {
         $ebay = function_exists('shopEbayConfig') ? shopEbayConfig($db, (int)$kanal['id']) : [];
         $leer = fn(string $key) => '' === trim((string)($ebay[$key] ?? ''));
@@ -208,7 +220,7 @@ function getShopStatus($data) {
             'ebay_location_key'       => $leer('merchant_location_key'),
             'ebay_payment_policy'     => $leer('payment_policy_id'),
             'ebay_return_policy'      => $leer('return_policy_id'),
-            'ebay_fulfillment_policy' => $leer('fulfillment_policy_id'),
+            'ebay_fulfillment_policy' => $leer('fulfillment_policy_id') && (int)$kanal['no_fulfillment'] > 0,
         ] as $punkt => $fehlt) {
             if ($fehlt) {
                 $hin[] = $punkt;

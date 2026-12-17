@@ -76,7 +76,7 @@ In der Kanalkarte unter **Verkäufe und Angebote**:
 Unter **eBay-Zugang** außerdem:
 
 - **Sammelartikel**: ein Artikel für Verkäufe, die keinem Artikel zugeordnet sind (sonst warten sie in der Prüfung, bis das Angebot zugeordnet ist) und für Versandkosten, wenn keine Versandart eingerichtet ist.
-- **Mitarbeiter**: Login, unter dem die Rechnungen entstehen.
+- **Mitarbeiter**: Auswahl, wem die Rechnungen zugeordnet werden; leer = der erste aktive Mitarbeiter. Ist der gewählte ausgeschieden, gilt ebenfalls der erste aktive.
 
 Unter **Produktseiten** Vorlage, Farbe und die Fußtexte Versand, Rückgabe, Über uns.
 
@@ -118,8 +118,8 @@ Produktions-Schlüsselsatz und Produktions-RuName anlegen (Schritt 2 und 3), in 
 Übernehmen, Abrechnen, Versand und Produktseiten übernommener Angebote brauchen nichts weiter. Wer Artikel **neu aus OSERP** bei eBay einstellen will (Inventory-API), stellt zusätzlich in der Kanalkarte ein:
 
 - **Kategorie** und **Zustand**: Im Feld Kategorie einen Begriff eingeben, eBay schlägt passende Kategorien vor; ohne Eingabe stehen die Kategorien der eigenen Angebote zur Auswahl. Eine bekannte Kategorienummer geht auch. Nötig sind nur Client-ID und Client-Secret. In der Sandbox liefert eBay Platzhalter statt echter Vorschläge. Dieselbe Suche steht in der Artikelkarte. Die Kategorie des Kanals darf leer bleiben, wenn jeder Artikel eine eigene hat; die Shop-Übersicht weist nur darauf hin, solange angebotene Artikel ohne eigene Kategorie existieren.
-- **Zahlungs-, Rücknahme- und Versandrichtlinie**: Nach „Mit eBay verbinden“ stehen die Geschäftsrichtlinien des eBay-Kontos zur Auswahl. Fehlen sie, im Seller Hub unter Konto → Geschäftsrichtlinien anlegen und in der Kanalkarte **Von eBay laden** drücken. Nutzt das Konto noch keine Geschäftsrichtlinien, zeigt die Kanalkarte **Geschäftsrichtlinien freischalten**; eBay braucht dafür bis zu 24 Stunden. Kanäle, die vor dieser Funktion verbunden wurden, vorher im eBay-Board **Neu verbinden**.
-- **Abweichende Versandrichtlinie je Versandart**: Artikel mit einer bestimmten Versandart (etwa Spedition) können eine eigene Richtlinie bekommen; leer gilt die allgemeine darüber. Die Einstellung gilt je eBay-Kanal.
+- **Zahlungs-, Rücknahme- und Versandrichtlinie**: Nach „Mit eBay verbinden“ stehen die Geschäftsrichtlinien des eBay-Kontos zur Auswahl. Fehlen sie, legt **Standardrichtlinien anlegen** in der Kanalkarte die fehlenden direkt im eBay-Konto an: sofortige Bezahlung und Rücknahmefrist wählt man vorher im Dialog, dazu Versanddienst, Versandkosten und Bearbeitungszeit für die allgemeine Versandrichtlinie und je Versandart. Zeilen ohne Versanddienst entfallen, der Versand kann also ganz wegbleiben. Vorhandene Richtlinien bleiben unverändert, ändern lassen sich alle später bei eBay. Oder im Seller Hub unter Konto → Geschäftsrichtlinien selbst anlegen und **Von eBay laden** drücken. Nutzt das Konto noch keine Geschäftsrichtlinien, zeigt die Kanalkarte **Geschäftsrichtlinien freischalten**; eBay braucht dafür bis zu 24 Stunden. Kanäle, die vor dieser Funktion verbunden wurden, vorher im eBay-Board **Neu verbinden**.
+- **Abweichende Versandrichtlinie je Versandart**: Artikel mit einer bestimmten Versandart (etwa Spedition) können eine eigene Richtlinie bekommen; leer gilt die allgemeine darüber. Die allgemeine darf leer bleiben, wenn jeder angebotene Artikel über eine ihm zugeordnete Versandart eine Richtlinie bekommt; sonst nennt die Shop-Übersicht sie als fehlend. Artikel ohne zugeordnete Versandart brauchen immer die allgemeine. Die Einstellung gilt je eBay-Kanal.
 - **Lagerort**: Gibt es im eBay-Konto noch keinen, legt **Lagerort anlegen** ihn mit der Firmenadresse an.
 
 Ohne Verbindung bleiben die Felder frei beschreibbar. Richtlinien und Lagerort gehören zum eBay-Konto — nach dem Wechsel von der Sandbox in die Produktion neu auswählen.

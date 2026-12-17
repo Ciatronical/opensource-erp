@@ -640,6 +640,165 @@ function shopEbayOptInPolicies($db, int $kanal): void {
     }
 }
 
+/** Name der Richtlinien, die OSERP anlegt — je Art und Marktplatz eindeutig */
+const SHOP_EBAY_POLICY_NAME = 'OSERP Standard';
+
+/**
+ * Was eBay auf dem Marktplatz des Kanals für Richtlinien zulässt
+ *
+ * Versanddienste im Inland mit festem Preis, Bearbeitungszeiten und
+ * Rücknahmefristen (GeteBayDetails) — für die Auswahl vor dem Anlegen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @return array services (value, title), handling_days, return_days (Zahlen), currency
+ * @throws ApiError EBAY_API_ERROR
+ */
+function shopEbayPolicyOptions($db, int $kanal): array {
+    $xml = shopEbayTrading($db, $kanal, 'GeteBayDetails',
+        '<DetailName>ShippingServiceDetails</DetailName><DetailName>DispatchTimeMaxDetails</DetailName>'
+        .'<DetailName>ReturnPolicyDetails</DetailName>');
+
+    $dienste = [];
+    foreach ($xml->ShippingServiceDetails as $dienst) {
+        $code  = trim((string)$dienst->ShippingService);
+        $arten = [];
+        foreach ($dienst->ServiceType as $art) {
+            $arten[] = (string)$art;
+        }
+        if ('' === $code || 'true' !== (string)$dienst->ValidForSellingFlow || 'true' === (string)$dienst->InternationalService
+            || 'PICKUP' === (string)$dienst->ShippingCategory || ($arten && !in_array('Flat', $arten, true))) {
+            continue;
+        }
+        $dienste[$code] = ['value' => $code, 'title' => trim((string)$dienst->Description) ?: $code];
+    }
+    usort($dienste, fn($a, $b) => strnatcasecmp($a['title'], $b['title']));
+
+    $bearbeitung = [];
+    foreach ($xml->DispatchTimeMaxDetails as $zeit) {
+        if ((int)$zeit->DispatchTimeMax >= 0) {
+            $bearbeitung[] = (int)$zeit->DispatchTimeMax;
+        }
+    }
+    $ruecknahme = [];
+    foreach ($xml->ReturnPolicyDetails->ReturnsWithin ?? [] as $frist) {
+        if (preg_match('/^Days_(\d+)$/', (string)$frist->ReturnsWithinOption, $m)) {
+            $ruecknahme[] = (int)$m[1];
+        }
+    }
+    sort($bearbeitung);
+    sort($ruecknahme);
+    return [
+        'services'      => $dienste,
+        'handling_days' => array_values(array_unique($bearbeitung)),
+        'return_days'   => array_values(array_unique($ruecknahme)),
+        'currency'      => trim((string)(shopEbayConfig($db, $kanal)['currency'] ?? '')) ?: 'EUR',
+    ];
+}
+
+/**
+ * Legt Geschäftsrichtlinien mit einfachen Vorgaben bei eBay an
+ *
+ * Zahlung und Rücknahme nur, wenn das Konto auf dem Marktplatz des Kanals noch
+ * keine hat — Vorhandenes bleibt, wie es ist. Versand je gewünschter Zeile: die
+ * allgemeine Richtlinie des Kanals oder die einer Versandart (W4). Jede für
+ * sich: lehnt eBay eine ab, sind die anderen trotzdem angelegt.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param array $wahl immediate_pay, return_days, return_payer (BUYER, SELLER),
+ *                    shipping (Liste aus method_id, 0 = allgemein; service,
+ *                    cost, 0 = kostenlos; handling_days)
+ * @return array created (Liste aus list, method_id, value, title), errors
+ * @throws ApiError VALIDATION_ERROR, EBAY_API_ERROR
+ */
+function shopEbayCreatePolicies($db, int $kanal, array $wahl): array {
+    // Eingaben zuerst, damit ein Fehler nichts halb Angelegtes hinterlässt
+    $versand = [];
+    foreach (is_array($wahl['shipping'] ?? null) ? $wahl['shipping'] : [] as $zeile) {
+        if (!is_array($zeile) || '' === trim((string)($zeile['service'] ?? ''))) {
+            continue;
+        }
+        if (!is_numeric($zeile['cost'] ?? null) || $zeile['cost'] < 0
+            || !is_numeric($zeile['handling_days'] ?? null) || $zeile['handling_days'] < 0) {
+            throw new ApiError('VALIDATION_ERROR', 'Versandkosten oder Bearbeitungszeit fehlen');
+        }
+        $versand[(int)($zeile['method_id'] ?? 0)] = $zeile;
+    }
+    $methoden = array_column($db->getAll(
+        "SELECT id, description FROM shipping_method_shop WHERE id = ANY(CAST(:ids AS integer[]))",
+        [':ids' => '{'.implode(',', array_keys($versand)).'}']
+    ) ?: [], 'description', 'id');
+    if (array_diff_key($versand, $methoden, [0 => true])) {
+        throw new ApiError('VALIDATION_ERROR', 'Versandart nicht gefunden');
+    }
+
+    $stand = shopEbaySellerSetup($db, $kanal);
+    if ($stand['policies_off']) {
+        throw new ApiError('EBAY_API_ERROR', 'Das eBay-Konto ist noch nicht für Geschäftsrichtlinien freigeschaltet.');
+    }
+    if (!$stand['can_opt_in']) {
+        throw new ApiError('EBAY_API_ERROR', 'Dem Zugang fehlt das Recht, Richtlinien anzulegen — bitte neu mit eBay verbinden.');
+    }
+    $fehlt = fn(string $liste) => !$stand[$liste] && !in_array($liste, $stand['failed'], true);
+    $cfg   = shopEbayConfig($db, $kanal);
+
+    $auftraege = [];
+    if ($fehlt('payment_policies')) {
+        $auftraege[] = ['payment_policies', 0, SHOP_EBAY_POLICY_NAME, ['immediatePay' => !empty($wahl['immediate_pay'])]];
+    }
+    if ($fehlt('return_policies')) {
+        $tage = (int)($wahl['return_days'] ?? 0);
+        if ($tage <= 0) {
+            throw new ApiError('VALIDATION_ERROR', 'Rücknahmefrist fehlt');
+        }
+        $auftraege[] = ['return_policies', 0, SHOP_EBAY_POLICY_NAME, [
+            'returnsAccepted'         => true,
+            'returnPeriod'            => ['value' => $tage, 'unit' => 'DAY'],
+            'returnShippingCostPayer' => 'SELLER' === ($wahl['return_payer'] ?? '') ? 'SELLER' : 'BUYER',
+        ]];
+    }
+    foreach ($versand as $methode => $zeile) {
+        // Höchstens 64 Zeichen; der Doppelpunkt hält eine Versandart
+        // „Standard“ von der allgemeinen Richtlinie auseinander
+        $name = 0 === $methode ? SHOP_EBAY_POLICY_NAME : mb_substr('OSERP: '.trim((string)$methoden[$methode]), 0, 64);
+        $auftraege[] = ['fulfillment_policies', $methode, $name, [
+            'handlingTime'    => ['value' => (int)$zeile['handling_days'], 'unit' => 'DAY'],
+            'shippingOptions' => [[
+                'optionType'       => 'DOMESTIC',
+                'costType'         => 'FLAT_RATE',
+                'shippingServices' => [[
+                    'sortOrder'           => 1,
+                    'shippingServiceCode' => trim((string)$zeile['service']),
+                    'freeShipping'        => 0.0 === round((float)$zeile['cost'], 2),
+                    'shippingCost'        => [
+                        'value'    => number_format((float)$zeile['cost'], 2, '.', ''),
+                        'currency' => trim((string)($cfg['currency'] ?? '')) ?: 'EUR',
+                    ],
+                ]],
+            ]],
+        ]];
+    }
+
+    $ergebnis = ['created' => [], 'errors' => []];
+    foreach ($auftraege as [$liste, $methode, $name, $inhalt]) {
+        [$pfad, , $kennung] = SHOP_EBAY_POLICIES[$liste];
+        $antwort = shopEbayApi($db, $kanal, 'POST', '/sell/account/v1/'.$pfad, [
+            'name'          => $name,
+            'marketplaceId' => trim((string)($cfg['marketplace_id'] ?? '')) ?: 'EBAY_DE',
+            'categoryTypes' => [['name' => 'ALL_EXCLUDING_MOTORS_VEHICLES']],
+        ] + $inhalt);
+        $id = (string)($antwort['body'][$kennung] ?? '');
+        if ($antwort['status'] >= 400 || '' === $id) {
+            $ergebnis['errors'][] = ($methode ? $methoden[$methode].': ' : '').shopEbayErrorMessage($antwort);
+        } else {
+            $ergebnis['created'][] = ['list' => $liste, 'method_id' => $methode, 'value' => $id, 'title' => $name];
+        }
+    }
+    $ergebnis['errors'] = array_values(array_unique($ergebnis['errors']));
+    return $ergebnis;
+}
+
 /**
  * Firmenadresse für den Lagerort bei eBay
  *

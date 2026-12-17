@@ -51,7 +51,7 @@ Hinweis: Automatisiertes Einstellen widerspricht den Nutzungsbedingungen von Kle
 1. **Shop → Verkaufskanäle**: den Kanal „Kleinanzeigen“ einschalten und aufklappen.
 2. **Standort** (PLZ und Ort) eintragen — Kleinanzeigen verlangt ihn für jede Anzeige.
 3. **Vorgaben**: Preisart (Festpreis oder VB), Versand, Zustand, Kategorie als Gedächtnisstütze, Tonfall der KI-Texte, Fußtext (gewerblicher Verkauf, Gewährleistung, Rechnung, Öffnungszeiten), Frist fürs Auffrischen.
-4. **Verkauf**: Barverkaufskunde für Verkäufe ohne Käuferangabe, Mitarbeiter für die Rechnungen.
+4. **Verkauf**: Barverkaufskunde für Verkäufe ohne Käuferangabe, Mitarbeiter für die Rechnungen (Auswahl; leer = der angemeldete Benutzer).
 5. **Anfragen**: Die E-Mail-Adresse des Kleinanzeigen-Kontos muss das Postfach des E-Mail-Moduls sein (Firmenkonfiguration → E-Mail); Ordner, in dem die Benachrichtigungen liegen (Vorgabe INBOX).
 6. **KI-Texte** brauchen den Anthropic-API-Schlüssel (Firmenkonfiguration → KI); das Modell ist je Firma einstellbar (Vorgabe Claude Haiku 4.5) und am Dialog umschaltbar.
 7. **Bildformat** (Firmenkonfiguration → Shop → Kleinanzeigen-Dienst): Kleinanzeigen nimmt nur JPEG und PNG. Beim Veröffentlichen — über den Dienst, als ZIP oder im Feed — wandelt OSERP die Bilder des Kanals in das gewählte Format um, auch Bilder, die aus eBay oder dem HugoShop übernommen wurden (WebP, AVIF, GIF). Vorgabe JPEG.

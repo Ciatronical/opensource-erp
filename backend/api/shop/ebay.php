@@ -235,6 +235,41 @@ function optInEbayPolicies($data) {
 }
 
 /**
+ * Versanddienste und Fristen, die eBay für Standardrichtlinien zulässt
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void services (value, title), handling_days, return_days, currency
+ * @testdata {"channel_id": 2}
+ */
+function getEbayPolicyOptions($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    resultInfo(true, '', shopEbayPolicyOptions($db, shopChannelOfRequest($db, $data, 'ebay')));
+}
+
+/**
+ * Legt Geschäftsrichtlinien im eBay-Konto an: fehlende für Zahlung und
+ * Rücknahme, für den Versand eine allgemeine und je Versandart eine eigene
+ *
+ * Wie beim Lagerort speichert die Kanalkarte die Kennungen selbst. Was eBay
+ * ablehnt, steht in errors — die übrigen Richtlinien sind dann angelegt.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param bool $data['immediate_pay'] Sofortige Bezahlung verlangen
+ * @param int $data['return_days'] Rücknahmefrist in Tagen
+ * @param string $data['return_payer'] Wer zahlt die Rücksendung: BUYER oder SELLER
+ * @param array $data['shipping'] Versandrichtlinien: method_id (Versandart, 0 = allgemein), service
+ *                                (Versanddienst), cost (0 = kostenlos), handling_days (Werktage)
+ * @return void created (Liste aus list, method_id, value, title), errors
+ * @testdata {"channel_id": 2, "immediate_pay": true, "return_days": 30, "return_payer": "BUYER", "shipping": [{"method_id": 0, "service": "DE_DHLPaket", "cost": 5.99, "handling_days": 2}]}
+ */
+function createEbayPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    resultInfo(true, 'EBAY_POLICIES_CREATED', shopEbayCreatePolicies($db, shopChannelOfRequest($db, $data, 'ebay'), $data));
+}
+
+/**
  * Legt bei eBay einen Lagerort mit der Firmenadresse an
  *
  * Gespeichert wird der Schlüssel nicht hier: die Kanalkarte trägt ihn in ihr

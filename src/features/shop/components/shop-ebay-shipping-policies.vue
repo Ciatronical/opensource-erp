@@ -57,7 +57,11 @@ const props = defineProps({
     policies: { type: Object, default: () => ({}) },
     /** Versandrichtlinien des eBay-Kontos (value, title); leer = nicht geladen */
     options: { type: Array, default: () => [] },
+    /** Eben angelegte Richtlinien (Versandart => Richtlinie) — werden eingetragen und gespeichert */
+    assign: { type: Object, default: () => ({}) },
 })
+/** Stand der Eingabe: Versandart => Richtlinie */
+const emit = defineEmits(['change'])
 
 const i18n = useI18n()
 const { t } = i18n
@@ -102,7 +106,10 @@ async function speichern() {
     }
 }
 
+watch(() => props.assign, neu => Object.assign(werte, neu))
+
 watch(werte, () => {
+    emit('change', nutzdaten())
     clearTimeout(timer)
     timer = setTimeout(() => {
         timer = null

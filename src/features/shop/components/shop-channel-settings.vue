@@ -72,6 +72,7 @@
                             <div v-if="!gesetzt.refresh_token" class="text-medium-emphasis">{{ t('ShopView.ebay.setup.sellerHint') }}</div>
                             <template v-else>
                                 <v-btn size="small" variant="tonal" prepend-icon="mdi-cloud-download-outline" :loading="verkaeuferLaedt" @click="verkaeuferLaden">{{ t('ShopView.ebay.setup.sellerLoad') }}</v-btn>
+                                <v-btn v-if="kannRichtlinienAnlegen" size="small" variant="tonal" class="ml-2" prepend-icon="mdi-file-document-plus-outline" @click="richtlinienDialog = true">{{ t('ShopView.ebay.setup.standardPolicies.create') }}</v-btn>
                                 <v-alert v-if="verkaeuferFehler" type="warning" variant="tonal" density="compact" class="mt-2">{{ verkaeuferFehler }}</v-alert>
                                 <v-alert v-if="verkaeufer?.policies_off" type="info" variant="tonal" density="compact" class="mt-2">
                                     <template v-if="verkaeufer.policies_pending || freischaltungBeantragt">{{ t('ShopView.ebay.setup.policiesPending') }}</template>
@@ -85,8 +86,15 @@
                                     <v-btn size="small" variant="tonal" prepend-icon="mdi-login" :loading="verbindet" :disabled="Boolean(zumVerbindenFehlt.length)" @click="mitEbayVerbinden">{{ t('ShopView.ebay.setup.reconnect') }}</v-btn>
                                 </v-alert>
                                 <v-alert v-else-if="!verkaeufer?.policies_off && fehlendeRichtlinien.length" type="info" variant="tonal" density="compact" class="mt-2">
-                                    {{ t('ShopView.ebay.setup.sellerEmpty', { fields: fehlendeRichtlinien.join(', ') }) }}
+                                    {{ t('ShopView.ebay.setup.sellerEmpty', { fields: fehlendeRichtlinien.map(feld => t(feld.label)).join(', ') }) }}
                                 </v-alert>
+                                <EbayPoliciesDialog
+                                    v-model="richtlinienDialog"
+                                    :channel-id="channelId"
+                                    :missing="fehlendeRichtlinien.map(feld => feld.ebayList)"
+                                    :rows="versandOhneRichtlinie"
+                                    @created="richtlinienAngelegt"
+                                />
                             </template>
                         </div>
                         <!-- eBay: noch kein Lagerort — mit der Firmenadresse anlegen -->
@@ -104,7 +112,7 @@
                         <ShopConfigField
                             :field="feldMitAuswahl(unterfeld)"
                             :werte="werte"
-                            :quellen="quellenMitEbay"
+                            :quellen="alleQuellen"
                             :gesetzt="gesetzt"
                         />
                         <!-- eBay: Anmeldung, die das Refresh-Token holt -->
@@ -129,6 +137,8 @@
                             :methods="shippingMethods"
                             :policies="settings.fulfillment_policies || {}"
                             :options="verkaeufer?.fulfillment_policies || []"
+                            :assign="methodenNeu"
+                            @change="methodenRichtlinien = $event"
                         />
                     </template>
 
@@ -288,7 +298,7 @@
                 <ShopConfigField
                     :field="feld"
                     :werte="werte"
-                    :quellen="quellen"
+                    :quellen="alleQuellen"
                     :gesetzt="gesetzt"
                 />
 
@@ -336,6 +346,7 @@ import * as toasts from '@/core/utils/toasts.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 
 const EbayStatusConfig = defineAsyncComponent(() => import('./shop-ebay-status.vue'))
+const EbayPoliciesDialog = defineAsyncComponent(() => import('./shop-ebay-policies.dialog.vue'))
 const EbayShippingPolicies = defineAsyncComponent(() => import('./shop-ebay-shipping-policies.vue'))
 const KleinanzeigenStatusConfig = defineAsyncComponent(() => import('./shop-kleinanzeigen-status.vue'))
 
@@ -728,12 +739,29 @@ const rechtFehlt = computed(() => {
 const ebayFelder = computed(() => alleFelder.value.filter(feld => feld.ebayList))
 
 /**
- * Auswahllisten samt denen aus dem eBay-Konto
+ * Aktive Mitarbeiter für die Rechnungen des Kanals (employee_login)
+ *
+ * Ein gespeichertes Login ohne aktiven Mitarbeiter bleibt als solches
+ * erkennbar in der Liste.
+ */
+const mitarbeiter = computed(() => {
+    const liste = (oserp.session?.company_config?.employees || [])
+        .filter(m => m.login)
+        .map(m => ({ value: m.login, title: m.name ? `${m.name} (${m.login})` : m.login }))
+    const login = werte.employee_login
+    if (login && !liste.some(m => m.value === login)) {
+        liste.push({ value: login, title: t('ShopView.channelConfig.employeeUnknown', { login }) })
+    }
+    return liste
+})
+
+/**
+ * Auswahllisten samt Mitarbeitern und denen aus dem eBay-Konto
  *
  * Ein gespeicherter Wert, den das Konto nicht kennt (Wechsel zwischen Sandbox
  * und Produktion), bleibt als solcher erkennbar in der Liste.
  */
-const quellenMitEbay = computed(() => {
+const alleQuellen = computed(() => {
     const listen = {}
     ebayFelder.value.forEach(feld => {
         const eintraege = verkaeufer.value?.[feld.ebayList] || []
@@ -742,7 +770,7 @@ const quellenMitEbay = computed(() => {
             ? [...eintraege, { value: wert, title: t('ShopView.ebay.setup.sellerUnknown', { id: wert }) }]
             : eintraege
     })
-    return { ...props.quellen, ...listen }
+    return { ...props.quellen, channelEmployees: mitarbeiter.value, ...listen }
 })
 
 /** Mit geladenen Einträgen wird aus dem Eingabefeld eine Auswahl */
@@ -765,8 +793,19 @@ function feldMitAuswahl(feld) {
 const listeLeer = liste => Boolean(verkaeufer.value) && !verkaeufer.value[liste]?.length && !verkaeufer.value.failed?.includes(liste)
 
 const fehlendeRichtlinien = computed(() => ebayFelder.value
-    .filter(feld => feld.ebayList !== 'locations' && listeLeer(feld.ebayList))
-    .map(feld => t(feld.label)))
+    .filter(feld => feld.ebayList !== 'locations' && listeLeer(feld.ebayList)))
+const richtlinienDialog = ref(false)
+/** Versandrichtlinie je Versandart, Stand der Eingabe; methodenNeu trägt eben angelegte dort ein */
+const methodenRichtlinien = ref({ ...(props.settings.fulfillment_policies || {}) })
+const methodenNeu = ref({})
+/** Wofür im Kanal noch keine Versandrichtlinie steht: allgemein (id 0) und je aktive Versandart */
+const versandOhneRichtlinie = computed(() => [
+    ...(String(werte.fulfillment_policy_id || '').trim() === '' ? [{ id: 0, description: '' }] : []),
+    ...props.shippingMethods.filter(m => WAHR.includes(m.active) && !methodenRichtlinien.value[m.id])
+        .map(m => ({ id: Number(m.id), description: m.description })),
+])
+const kannRichtlinienAnlegen = computed(() => Boolean(verkaeufer.value?.can_opt_in) && !verkaeufer.value.policies_off
+    && (versandOhneRichtlinie.value.length > 0 || fehlendeRichtlinien.value.length > 0))
 const lagerortFehlt = computed(() => listeLeer('locations'))
 const firmenadresse = computed(() => {
     const a = verkaeufer.value?.address || {}
@@ -827,6 +866,25 @@ async function lagerortAnlegen() {
     } finally {
         lagerortEntsteht.value = false
     }
+}
+
+/**
+ * Standardrichtlinien angelegt: in die Felder eintragen (gespeichert wird wie
+ * bei jeder Eingabe) und die Auswahl neu laden
+ */
+async function richtlinienAngelegt(angelegt) {
+    angelegt.filter(r => !r.method_id).forEach(r => {
+        const feld = ebayFelder.value.find(f => f.ebayList === r.list)
+        if (feld) werte[feld.name] = r.value
+    })
+    methodenNeu.value = Object.fromEntries(angelegt.filter(r => r.method_id).map(r => [r.method_id, r.value]))
+    toasts.success(t('ShopView.ebay.setup.standardPolicies.done'))
+    await verkaeuferLaden()
+    // eBay nennt eine eben angelegte Richtlinie womöglich erst später
+    angelegt.forEach(({ list, value, title }) => {
+        const eintraege = verkaeufer.value?.[list]
+        if (eintraege && !eintraege.some(e => e.value === value)) eintraege.push({ value, title })
+    })
 }
 
 if ('ebay' === props.type) {

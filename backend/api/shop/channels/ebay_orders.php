@@ -53,7 +53,8 @@ function shopEbayActiveChannels($db): array {
 }
 
 /**
- * Mitarbeiter für eBay-Rechnungen: employee_login des Kanals, sonst der erste
+ * Mitarbeiter für eBay-Rechnungen: employee_login des Kanals, sonst der erste —
+ * nur aktive, ausgeschiedene (deleted) zählen nicht
  *
  * @param object $db Company-Datenbankverbindung
  * @param array $cfg Ergebnis von shopEbayConfig()
@@ -62,8 +63,8 @@ function shopEbayActiveChannels($db): array {
 function shopEbayEmployeeId($db, array $cfg): ?int {
     $zeile = $db->getOne(
         "SELECT COALESCE(
-                    (SELECT id FROM employee WHERE login = :login AND :login_gesetzt = 1 LIMIT 1),
-                    (SELECT id FROM employee ORDER BY id LIMIT 1)) AS id",
+                    (SELECT id FROM employee WHERE login = :login AND :login_gesetzt = 1 AND NOT deleted LIMIT 1),
+                    (SELECT id FROM employee WHERE NOT deleted ORDER BY id LIMIT 1)) AS id",
         [':login' => trim((string)($cfg['employee_login'] ?? '')), ':login_gesetzt' => '' !== trim((string)($cfg['employee_login'] ?? '')) ? 1 : 0]
     );
     return isset($zeile['id']) ? (int)$zeile['id'] : null;

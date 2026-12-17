@@ -164,7 +164,7 @@ const ebay = [
             { name: "merchant_location_key", type: "input", before: "ebayLocation", ebayList: "locations", size: 30, fieldstyle: "max-width: 40ch", label: "crm_fields.ebayLocationKey", tooltip: "crm_fields.ebayLocationKey_help", help: "crm_fields.ebayLocationKey_long" },
             // Bestellimport
             { name: "default_parts_id", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 20ch", label: "crm_fields.ebayDefaultPartsId", tooltip: "crm_fields.ebayDefaultPartsId_help", help: "crm_fields.ebayDefaultPartsId_long" },
-            { name: "employee_login", type: "input", size: 30, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayEmployeeLogin", tooltip: "crm_fields.ebayEmployeeLogin_help" },
+            { name: "employee_login", type: "dynamic-select", source: "channelEmployees", fieldstyle: "max-width: 60ch", label: "crm_fields.ebayEmployeeLogin", tooltip: "crm_fields.ebayEmployeeLogin_help" },
         ],
     },
     // Bildformat des Kanals (dev/shop-medienbibliothek.md, Schritt 3): leer =
@@ -306,7 +306,7 @@ const kleinanzeigen = [
     { name: "verkauf", type: "headline", label: "crm_fields.kleinanzeigenSales" },
 
     { name: "default_customer_id", type: "input", inputType: "number", size: 10, fieldstyle: "max-width: 20ch", label: "crm_fields.kleinanzeigenDefaultCustomerId", tooltip: "crm_fields.kleinanzeigenDefaultCustomerId_help" },
-    { name: "employee_login", type: "input", size: 30, fieldstyle: "max-width: 30ch", label: "crm_fields.ebayEmployeeLogin", tooltip: "crm_fields.kleinanzeigenEmployeeLogin_help" },
+    { name: "employee_login", type: "dynamic-select", source: "channelEmployees", fieldstyle: "max-width: 60ch", label: "crm_fields.ebayEmployeeLogin", tooltip: "crm_fields.kleinanzeigenEmployeeLogin_help" },
 
     { name: "feed", type: "headline", label: "crm_fields.kleinanzeigenFeed" },
 

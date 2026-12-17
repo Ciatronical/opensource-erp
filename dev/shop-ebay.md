@@ -73,6 +73,10 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   Taxonomy-API mit einem Anwendungs-Token (`shopEbayAppToken`, Client-Credentials,
   ohne Verkäuferkonto), davor die Kategorien aus `ebay_listing_shop`. Der
   Kategoriebaum des Marktplatzes ist in `settings.category_tree` gemerkt.
+- **E12 Standardrichtlinien** (2026-12-17): `createEbayPolicies` legt für
+  Zahlung und Rücknahme an, was im Konto fehlt („OSERP Standard“), dazu
+  Versandrichtlinien allgemein und je Versandart („OSERP: <Versandart>“); Versanddienste und Fristen
+  zur Auswahl liefert `getEbayPolicyOptions` (GeteBayDetails).
 
 ## Offen
 
