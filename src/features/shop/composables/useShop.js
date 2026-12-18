@@ -132,6 +132,7 @@ export function useShop() {
     const addEbayParts = (channel_id, parts_ids) => call('addEbayParts', { channel_id, parts_ids })
     // Produktseiten
     const fetchEbayPage = (parts_id, channel_id) => call('getEbayPage', { parts_id, channel_id })
+    const fetchEbayRequiredAspects = (parts_id, channel_id) => call('getEbayRequiredAspects', { parts_id, channel_id })
     const previewEbayPage = (parts_id, channel_id, page) => call('previewEbayPage', { parts_id, channel_id, page })
     const saveEbayPage = (parts_id, channel_id, page, publish = false) => call('saveEbayPage', { parts_id, channel_id, page, publish })
     const generateEbayPage = (parts_id, channel_id, daten) => call('generateEbayPage', { parts_id, channel_id, ...daten })
@@ -347,6 +348,7 @@ export function useShop() {
         addEbayParts,
         searchEbayCategories,
         fetchEbayPage,
+        fetchEbayRequiredAspects,
         previewEbayPage,
         saveEbayPage,
         generateEbayPage,

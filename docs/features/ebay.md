@@ -192,6 +192,7 @@ Filter zeigen, was zu tun ist: ohne Artikel, mit Vorschlag, **Überverkauf** (be
 Für jeden Artikel im Kanal gibt es einen **Seiten-Editor** mit Live-Vorschau (Rechner und Telefon):
 
 - **Mit KI entwerfen**: Claude schreibt eBay-Titel (80 Zeichen, Suchbegriffe zuerst) mit zwei Alternativen, Überschrift, Unterzeile, Stichpunkte, Beschreibung, technische Daten, eBay-Artikelmerkmale (Marke, Herstellernummer, Produktart …), Passform, Lieferumfang und Hinweise — aus Artikelstamm, Shop-Angaben und dem bestehenden eBay-Angebot, mit Tonfall (sachlich, werblich, technisch) und einem freien Hinweis. Erfundene Angaben sind ausgeschlossen.
+- **Pflichtmerkmale**: Verlangt eBay in der Kategorie des Artikels bestimmte Merkmale (oft die Marke), stehen sie schon als Zeile unter **Artikelmerkmale bei eBay**, mit den Werten von eBay zur Auswahl. Solange eines fehlt, weist ein Hinweis darauf hin — eBay lehnt das Angebot sonst ab. Marke und Herstellernummer schlägt OSERP aus Hersteller und Modell des Artikels vor. Maßgeblich ist die gespeicherte Kategorie: nach einem Wechsel zuerst den Artikel speichern
 - **Vorlagen** Klar, Modern, Kompakt; Akzentfarbe; Bilder in der Beschreibung
 - Fuß jeder Seite aus der Kanalkarte: Versand, Rückgabe, Über uns
 - eBay-taugliches HTML: nur Inline-Stile, keine Skripte, auf dem Telefon lesbar; Überschriften in der Sprache des Marktplatzes

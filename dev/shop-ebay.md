@@ -86,6 +86,10 @@ von Hand prüfen, Produktseiten mit KI gestalten.
   bleiben unberührt; `sync_data.withdrawn` merkt ein von OSERP beendetes. Sind die
   Angebote nie oder vor mehr als sechs Stunden gelesen, liest die Prüfung sie erst;
   scheitert das, wird nicht eingestellt.
+- **E14 Pflichtmerkmale** (2026-12-17): `getEbayRequiredAspects` liest über die
+  Taxonomy-API, welche Merkmale die Kategorie verlangt; die Produktseite stellt
+  fehlende als Zeile bereit. Vorschläge für Marke und Herstellernummer aus
+  `makemodel`. Das Speichern sperrt es nicht, ein Ausfall von eBay auch nicht.
 
 ## Offen
 

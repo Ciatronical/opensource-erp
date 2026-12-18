@@ -994,6 +994,74 @@ PROMPT;
 // ── Auswahlfelder ──
 
 /**
+ * Artikelmerkmale, die eBay in der Kategorie des Artikels verlangt
+ *
+ * Kategorie wie beim Einstellen: die des Artikels, sonst die Vorgabe des
+ * Kanals; ein übernommenes Angebot bringt seine eigene mit. Vorschläge kommen
+ * aus den Herstellern und Modellen des Artikels (makemodel), die Marke ohne
+ * Rechtsform und in der Schreibweise von eBay, wenn eBay sie kennt. Ein Fehler
+ * von eBay steht in error, die Produktseite lässt sich trotzdem bearbeiten.
+ *
+ * @param int $data['parts_id'] Artikel
+ * @param int $data['channel_id'] Kanal
+ * @return void category_id, required (name, free_text, values, suggestions), error
+ * @testdata {"parts_id": 1, "channel_id": 2}
+ */
+function getEbayRequiredAspects($data) {
+    permit(['shop_order', 'shop_part_edit', 'edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $zeile = $db->getOne(
+        "SELECT COALESCE(NULLIF(btrim(pc.settings ->> 'category_id'), ''),
+                         (SELECT NULLIF(l.category_id, '') FROM ebay_listing_shop l
+                           WHERE l.channel_id = c.id AND l.parts_id = p.id AND l.link_source <> 'inventory'
+                           ORDER BY l.status, l.id LIMIT 1),
+                         NULLIF(btrim(c.settings ->> 'default_category_id'), ''), '') AS category_id,
+                (SELECT COALESCE(jsonb_agg(DISTINCT m.marke), '[]'::jsonb)
+                   FROM (SELECT btrim(regexp_replace(v.name,
+                                '[,[:space:]]+(gmbh([[:space:]]*&[[:space:]]*co[.]?[[:space:]]*kg)?|ag|kg|ohg|ug|se|e[.][[:space:]]?k[.]?|s[.][[:space:]]?r[.][[:space:]]?[ol][.]?|a[.][[:space:]]?s[.]?|s[.]?p[.]?a[.]?|b[.]?v[.]?|ltd[.]?|inc[.]?|llc)[[:space:]]*$',
+                                '', 'i')) AS marke
+                           FROM makemodel mm JOIN vendor v ON v.id = mm.make
+                          WHERE mm.parts_id = p.id) m
+                  WHERE m.marke <> '') AS brands,
+                (SELECT COALESCE(jsonb_agg(DISTINCT btrim(mm.model)), '[]'::jsonb)
+                   FROM makemodel mm WHERE mm.parts_id = p.id AND btrim(COALESCE(mm.model, '')) <> '') AS models
+           FROM parts p
+           JOIN sales_channel_shop c ON c.id = CAST(:kanal AS integer)
+           LEFT JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = c.id
+          WHERE p.id = CAST(:parts_id AS integer)",
+        [':kanal' => $kanal, ':parts_id' => (int)($data['parts_id'] ?? 0)]
+    );
+    if (!$zeile) {
+        resultInfo(false, 'PART_NOT_FOUND', null, 'Artikel nicht gefunden');
+        return;
+    }
+
+    $pflicht = [];
+    $fehler  = '';
+    if ('' !== $zeile['category_id']) {
+        try {
+            $pflicht = shopEbayRequiredAspects($db, $kanal, $zeile['category_id']);
+        } catch (ApiError $e) {
+            $fehler = $e->getMessage();
+        }
+    }
+    foreach ($pflicht as &$merkmal) {
+        $name = mb_strtolower($merkmal['name']);
+        $vorschlaege = in_array($name, SHOP_EBAY_BRAND_NAMES, true) ? json_decode((string)$zeile['brands'], true)
+            : (in_array($name, SHOP_EBAY_MPN_NAMES, true) ? json_decode((string)$zeile['models'], true) : []);
+        $bekannt = [];
+        foreach ($merkmal['values'] as $wert) {
+            $bekannt[mb_strtolower($wert)] = $wert;
+        }
+        $vorschlaege = array_map(fn($v) => $bekannt[mb_strtolower($v)] ?? ($merkmal['free_text'] ? mb_substr($v, 0, 65) : ''), $vorschlaege ?: []);
+        $merkmal['suggestions'] = array_values(array_unique(array_filter($vorschlaege, 'strlen')));
+    }
+    unset($merkmal);
+    resultInfo(true, '', ['category_id' => $zeile['category_id'], 'required' => $pflicht, 'error' => $fehler]);
+}
+
+/**
  * eBay-Kategorien für die Auswahl in Kanalkarte und Artikelkarte
  *
  * Zuerst die Kategorien der gelesenen Angebote dieses Kanals, die häufigste

@@ -595,6 +595,36 @@ function shopEbayCategorySearch($db, int $kanal, string $q): array {
     return $treffer;
 }
 
+/**
+ * Artikelmerkmale, die eBay in einer Kategorie verlangt
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param string $kategorie Kategorienummer
+ * @return array Liste aus name, free_text (false = nur die Werte der Liste), values
+ * @throws ApiError EBAY_NO_CREDENTIALS, EBAY_AUTH_FAILED, EBAY_API_ERROR
+ */
+function shopEbayRequiredAspects($db, int $kanal, string $kategorie): array {
+    $antwort = shopEbayTaxonomy($db, $kanal, '/category_tree/'.rawurlencode(shopEbayCategoryTreeId($db, $kanal))
+        .'/get_item_aspects_for_category', ['category_id' => $kategorie]);
+    if ($antwort['status'] >= 400) {
+        throw new ApiError('EBAY_API_ERROR', shopEbayErrorMessage($antwort));
+    }
+    $pflicht = [];
+    foreach ($antwort['body']['aspects'] ?? [] as $merkmal) {
+        $name = trim((string)($merkmal['localizedAspectName'] ?? ''));
+        if ('' === $name || empty($merkmal['aspectConstraint']['aspectRequired'])) {
+            continue;
+        }
+        $pflicht[] = [
+            'name'      => $name,
+            'free_text' => 'SELECTION_ONLY' !== ($merkmal['aspectConstraint']['aspectMode'] ?? ''),
+            'values'    => array_values(array_filter(array_map('strval', array_column($merkmal['aspectValues'] ?? [], 'localizedValue')), 'strlen')),
+        ];
+    }
+    return $pflicht;
+}
+
 /** Höchstlänge der Beschreibung in den Produktdaten (Inventory-API, product.description) */
 const SHOP_EBAY_PRODUCT_TEXT_MAX = 4000;
 

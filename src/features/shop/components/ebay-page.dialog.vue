@@ -4,7 +4,8 @@
 
     Links der Aufbau — Vorlage, Farbe, eBay-Titel, Kopf, Stichpunkte, Text,
     technische Daten, Artikelmerkmale, Passform, Lieferumfang, Hinweise —,
-    rechts die Vorschau, so wie eBay sie zeigt (Rechner oder Telefon). Gerendert
+    rechts die Vorschau, so wie eBay sie zeigt (Rechner oder Telefon). Speichern
+    und Abbrechen stehen unten in der linken Spalte, nicht über der Vorschau. Gerendert
     wird im Backend (lib/ebay_page.php), dieselbe Stelle für Vorschau und
     Speichern; die Vorschau folgt jeder Eingabe mit kurzer Verzögerung.
 
@@ -35,30 +36,6 @@
                     rel="noopener"
                 >
                     {{ t('ShopView.ebay.page.openListing') }}
-                </v-btn>
-                <v-btn variant="text" :disabled="speichert" @click="schliessen">{{ t('ShopView.common.cancel') }}</v-btn>
-                <v-btn
-                    v-if="!imKanal"
-                    variant="tonal"
-                    color="primary"
-                    class="mr-2"
-                    prepend-icon="mdi-upload"
-                    :loading="speichert === 'publish'"
-                    :disabled="!darfSpeichern"
-                    @click="speichern(true)"
-                >
-                    {{ t('ShopView.ebay.page.saveAndPublish') }}
-                </v-btn>
-                <v-btn
-                    color="primary"
-                    variant="flat"
-                    class="mr-2"
-                    prepend-icon="mdi-content-save"
-                    :loading="speichert === 'save'"
-                    :disabled="!darfSpeichern || !imKanal"
-                    @click="speichern(false)"
-                >
-                    {{ t('ShopView.common.save') }}
                 </v-btn>
             </v-toolbar>
 
@@ -185,12 +162,44 @@
 
                     <!-- Artikelmerkmale: bei eBay Filter in der Suche -->
                     <section-card :title="t('ShopView.ebay.page.aspects')" :subtitle="t('ShopView.ebay.page.aspectsHint')" icon="mdi-tag-multiple-outline" class="mt-3">
+                        <v-alert v-if="pflichtOffen.length" type="warning" variant="tonal" density="compact" class="mb-3">
+                            {{ t('ShopView.ebay.page.aspectsRequired', { namen: pflichtOffen.join(', ') }) }}
+                        </v-alert>
+                        <v-alert v-else-if="pflichtHinweis" type="info" variant="tonal" density="compact" class="mb-3">{{ pflichtHinweis }}</v-alert>
                         <ShopKeyValueEditor
                             v-model="merkmale"
+                            :fields="pflicht"
                             :key-label="t('ShopView.ebay.page.name')"
                             :value-label="t('ShopView.ebay.page.value')"
                         />
                     </section-card>
+
+                    <!-- Aktionen: bleiben am unteren Rand der linken Spalte sichtbar -->
+                    <div class="seite__aktionen">
+                        <v-spacer />
+                        <v-btn variant="text" :disabled="!!speichert" @click="schliessen">{{ t('ShopView.common.cancel') }}</v-btn>
+                        <v-btn
+                            v-if="!imKanal"
+                            variant="tonal"
+                            color="primary"
+                            prepend-icon="mdi-upload"
+                            :loading="speichert === 'publish'"
+                            :disabled="!darfSpeichern"
+                            @click="speichern(true)"
+                        >
+                            {{ t('ShopView.ebay.page.saveAndPublish') }}
+                        </v-btn>
+                        <v-btn
+                            color="primary"
+                            variant="flat"
+                            prepend-icon="mdi-content-save"
+                            :loading="speichert === 'save'"
+                            :disabled="!darfSpeichern || !imKanal"
+                            @click="speichern(false)"
+                        >
+                            {{ t('ShopView.common.save') }}
+                        </v-btn>
+                    </div>
                 </div>
 
                 <!-- Vorschau -->
@@ -275,6 +284,40 @@ const paare = schluessel => computed({
 const technik = paare('specs')
 const merkmale = paare('aspects')
 
+/** Merkmale, die eBay in der Kategorie des Artikels verlangt: name, free_text, values, suggestions */
+const pflicht = ref([])
+const pflichtHinweis = ref('')
+const merkmalZu = name => (seite.value?.aspects || []).filter(a => String(a.name || '').trim().toLowerCase() === name.toLowerCase())
+const pflichtOffen = computed(() => seite.value
+    ? pflicht.value.map(f => f.name).filter(name => !merkmalZu(name).some(a => String(a.value || '').trim()))
+    : [])
+
+/** Für jedes fehlende Pflichtmerkmal eine Zeile bereitstellen; das allein gilt nicht als Änderung */
+function pflichtzeilen() {
+    if (!seite.value) return
+    const neu = pflicht.value.filter(f => !merkmalZu(f.name).length).map(f => ({ name: f.name, value: '' }))
+    if (!neu.length) return
+    const unveraendert = JSON.stringify(seite.value) === gespeicherterStand.value
+    seite.value.aspects = [...neu, ...(seite.value.aspects || [])]
+    if (unveraendert) gespeicherterStand.value = JSON.stringify(seite.value)
+}
+
+/** Läuft neben dem Öffnen her: eBay antwortet nicht immer schnell */
+async function ladePflicht() {
+    const partsId = props.partsId
+    pflicht.value = []
+    pflichtHinweis.value = ''
+    const antwort = await shop.fetchEbayRequiredAspects(partsId, props.channelId)
+    if (partsId !== props.partsId || !props.modelValue) return
+    if (!antwort || antwort.error) {
+        pflichtHinweis.value = t('ShopView.ebay.page.aspectsLoadError', { fehler: antwort ? antwort.error : shop.error.value })
+        return
+    }
+    if (!antwort.category_id) pflichtHinweis.value = t('ShopView.ebay.page.aspectsNoCategory')
+    pflicht.value = antwort.required || []
+    pflichtzeilen()
+}
+
 /** Die Vorschau als eigenes Dokument; eBay zeigt die Beschreibung auf weißem Grund */
 const vorschauDokument = computed(() => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:16px;background:#fff">${html.value}</body></html>`)
 
@@ -294,6 +337,7 @@ async function laden() {
     seite.value = antwort.page
     html.value = antwort.html
     gespeicherterStand.value = JSON.stringify(antwort.page)
+    ladePflicht()
 }
 
 let zeitgeber = null
@@ -323,6 +367,7 @@ async function entwerfen() {
         return
     }
     seite.value = antwort.page
+    pflichtzeilen()
     html.value = antwort.html
     titelVorschlaege.value = antwort.titles || []
     toasts.success(t('ShopView.ebay.page.ai.done'))
@@ -369,6 +414,19 @@ watch(() => props.modelValue, offen => {
     align-items: start;
 }
 .seite__vorschau { position: sticky; top: 76px; }
+.seite__aktionen {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--oserp-gap-sm, 8px);
+    margin-top: var(--oserp-gap, 12px);
+    padding: var(--oserp-gap, 12px) 0;
+    background: var(--oserp-surface-1, rgb(var(--v-theme-background)));
+    border-top: 1px solid var(--oserp-border, rgba(0, 0, 0, 0.12));
+}
 .seite__rahmen {
     margin: 0 auto;
     border: 1px solid var(--oserp-border, rgba(0, 0, 0, 0.12));
