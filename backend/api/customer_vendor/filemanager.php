@@ -8,6 +8,7 @@
 //   1. Basis-Funktionen (getFiles, uploadFile, etc.) — JSON via resultInfo()
 //   2. Vuefinder-Funktionen (vfIndex, vfUpload, etc.) — Vuefinder-kompatible Antworten via resultInfo()
 //      Ausnahme: vfPreview/vfDownload streamen binaer.
+require_once __DIR__.'/../lib/platform.php';
 
 define('FM_DATA_BASE_DIR', realpath(__DIR__ . '/../../data') ?: __DIR__ . '/../../data');
 define('FM_MAX_FILESIZE', 20 * 1024 * 1024); // 20 MB
@@ -1477,7 +1478,7 @@ function ensureCustomerFolder($cvId, $src, $name) {
     }
 
     if (!empty($safeName)) {
-        symlink('../' . $cvId, $symlinkPath);
+        @symlink('../' . $cvId, $symlinkPath);
     }
 
     if ($src === 'C') {
@@ -1510,7 +1511,7 @@ function ensureCustomerFolder($cvId, $src, $name) {
                     $safePlate = preg_replace('/[^a-zA-Z0-9\-]/', '_', $v['c_ln']);
                     $linkPath = $vehicleDir . '/' . $safePlate;
                     $targetPath = '../../../fahrzeuge/' . $v['c_id'];
-                    symlink($targetPath, $linkPath);
+                    @symlink($targetPath, $linkPath);
                 }
             }
         }
@@ -1591,8 +1592,7 @@ function docChatMessage($data) {
         ];
     } else {
         // PDF: Text per pdftotext extrahieren — funktioniert für beliebige Dateigrößen
-        $escapedPath = escapeshellarg($absPath);
-        $extracted   = shell_exec("pdftotext -enc UTF-8 {$escapedPath} - 2>/dev/null");
+        $extracted = Platform::run([Platform::bin('pdftotext') ?: 'pdftotext', '-enc', 'UTF-8', $absPath, '-'])['stdout'];
 
         if (!empty(trim($extracted ?? ''))) {
             // Textextraktion erfolgreich — auf ~400K Zeichen kappen (≈ 100K Tokens)

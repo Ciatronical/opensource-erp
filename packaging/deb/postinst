@@ -1,0 +1,259 @@
+#!/bin/bash
+# =============================================================================
+#  OpensourceERP — postinst des DEB-Pakets
+# =============================================================================
+#  Richtet nach dem Entpacken alles ein, was install/install.sh in den
+#  Schritten php_fpm, database, config, permissions, apache, sse und cron
+#  erledigt — nur ohne Build, denn das Paket bringt dist/, backend/vendor/
+#  und backend/sse/node_modules/ fertig mit.
+#
+#  Idempotent: läuft bei jeder Aktualisierung und bei
+#  "dpkg-reconfigure opensource-erp" erneut durch.
+#
+#  Einstellungen: /etc/default/opensource-erp (Port, Hostname).
+#  Datenbankzugang: Rolle "oserp" (CREATEDB), Passwort in
+#  /etc/opensource-erp/db-password (root, 0600) und in settings.ini.
+#  Auth-Datenbank, Administrator und erste Firma legt der Setup-Assistent
+#  im Browser an — ohne dass das Passwort eingetippt werden muss.
+# =============================================================================
+set -e
+
+[ "$1" = "configure" ] || exit 0
+
+APP=/opt/opensource-erp
+DEFAULTS=/etc/default/opensource-erp
+STATE_DIR=/etc/opensource-erp
+PW_FILE="$STATE_DIR/db-password"
+SETTINGS="$APP/backend/config/settings.ini"
+DEFINES=/etc/apache2/conf-available/opensource-erp-defines.conf
+WEB_USER=www-data
+DB_ROLE=oserp
+FRESH=0
+[ -z "$2" ] && FRESH=1
+
+info() { echo "opensource-erp: $*"; }
+warn() { echo "opensource-erp: WARNUNG: $*" >&2; }
+
+# systemd läuft nicht überall (Container, chroot, WSL ohne systemd=true).
+# Dann wird der Dienst nur eingerichtet, nicht gestartet.
+have_systemd() { [ -d /run/systemd/system ]; }
+svc() {   # svc <aktion> <dienst>
+    if have_systemd; then
+        systemctl "$1" "$2" >/dev/null 2>&1 || warn "systemctl $1 $2 fehlgeschlagen"
+    elif command -v service >/dev/null 2>&1; then
+        case "$1" in
+            enable|daemon-reload) : ;;
+            *) service "${2%.service}" "$1" >/dev/null 2>&1 || true ;;
+        esac
+    fi
+}
+
+# --------------------------------------------------------------------------
+#  Einstellungen
+# --------------------------------------------------------------------------
+if [ ! -f "$DEFAULTS" ]; then
+    cat > "$DEFAULTS" <<'EOF'
+# OpensourceERP — Einstellungen des Pakets.
+# Nach einer Änderung:  sudo dpkg-reconfigure opensource-erp
+
+# Port, auf dem Apache OpensourceERP ausliefert.
+OSERP_HTTP_PORT=80
+
+# Öffentlicher Hostname (ServerName des vHosts). "localhost" = nur im LAN.
+OSERP_SERVER_NAME=localhost
+EOF
+fi
+OSERP_HTTP_PORT=80
+OSERP_SERVER_NAME=localhost
+# shellcheck disable=SC1090
+. "$DEFAULTS"
+case "$OSERP_HTTP_PORT" in
+    ''|*[!0-9]*) warn "OSERP_HTTP_PORT='$OSERP_HTTP_PORT' ist keine Zahl — nehme 80"; OSERP_HTTP_PORT=80 ;;
+esac
+case "$OSERP_SERVER_NAME" in
+    ''|*[!A-Za-z0-9.-]*) warn "OSERP_SERVER_NAME='$OSERP_SERVER_NAME' ist ungültig — nehme localhost"; OSERP_SERVER_NAME=localhost ;;
+esac
+
+# --------------------------------------------------------------------------
+#  Verzeichnisse, in die der Webserver schreibt
+# --------------------------------------------------------------------------
+for d in backend/config backend/log backend/tmp backend/data backend/templates backups log; do
+    mkdir -p "$APP/$d"
+    chown "$WEB_USER:$WEB_USER" "$APP/$d"
+done
+chmod 0750 "$APP/backend/config"
+
+# --------------------------------------------------------------------------
+#  PHP-FPM: Version erkennen (keine feste Version), Grenzen setzen
+# --------------------------------------------------------------------------
+PHP_VER="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null || true)"
+if [ -z "$PHP_VER" ] || [ ! -d "/etc/php/$PHP_VER/fpm" ]; then
+    # php-CLI und FPM gehören nicht zur selben Version: neueste FPM-Version nehmen
+    PHP_VER="$(ls -1d /etc/php/*/fpm 2>/dev/null | sort -V | tail -n1 | cut -d/ -f4)"
+fi
+if [ -z "$PHP_VER" ]; then
+    warn "PHP-FPM nicht gefunden — bitte php-fpm installieren und 'dpkg-reconfigure opensource-erp' ausführen"
+    exit 0
+fi
+FPM_SOCK="/run/php/php${PHP_VER}-fpm.sock"
+# Anhänge kommen als Base64 im JSON-Request: die Debian-Vorgabe von 8M reicht nicht.
+cat > "/etc/php/$PHP_VER/fpm/conf.d/90-opensource-erp.ini" <<'EOF'
+; OpensourceERP: Obergrenze für Anfragen mit Datei-Anhängen (Paket opensource-erp)
+post_max_size = 128M
+upload_max_filesize = 128M
+memory_limit = 512M
+EOF
+svc enable "php${PHP_VER}-fpm"
+svc restart "php${PHP_VER}-fpm"
+
+# --------------------------------------------------------------------------
+#  PostgreSQL: Rolle "oserp" und settings.ini mit dem Zugang
+# --------------------------------------------------------------------------
+#  Nur solange es keine settings.ini gibt. Eine vorhandene Konfiguration
+#  (auch eine, die der Setup-Assistent gegen einen anderen Server geschrieben
+#  hat) bleibt unangetastet.
+pg_sql() { runuser -u postgres -- psql -X -Atq -v ON_ERROR_STOP=1 "$@"; }
+
+if [ ! -f "$SETTINGS" ]; then
+    svc start postgresql
+    # Nach dem Start braucht der Cluster einen Moment
+    PG_OK=0
+    if command -v psql >/dev/null 2>&1 && id postgres >/dev/null 2>&1; then
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if pg_sql -c 'SELECT 1' >/dev/null 2>&1; then PG_OK=1; break; fi
+            sleep 1
+        done
+    fi
+    if [ "$PG_OK" = 1 ]; then
+        mkdir -p "$STATE_DIR"
+        chmod 0755 "$STATE_DIR"
+        if [ ! -s "$PW_FILE" ]; then
+            # Endliche Eingabe statt "tr </dev/urandom | head": kein SIGPIPE
+            PW="$(head -c 64 /dev/urandom | base64 -w0 | tr -dc 'A-Za-z0-9')"
+            ( umask 077; printf '%s\n' "${PW:0:24}" > "$PW_FILE" )
+        fi
+        chmod 0600 "$PW_FILE"
+        PW="$(cat "$PW_FILE")"
+        # Passwort besteht nur aus Buchstaben und Ziffern, Rollenname ist fest
+        pg_sql >/dev/null <<EOF
+DO \$\$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ROLE') THEN
+        CREATE ROLE "$DB_ROLE" LOGIN CREATEDB;
+    END IF;
+END \$\$;
+ALTER ROLE "$DB_ROLE" WITH LOGIN CREATEDB PASSWORD '$PW';
+EOF
+        PG_PORT="$(pg_sql -c 'SHOW port' 2>/dev/null || echo 5432)"
+        # Gleiche Verschleierung wie setupEnc() in backend/api/setup/setup.php
+        PW_ENC="$(php -r 'echo base64_encode($argv[1] ^ str_repeat("k", strlen($argv[1])));' "$PW")"
+        ( umask 027
+          cat > "$SETTINGS" <<EOF
+; config/settings.ini
+; OpensourceERP Konfigurationsdatei
+;
+; WICHTIG: Diese Datei enthält sensible Zugangsdaten!
+;
+; Erstellt durch das Paket opensource-erp: $(date '+%Y-%m-%d %H:%M:%S')
+
+[database]
+host = "localhost"
+port = "$PG_PORT"
+auth_db = "oserp_auth"
+auth_user = "$DB_ROLE"
+auth_pass = "$PW_ENC"
+
+[session]
+cookie_name = "opensource_erp"
+cookie_same_site = "Strict"
+
+[logging]
+max_log_size = 10485760
+
+[system]
+timezone = "Europe/Berlin"
+debug = false
+templates_dir = "templates"
+
+EOF
+        )
+        chown "$WEB_USER:$WEB_USER" "$SETTINGS"
+        chmod 0640 "$SETTINGS"
+        info "PostgreSQL-Rolle '$DB_ROLE' eingerichtet, Zugang steht in $SETTINGS"
+    else
+        warn "Kein lokaler PostgreSQL-Server erreichbar — der Setup-Assistent fragt den Datenbankzugang ab"
+    fi
+fi
+
+# --------------------------------------------------------------------------
+#  Apache
+# --------------------------------------------------------------------------
+if command -v a2enmod >/dev/null 2>&1; then
+    a2enmod -q rewrite proxy proxy_fcgi proxy_http setenvif headers ssl >/dev/null
+
+    TLS_LINE=""
+    if [ -f "/etc/letsencrypt/live/$OSERP_SERVER_NAME/fullchain.pem" ]; then
+        TLS_LINE="Define OSERP_TLS"
+    fi
+    LISTEN_LINE=""
+    # Port 80 und 443 stehen schon in ports.conf — ein zweites Listen wäre ein Fehler
+    if [ "$OSERP_HTTP_PORT" != 80 ] && [ "$OSERP_HTTP_PORT" != 443 ]; then
+        LISTEN_LINE="Listen $OSERP_HTTP_PORT"
+    fi
+    cat > "$DEFINES" <<EOF
+# Automatisch erzeugt vom Paket opensource-erp — NICHT von Hand editieren.
+# Einstellungen stehen in $DEFAULTS (danach: dpkg-reconfigure opensource-erp).
+Define OSERP_ROOT $APP
+Define OSERP_PHP_FPM $FPM_SOCK
+Define OSERP_SERVER_NAME $OSERP_SERVER_NAME
+Define OSERP_HTTP_PORT $OSERP_HTTP_PORT
+$LISTEN_LINE
+$TLS_LINE
+EOF
+    a2enconf -q opensource-erp-defines >/dev/null
+    a2ensite -q opensource-erp >/dev/null
+    # Die Standardseite von Apache würde Aufrufe über die IP-Adresse abfangen.
+    # Nur bei der Erstinstallation abschalten — wer sie danach wieder
+    # einschaltet, behält sie.
+    if [ "$FRESH" = 1 ] && [ "$OSERP_HTTP_PORT" = 80 ]; then
+        a2dissite -q 000-default >/dev/null 2>&1 || true
+    fi
+    if apache2ctl configtest >/dev/null 2>&1; then
+        svc enable apache2
+        svc restart apache2
+    else
+        warn "apache2ctl configtest meldet einen Fehler — Apache wurde nicht neu gestartet:"
+        apache2ctl configtest 2>&1 | sed 's/^/    /' >&2 || true
+    fi
+fi
+
+# --------------------------------------------------------------------------
+#  SSE-Server (Echtzeit-Benachrichtigungen)
+# --------------------------------------------------------------------------
+have_systemd && systemctl daemon-reload >/dev/null 2>&1 || true
+svc enable opensource-erp-sse.service
+svc restart opensource-erp-sse.service
+
+# --------------------------------------------------------------------------
+#  Abschluss
+# --------------------------------------------------------------------------
+URL="http://localhost"
+[ "$OSERP_HTTP_PORT" != 80 ] && URL="$URL:$OSERP_HTTP_PORT"
+if [ "$FRESH" = 1 ]; then
+    cat <<EOF
+
+  OpensourceERP ist installiert.
+
+  Im Browser öffnen:  $URL/
+  Der Setup-Assistent legt Administrator und erste Firma an.
+  Ohne eigene Angabe gilt zunächst der Zugang admin / admin.
+
+  Port oder Hostname ändern: $DEFAULTS
+  Hinweise (Druck/LaTeX, HTTPS, Datensicherung):
+    /usr/share/doc/opensource-erp/README.Debian
+
+EOF
+else
+    info "aktualisiert — Schema-Änderungen spielt OpensourceERP bei der nächsten Anmeldung ein ($URL/)"
+fi
+
+exit 0

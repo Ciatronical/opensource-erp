@@ -56,11 +56,11 @@ class ImmoLatex {
      * @return string|null
      */
     public static function binary(): ?string {
-        foreach (['/usr/bin/pdflatex', '/usr/local/bin/pdflatex', '/usr/local/texlive/bin/x86_64-linux/pdflatex'] as $p) {
-            if (is_executable($p)) return $p;
-        }
-        $path = trim((string)@shell_exec('command -v pdflatex 2>/dev/null'));
-        return ($path !== '' && is_executable($path)) ? $path : null;
+        require_once __DIR__.'/../../lib/platform.php';
+        $path = Platform::bin('pdflatex');
+        if ($path !== '') return $path;
+        $p = '/usr/local/texlive/bin/x86_64-linux/pdflatex';
+        return is_executable($p) ? $p : null;
     }
 
     /**
@@ -72,14 +72,20 @@ class ImmoLatex {
         $bin = self::binary();
         $missing = [];
         $kpse = null;
-        foreach (['/usr/bin/kpsewhich', '/usr/local/bin/kpsewhich'] as $p) {
-            if (is_executable($p)) { $kpse = $p; break; }
+        $p = Platform::bin('kpsewhich');
+        if ($p === '' && $bin !== null) {
+            // kpsewhich liegt neben pdflatex (TeX Live außerhalb des Suchpfads, Windows)
+            $neben = dirname($bin).DIRECTORY_SEPARATOR.'kpsewhich'.(Platform::isWindows() ? '.exe' : '');
+            if (is_file($neben)) $p = $neben;
         }
+        if ($p !== '') $kpse = $p;
         if ($bin !== null && $kpse !== null) {
             foreach (self::REQUIRED_FILES as $file => $pkg) {
                 $out = [];
                 $rc = 0;
-                exec(escapeshellarg($kpse).' '.escapeshellarg($file).' 2>/dev/null', $out, $rc);
+                $lauf = Platform::run([$kpse, $file]);
+                $out = $lauf['lines'];
+                $rc = $lauf['code'];
                 if ($rc !== 0 || trim((string)($out[0] ?? '')) === '') $missing[] = ['file' => $file, 'package' => $pkg];
             }
         }
@@ -342,7 +348,7 @@ class ImmoLatex {
         if (!preg_match('/^[A-Za-z0-9_-]+\.tex$/', $texFile) || !is_file($templateDir.'/'.$texFile)) {
             throw new ImmoApiFailure('IMMO_PRINT_TEMPLATE_MISSING', 'Die Druckvorlage ist nicht vorhanden', ['template_file' => $texFile]);
         }
-        $work = rtrim(sys_get_temp_dir(), '/').'/oserp_immo_print_'.bin2hex(random_bytes(8));
+        $work = rtrim(sys_get_temp_dir(), '/\\').'/oserp_immo_print_'.bin2hex(random_bytes(8));
         if (!@mkdir($work, 0700)) {
             throw new ImmoApiFailure('IMMO_PRINT_TEMP_FAILED', 'Das Arbeitsverzeichnis für den Druck konnte nicht angelegt werden');
         }
@@ -352,10 +358,11 @@ class ImmoLatex {
                 file_put_contents($work.'/'.$name, $content);
             }
             copy($templateDir.'/'.$texFile, $work.'/document.tex');
-            $env = [
-                'PATH'         => '/usr/local/bin:/usr/bin:/bin',
+            // Trenner der Pfadliste: ":" unter Linux, ";" unter Windows
+            $sep = Platform::pathSeparator();
+            $env = Platform::baseEnv([dirname($bin)]) + [
                 'HOME'         => $work,
-                'TEXINPUTS'    => $work.':'.$templateDir.':'.($baseDir !== null && $baseDir !== $templateDir ? $baseDir.':' : ''),
+                'TEXINPUTS'    => $work.$sep.$templateDir.$sep.($baseDir !== null && $baseDir !== $templateDir ? $baseDir.$sep : ''),
                 'TEXMFOUTPUT'  => $work,
                 'openin_any'   => 'p',
                 'openout_any'  => 'p',
@@ -407,7 +414,8 @@ class ImmoLatex {
      */
     private static function run(string $bin, string $work, array $env, float $deadline): ?int {
         $cmd = [$bin, '-no-shell-escape', '-halt-on-error', '-interaction=nonstopmode', '-file-line-error', '-jobname=document', 'document.tex'];
-        $desc = [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']];
+        $null = Platform::nullDevice();
+        $desc = [0 => ['file', $null, 'r'], 1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']];
         $proc = @proc_open($cmd, $desc, $pipes, $work, $env);
         if (!is_resource($proc)) {
             throw new ImmoApiFailure('IMMO_PRINT_LATEX_MISSING', 'Der Übersetzer konnte nicht gestartet werden');

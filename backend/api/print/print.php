@@ -1,5 +1,6 @@
 <?php
 // backend/api/print/print.php
+require_once __DIR__.'/../lib/platform.php';
 
 // ===== Template-Verzeichnisse =====
 // OSERP_TEMPLATES_DIR und OSERP_TEMPLATES_DIR_NAME werden von config.php gesetzt
@@ -423,15 +424,11 @@ function buildGiroCodePng(string $templateDir, array $vars, string $fakturaType)
     // EPC069-12: Version 002, Zeichensatz 1 = UTF-8, SEPA Credit Transfer (SCT).
     $epc = implode("\n", ['BCD', '002', '1', 'SCT', $bic, $name, $iban, 'EUR' . $amount, '', '', $ref]);
 
-    $desc = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-    $proc = @proc_open('qrencode -t PNG -l M -8 -s 6 -m 1 -o -', $desc, $pipes);
-    if (!is_resource($proc)) return null;
-    fwrite($pipes[0], $epc);
-    fclose($pipes[0]);
-    $png = stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-    if (proc_close($proc) !== 0 || $png === '' || substr($png, 1, 3) !== 'PNG') return null;
+    $qrencode = Platform::bin('qrencode');
+    if ($qrencode === '') return null;
+    $lauf = Platform::run([$qrencode, '-t', 'PNG', '-l', 'M', '-8', '-s', '6', '-m', '1', '-o', '-'], ['stdin' => $epc]);
+    $png = $lauf['stdout'];
+    if ($lauf['code'] !== 0 || $png === '' || substr($png, 1, 3) !== 'PNG') return null;
     return $png;
 }
 
@@ -606,10 +603,9 @@ function sammelPdfErzeugen($db, array $documents, ?string $templateSet, string $
         $mergedPath = $pdfPaths[0];
     } else {
         $mergedTemp = sys_get_temp_dir() . '/oserp_batch_' . uniqid('', true) . '.pdf';
-        $cmd = '/usr/bin/pdfunite '
-            . implode(' ', array_map('escapeshellarg', $pdfPaths)) . ' '
-            . escapeshellarg($mergedTemp) . ' 2>&1';
-        exec($cmd, $out, $rc);
+        $lauf = Platform::run(array_merge([Platform::bin('pdfunite') ?: 'pdfunite'], $pdfPaths, [$mergedTemp]));
+        $out = $lauf['lines'];
+        $rc = $lauf['code'];
 
         if ($rc !== 0 || !file_exists($mergedTemp)) {
             $cleanup();
@@ -733,8 +729,9 @@ function printBatchToPrinter($data) {
 
     $tmpPdf = sys_get_temp_dir() . '/oserp_print_' . uniqid('', true) . '.pdf';
     file_put_contents($tmpPdf, $ergebnis['content']);
-    $cmd = sprintf('%s %s 2>&1', $printer['printer_command'], escapeshellarg($tmpPdf));
-    exec($cmd, $output, $returnCode);
+    $lauf = Platform::runCommandWithFile((string)$printer['printer_command'], $tmpPdf);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
     unlink($tmpPdf);
 
     if ($returnCode !== 0) {
@@ -865,11 +862,12 @@ function printToPrinter($data) {
     ausgangsrechnungArchivieren($db, $fakturaID, $fakturaType, (string)@file_get_contents($pdfPath),
         $vars['variables']['filename'] ?? null, mitarbeiterId($data));
 
-    $cmd = sprintf('%s %s 2>&1', $printer['printer_command'], escapeshellarg($pdfPath));
     $returnCode = 0;
     $output = [];
     for ($i = 0; $i < $copies && $returnCode === 0; $i++) {
-        exec($cmd, $output, $returnCode);
+        $lauf = Platform::runCommandWithFile((string)$printer['printer_command'], $pdfPath);
+        $output = array_merge($output, $lauf['lines']);
+        $returnCode = $lauf['code'];
     }
 
     $engine->cleanup($pdfPath);
@@ -1701,8 +1699,8 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         $addr = trim(($head['customer_street'] ?? '') . ', ' . ($head['customer_zipcode'] ?? '') . ' ' . ($head['customer_city'] ?? ''));
         $qrUrl = 'https://www.google.de/maps/place/' . rawurlencode($addr);
         $qrFile = sys_get_temp_dir() . '/oserp_qr_' . $fakturaID . '.png';
-        $qrCmd = 'qrencode -o ' . escapeshellarg($qrFile) . ' -s 5 ' . escapeshellarg($qrUrl) . ' 2>&1';
-        $qrOutput = shell_exec($qrCmd);
+        $qrCmd = 'qrencode -o ' . $qrFile . ' -s 5 ' . $qrUrl;
+        $qrOutput = Platform::run([Platform::bin('qrencode') ?: 'qrencode', '-o', $qrFile, '-s', '5', $qrUrl])['output'];
         if (!file_exists($qrFile)) {
             debugLog('QR-Code fehlgeschlagen: ' . $qrCmd . ' => ' . ($qrOutput ?: 'keine Ausgabe'), DLOG_WRN);
         }

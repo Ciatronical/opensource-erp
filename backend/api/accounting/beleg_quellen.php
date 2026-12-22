@@ -6,6 +6,7 @@
 // die bestehende Belegpipeline (_iv_importDocument) ablegen + auslesen und als
 // Buchungsvorschlag (accounting_bookings, status pending) bereitstellen.
 // Gebucht wird erst per "Magisch Buchen" (magicBook), nichts automatisch.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/../lib/secrets.php';
 require_once __DIR__.'/../email/imap.class.php';
@@ -475,6 +476,7 @@ function savePortalRecording($data) {
 
 /** Node-Binary finden (Webserver hat kein nvm im PATH). */
 function _bq_nodeBinary(): string {
+    if (Platform::isWindows()) return Platform::bin('node') ?: 'node';
     foreach (['/usr/local/bin/node', '/usr/bin/node'] as $c) if (is_executable($c)) return $c;
     $home = '';
     if (function_exists('posix_getpwuid')) { $pw = @posix_getpwuid(@fileowner(dirname(__DIR__, 3))); $home = $pw['dir'] ?? ''; }
@@ -506,6 +508,8 @@ function _bq_portalReplay($db, array $src, int $maxFiles, bool $all): array {
         'PATH'        => getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin',
         'LANG'        => 'de_DE.UTF-8',
     ];
+    // Windows: ohne SystemRoot, TEMP usw. starten weder Node noch Chrome
+    if (Platform::isWindows()) $env += Platform::baseEnv();
     $cmd = [_bq_nodeBinary(), $runner, '--flow', $flowFile, '--out', $dl, '--max', (string)max(1, $maxFiles), '--timeout', '25000'];
     if ($all) $cmd[] = '--all';
     $spec = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];

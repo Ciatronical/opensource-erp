@@ -14,6 +14,7 @@
 //
 // Hier liegen die gemeinsamen Helfer (Pfade, Verarbeitung einer Datei, Herzschlag
 // des Dienstes) und die API für die Statusanzeige in der Firmenkonfiguration.
+require_once __DIR__.'/../lib/platform.php';
 
 const SCAN_INBOX_HEARTBEAT   = '.oserp-eingang.json';   // Herzschlag des Dienstes im Eingangsverzeichnis
 const SCAN_INBOX_KEEP_DAYS   = 30;                      // verarbeitete Dateien so lange aufheben
@@ -31,11 +32,8 @@ const SCAN_INBOX_EXTENSIONS  = ['jpg', 'jpeg', 'png', 'pdf'];
  */
 function scanInboxDefaultDir(string $dbname): string {
     $root = realpath(__DIR__ . '/../../..');
-    $home = null;
-    if (function_exists('posix_getpwuid')) {
-        $home = posix_getpwuid(fileowner($root))['dir'] ?? null;
-    }
-    return rtrim($home ?: dirname($root), '/') . '/Fahrzeugscheine/' . $dbname;
+    $home = Platform::ownerHome($root);
+    return rtrim($home ?: dirname($root), '/\\') . '/Fahrzeugscheine/' . $dbname;
 }
 
 /**
@@ -167,12 +165,10 @@ function scanInboxProcessFile($db, array $paths, string $file): array {
  * Erste PDF-Seite als JPEG (200 dpi) über pdftoppm; null wenn nicht möglich.
  */
 function _scanInboxPdfToJpeg(string $pdf): ?string {
-    $bin = trim((string)@shell_exec('command -v pdftoppm 2>/dev/null'));
+    $bin = Platform::bin('pdftoppm');
     if ($bin === '') return null;
     $prefix = sys_get_temp_dir() . '/oserp-eingang-' . bin2hex(random_bytes(6));
-    $cmd = escapeshellcmd($bin) . ' -f 1 -l 1 -r 200 -jpeg -jpegopt quality=90 '
-         . escapeshellarg($pdf) . ' ' . escapeshellarg($prefix) . ' 2>/dev/null';
-    @exec($cmd, $out, $rc);
+    $rc = Platform::run([$bin, '-f', '1', '-l', '1', '-r', '200', '-jpeg', '-jpegopt', 'quality=90', $pdf, $prefix])['code'];
     $made = glob($prefix . '*.jpg') ?: [];
     $data = null;
     if ($rc === 0 && $made) {

@@ -246,6 +246,24 @@ Zwei Typen, sauber getrennt:
 
 ---
 
+## Installation als Paket
+
+Fertige Pakete hängen an den [Releases](https://github.com/Ciatronical/opensource-erp/releases).
+Sie enthalten das gebaute Programm; Quelltext, Node und Composer werden zum Installieren nicht gebraucht.
+
+| Paket | System | Hinweis |
+|---|---|---|
+| `opensource-erp_<version>_all.deb` | Debian 12/13, Ubuntu 24.04, Linux Mint 22 | `sudo apt install ./opensource-erp_<version>_all.deb`, danach `http://localhost:8080/` |
+| `OpensourceERP-Setup-<version>.exe` | Windows 10/11, 64 Bit | nativ: Apache, PHP, PostgreSQL und LaTeX als Windows-Programme, ohne WSL |
+| `OpensourceERP-Setup-WSL-<version>.exe` | Windows 10 (ab 2004)/11 | läuft in einer eigenen WSL2-Umgebung, mit allen Linux-Funktionen |
+
+Nach der Installation führt der Setup-Assistent im Browser durch Datenbank, Administrator und erste Firma.
+
+**Stand:** Die Pakete sind Vorabversionen. Sie werden aus dem Zweig `windows-port` gebaut und sind noch
+nicht im Alltag erprobt — für den Produktivbetrieb bitte vorerst `install/install.sh` verwenden.
+Unter Windows laufen die Kernmodule nativ; Kameras, Kennzeichenerkennung, Telefonie und einige
+weitere Funktionen gibt es dort nur über die WSL-Fassung. Bau und Einzelheiten: [packaging/README.md](packaging/README.md).
+
 ## Installation ohne Docker
 
 **Empfohlen für eine frische Maschine:** `./install/install.sh` richtet den kompletten

@@ -10,6 +10,7 @@
 //
 // Das Front Matter ist bewusst einfach gehalten (Schlüssel: Wert, Listen als
 // [a, b]); ein vollständiger YAML-Parser ist dafür nicht nötig.
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * Verzeichnis der Feature-Dokumentation
@@ -224,7 +225,10 @@ function docsPlainText(string $text): string {
  * @return array
  */
 function docsCatalog(): array {
-    $version = trim((string)@shell_exec('cd ' . escapeshellarg(dirname(docsDir(), 2)) . ' && git describe --tags --always 2>/dev/null'));
+    $git = Platform::bin('git');
+    $version = '' !== $git
+        ? trim(Platform::run([$git, 'describe', '--tags', '--always'], ['cwd' => dirname(docsDir(), 2), 'timeout' => 20])['stdout'])
+        : '';
     $pages = [];
     foreach (docsAll() as $doc) {
         $meta = $doc['meta'];

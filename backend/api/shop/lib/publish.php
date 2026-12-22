@@ -12,6 +12,7 @@
 // LaTeX festgelegt, und die vorhandene Vorlage des Beispielshops ist PHP und
 // laesst sich so fast unveraendert uebernehmen. Eine Vorlage ist damit Code —
 // sie stammt wie die Druckvorlagen vom Betreiber, nicht von Benutzern.
+require_once __DIR__.'/../../lib/platform.php';
 
 /** Mitgelieferte Vorlagensaetze */
 function shopTemplateMasterDir(): string {
@@ -1628,6 +1629,12 @@ function shopPublishRunning($db): bool {
  * @return array pfad (leer, wenn keines gefunden), fehler
  */
 function shopPhpCli(): array {
+    if (Platform::isWindows()) {
+        $pfad = Platform::phpCli();
+        return '' !== $pfad
+            ? ['pfad' => $pfad, 'fehler' => '']
+            : ['pfad' => '', 'fehler' => 'Kein Kommandozeilen-PHP gefunden (php.exe; Eintrag "php" in backend/config/platform.ini)'];
+    }
     $kandidaten = [];
     if (in_array(PHP_SAPI, ['cli', 'cli-server'], true)) {
         $kandidaten[] = PHP_BINARY;
@@ -1663,7 +1670,7 @@ function shopPhpCli(): array {
  * @return array pid (0, wenn unbekannt), fehler (leer, wenn gestartet)
  */
 function shopPublishStartBackground($db, array $ids, bool $auto = false): array {
-    if (!function_exists('shell_exec')) {
+    if (!Platform::isWindows() && !function_exists('shell_exec')) {
         return ['pid' => 0, 'fehler' => 'shell_exec() ist abgeschaltet — der Läufer lässt sich nicht aus dem Panel starten.'];
     }
 
@@ -1699,6 +1706,35 @@ function shopPublishStartBackground($db, array $ids, bool $auto = false): array 
     // Lauf und meldete ihn als beendet.
     if (!$auto) {
         shopPublishWriteState($dateien['status'], ['requested' => date(DATE_ATOM), 'pid' => null]);
+    }
+
+    // Windows: dieselben Argumente, gestartet über PowerShell statt setsid/bash
+    if (Platform::isWindows()) {
+        $argv = [$php['pfad'], $laeufer, '--db='.$datenbank];
+        if ($ids) {
+            $argv[] = '--ids='.implode(',', $ids);
+        }
+        if (!$auto) {
+            $argv[] = '--limit=0';
+        }
+        $argv[] = '--only-jobs';
+        if ($auto) {
+            $argv[] = '--auto';
+        }
+        $argv[] = '--quiet';
+        // Start-Process braucht eine Ausgabedatei; ein Lauf von selbst bekommt eine eigene
+        $ausgabe = $auto ? $dateien['out'].'.auto' : $dateien['out'];
+        $pid = Platform::startDetachedWindows($argv, dirname($laeufer, 2), $ausgabe);
+        if ($pid <= 0) {
+            if (!$auto) {
+                shopPublishWriteState($dateien['status'], ['requested' => null]);
+            }
+            return ['pid' => 0, 'fehler' => 'Der Läufer ließ sich nicht starten.'];
+        }
+        if (!$auto) {
+            shopPublishWriteState($dateien['status'], ['pid' => $pid]);
+        }
+        return ['pid' => $pid, 'fehler' => ''];
     }
 
     $setsid = trim((string)@shell_exec('command -v setsid 2>/dev/null'));

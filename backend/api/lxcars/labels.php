@@ -1,5 +1,6 @@
 <?php
 // backend/api/lxcars/labels.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * ZPL-Labeldruck für Fahrzeuge (grüne Plakette, Reifenetiketten)
@@ -20,19 +21,21 @@
  * @return array|null ['host' => ..., 'cancelled' => n] wenn der Drucker nicht erreichbar ist, sonst null
  */
 function labelQueueCheck($printerCommand) {
+    // lpstat/cancel gibt es nur mit CUPS
+    if (Platform::isWindows()) {
+        return null;
+    }
     if (!preg_match('/-[Pd]\s*([A-Za-z0-9_.-]+)/', $printerCommand, $m)) {
         return null; // keine CUPS-Queue erkennbar, nichts zu prüfen
     }
     $queue = $m[1];
 
-    exec('lpstat -o ' . escapeshellarg($queue) . ' 2>/dev/null', $pending);
-    $pending = array_filter($pending);
+    $pending = array_filter(preg_split('/\r?\n/', Platform::run(['lpstat', '-o', $queue])['stdout']));
     if (count($pending) > 0) {
-        exec('cancel -a ' . escapeshellarg($queue) . ' 2>&1');
+        Platform::run(['cancel', '-a', $queue]);
     }
 
-    exec('lpstat -v ' . escapeshellarg($queue) . ' 2>/dev/null', $uriLines);
-    $uri = implode(' ', $uriLines);
+    $uri = str_replace("\n", ' ', Platform::run(['lpstat', '-v', $queue])['stdout']);
     if (preg_match('#socket://([^:/\s?]+)(?::(\d+))?#', $uri, $u)) {
         $host = $u[1];
         $port = intval($u[2] ?? 9100);
@@ -95,9 +98,10 @@ function printYellowLabel($data) {
     file_put_contents($filepath, $zpl);
 
     sleep(2);
-    $cmd = $printer['printer_command'] . ' -o raw ' . escapeshellarg($filepath) . ' 2>&1';
-    // writeLog($cmd);
-    exec($cmd, $output, $returnCode);
+    // "-o raw" ist eine CUPS-Option; unter Windows steht alles Nötige im Druckbefehl
+    $lauf = Platform::runCommandWithFile((string)$printer['printer_command'], $filepath, Platform::isWindows() ? [] : ['-o', 'raw']);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         echo resultInfo(false, 'PRINT_ERROR', 'Druckfehler: ' . implode(' ', $output));
@@ -185,8 +189,9 @@ function printTyreLabel($data) {
         $filepath = $dir . '/label_' . $wheel . '.zpl';
         file_put_contents($filepath, $zpl);
 
-        $cmd = sprintf('%s %s 2>&1', $printer['printer_command'], escapeshellarg($filepath));
-        exec($cmd, $output, $returnCode);
+        $lauf = Platform::runCommandWithFile((string)$printer['printer_command'], $filepath);
+        $output = $lauf['lines'];
+        $returnCode = $lauf['code'];
 
         if ($returnCode !== 0) {
             echo resultInfo(false, 'PRINT_ERROR', 'Druckfehler bei ' . $wheel . ': ' . implode(' ', $output));

@@ -9,6 +9,7 @@
 // der Versand: PDF zum Drucken, per E-Mail (email_journal + record_links wie
 // bei Belegen) oder elektronisch per Post (postal.php). Alles, was versendet
 // wurde, erscheint in der Kontakthistorie des Kunden.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/../lib/mitarbeiter.php';
 require_once __DIR__.'/../print/print.php';
@@ -622,9 +623,9 @@ function letterPdfToImages(string $pdf): array {
     $prefix = sys_get_temp_dir() . '/oserp_letter_' . uniqid('', true);
     file_put_contents($prefix . '.pdf', $pdf);
     // Seitenzahl des ganzen Briefs: bei mehr als $max Seiten zeigt die Vorschau nur den Anfang
-    $info = (string)shell_exec('/usr/bin/pdfinfo ' . escapeshellarg($prefix . '.pdf') . ' 2>/dev/null');
+    $info = Platform::run([Platform::bin('pdfinfo') ?: 'pdfinfo', $prefix . '.pdf'])['stdout'];
     $count = preg_match('/^Pages:\s+(\d+)/m', $info, $m) ? (int)$m[1] : 0;
-    exec('/usr/bin/pdftoppm -png -r 110 -l ' . $max . ' ' . escapeshellarg($prefix . '.pdf') . ' ' . escapeshellarg($prefix) . ' 2>&1');
+    Platform::run([Platform::bin('pdftoppm') ?: 'pdftoppm', '-png', '-r', '110', '-l', (string)$max, $prefix . '.pdf', $prefix]);
     $files = glob($prefix . '-*.png') ?: [];
     sort($files, SORT_NATURAL);
     $pages = [];

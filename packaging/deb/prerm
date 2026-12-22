@@ -1,0 +1,8 @@
+#!/bin/bash
+# OpensourceERP — prerm: SSE-Dienst vor dem Entfernen anhalten
+set -e
+
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now opensource-erp-sse.service >/dev/null 2>&1 || true
+fi
+exit 0

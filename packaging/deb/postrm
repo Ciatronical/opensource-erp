@@ -1,0 +1,51 @@
+#!/bin/bash
+# =============================================================================
+#  OpensourceERP — postrm
+# =============================================================================
+#  remove: vHost und Defines abschalten. Daten bleiben liegen
+#          (/opt/opensource-erp/backend/data, backups, settings.ini).
+#  purge:  zusätzlich Konfiguration, Protokolle und Arbeitsdateien löschen.
+#          Die PostgreSQL-Datenbanken und die hochgeladenen Dokumente
+#          werden NIE automatisch gelöscht.
+# =============================================================================
+set -e
+
+APP=/opt/opensource-erp
+
+apache_reload() {
+    if [ -d /run/systemd/system ] && command -v apache2ctl >/dev/null 2>&1; then
+        apache2ctl configtest >/dev/null 2>&1 && systemctl reload apache2 >/dev/null 2>&1 || true
+    fi
+}
+
+case "$1" in
+    remove)
+        # Die Site-Datei selbst ist eine Konfigurationsdatei des Pakets und
+        # bleibt bis zum purge — eingeschaltet darf sie ohne Programm nicht bleiben.
+        rm -f /etc/apache2/sites-enabled/opensource-erp.conf \
+              /etc/apache2/conf-enabled/opensource-erp-defines.conf
+        apache_reload
+        [ -d /run/systemd/system ] && systemctl daemon-reload >/dev/null 2>&1 || true
+        ;;
+    purge)
+        rm -f /etc/apache2/sites-enabled/opensource-erp.conf \
+              /etc/apache2/conf-enabled/opensource-erp-defines.conf \
+              /etc/apache2/conf-available/opensource-erp-defines.conf \
+              /etc/default/opensource-erp
+        rm -f /etc/php/*/fpm/conf.d/90-opensource-erp.ini
+        rm -rf /etc/opensource-erp
+        rm -rf "$APP/backend/log" "$APP/backend/tmp" "$APP/log"
+        rm -f "$APP/backend/config/settings.ini"
+        rmdir "$APP/backend/config" 2>/dev/null || true
+        apache_reload
+        if [ -d "$APP" ]; then
+            cat >&2 <<MSG
+opensource-erp: Dokumente, Druckvorlagen und Sicherungen bleiben erhalten:
+    $APP/backend/data  $APP/backend/templates  $APP/backups
+  Ebenso die PostgreSQL-Datenbanken (oserp_auth und die Firmen-Datenbanken)
+  und die Rolle "oserp". Wer wirklich alles entfernen will, löscht sie von Hand.
+MSG
+        fi
+        ;;
+esac
+exit 0

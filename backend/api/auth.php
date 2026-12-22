@@ -1,5 +1,6 @@
 <?php
 // backend/api/auth.php
+require_once __DIR__.'/lib/platform.php';
 
 /**
  * Prüft ob der Benutzer Systemadministrator ist (Benutzer, Gruppen, Firmen verwalten)
@@ -410,8 +411,14 @@ function login($data) {
  * @return array ['local' => string|false, 'remote' => string|false]
  */
 function getGitHashes() {
-    $local = shell_exec('git rev-parse HEAD 2>/dev/null');
-    $remote = shell_exec('git ls-remote origin -h refs/heads/main | cut -f1 2>/dev/null');
+    // Installationen aus einem Paket (DEB, Windows) haben kein Git-Repository
+    $git = Platform::bin('git');
+    if ('' === $git || !is_dir(__DIR__.'/../../.git')) {
+        return ['local' => false, 'remote' => false];
+    }
+    $local = Platform::run([$git, 'rev-parse', 'HEAD'], ['cwd' => __DIR__, 'timeout' => 20])['stdout'];
+    // Erste Spalte der Ausgabe ist der Hash (vorher: "| cut -f1")
+    $remote = strtok(Platform::run([$git, 'ls-remote', 'origin', '-h', 'refs/heads/main'], ['cwd' => __DIR__, 'timeout' => 30])['stdout'], "\t\n");
     return [
         'local' => $local ? trim($local) : false,
         'remote' => $remote ? trim($remote) : false

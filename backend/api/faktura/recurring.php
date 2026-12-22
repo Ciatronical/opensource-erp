@@ -28,6 +28,7 @@
 // Erzeugungsstopp bei überfälligen Kundenrechnungen, Überspringen einzelner
 // Perioden und eine Vorschau, die vor dem Speichern zeigt, was wann in welcher
 // Höhe berechnet wird.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/../lib/mitarbeiter.php';
 require_once __DIR__.'/../lib/belegablage.php';
@@ -1268,7 +1269,9 @@ function recurringPrintInvoice($db, int $periodicInvoiceId, ?int $employeeId = n
     $error = null;
     $copies = max(1, intval($info['copies'] ?? 1));
     for ($i = 0; $i < $copies && $error === null; $i++) {
-        exec(sprintf('%s %s 2>&1', $printer['printer_command'], escapeshellarg($rendered['path'])), $output, $code);
+        $lauf = Platform::runCommandWithFile((string)$printer['printer_command'], $rendered['path']);
+        $output = $lauf['lines'];
+        $code = $lauf['code'];
         if ($code !== 0) $error = 'Druckbefehl fehlgeschlagen: ' . implode("\n", $output);
     }
     try {

@@ -27,6 +27,7 @@
 // (sie steht auf der ersten Rechnungszeile des Briefs), der Brieftext ist je
 // Stufe in der Oberfläche pflegbar, das Versandexemplar wird archiviert, und
 // jeder Brief kennt seinen Versandweg.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/../print/print.php';
 require_once __DIR__.'/../print/template_engine.php';
@@ -1293,7 +1294,7 @@ function dunningPdfsVereinen(array $pdfs): ?string {
         file_put_contents(end($paths), $pdf);
     }
     $out = $tmp . '/merged.pdf';
-    exec('/usr/bin/pdfunite ' . implode(' ', array_map('escapeshellarg', $paths)) . ' ' . escapeshellarg($out) . ' 2>&1', $o, $rc);
+    $rc = Platform::run(array_merge([Platform::bin('pdfunite') ?: 'pdfunite'], $paths, [$out]))['code'];
     $merged = ($rc === 0 && is_file($out)) ? file_get_contents($out) : null;
     foreach (glob($tmp . '/*') ?: [] as $f) unlink($f);
     rmdir($tmp);

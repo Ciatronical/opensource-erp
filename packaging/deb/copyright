@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: OpensourceERP
+Source: https://github.com/Ciatronical/opensource-erp
+
+Files: *
+Copyright: 2026 Inter-Data (Ciatronical)
+License: AGPL-3.0-or-later
+ Der vollständige Lizenztext liegt in /opt/opensource-erp/LICENSE.
+ Die Lizenzhinweise der mitgelieferten Drittkomponenten (npm, Composer)
+ stehen in /opt/opensource-erp/THIRD_PARTY_LICENSES.md.

@@ -10,6 +10,7 @@
 // (PDF). Über record_table/record_id hängt sie am Dokument; die Faktura zeigt
 // sie im Versandstatus neben E-Mail, WhatsApp und DHL, der Briefeditor im
 // Versandprotokoll.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/postal_providers.php';
 require_once __DIR__.'/../lib/mitarbeiter.php';
@@ -72,7 +73,7 @@ function postalShipping(?string $country): string {
 function postalPdfPages(string $pdf): ?int {
     $tmp = tempnam(sys_get_temp_dir(), 'oserp_postal_');
     file_put_contents($tmp, $pdf);
-    $out = @shell_exec('pdfinfo ' . escapeshellarg($tmp) . ' 2>/dev/null');
+    $out = Platform::run([Platform::bin('pdfinfo') ?: 'pdfinfo', $tmp])['stdout'];
     @unlink($tmp);
     if ($out && preg_match('/^Pages:\s+(\d+)/m', $out, $m)) {
         return intval($m[1]);

@@ -1,5 +1,6 @@
 <?php
 // backend/api/immo/print.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * Druck (PDF) der Immoabrechnung: Briefe, Mieterblatt der Nebenkostenabrechnung, Protokolle und Bescheinigungen
@@ -745,7 +746,9 @@ class ImmoPrint {
             file_put_contents($tmp.'/a.pdf', $r['pdf']);
             file_put_contents($tmp.'/b.pdf', $r2['pdf']);
             $out = []; $rc = 1;
-            exec('pdfunite '.escapeshellarg($tmp.'/a.pdf').' '.escapeshellarg($tmp.'/b.pdf').' '.escapeshellarg($tmp.'/c.pdf').' 2>&1', $out, $rc);
+            $lauf = Platform::run([Platform::bin('pdfunite') ?: 'pdfunite', $tmp.'/a.pdf', $tmp.'/b.pdf', $tmp.'/c.pdf']);
+            $out = $lauf['lines'];
+            $rc = $lauf['code'];
             if ($rc !== 0 || !is_file($tmp.'/c.pdf')) throw new ImmoApiFailure('IMMO_PRINT_FAILED', 'Das Zusammenfügen von Anschreiben und Abrechnung ist fehlgeschlagen (pdfunite)');
             $r['pdf'] = (string)file_get_contents($tmp.'/c.pdf');
         } finally {

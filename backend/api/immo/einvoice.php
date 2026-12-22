@@ -78,10 +78,10 @@ class ImmoEinvoice {
             file_put_contents($tmp, $content);
             $proc = proc_open(
                 [$php, '-d', 'memory_limit='.self::READ_MEMORY_MB.'M', '-d', 'display_errors=0', '-d', 'html_errors=0', '-d', 'allow_url_fopen=0', $script, $mime],
-                [0 => ['file', $tmp, 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+                [0 => ['file', $tmp, 'r'], 1 => ['pipe', 'w'], 2 => ['file', Platform::nullDevice(), 'w']],
                 $pipes,
                 null,
-                ['PATH' => '/usr/local/bin:/usr/bin:/bin', 'LANG' => 'C.UTF-8']
+                Platform::baseEnv() + ['LANG' => 'C.UTF-8']
             );
             if (!is_resource($proc)) {
                 throw new ImmoApiFailure('IMMO_EINVOICE_UNREADABLE', 'Die E-Rechnung kann nicht gelesen werden');

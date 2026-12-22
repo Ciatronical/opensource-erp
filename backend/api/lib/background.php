@@ -4,6 +4,7 @@
 // Einen PHP-Läufer als eigenen Prozess starten, der weiterläuft, wenn die
 // Anfrage längst beantwortet ist. Dasselbe Verfahren wie bei der
 // Shop-Veröffentlichung (shopPublishStartBackground), hier ohne Bezug zum Shop.
+require_once __DIR__.'/platform.php';
 
 /**
  * Sucht das PHP für die Kommandozeile
@@ -15,21 +16,8 @@
  * @return string Pfad, leer wenn keines gefunden wurde
  */
 function backgroundPhpCli(): string {
-    $kandidaten = [];
-    if (in_array(PHP_SAPI, ['cli', 'cli-server'], true)) {
-        $kandidaten[] = PHP_BINARY;
-    }
-    $kandidaten[] = PHP_BINDIR.'/php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
-    $kandidaten[] = PHP_BINDIR.'/php';
-    $kandidaten[] = '/usr/bin/php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
-    $kandidaten[] = '/usr/bin/php';
-
-    foreach (array_unique(array_filter($kandidaten)) as $pfad) {
-        if (is_file($pfad) && is_executable($pfad)) {
-            return $pfad;
-        }
-    }
-    return '';
+    // Die Suche steht in der Plattformschicht (Linux und Windows)
+    return Platform::phpCli();
 }
 
 /**
@@ -46,7 +34,7 @@ function backgroundPhpCli(): string {
  * @return array pid (0, wenn nicht gestartet), fehler (leer, wenn gestartet)
  */
 function backgroundStartPhp(string $skript, array $argumente, string $ausgabe): array {
-    if (!function_exists('shell_exec')) {
+    if (!Platform::isWindows() && !function_exists('shell_exec')) {
         return ['pid' => 0, 'fehler' => 'shell_exec() ist abgeschaltet — der Läufer lässt sich nicht aus der Oberfläche starten.'];
     }
     $php = backgroundPhpCli();
@@ -55,6 +43,12 @@ function backgroundStartPhp(string $skript, array $argumente, string $ausgabe): 
     }
     if (!is_file($skript)) {
         return ['pid' => 0, 'fehler' => 'Läufer nicht gefunden: '.basename($skript)];
+    }
+
+    // Windows kennt weder setsid noch /proc: dort löst PowerShell den Prozess
+    if (Platform::isWindows()) {
+        $pid = Platform::startDetachedWindows(array_merge([$php, $skript], $argumente), dirname($skript), $ausgabe);
+        return $pid > 0 ? ['pid' => $pid, 'fehler' => ''] : ['pid' => 0, 'fehler' => 'Der Läufer ließ sich nicht starten.'];
     }
 
     $befehl = escapeshellarg($php).' '.escapeshellarg($skript);
