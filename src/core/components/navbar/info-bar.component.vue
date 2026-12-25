@@ -177,6 +177,10 @@ export default {
         const owner = item.data.owner_name ? ' — ' + item.data.owner_name : ''
         return (item.name || '?') + ' ' + t('InfoBar.noOrder') + owner + ' (' + formatDateTime(item.timestamp) + ')'
       }
+      if (item.type === 'email' && item.data.account_id) {
+        // Nachricht in einer weiteren E-Mail-Adresse der Firma: dazusagen, in welcher
+        return (item.name || t('InfoBar.unknownCaller')) + ' — ' + t('InfoBar.emailMailbox', { address: item.data.account }) + ' — ' + formatDateTime(item.timestamp)
+      }
       return (item.name || t('InfoBar.unknownCaller')) + ' — ' + formatDateTime(item.timestamp)
     }
 
@@ -214,7 +218,8 @@ export default {
       if (email?.customer_id) {
         router.push({ name: 'change-customer', params: { id: email.customer_id }, query: { tab: 'emails' } })
       } else {
-        router.push({ name: 'emails' })
+        // Im E-Mail-Programm gleich das Postfach der Nachricht öffnen (0 = das eigene)
+        router.push({ name: 'emails', query: { account: email?.account_id || 0 } })
       }
     }
 

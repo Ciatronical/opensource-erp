@@ -13,5 +13,6 @@ require_once __DIR__.'/lib/learn.php';
 require_once __DIR__.'/lib/ai.php';
 require_once __DIR__.'/lib/extension.php';
 require_once __DIR__.'/part_search.php';
+require_once __DIR__.'/basket.php';
 
 require_once __DIR__.'/../inc.php'; // muss immer unten stehen

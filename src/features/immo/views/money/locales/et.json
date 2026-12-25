@@ -7,7 +7,6 @@
             "money_accounts": "/kinnisvara/raha/uurikontod",
             "money_dunning": "/kinnisvara/raha/meeldetuletused",
             "money_outlook": "/kinnisvara/raha/prognoos",
-            "money_owner": "/kinnisvara/raha/omanik",
             "money_close": "/kinnisvara/raha/sulgemine",
             "money_account": "/kinnisvara/raha/uurikonto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Üürikontod",
                 "dunning": "Meeldetuletused",
                 "outlook": "Prognoos",
-                "owner": "Omanik",
                 "close": "Sulgemine"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Hoiustatud rohkem kui kokku lepitud",
                 "overdue_payment": "Tagatisraha osamakse üle tähtaja",
                 "no_separate_account": "Eraldi tagatisraha kontot pole"
-            },
-            "owner": {
-                "calc": "Arvuta",
-                "calculated": "Arvestus arvutatud.",
-                "closing": "Lõppjääk",
-                "cost": "Kulud",
-                "fee": "Haldustasu",
-                "fee_basis": "Arvutusbaas",
-                "fee_calc": "Arvuta tasu",
-                "fee_contract": "Haldusleping",
-                "fee_gross": "Bruto",
-                "fee_hint": "Tasu tuleneb salvestatud halduslepingust.",
-                "fee_net": "Saldo",
-                "fee_no_rule": "Sellele omanikule pole tasureeglit salvestatud.",
-                "fee_rate": "Määr",
-                "fee_tax": "Käibemaks",
-                "fee_title": "Haldustasu",
-                "hint": "Arvestus võtab kokku perioodi tulud, kulud ja tasu.",
-                "income": "Tulud",
-                "none": "Omaniku arvestust veel pole.",
-                "opening": "Algjääk",
-                "payout": "Väljamakse",
-                "statement": "Omaniku arvestus",
-                "subtitle": "Omaniku arvestus ja tasu.",
-                "title": "Omaniku arvestus",
-                "set_final": "Lukusta",
-                "set_sent": "Märgi saadetuks",
-                "set_paid": "Märgi välja makstuks",
-                "final_title": "Kas lukustada arvestus?",
-                "final_text": "Lukustatud arvestust enam ei muudeta (GoBD). Kontrollige enne jätkamist perioodi ja summasid."
             },
             "page_of": "{from}–{to} / {total}",
             "picker": {

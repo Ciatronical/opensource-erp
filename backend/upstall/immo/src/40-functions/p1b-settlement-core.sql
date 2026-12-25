@@ -277,7 +277,7 @@ BEGIN
     SELECT * INTO g FROM billing_groups_immo WHERE id = s.billing_group_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Abrechnungskreis nicht gefunden', jsonb_build_object('billing_group_id', s.billing_group_id)); END IF;
     IF g.valid_from > s.period_to OR (g.valid_to IS NOT NULL AND g.valid_to < s.period_from) THEN
-        PERFORM immo_raise('no_period', 'Der Abrechnungskreis gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
+        PERFORM immo_raise('no_period', 'Die gemeinsame Abrechnung dieser Häuser gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
     END IF;
     v_profile := COALESCE(NULLIF(btrim(s.calc_profile_code), ''), 'legal');
     v_months := immo_p1_legal_num('immo.556.settlement_deadline_months', s.period_to, s.owner_id);
@@ -1330,7 +1330,7 @@ BEGIN
                         'basis_amount', v_wamt, 'raw_amount', v_wamt, 'explanation', 'Keine Verteilregel, Vermieter trägt', 'key_label', 'ohne Regel')), 2, v_wamt, false);
                     v_a := v_b + 1; CONTINUE;
                 END IF;
-                PERFORM immo_raise('no_rule', 'Für die Kostenart ist keine Verteilregel hinterlegt und die Voreinstellung der Kostenart reicht nicht aus',
+                PERFORM immo_raise('no_rule', 'Für diese Kostenart ist noch nicht festgelegt, wie sie auf die Wohnungen verteilt wird',
                     jsonb_build_object('cost_type', p_cost_type, 'settlement_id', p_sid));
             END IF;
             PERFORM immo_p1_finding_add(p_sid, 'distribute', CASE WHEN ct.default_key_type_code IS NULL THEN 'KEY-LEGAL-DEFAULT-AREA' ELSE 'KEY-FROM-COST-TYPE-DEFAULT' END,

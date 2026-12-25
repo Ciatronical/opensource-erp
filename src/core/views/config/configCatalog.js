@@ -69,10 +69,10 @@ const configGroups = [
     {
         key: 'communication', icon: 'mdi-message-text-outline',
         pages: [
-            { value: 'email', icon: 'mdi-email-outline', sections: ['email_credentials', 'email_imap', 'email_smtp', 'email_client', 'mail_dispatch', 'mail_senders'], keywords: ['e-mail', 'mail', 'postfach', 'mailserver'] },
+            { value: 'email', icon: 'mdi-email-outline', sections: ['email_credentials', 'email_imap', 'email_smtp', 'email_accounts', 'email_client', 'mail_dispatch', 'mail_senders'], keywords: ['e-mail', 'mail', 'postfach', 'mailserver', 'rechnungseingang'] },
             { value: 'whatsapp', icon: 'mdi-whatsapp', sections: ['whatsapp', 'whatsapp_business_api', 'whatsapp_templates', 'whatsapp_template_assignments', 'whatsapp_reminders'], keywords: ['messenger', 'chat', 'meta'] },
             { value: 'messages', icon: 'mdi-message-processing-outline', sections: ['sms', 'telegram'], keywords: ['messenger', 'nachrichten'] },
-            { value: 'phone', icon: 'mdi-phone-outline', sections: ['phoneintegration'], keywords: ['telefon', 'anruf'] },
+            { value: 'phone', icon: 'mdi-phone-outline', sections: ['phone_forwarding', 'phone_holidays', 'phone_sip', 'phoneintegration'], keywords: ['telefon', 'anruf', 'weiterleitung', 'asterisk', 'sip', 'ansage', 'feiertag'] },
             { value: 'mailings', icon: 'mdi-bullhorn-outline', sections: ['mailings', 'brevo'], keywords: ['rundschreiben', 'newsletter', 'serienbrief'] },
         ],
     },

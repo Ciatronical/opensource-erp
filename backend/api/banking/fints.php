@@ -322,7 +322,10 @@ function fintsCreate($config, $pin, $persistedInstance = null) {
 
     $credentials = \Fhp\Options\Credentials::create($config['fints_username'], $pin);
 
-    $fints = \Fhp\FinTs::new($options, $credentials, $persistedInstance);
+    // Die Tests (backend/tests/banking) setzen hier eine Bank-Attrappe ein —
+    // eine Konstante, die nur Code setzen kann, kein Request.
+    $fintsClass = defined('OSERP_FINTS_TEST_CLASS') ? OSERP_FINTS_TEST_CLASS : \Fhp\FinTs::class;
+    $fints = $fintsClass::new($options, $credentials, $persistedInstance);
 
     if (isFintsDebugEnabled()) {
         $fints->setLogger(fintsMakeDebugLogger());
@@ -508,12 +511,16 @@ function buildSepaCreditTransferPainXml($senderName, $senderIban, $senderBic, ar
  * FinTS: Umsaetze von der Bank abrufen
  *
  * Startet eine FinTS-Session, ruft Umsaetze ab und importiert sie.
- * Falls TAN erforderlich: gibt TAN-Challenge zurueck.
+ * Falls TAN erforderlich: gibt TAN-Challenge zurueck. Der Abrufzeitraum wird
+ * hier einmal festgelegt und gilt auch nach jeder TAN-Freigabe weiter.
+ *
+ * Abgerufen wird ueber HKKAZ (MT940). Bietet die Bank die Umsaetze nur als
+ * CAMT an, laeuft derselbe Abruf ueber HKCAZ (siehe fintsUseCamtStatements).
  *
  * @param int    $data['bank_account_id'] Bankkonto-ID
  * @param string $data['pin']            Online-Banking PIN (wird nicht gespeichert)
- * @param string $data['from_date']      Ab-Datum (optional, default: letzte Sync oder -30 Tage)
- * @param string $data['to_date']        Bis-Datum (optional, default: heute)
+ * @param string $data['from_date']      Ab-Datum YYYY-MM-DD (optional, default: Ab-Datum der FinTS-Konfiguration, sonst letzte Sync, sonst -30 Tage)
+ * @param string $data['to_date']        Bis-Datum YYYY-MM-DD (optional, default: heute)
  * @testdata {"bank_account_id": 1, "pin": "12345"}
  */
 function fintsSyncTransactions($data) {
@@ -539,6 +546,16 @@ function fintsSyncTransactions($data) {
         resultInfo(false, 'NO_FINTS_CONFIG', 'Keine FinTS-Konfiguration fuer dieses Konto vorhanden');
         return;
     }
+
+    // Zeitraum VOR der Anmeldung festlegen: verlangt schon die Anmeldung eine
+    // TAN, kehrt die Funktion dort zurueck — der Zeitraum muss dann bereits in
+    // der Session stehen, sonst rechnete fintsSubmitTan einen anderen aus.
+    $range = fintsResolveSyncRange($data, $config);
+    if ($range === null) {
+        resultInfo(false, 'VALIDATION_ERROR', 'Der Zeitraum ist ungueltig: Datum im Format JJJJ-MM-TT, Von nicht nach Bis');
+        return;
+    }
+    [$fromDate, $toDate] = $range;
 
     // Pruefen ob phpFinTS via Composer installiert ist
     $autoloadPath = __DIR__.'/../../vendor/autoload.php';
@@ -569,72 +586,12 @@ function fintsSyncTransactions($data) {
         }
         $login = $fints->login();
         if ($login->needsTan()) {
-            session_start();
-            $_SESSION['fints_action'] = serialize($login);
-            $_SESSION['fints_persist'] = $fints->persist();
-            $_SESSION['fints_bank_account_id'] = $bankAccountId;
-            $_SESSION['fints_stage'] = 'login';
+            fintsRememberPendingSync($fints, $login, $bankAccountId, 'login', $fromDate, $toDate);
             resultInfo(true, 'TAN_REQUIRED', fintsBuildTanResponse($fints, $login));
             return;
         }
 
-        // Zeitraum bestimmen
-        $fromDate = $data['from_date']
-            ?? $config['sync_from_date']
-            ?? ($config['last_sync'] ? date('Y-m-d', strtotime($config['last_sync'])) : date('Y-m-d', strtotime('-30 days')));
-        $toDate = $data['to_date'] ?? date('Y-m-d');
-
-        // Konten abrufen (HKSPA)
-        $getSepa = \Fhp\Action\GetSEPAAccounts::create();
-        $fints->execute($getSepa);
-        $accounts = $getSepa->getAccounts();
-
-        // Passendes Konto finden (IBAN oder Kontonummer)
-        $targetAccount = null;
-        foreach ($accounts as $account) {
-            if ($config['iban'] && fintsNormalizeIban($account->getIban()) === fintsNormalizeIban($config['iban'])) {
-                $targetAccount = $account;
-                break;
-            }
-            if ($config['account_number'] && $account->getAccountNumber() === $config['account_number']) {
-                $targetAccount = $account;
-                break;
-            }
-        }
-
-        if (!$targetAccount) {
-            resultInfo(false, 'ACCOUNT_NOT_FOUND', 'Bankkonto nicht im FinTS-Zugang gefunden');
-            return;
-        }
-
-        // Umsaetze abrufen
-        $getStatement = \Fhp\Action\GetStatementOfAccount::create($targetAccount, new \DateTime($fromDate), new \DateTime($toDate));
-        $fints->execute($getStatement);
-
-        if ($getStatement->needsTan()) {
-            // TAN-Challenge: Session-Daten speichern
-            session_start();
-            $_SESSION['fints_action'] = serialize($getStatement);
-            $_SESSION['fints_persist'] = $fints->persist();
-            $_SESSION['fints_bank_account_id'] = $bankAccountId;
-            $_SESSION['fints_pin'] = ''; // PIN wird NICHT in Session gespeichert
-
-            resultInfo(true, 'TAN_REQUIRED', fintsBuildTanResponse($fints, $getStatement));
-            return;
-        }
-
-        // Kein TAN noetig — Umsaetze direkt verarbeiten
-        $statements = $getStatement->getStatement()->getStatements();
-        $importedCount = importFintsStatements($db, $bankAccountId, $statements, $fromDate, $toDate);
-
-        // Sync-Zeitpunkt + Device-Trust-State aktualisieren
-        fintsPersistTrustState($fints, $db, $bankAccountId);
-
-        resultInfo(true, 'Synchronisiert', [
-            'imported_count' => $importedCount,
-            'from_date' => $fromDate,
-            'to_date' => $toDate
-        ]);
+        fintsRunStatementSync($fints, $db, $config, $bankAccountId, $fromDate, $toDate);
 
     } catch (\Exception $e) {
         fintsLogException('Sync', $e, ['bank_account_id' => $bankAccountId, 'url' => $config['fints_url'] ?? null]);
@@ -665,7 +622,7 @@ function fintsSubmitTan($data) {
         return;
     }
 
-    session_start();
+    fintsSessionStart();
 
     if (empty($_SESSION['fints_action']) || empty($_SESSION['fints_persist'])) {
         resultInfo(false, 'NO_PENDING_ACTION', 'Keine ausstehende FinTS-Aktion vorhanden');
@@ -719,63 +676,232 @@ function fintsSubmitTan($data) {
             }
         }
 
-        $stage = $_SESSION['fints_stage'] ?? 'action';
+        // Der Zeitraum, den fintsSyncTransactions festgelegt hat — er gilt ueber
+        // alle TAN-Schritte hinweg fuer die Anfrage an die Bank und fuer das
+        // Importprotokoll.
+        $stage    = $_SESSION['fints_stage'] ?? 'action';
+        $fromDate = $_SESSION['fints_from_date'] ?? null;
+        $toDate   = $_SESSION['fints_to_date'] ?? null;
+        fintsForgetPendingSync();
+
         // Login-TAN: nach Erfolg die eigentliche Action nachholen (Umsaetze abrufen)
         if ($stage === 'login') {
-            unset($_SESSION['fints_action'], $_SESSION['fints_persist'], $_SESSION['fints_stage']);
-            $fromDate = $config['sync_from_date']
-                ?? ($config['last_sync'] ? date('Y-m-d', strtotime($config['last_sync'])) : date('Y-m-d', strtotime('-30 days')));
-            $toDate = date('Y-m-d');
-
-            $getSepa = \Fhp\Action\GetSEPAAccounts::create();
-            $fints->execute($getSepa);
-            $targetAccount = null;
-            foreach ($getSepa->getAccounts() as $acc) {
-                if ($config['iban'] && fintsNormalizeIban($acc->getIban()) === fintsNormalizeIban($config['iban'])) { $targetAccount = $acc; break; }
-                if ($config['account_number'] && $acc->getAccountNumber() === $config['account_number']) { $targetAccount = $acc; break; }
+            if (!$fromDate || !$toDate) {
+                // Nur bei einer Session aus der Zeit vor der Speicherung des Zeitraums
+                [$fromDate, $toDate] = fintsResolveSyncRange([], $config);
             }
-            if (!$targetAccount) {
-                resultInfo(false, 'ACCOUNT_NOT_FOUND', 'Bankkonto nicht im FinTS-Zugang gefunden');
-                return;
-            }
-            $getStatement = \Fhp\Action\GetStatementOfAccount::create($targetAccount, new \DateTime($fromDate), new \DateTime($toDate));
-            $fints->execute($getStatement);
-            if ($getStatement->needsTan()) {
-                // Action-TAN nach Login-TAN — zweite Runde
-                session_start();
-                $_SESSION['fints_action'] = serialize($getStatement);
-                $_SESSION['fints_persist'] = $fints->persist();
-                $_SESSION['fints_bank_account_id'] = $bankAccountId;
-                $_SESSION['fints_stage'] = 'action';
-                resultInfo(true, 'TAN_REQUIRED', fintsBuildTanResponse($fints, $getStatement));
-                return;
-            }
-            $statements = $getStatement->getStatement()->getStatements();
-            $importedCount = importFintsStatements($db, $bankAccountId, $statements, $fromDate, $toDate);
-            fintsPersistTrustState($fints, $db, $bankAccountId);
-            resultInfo(true, 'Synchronisiert', ['imported_count' => $importedCount]);
+            // Verlangt die Bank fuer den Abruf noch eine TAN, merkt sich
+            // fintsRunStatementSync Aktion und Zeitraum fuer die zweite Runde.
+            fintsRunStatementSync($fints, $db, $config, $bankAccountId, $fromDate, $toDate);
             return;
         }
 
-        // Session aufraeumen
-        unset($_SESSION['fints_action'], $_SESSION['fints_persist'], $_SESSION['fints_bank_account_id'], $_SESSION['fints_stage']);
-
-        if ($action instanceof \Fhp\Action\GetStatementOfAccount) {
-            $statements = $action->getStatement()->getStatements();
-            $importedCount = importFintsStatements($db, $bankAccountId, $statements, null, null);
-
-            fintsPersistTrustState($fints, $db, $bankAccountId);
-
-            resultInfo(true, 'Synchronisiert', ['imported_count' => $importedCount]);
+        if (fintsIsStatementAction($action)) {
+            fintsFinishStatementSync($fints, $db, $config, $bankAccountId, $action, $fromDate, $toDate);
         } else {
             resultInfo(true, 'TAN akzeptiert');
         }
 
     } catch (\Exception $e) {
         // Session bei Fehler aufraeumen
-        unset($_SESSION['fints_action'], $_SESSION['fints_persist'], $_SESSION['fints_bank_account_id'], $_SESSION['fints_stage']);
+        fintsForgetPendingSync();
         fintsLogException('SubmitTan', $e, ['bank_account_id' => $bankAccountId]);
         resultInfo(false, 'FINTS_ERROR', 'FinTS-Fehler: ' . fintsToUtf8($e->getMessage()));
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+// Umsatzabruf: Zeitraum, Abrufweg (MT940/CAMT), TAN-Zwischenstand
+// ════════════════════════════════════════════════════════════
+
+/**
+ * PHP-Session fuer den TAN-Zwischenstand oeffnen, falls sie nicht schon laeuft
+ */
+function fintsSessionStart(): void {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+}
+
+/**
+ * Abrufzeitraum eines Umsatzabrufs festlegen
+ *
+ * Von: Angabe des Aufrufers, sonst das Ab-Datum der FinTS-Konfiguration, sonst
+ * der Tag der letzten Synchronisation, sonst 30 Tage zurueck. Bis: Angabe des
+ * Aufrufers, sonst heute. Leere Angaben zaehlen als nicht gemacht.
+ *
+ * @param array $data   Request mit from_date / to_date (YYYY-MM-DD, optional)
+ * @param array $config Zeile aus bank_account_fints
+ * @return array|null [from_date, to_date] oder NULL bei ungueltigem Datum oder Von nach Bis
+ */
+function fintsResolveSyncRange(array $data, array $config): ?array {
+    $fromDate = trim((string)($data['from_date'] ?? ''));
+    $toDate   = trim((string)($data['to_date'] ?? ''));
+
+    if ($fromDate === '') {
+        $fromDate = !empty($config['sync_from_date'])
+            ? (string)$config['sync_from_date']
+            : (!empty($config['last_sync']) ? date('Y-m-d', strtotime($config['last_sync'])) : date('Y-m-d', strtotime('-30 days')));
+    }
+    if ($toDate === '') {
+        $toDate = date('Y-m-d');
+    }
+
+    foreach ([$fromDate, $toDate] as $date) {
+        $parsed = \DateTime::createFromFormat('!Y-m-d', $date);
+        if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+            return null;
+        }
+    }
+    // Liegt nur das voreingestellte Ab-Datum hinter dem gewuenschten Bis-Datum,
+    // ist das keine Fehleingabe: dann beginnt der Abruf am Bis-Datum.
+    if ($fromDate > $toDate) {
+        if (trim((string)($data['from_date'] ?? '')) !== '') {
+            return null;
+        }
+        $fromDate = $toDate;
+    }
+    return [$fromDate, $toDate];
+}
+
+/**
+ * Offene FinTS-Aktion des Umsatzabrufs samt Zeitraum in der Session merken,
+ * bis der Benutzer die TAN liefert.
+ *
+ * @param string $stage 'login' = TAN fuer die Anmeldung, 'action' = TAN fuer den Abruf
+ */
+function fintsRememberPendingSync($fints, $action, int $bankAccountId, string $stage, string $fromDate, string $toDate): void {
+    fintsSessionStart();
+    $_SESSION['fints_action']          = serialize($action);
+    $_SESSION['fints_persist']         = $fints->persist();
+    $_SESSION['fints_bank_account_id'] = $bankAccountId;
+    $_SESSION['fints_stage']           = $stage;
+    $_SESSION['fints_from_date']       = $fromDate;
+    $_SESSION['fints_to_date']         = $toDate;
+}
+
+/**
+ * Zwischenstand des Umsatzabrufs aus der Session entfernen
+ */
+function fintsForgetPendingSync(): void {
+    unset(
+        $_SESSION['fints_action'], $_SESSION['fints_persist'], $_SESSION['fints_bank_account_id'],
+        $_SESSION['fints_stage'], $_SESSION['fints_from_date'], $_SESSION['fints_to_date']
+    );
+}
+
+/**
+ * Nach erfolgreicher Anmeldung: Konto suchen, Umsaetze fuer den Zeitraum
+ * anfordern und importieren — oder, wenn die Bank dafuer eine TAN verlangt,
+ * Aktion und Zeitraum merken und die TAN-Abfrage ausgeben.
+ *
+ * Gemeinsamer Weg fuer den Abruf ohne Anmelde-TAN (fintsSyncTransactions) und
+ * nach bestaetigter Anmelde-TAN (fintsSubmitTan): beide fragen so dasselbe
+ * Konto mit demselben Zeitraum ueber denselben Abrufweg an.
+ */
+function fintsRunStatementSync($fints, $db, array $config, int $bankAccountId, string $fromDate, string $toDate): void {
+    // Konten abrufen (HKSPA)
+    $getSepa = \Fhp\Action\GetSEPAAccounts::create();
+    $fints->execute($getSepa);
+
+    // Passendes Konto finden (IBAN oder Kontonummer)
+    $targetAccount = null;
+    foreach ($getSepa->getAccounts() as $account) {
+        if ($config['iban'] && fintsNormalizeIban($account->getIban()) === fintsNormalizeIban($config['iban'])) {
+            $targetAccount = $account;
+            break;
+        }
+        if ($config['account_number'] && $account->getAccountNumber() === $config['account_number']) {
+            $targetAccount = $account;
+            break;
+        }
+    }
+
+    if (!$targetAccount) {
+        resultInfo(false, 'ACCOUNT_NOT_FOUND', 'Bankkonto nicht im FinTS-Zugang gefunden');
+        return;
+    }
+
+    // Umsaetze abrufen — MT940 ueber HKKAZ, sonst CAMT ueber HKCAZ
+    $from = new \DateTime($fromDate);
+    $to   = new \DateTime($toDate);
+    $getStatement = fintsUseCamtStatements($fints, $targetAccount)
+        ? \Fhp\Action\GetStatementOfAccountXML::create($targetAccount, $from, $to)
+        : \Fhp\Action\GetStatementOfAccount::create($targetAccount, $from, $to);
+    $fints->execute($getStatement);
+
+    if ($getStatement->needsTan()) {
+        // TAN-Challenge: Aktion und Zeitraum merken. Die PIN wird NICHT in der
+        // Session gespeichert, der Benutzer schickt sie mit der TAN erneut.
+        fintsRememberPendingSync($fints, $getStatement, $bankAccountId, 'action', $fromDate, $toDate);
+        resultInfo(true, 'TAN_REQUIRED', fintsBuildTanResponse($fints, $getStatement));
+        return;
+    }
+
+    // Kein TAN noetig — Umsaetze direkt verarbeiten
+    fintsFinishStatementSync($fints, $db, $config, $bankAccountId, $getStatement, $fromDate, $toDate);
+}
+
+/**
+ * Ist die Aktion ein Umsatzabruf (MT940 oder CAMT)?
+ */
+function fintsIsStatementAction($action): bool {
+    return $action instanceof \Fhp\Action\GetStatementOfAccount
+        || $action instanceof \Fhp\Action\GetStatementOfAccountXML;
+}
+
+/**
+ * Abgeschlossenen Umsatzabruf importieren, Geraete-Vertrauen sichern und das
+ * Ergebnis ausgeben. Zeitraum = der angefragte, er steht so im Importprotokoll.
+ */
+function fintsFinishStatementSync($fints, $db, array $config, int $bankAccountId, $action, ?string $fromDate, ?string $toDate): void {
+    if ($action instanceof \Fhp\Action\GetStatementOfAccountXML) {
+        require_once __DIR__.'/lib/camt.php';
+        $rows = camtBookedRows($action->getBookedXML(), (string)($config['iban'] ?? ''), (string)($config['account_number'] ?? ''));
+        $importedCount = importBankTransactionRows($db, $bankAccountId, $rows, $fromDate, $toDate);
+    } else {
+        $importedCount = importFintsStatements($db, $bankAccountId, $action->getStatement()->getStatements(), $fromDate, $toDate);
+    }
+
+    // Sync-Zeitpunkt + Device-Trust-State aktualisieren
+    fintsPersistTrustState($fints, $db, $bankAccountId);
+
+    resultInfo(true, 'Synchronisiert', [
+        'imported_count' => $importedCount,
+        'from_date' => $fromDate,
+        'to_date' => $toDate
+    ]);
+}
+
+/**
+ * Umsaetze als CAMT ueber HKCAZ statt als MT940 ueber HKKAZ abrufen?
+ *
+ * MT940 bleibt der Standard, damit sich fuer Banken, bei denen der Abruf
+ * laeuft, nichts aendert. CAMT wird genommen, wenn die Bank HKCAZ anbietet und
+ *   - keine HKKAZ-Version anbietet, die die Bibliothek kann (BPD ohne HIKAZS), oder
+ *   - das gewaehlte Konto laut UPD HKCAZ darf, HKKAZ aber nicht.
+ *
+ * @param \Fhp\FinTs             $fints   angemeldete FinTS-Instanz
+ * @param \Fhp\Model\SEPAAccount $account das gewaehlte Konto
+ */
+function fintsUseCamtStatements($fints, $account): bool {
+    try {
+        $bpd = $fints->getBpd();
+        if ($bpd->getLatestSupportedParameters('HICAZS') === null) {
+            return false;
+        }
+        if ($bpd->getLatestSupportedParameters('HIKAZS') === null) {
+            return true;
+        }
+        // Die UPD gibt die Bibliothek nicht heraus, sie reicht sie nur an die
+        // Aktionen durch. Laesst sie sich nicht lesen, bleibt es bei MT940.
+        $upd = \Closure::bind(fn() => $this->upd ?? null, $fints, \Fhp\FinTs::class)();
+        return $upd instanceof \Fhp\Protocol\UPD
+            && $upd->isRequestSupportedForAccount($account, 'HKCAZ')
+            && !$upd->isRequestSupportedForAccount($account, 'HKKAZ');
+    } catch (\Throwable $e) {
+        fintsLog('Abrufweg nicht bestimmbar, es bleibt bei HKKAZ', ['message' => $e->getMessage()], DLOG_WRN);
+        return false;
     }
 }
 
@@ -2126,124 +2252,222 @@ function fintsLogException($op, \Throwable $e, array $context = []) {
 // ════════════════════════════════════════════════════════════
 
 /**
- * Importiert FinTS-Kontoauszuege in bank_transactions
- * Duplikate werden anhand von Datum + Betrag + Verwendungszweck erkannt
+ * Importiert FinTS-Kontoauszuege (MT940) in bank_transactions
+ *
+ * Wandelt die Umsaetze der Bibliothek in Umsatzzeilen und uebergibt sie an
+ * importBankTransactionRows() — dort steht die Dublettenregel.
  *
  * @param object $db               Datenbankverbindung
  * @param int    $bankAccountId    Bankkonto-ID
  * @param array  $statements       FinTS-Kontoauszuege
- * @param string $fromDate         Von-Datum
- * @param string $toDate           Bis-Datum
+ * @param string $fromDate         Von-Datum des Abrufs (fuer das Importprotokoll)
+ * @param string $toDate           Bis-Datum des Abrufs (fuer das Importprotokoll)
  * @return int   Anzahl importierter Umsaetze
  */
 function importFintsStatements($db, $bankAccountId, $statements, $fromDate, $toDate) {
-    // Import-Log erstellen
-    $log = $db->getOne(<<<SQL
-        INSERT INTO bank_import_log (
-            bank_account_id, from_date, to_date, import_source
-        ) VALUES (
-            :bank_account_id, :from_date, :to_date, 'fints'
-        )
-        RETURNING id
-    SQL, [
-        'bank_account_id' => $bankAccountId,
-        'from_date' => $fromDate,
-        'to_date' => $toDate
-    ]);
-
-    $importId = $log['id'];
-    $importedCount = 0;
-
-    // Waehrungs-ID fuer EUR holen (Fallback)
-    $eurCurrency = $db->getOne("SELECT id FROM currencies WHERE name = 'EUR' LIMIT 1");
-    $currencyId = $eurCurrency ? $eurCurrency['id'] : 1;
-
+    $rows = [];
     foreach ($statements as $statement) {
         foreach ($statement->getTransactions() as $transaction) {
+            // Nur gebuchte Umsaetze — vorgemerkte koennen sich bis zur Buchung noch aendern
+            if (!$transaction->getBooked()) {
+                continue;
+            }
             // getAmount() liefert in phpFinTS 3.x immer einen positiven Betrag.
             // Vorzeichen steht separat in getCreditDebit() ('credit'/'debit'
             // via Transaction::CD_CREDIT / CD_DEBIT — keine einzelnen Buchstaben).
             $rawAmount = abs((float)$transaction->getAmount());
             $isDebit = $transaction->getCreditDebit() === \Fhp\Model\StatementOfAccount\Transaction::CD_DEBIT;
-            $amount = $isDebit ? -$rawAmount : $rawAmount;
             $transdate = $transaction->getBookingDate() ? $transaction->getBookingDate()->format('Y-m-d') : date('Y-m-d');
-            $valutadate = $transaction->getValutaDate() ? $transaction->getValutaDate()->format('Y-m-d') : $transdate;
-            $purpose = $transaction->getMainDescription() ?? '';
-            $remoteName = $transaction->getName() ?? '';
-            $remoteIban = $transaction->getAccountNumber() ?? '';
-            $remoteBic = $transaction->getBankCode() ?? '';
-            $endToEndId = $transaction->getEndToEndID() ?? '';
-            // getPrimanota() aus 2.x heisst jetzt getPN() und liefert int
-            $primanota = (string)($transaction->getPN() ?: '');
-            $bookingKey = $transaction->getBookingCode() ?? '';
-
-            // Duplikaterkennung: gleicher Tag + Betrag + Verwendungszweck + Konto
-            $existing = $db->getOne(<<<SQL
-                SELECT id FROM bank_transactions
-                WHERE local_bank_account_id = :account_id
-                  AND transdate = :transdate
-                  AND amount = :amount
-                  AND COALESCE(purpose, '') = :purpose
-                  AND COALESCE(end_to_end_id, '') = :end_to_end_id
-                LIMIT 1
-            SQL, [
-                'account_id' => $bankAccountId,
-                'transdate' => $transdate,
-                'amount' => $amount,
-                'purpose' => $purpose,
-                'end_to_end_id' => $endToEndId
-            ]);
-
-            if ($existing) {
-                continue; // Duplikat ueberspringen
-            }
-
-            $db->execute(<<<SQL
-                WITH ins AS (
-                    INSERT INTO bank_transactions (
-                        local_bank_account_id, transdate, valutadate, amount,
-                        remote_name, remote_bank_code, remote_account_number,
-                        purpose, transaction_code,
-                        end_to_end_id, currency_id
-                    ) VALUES (
-                        :account_id, :transdate, :valutadate, :amount,
-                        :remote_name, :remote_bank_code, :remote_account_number,
-                        :purpose, :transaction_code,
-                        :end_to_end_id, :currency_id
-                    ) RETURNING id
-                )
-                INSERT INTO bank_transactions_ext (bank_transaction_id, match_status)
-                SELECT id, 'unmatched' FROM ins
-            SQL, [
-                'account_id' => $bankAccountId,
-                'transdate' => $transdate,
-                'valutadate' => $valutadate,
-                'amount' => $amount,
-                'remote_name' => $remoteName,
-                'remote_bank_code' => $remoteBic,
-                'remote_account_number' => $remoteIban,
-                'purpose' => $purpose,
-                'transaction_code' => $bookingKey,
-                'end_to_end_id' => $endToEndId,
-                'currency_id' => $currencyId,
-            ]);
-
-            $importedCount++;
+            $rows[] = [
+                'transdate'             => $transdate,
+                'valutadate'            => $transaction->getValutaDate() ? $transaction->getValutaDate()->format('Y-m-d') : $transdate,
+                'amount'                => ($isDebit ? '-' : '') . number_format($rawAmount, 2, '.', ''),
+                'remote_name'           => $transaction->getName() ?? '',
+                'remote_bank_code'      => $transaction->getBankCode() ?? '',
+                'remote_account_number' => $transaction->getAccountNumber() ?? '',
+                'purpose'               => $transaction->getMainDescription() ?? '',
+                'transaction_code'      => $transaction->getBookingCode() ?? '',
+                'end_to_end_id'         => $transaction->getEndToEndID() ?? '',
+            ];
         }
     }
 
-    // Import-Log aktualisieren
-    $db->execute(
-        "UPDATE bank_import_log SET transaction_count = :count WHERE id = :id",
-        ['count' => $importedCount, 'id' => $importId]
-    );
+    return importBankTransactionRows($db, intval($bankAccountId), $rows, $fromDate, $toDate);
+}
+
+/**
+ * Abgerufene Bankumsaetze uebernehmen — ohne Dubletten und ohne echte Umsaetze
+ * zu verschlucken. Schreibt das Importprotokoll und stoesst den Abgleich der
+ * offenen Ueberweisungen an.
+ *
+ * Dublettenregel: Umsaetze mit gleichem Buchungstag, Betrag, Verwendungszweck
+ * und End-to-End-ID bilden eine Gruppe. Die Bank liefert einen Buchungstag
+ * immer vollstaendig, deshalb zaehlt die ANZAHL: stehen in der Lieferung mehr
+ * Umsaetze einer Gruppe als schon gespeichert sind, werden genau so viele
+ * angelegt, wie fehlen.
+ *   - Zwei echte Zahlungen mit denselben sichtbaren Merkmalen bleiben zwei
+ *     Umsaetze (frueher fand die zweite die erste und fiel weg).
+ *   - Ein wiederholter oder ueberlappender Abruf legt nichts doppelt an.
+ *   - Welche Umsaetze der Gruppe fehlen, entscheidet das Gegenkonto
+ *     (Kontonummer/IBAN und Name): angelegt werden zuerst die, deren Gegenkonto
+ *     noch nicht gespeichert ist. Kam nach einem frueheren Abruf am selben Tag
+ *     eine gleich aussehende Zahlung an einen ANDEREN Empfaenger dazu, wird also
+ *     diese angelegt und nicht die schon vorhandene verdoppelt.
+ *   - Altbestand, dessen Gegenkonto anders geschrieben ist, zaehlt in der
+ *     Gruppe mit — daraus entsteht keine Dublette.
+ *
+ * Eine eindeutige Bankreferenz geht nicht ein: MT940 liefert sie nicht
+ * verlaesslich (meist NONREF), und die bereits gespeicherten Umsaetze haben
+ * keine — ein Schluessel, der dem Bestand fehlt, wuerde beim naechsten Abruf
+ * alles verdoppeln.
+ *
+ * @param object      $db            Datenbankverbindung
+ * @param int         $bankAccountId Bankkonto-ID
+ * @param array[]     $rows          Umsatzzeilen: transdate, valutadate, amount (mit Vorzeichen, Dezimalpunkt),
+ *                                   remote_name, remote_bank_code, remote_account_number, purpose,
+ *                                   transaction_code, end_to_end_id
+ * @param string|null $fromDate      Von-Datum des Abrufs (Importprotokoll)
+ * @param string|null $toDate        Bis-Datum des Abrufs (Importprotokoll)
+ * @param string      $source        Quelle fuer das Importprotokoll
+ * @return int Anzahl neu angelegter Umsaetze
+ */
+function importBankTransactionRows($db, int $bankAccountId, array $rows, ?string $fromDate, ?string $toDate, string $source = 'fints'): int {
+    // Texte der Bank: gueltiges UTF-8 ohne NUL-Zeichen, sonst lehnt jsonb sie ab
+    $rows = array_map(function ($row) {
+        return array_map(fn($value) => is_string($value) ? str_replace("\0", '', fintsToUtf8($value)) : $value, $row);
+    }, array_values($rows));
+
+    $db->beginTransaction();
+    try {
+        // Zwei gleichzeitige Abrufe desselben Kontos nacheinander abarbeiten —
+        // sonst saehe keiner die Umsaetze des anderen und beide legten sie an.
+        // Die Sperre faellt mit dem Ende der Transaktion.
+        $db->getOne(
+            "SELECT pg_advisory_xact_lock(hashtext('bank_transactions_import'), :account_id::integer)",
+            ['account_id' => $bankAccountId]
+        );
+
+        $result = $db->getOne(<<<SQL
+            WITH eingabe AS (
+                SELECT :account_id::integer AS account_id,
+                       :from_date::date     AS from_date,
+                       :to_date::date       AS to_date,
+                       :source::text        AS source,
+                       :rows::jsonb         AS zeilen,
+                       COALESCE((SELECT id FROM currencies WHERE name = 'EUR' LIMIT 1),
+                                (SELECT MIN(id) FROM currencies)) AS currency_id
+            ),
+            lieferung AS (
+                SELECT e.ord,
+                       (e.r->>'transdate')::date                                         AS transdate,
+                       COALESCE((e.r->>'valutadate')::date, (e.r->>'transdate')::date)   AS valutadate,
+                       (e.r->>'amount')::numeric(15,5)                                   AS amount,
+                       COALESCE(e.r->>'remote_name', '')                                 AS remote_name,
+                       COALESCE(e.r->>'remote_bank_code', '')                            AS remote_bank_code,
+                       COALESCE(e.r->>'remote_account_number', '')                       AS remote_account_number,
+                       COALESCE(e.r->>'purpose', '')                                     AS purpose,
+                       COALESCE(e.r->>'transaction_code', '')                            AS transaction_code,
+                       COALESCE(e.r->>'end_to_end_id', '')                               AS end_to_end_id
+                FROM eingabe, jsonb_array_elements(eingabe.zeilen) WITH ORDINALITY AS e(r, ord)
+            ),
+            lieferung_k AS (
+                -- Gegenkonto vergleichbar: Konto nur Buchstaben/Ziffern gross, Name klein mit einfachen Leerzeichen
+                SELECT l.*,
+                       upper(regexp_replace(l.remote_account_number, '[^A-Za-z0-9]', '', 'g')) AS konto_key,
+                       lower(btrim(regexp_replace(l.remote_name, '\s+', ' ', 'g')))            AS name_key
+                FROM lieferung l
+            ),
+            bestand AS (
+                SELECT bt.transdate, bt.amount,
+                       COALESCE(bt.purpose, '')       AS purpose,
+                       COALESCE(bt.end_to_end_id, '') AS end_to_end_id,
+                       upper(regexp_replace(COALESCE(bt.remote_account_number, ''), '[^A-Za-z0-9]', '', 'g')) AS konto_key,
+                       lower(btrim(regexp_replace(COALESCE(bt.remote_name, ''), '\s+', ' ', 'g')))            AS name_key
+                FROM bank_transactions bt
+                WHERE bt.local_bank_account_id = (SELECT account_id FROM eingabe)
+                  AND bt.transdate IN (SELECT DISTINCT transdate FROM lieferung)
+            ),
+            bestand_gruppe AS (
+                SELECT transdate, amount, purpose, end_to_end_id, COUNT(*) AS vorhanden
+                FROM bestand GROUP BY 1, 2, 3, 4
+            ),
+            bestand_gegenkonto AS (
+                SELECT transdate, amount, purpose, end_to_end_id, konto_key, name_key, COUNT(*) AS vorhanden
+                FROM bestand GROUP BY 1, 2, 3, 4, 5, 6
+            ),
+            bewertet AS (
+                SELECT l.*,
+                       COUNT(*) OVER (PARTITION BY l.transdate, l.amount, l.purpose, l.end_to_end_id) AS geliefert,
+                       COALESCE(g.vorhanden, 0)                                                         AS vorhanden,
+                       -- TRUE: dieses Gegenkonto steht in der Gruppe noch nicht (oft genug) im Bestand
+                       ROW_NUMBER() OVER (PARTITION BY l.transdate, l.amount, l.purpose, l.end_to_end_id,
+                                                       l.konto_key, l.name_key
+                                          ORDER BY l.ord) > COALESCE(k.vorhanden, 0)                    AS gegenkonto_neu
+                FROM lieferung_k l
+                LEFT JOIN bestand_gruppe g
+                       ON g.transdate = l.transdate AND g.amount = l.amount
+                      AND g.purpose = l.purpose AND g.end_to_end_id = l.end_to_end_id
+                LEFT JOIN bestand_gegenkonto k
+                       ON k.transdate = l.transdate AND k.amount = l.amount
+                      AND k.purpose = l.purpose AND k.end_to_end_id = l.end_to_end_id
+                      AND k.konto_key = l.konto_key AND k.name_key = l.name_key
+            ),
+            auswahl AS (
+                -- Je Gruppe die fehlende Anzahl, Umsaetze mit neuem Gegenkonto zuerst
+                SELECT b.*,
+                       ROW_NUMBER() OVER (PARTITION BY b.transdate, b.amount, b.purpose, b.end_to_end_id
+                                          ORDER BY b.gegenkonto_neu DESC, b.ord) AS rang
+                FROM bewertet b
+            ),
+            neu AS (
+                INSERT INTO bank_transactions (
+                    local_bank_account_id, transdate, valutadate, amount,
+                    remote_name, remote_bank_code, remote_account_number,
+                    purpose, transaction_code,
+                    end_to_end_id, currency_id
+                )
+                SELECT e.account_id, a.transdate, a.valutadate, a.amount,
+                       a.remote_name, a.remote_bank_code, a.remote_account_number,
+                       a.purpose, a.transaction_code,
+                       a.end_to_end_id, e.currency_id
+                FROM auswahl a
+                CROSS JOIN eingabe e
+                WHERE a.rang <= a.geliefert - a.vorhanden
+                ORDER BY a.ord
+                RETURNING id
+            ),
+            ext AS (
+                INSERT INTO bank_transactions_ext (bank_transaction_id, match_status)
+                SELECT id, 'unmatched' FROM neu
+                RETURNING 1
+            ),
+            protokoll AS (
+                INSERT INTO bank_import_log (bank_account_id, from_date, to_date, import_source, transaction_count)
+                SELECT e.account_id, e.from_date, e.to_date, e.source, (SELECT COUNT(*) FROM ext)
+                FROM eingabe e
+                RETURNING transaction_count
+            )
+            SELECT transaction_count AS imported FROM protokoll
+        SQL, [
+            'account_id' => $bankAccountId,
+            'from_date'  => $fromDate ?: null,
+            'to_date'    => $toDate ?: null,
+            'source'     => $source,
+            'rows'       => json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR),
+        ]);
+
+        $db->commit();
+    } catch (\Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
 
     // Status-Polling fuer offene Ueberweisungen: gerade importierte Buchungen
     // gegen 'submitted'-Auftraege matchen, danach abgelaufene Auftraege markieren.
     matchTransfersToTransactions($db, $bankAccountId);
     expireOldSubmittedTransfers($db, $bankAccountId);
 
-    return $importedCount;
+    return intval($result['imported'] ?? 0);
 }
 
 // ════════════════════════════════════════════════════════════

@@ -1,0 +1,147 @@
+// oserp-weiterleitung.ael — Telefoneinstellungen aus OpensourceERP
+//
+// Gehört nach /etc/asterisk/ und wird aus extensions.ael eingebunden:
+//     #include "oserp-weiterleitung.ael"
+// Einrichten: install/asterisk/weiterleitung-einrichten.sh
+//
+// Lässt eine Leitung klingeln und fragt vorher die Firmendatenbank, was dafür
+// gerade gilt (Firmenkonfiguration → Telefon): Weiterleitung aufs Handy,
+// Klingeldauer, Ansagetext, welche Telefone klingeln und ob der
+// Anrufbeantworter der Leitung eingeschaltet ist. Aufruf im Wählplan anstelle
+// von Dial(), nach ODBC_CALLIN:
+//
+//     &oserp-klingeln(Autoprofis,SIP/autoprofis1_fon&SIP/autoprofis2_fon,autoprofis1,45);
+//
+//     leitung   Name der Leitung wie bei ODBC_CALLIN (zweiter Parameter)
+//     telefone  Was klingelt, wenn in OpensourceERP keine Telefone gewählt sind
+//     amt       SIP-Gegenstelle, über die das Weiterleitungsziel angerufen wird
+//     dauer     Klingeldauer in Sekunden, wenn in OpensourceERP keine steht;
+//               leer = unbegrenzt
+//
+// DIALSTATUS steht danach wie nach einem Dial() bereit. ${oserp_ansage}
+// enthält den Ansagetext der Leitung für den Anrufbeantworter, leer = keiner
+// hinterlegt. Antwortet die Datenbank nicht, klingeln die Telefone wie gewohnt.
+//
+// Anrufbeantworter: Ist er in OpensourceERP an der Leitung eingeschaltet und
+// hebt niemand ab, spricht die Anlage den Ansagetext (oserp-ansage.agi) und
+// nimmt eine Nachricht auf. Lässt sich der Text nicht sprechen, kommt die
+// Standardansage der Telefonanlage. Danach ist der Anruf zu Ende: Was im
+// Wählplan der Leitung hinter dem Aufruf steht, läuft dann nicht mehr. Das
+// Postfach legt OpensourceERP in der voicemail.conf an (Abschnitt [oserp]);
+// fehlt es dort, geht der Anruf nach dem Klingeln weiter wie ohne
+// Anrufbeantworter. Ist für die Leitung keine Klingeldauer hinterlegt, klingelt
+// es mit eingeschaltetem Anrufbeantworter 30 Sekunden — auch wenn das Postfach
+// fehlt.
+
+macro oserp-klingeln( leitung, telefone, amt, dauer ) {
+	Set(ARRAY(fwd_number,fwd_mode,fwd_delay,line_ring,oserp_ansage,line_phones,oserp_mailbox)=${ODBC_CALLLINE(${leitung},${UNIQUEID})});
+	Set(oserp_ring=${IF($["${line_ring}" != ""]?${line_ring}:${dauer})});
+	Set(oserp_phones=${IF($["${line_phones}" != ""]?${line_phones}:${telefone})});
+	if ("${oserp_mailbox}" != "" & "${oserp_ring}" = "") {
+		// Ohne Klingeldauer käme der Anrufbeantworter nie an die Reihe
+		Set(oserp_ring=30);
+	}
+	if ("${fwd_number}" = "") {
+		if ("${oserp_phones}" = "") {
+			// Weder Telefon noch Weiterleitung: niemand erreichbar
+			Set(DIALSTATUS=CHANUNAVAIL);
+		} else {
+			Dial(${oserp_phones},${oserp_ring});
+		}
+	} else {
+		if ("${oserp_phones}" = "") {
+			// Ohne Telefone bleibt nur das Ziel
+			Set(fwd_mode=immediate);
+		}
+		switch (${fwd_mode}) {
+		case parallel:
+			// Telefone und Ziel klingeln gleichzeitig
+			Dial(${oserp_phones}&SIP/${fwd_number}@${amt},${oserp_ring});
+			break;
+		case no_answer:
+			// Erst die Telefone, ohne Annahme danach das Ziel
+			Dial(${oserp_phones},${fwd_delay});
+			if ("${DIALSTATUS}" != "ANSWER") {
+				Dial(SIP/${fwd_number}@${amt},${oserp_ring});
+			}
+			break;
+		default:
+			// Nur das Ziel klingelt
+			Dial(SIP/${fwd_number}@${amt},${oserp_ring});
+		}
+	}
+	if ("${oserp_mailbox}" != "" & "${DIALSTATUS}" != "ANSWER") {
+		// Den verpassten Anruf gleich melden: legt der Anrufer während der
+		// Ansage auf, kommt der Wählplan nicht mehr dazu
+		Set(cstatus=${ODBC_CALLSTATUS(${UNIQUEID},${DIALSTATUS})});
+		if ("${VM_INFO(${oserp_mailbox},exists)}" = "1") {
+			Set(OSERP_ANSAGE=);
+			if (${LEN(${oserp_ansage})} > 0) {
+				// Bis die Ansage bereitliegt, hört der Anrufer weiter das
+				// Freizeichen; das Skript nimmt den Anruf an, bevor es spricht
+				Ringing();
+				AGI(oserp-ansage.agi,"${oserp_ansage}",,1.2);
+			}
+			if ("${OSERP_ANSAGE}" = "OK") {
+				// Die Ansage ist gesprochen: nur noch der Signalton
+				VoiceMail(${oserp_mailbox},s);
+			} else {
+				// Ohne gesprochene Ansage: Standardansage der Telefonanlage
+				Answer();
+				Wait(1);
+				VoiceMail(${oserp_mailbox});
+			}
+			// Mit dem Anrufbeantworter endet der Anruf — auch wenn der Wählplan
+			// der Leitung danach noch eine eigene Ansage vorsieht
+			Hangup();
+		}
+	}
+	return;
+}
+
+// ── Leitungen und Telefone ohne eigenen Eintrag im Wählplan ──────────
+//
+// Was in OpensourceERP unter Firmenkonfiguration → Telefon → SIP-Zugänge neu
+// angelegt wird, läuft über die beiden folgenden Kontexte und braucht keine
+// Änderung am Wählplan.
+
+// Eingehend: eine neue Leitung steht in der sip.conf mit context=oserp-eingang.
+// Die Leitung heißt wie ihr SIP-Zugang (callbackextension, mindestens zwei
+// Zeichen); welche Telefone klingeln, steht in OpensourceERP an der Leitung.
+context oserp-eingang {
+	_[A-Za-z0-9]. => {
+		// Legt der Anrufer auf, solange es klingelt, kommt der Wählplan nicht
+		// mehr dazu, den Anruf als verpasst zu melden: Das holt oserp-aufgelegt nach
+		Set(CHANNEL(hangup_handler_push)=oserp-aufgelegt,s,1);
+		Set(ARRAY(kdname)=${ODBC_CALLIN(${CALLERID(num)},${EXTEN},${UNIQUEID})});
+		Set(CALLERID(name)=${kdname});
+		MixMonitor(von_${kdname}_zu_${EXTEN}_${STRFTIME(${EPOCH},GMT,%F_%T)}${UNIQUEID}.wav,ab);
+		&oserp-klingeln(${EXTEN},,${EXTEN},);
+		Set(cstatus=${ODBC_CALLSTATUS(${UNIQUEID},${DIALSTATUS})});
+	}
+}
+
+// Läuft, wenn ein Anruf endet, der über oserp-eingang hereinkam: Hat der
+// Anrufer beim Klingeln aufgelegt, wird der Anruf als verpasst gemeldet.
+context oserp-aufgelegt {
+	s => {
+		if ("${DIALSTATUS}" = "CANCEL") {
+			Set(cstatus=${ODBC_CALLSTATUS(${UNIQUEID},${DIALSTATUS})});
+		}
+		Return();
+	}
+}
+
+// Ausgehend: ein Telefon, das über eine solche Leitung hinaustelefoniert, steht
+// in der sip.conf mit context=oserp-telefon und setvar=OSERP_LEITUNG=<Leitung>.
+context oserp-telefon {
+	_X. => {
+		Set(test=${ODBC_CALLOUT(${OSERP_LEITUNG},${EXTEN},${UNIQUEID})});
+		MixMonitor(${OSERP_LEITUNG}_zu_${EXTEN}_${STRFTIME(${EPOCH},GMT,%F_%T)}${UNIQUEID}.wav,ab);
+		Dial(SIP/${EXTEN}@${OSERP_LEITUNG});
+		Set(cstatus=${ODBC_CALLSTATUS(${UNIQUEID},${DIALSTATUS})});
+	}
+	h => {
+		Set(cstatus=${ODBC_CALLSTATUS(${UNIQUEID},${DIALSTATUS})});
+	}
+}

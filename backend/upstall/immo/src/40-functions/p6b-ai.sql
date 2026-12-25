@@ -215,7 +215,7 @@ BEGIN
     v_st := immo_ai_consent_status(v_owner, immo_ai_kind_scope(p_kind), v_prov);
     v_ext := (v_st ->> 'is_external')::boolean;
     IF NOT (v_st ->> 'enabled')::boolean THEN
-        PERFORM immo_raise('ai_disabled', 'Die KI-Funktionen sind ausgeschaltet (Einstellung ai_enabled)', v_st);
+        PERFORM immo_raise('ai_disabled', 'Die KI-Funktionen sind ausgeschaltet; sie lassen sich in den Einstellungen einschalten', v_st);
     END IF;
     IF v_ext AND v_st ->> 'consent_id' IS NULL THEN
         PERFORM immo_raise('ai_consent_missing', 'Es liegt keine gültige Einwilligung zur Übermittlung an den KI-Anbieter vor', v_st);
@@ -608,7 +608,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'KI-Auftrag nicht gefunden', jsonb_build_object('job_id', p_job_id)); END IF;
     IF j.status_code NOT IN ('running', 'queued') THEN PERFORM immo_raise('ai_job_state', 'Der Auftrag nimmt kein Ergebnis mehr an', jsonb_build_object('job_id', p_job_id, 'status_code', j.status_code)); END IF;
     IF p_response IS NULL OR jsonb_typeof(p_response) <> 'object' THEN
-        PERFORM immo_raise('ai_response_invalid', 'Die Antwort ist kein JSON-Objekt', jsonb_build_object('job_id', p_job_id));
+        PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar; bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
     END IF;
     IF j.document_id IS NOT NULL THEN SELECT * INTO d FROM documents_immo WHERE id = j.document_id; END IF;
     v_schema_hash := immo_ai_schema(p_job_id) ->> 'schema_hash';
@@ -619,7 +619,7 @@ BEGIN
         v_cls := immo_pj_text(p_response, 'document_type');
         v_ccf := immo_parse_number(p_response ->> 'confidence');
         IF v_cls IS NULL OR NOT EXISTS (SELECT 1 FROM document_types_immo WHERE code = v_cls AND active) THEN
-            PERFORM immo_raise('ai_response_invalid', 'Der erkannte Dokumenttyp ist nicht im Katalog', jsonb_build_object('document_type', v_cls));
+            PERFORM immo_raise('ai_response_invalid', 'Die KI hat eine Dokumentart erkannt, die es hier nicht gibt; bitte die Art von Hand wählen', jsonb_build_object('document_type', v_cls));
         END IF;
         INSERT INTO ai_extractions_immo (job_id, document_id, document_type_code, kind_code, status_code, schema_hash, classification, overall_confidence, raw_response, model, created_by)
         VALUES (p_job_id, j.document_id, v_cls, j.kind_code, 'proposed', v_schema_hash, jsonb_build_object('document_type', v_cls, 'confidence', v_ccf), v_ccf, p_response,
@@ -636,10 +636,10 @@ BEGIN
 
         IF j.kind_code IN ('extract', 'e_invoice_parse', 'form_fill') THEN
             IF jsonb_typeof(p_response -> 'fields') IS DISTINCT FROM 'array' THEN
-                PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keine Liste fields', jsonb_build_object('job_id', p_job_id));
+                PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (keine Felder erkannt); bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
             END IF;
             FOR f IN SELECT value FROM jsonb_array_elements(p_response -> 'fields') LOOP
-                IF jsonb_typeof(f) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Ein Feld der Antwort ist kein Objekt'); END IF;
+                IF jsonb_typeof(f) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (ein Feld ist unlesbar); bitte noch einmal versuchen'); END IF;
                 v_key := immo_pj_text(f, 'key');
                 SELECT * INTO tf FROM immo_ai_job_fields(p_job_id) x WHERE x.field_key = v_key LIMIT 1;
                 IF NOT FOUND THEN v_ignored := v_ignored + 1; CONTINUE; END IF;
@@ -656,10 +656,10 @@ BEGIN
             SELECT count(*) INTO v_noq FROM ai_extraction_fields_immo WHERE extraction_id = v_ext AND quote_verified IS FALSE;
         ELSIF j.kind_code = 'meter_photo' THEN
             IF jsonb_typeof(p_response -> 'meters') IS DISTINCT FROM 'array' THEN
-                PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keine Liste meters', jsonb_build_object('job_id', p_job_id));
+                PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (keine Zähler erkannt); bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
             END IF;
             FOR v_m IN SELECT value FROM jsonb_array_elements(p_response -> 'meters') LOOP
-                IF jsonb_typeof(v_m) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Ein Zähler der Antwort ist kein Objekt'); END IF;
+                IF jsonb_typeof(v_m) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (ein Zähler ist unlesbar); bitte noch einmal versuchen'); END IF;
                 v_mi := v_mi + 1;
                 v_conf := immo_parse_number(v_m ->> 'confidence');
                 v_prop := immo_ai_proposal(v_ext, 'meter#' || v_mi, 'reading_proposals_immo', 'handover', immo_pj_text(v_m, 'meter_number'));
@@ -681,7 +681,7 @@ BEGIN
                     PERFORM immo_ai_add_field(v_ext, v_prop, 'error_code', 1, v_m ->> 'error_code', NULL, v_conf, NULL, NULL, NULL, NULL, NULL, NULL, false, 'text');
                 END IF;
                 v_ri := 0;
-                IF v_m -> 'registers' IS NOT NULL AND jsonb_typeof(v_m -> 'registers') <> 'array' THEN PERFORM immo_raise('ai_response_invalid', 'registers ist keine Liste'); END IF;
+                IF v_m -> 'registers' IS NOT NULL AND jsonb_typeof(v_m -> 'registers') <> 'array' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (Zählwerke unlesbar); bitte noch einmal versuchen'); END IF;
                 FOR v_r IN SELECT value FROM jsonb_array_elements(COALESCE(v_m -> 'registers', '[]'::jsonb)) LOOP
                     v_ri := v_ri + 1;
                     v_conf := COALESCE(immo_parse_number(v_r ->> 'confidence'), immo_parse_number(v_m ->> 'confidence'));
@@ -698,7 +698,7 @@ BEGIN
             PERFORM immo_meter_photo_proposals(v_ext);
         ELSE
             -- Textergebnisse (Beratung, Entwurf, Zusammenfassung): nur als Vorschlagstext in der Auslesung, nie in Fachdaten
-            IF immo_pj_text(p_response, 'text') IS NULL THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keinen Text', jsonb_build_object('job_id', p_job_id)); END IF;
+            IF immo_pj_text(p_response, 'text') IS NULL THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war leer; bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id)); END IF;
             v_n := 1;
         END IF;
         UPDATE ai_extractions_immo SET overall_confidence = (SELECT round(avg(confidence), 3) FROM ai_extraction_fields_immo WHERE extraction_id = v_ext AND confidence IS NOT NULL) WHERE id = v_ext;

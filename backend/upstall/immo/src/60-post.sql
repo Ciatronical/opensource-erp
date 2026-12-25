@@ -83,3 +83,4 @@ UPDATE measure_modes_immo SET name = 'Zählerstand (Verbrauch = neuer Stand minu
 UPDATE measure_modes_immo SET name = 'Verbrauch direkt (die Ablesung ist der Verbrauch)' WHERE code = 'increment' AND name = 'Ereigniszähler (Ablesung ist der Verbrauch)';
 UPDATE measure_modes_immo SET name = 'Füllstand (Tank, Lager)' WHERE code = 'stock' AND name = 'Bestandsmessung (Tank, Lager)';
 UPDATE measure_modes_immo SET name = 'Summe je Zeitraum (fremde Abrechnung, Messdienst)' WHERE code = 'manual_total' AND name = 'Summenwert je Zeitraum (Fremdabrechnung, Messdienst)';
+UPDATE entity_types_immo SET name = 'Offene Frage' WHERE code = 'clarification' AND name = 'Klärungspunkt';

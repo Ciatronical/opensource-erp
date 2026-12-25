@@ -16,12 +16,26 @@ const BQ_MIN_IMAGE  = 40 * 1024;          // WhatsApp: kleinere Bilder sind kein
 const BQ_MIN_IMAGE_MAIL = 150 * 1024;     // Mail: Banner/Signaturen bleiben darunter, Belegfotos liegen darueber
 const BQ_INITIAL_DAYS = 30;               // erster Lauf: so weit zurueck
 
+// Verwendungen einer weiteren E-Mail-Adresse der Firma (config.purposes):
+// invoices = die Belegsuche holt Rechnungen ab, mailbox = Postfach im E-Mail-Programm.
+// Im E-Mail-Programm steht jede weitere Adresse (EMAIL_EXTRA_MAILBOX in mailer.php);
+// wählbar ist nur, ob dort auch Rechnungen abgeholt werden.
+const BQ_PURPOSES = ['invoices', 'mailbox'];
+
+// SQL-Bedingung (Tabelle beleg_quellen ohne Alias bzw. als q): Die Quelle gehört zur
+// Belegsuche. Nur ein Postfach, das ausschließlich anderen Zwecken dient, fällt heraus;
+// Quellen ohne Angabe sind Belegquellen aus der Zeit vor den Verwendungen.
+const BQ_IS_RECEIPT_SOURCE = "NOT (q.type = 'imap' AND q.config->'purposes' IS NOT NULL AND NOT jsonb_exists(q.config->'purposes', 'invoices'))";
+
 /**
  * Quellen + Einstellungen der Belegsuche laden. Beim ersten Aufruf werden die
  * naheliegenden Quellen angelegt: das eingerichtete Firmenpostfach, der
  * WhatsApp-Eingang und der Ordner <projekt>/belege.
  *
- * @param int $data['vendor_id'] nur Quellen dieses Lieferanten (optional)
+ * @param int  $data['vendor_id'] nur Quellen dieses Lieferanten (optional)
+ * @param bool $data['mailboxes'] nur Postfächer mit eigenen Zugangsdaten (optional) —
+ *                                die „Weiteren E-Mail-Adressen" der Firmenkonfiguration,
+ *                                auch die ohne Rechnungseingang; sonst nur Belegquellen
  * @testdata {}
  */
 function getBelegQuellen($data) {
@@ -30,14 +44,18 @@ function getBelegQuellen($data) {
 
     // Optional nur die Quellen eines Lieferanten (Reiter "Belegabruf" am Lieferanten)
     $vendorFilter = intval($data['vendor_id'] ?? 0);
+    $mailboxFilter = in_array((string)($data['mailboxes'] ?? ''), ['1', 't', 'true'], true) ? 1 : 0;
     $sources = $db->getAll(
         "SELECT q.id, q.type, q.name, q.active, q.config, (q.secret IS NOT NULL AND q.secret <> '') AS has_secret,
                 q.vendor_id, v.name AS vendor_name, q.last_run_at, q.last_status, q.last_message, q.last_found,
                 (SELECT count(*) FROM beleg_quellen_log l WHERE l.source_id = q.id AND l.result = 'imported') AS imported_total
          FROM beleg_quellen q LEFT JOIN vendor v ON v.id = q.vendor_id
          WHERE (:vid = 0 OR q.vendor_id = :vid2)
+           AND CASE WHEN :mb = 1
+                    THEN q.type = 'imap' AND COALESCE(q.config->>'use_company_mailbox', 'false') NOT IN ('true', '1')
+                    ELSE " . BQ_IS_RECEIPT_SOURCE . " END
          ORDER BY q.id",
-        [':vid' => $vendorFilter, ':vid2' => $vendorFilter]
+        [':vid' => $vendorFilter, ':vid2' => $vendorFilter, ':mb' => $mailboxFilter]
     );
     foreach ($sources as &$s) {
         $s['config'] = json_decode($s['config'] ?? '{}', true) ?: [];
@@ -83,7 +101,8 @@ function saveBelegQuelle($data) {
 
     $config = is_array($data['config'] ?? null) ? $data['config'] : [];
     // Nur bekannte Schluessel, keine Passwoerter in der Config
-    $allowed = ['imap' => ['use_company_mailbox', 'host', 'port', 'encryption', 'username', 'folder'],
+    $allowed = ['imap' => ['use_company_mailbox', 'host', 'port', 'encryption', 'username', 'folder', 'email', 'purpose', 'purposes',
+                           'smtp_host', 'smtp_port', 'smtp_encryption'],
                 'folder' => ['path', 'move_processed', 'recursive'],
                 'whatsapp' => [],
                 'portal' => ['url', 'username', 'download_all', 'recording_steps', 'recording_title', 'recording_at']];
@@ -94,6 +113,33 @@ function saveBelegQuelle($data) {
     }
     if ($type === 'imap' && empty($config['use_company_mailbox']) && (empty($config['host']) || empty($config['username']))) {
         resultInfo(false, 'VALIDATION_ERROR', 'IMAP-Server und Benutzername fehlen'); return;
+    }
+    if ($type === 'imap') {
+        // Weitere E-Mail-Adresse der Firma: Adresse und Verwendungen (BQ_PURPOSES)
+        $config['email'] = strtolower(trim((string)($config['email'] ?? '')));
+        if ($config['email'] === '') unset($config['email']);
+        elseif (!filter_var($config['email'], FILTER_VALIDATE_EMAIL)) { resultInfo(false, 'VALIDATION_ERROR', 'E-Mail-Adresse ist ungültig'); return; }
+
+        // Früher eine einzelne Verwendung (purpose) — heute eine Liste. Ohne Angabe ist
+        // die Quelle ein Rechnungseingang aus der Zeit vor den Verwendungen.
+        $given = is_array($config['purposes'] ?? null) ? $config['purposes']
+            : (isset($config['purpose']) ? [$config['purpose']] : null);
+        unset($config['purpose'], $config['purposes']);
+        if (!empty($config['use_company_mailbox'])) {
+            // Das Firmenpostfach steht ohnehin im E-Mail-Programm und ist dort eingerichtet
+            unset($config['smtp_host'], $config['smtp_port'], $config['smtp_encryption']);
+        } else {
+            // Eigene Zugangsdaten: immer auch ein Postfach im E-Mail-Programm
+            if ($given !== null) $config['purposes'] = array_values(array_intersect(BQ_PURPOSES, array_merge($given, ['mailbox'])));
+            // Postausgang: darf fehlen — dann gilt der des Firmenpostfachs bzw. er wird beim Senden ermittelt
+            $config['smtp_host'] = trim((string)($config['smtp_host'] ?? ''));
+            if ($config['smtp_host'] === '') {
+                unset($config['smtp_host'], $config['smtp_port'], $config['smtp_encryption']);
+            } else {
+                $config['smtp_port'] = intval($config['smtp_port'] ?? 0) ?: 465;
+                if (!in_array($config['smtp_encryption'] ?? '', ['ssl', 'starttls', 'none'], true)) $config['smtp_encryption'] = 'ssl';
+            }
+        }
     }
 
     $active   = in_array((string)($data['active'] ?? '1'), ['1', 't', 'true'], true);
@@ -161,15 +207,28 @@ function saveBelegsucheSettings($data) {
 
 /**
  * Verbindung/Zugriff einer Quelle pruefen, ohne etwas zu importieren.
- * @param int $data['id']  oder inline: type, config, secret
+ *
+ * Mit id wird die gespeicherte Quelle geprüft, mit type + config die Angaben aus
+ * dem Formular. Beides zusammen prüft die geänderten Angaben einer gespeicherten
+ * Quelle; bleibt das Passwort dabei leer, gilt das gespeicherte.
+ *
+ * @param int    $data['id']     gespeicherte Quelle (optional)
+ * @param string $data['type']   imap | folder | whatsapp | portal (Formular)
+ * @param array  $data['config'] Angaben aus dem Formular
+ * @param string $data['secret'] Passwort aus dem Formular (Klartext)
  * @testdata {"id": 1}
  */
 function testBelegQuelle($data) {
     $db = DbhCompany::begin();
-    $src = intval($data['id'] ?? 0) > 0 ? _bq_loadSource($db, intval($data['id'])) : [
-        'id' => 0, 'type' => $data['type'] ?? '', 'name' => $data['name'] ?? '', 'config' => $data['config'] ?? [],
-        'secret' => isset($data['secret']) && $data['secret'] !== '' ? secretEncrypt($data['secret']) : '', 'vendor_id' => null,
-    ];
+    $stored = intval($data['id'] ?? 0) > 0 ? _bq_loadSource($db, intval($data['id'])) : null;
+    if (is_array($data['config'] ?? null)) {
+        $src = [
+            'id' => 0, 'type' => $data['type'] ?? '', 'name' => $data['name'] ?? '', 'config' => $data['config'],
+            'secret' => ($data['secret'] ?? '') !== '' ? secretEncrypt((string)$data['secret']) : ($stored['secret'] ?? ''), 'vendor_id' => null,
+        ];
+    } else {
+        $src = $stored;
+    }
     if (!$src) { resultInfo(false, 'NOT_FOUND', 'Quelle nicht gefunden'); return; }
 
     try {
@@ -179,7 +238,21 @@ function testBelegQuelle($data) {
                 $folder = $src['config']['folder'] ?? 'INBOX';
                 $count = $imap->selectFolder($folder);
                 $imap->disconnect();
-                resultInfo(true, '', ['ok' => true, 'message' => "Verbunden, Ordner {$folder}: {$count} Nachrichten"]);
+                $message = "Verbunden, Ordner {$folder}: {$count} Nachrichten";
+                // Weitere E-Mail-Adresse mit hinterlegtem Postausgang: auch der muss stimmen
+                $c = $src['config'];
+                if (empty($c['use_company_mailbox']) && trim((string)($c['smtp_host'] ?? '')) !== '') {
+                    try {
+                        $smtp = new SmtpClient(trim((string)$c['smtp_host']), intval($c['smtp_port'] ?? 465), $c['smtp_encryption'] ?? 'ssl',
+                            (string)($c['username'] ?? ''), secretDecrypt($src['secret'] ?? ''));
+                        $smtp->testConnection();
+                    } catch (\Throwable $e) {
+                        resultInfo(true, '', ['ok' => false, 'part' => 'smtp', 'message' => 'Postausgang (SMTP): ' . $e->getMessage()]);
+                        return;
+                    }
+                    $message .= '; Postausgang erreichbar';
+                }
+                resultInfo(true, '', ['ok' => true, 'message' => $message]);
                 return;
             case 'folder':
                 $path = _bq_resolvePath($src['config']['path'] ?? '');
@@ -223,7 +296,9 @@ function runBelegSuche($data) {
     $only = intval($data['source_id'] ?? 0);
     $max  = intval($data['max_files'] ?? 0);
     $sources = $db->getAll(
-        "SELECT * FROM beleg_quellen WHERE (:only = 0 AND active) OR id = :only2 ORDER BY id",
+        "SELECT q.* FROM beleg_quellen q
+          WHERE ((:only = 0 AND q.active) OR q.id = :only2) AND " . BQ_IS_RECEIPT_SOURCE . "
+          ORDER BY q.id",
         [':only' => $only, ':only2' => $only]
     );
 
@@ -253,10 +328,14 @@ function runBelegSuche($data) {
         $out[] = array_merge(['id' => intval($src['id']), 'type' => $src['type'], 'name' => $src['name'], 'status' => $status, 'message' => $message], $stats);
     }
 
-    $db->execute(
-        "INSERT INTO defaults_oserp (key, value, mtime) VALUES ('belegsuche_last_run', :v, now()) ON CONFLICT (key) DO UPDATE SET value = :v, mtime = now()",
-        [':v' => date('Y-m-d H:i:s')]
-    );
+    // Nur der Lauf über alle Quellen zählt als Tageslauf — der Abruf einer einzelnen
+    // Quelle („Jetzt abrufen") darf den planmäßigen Lauf des Tages nicht ersetzen.
+    if ($only === 0) {
+        $db->execute(
+            "INSERT INTO defaults_oserp (key, value, mtime) VALUES ('belegsuche_last_run', :v, now()) ON CONFLICT (key) DO UPDATE SET value = :v, mtime = now()",
+            [':v' => date('Y-m-d H:i:s')]
+        );
+    }
     resultInfo(true, '', ['sources' => $out, 'imported' => array_sum(array_column($out, 'imported'))]);
 }
 

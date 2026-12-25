@@ -1,65 +1,192 @@
-id,field,pattern,value
-1,login_password,pass,
-2,login_password,pwd,
-3,login_password,haslo|hasło,
-4,login_password,kennwort,
-5,login_password,^pw$,
-6,login_username,user,
-7,login_username,login,
-8,login_username,mail,
-9,login_username,klient|customer|kunde,
-10,login_username,konto|account,
-11,login_username,name,
-12,number,(article|artikel|part|product|catalog|katalog|manufacturer|producer)[ _.-]?(number|nummer|nr|no|code)$,
-13,number,^(index|indeks|articleNumber|partNo|artnr|kod|symbol|mpn|reference|ref)$,
-14,number,(number|nummer|index|indeks)$,
-15,number,\.(code|kod|symbol)$|^(code|sku)$,
-16,key,^(sku|towkod|itemId|productId|articleId|id)$,
-17,key,(sku|[a-z]Id|_id)$,
-18,price,(customer|your|my|own|individual|purchase|buy|discount|client)[ _.]?price[ _.]?(net|netto),
-19,price,(ek|einkaufs?|netto|cena[ _]?netto|cenaNetto|net)[ _.]?(preis|price|cena),
-20,price,(price|preis|cena)[ _.]?(net|netto|ek|zakupu),
-21,price,(customer|your|my|own|individual|purchase|buy|discount|client|special)[ _.]?price,
-22,price,price\.(value|amount|net|netto)$,
-23,price,^(?!.*(list|old|base|gross|brutto|uvp|retail|suggest|catalog|group|unit|type|id$|curr|per|formatted)).*(price|preis|cena|cost|koszt),
-24,list_price,(list|uvp|retail|catalog|katalog|suggested|recommended|old|base|detal)[ _.]?(price|preis|cena),
-25,list_price,(price|preis|cena)[ _.]?(list|uvp|retail|catalog|detal|gross|brutto),
-26,list_price,(uvp|bruttopreis),
-27,currency,currency([ _.]?(code|id|symbol))?$|waehrung|währung|waluta,
-28,currency,\.(curr|iso)$,
-29,availability,(in[ _.]?stock|stock|bestand|lager|stan|onhand|inventory)([ _.]?(qty|quantity|level|amount|menge|status))?$,
-30,availability,(availab|verf(ü|ue)gbar|dost(ę|e)pn|lieferbar|deliverable),
-31,availability,(quantity|menge|ilo(ś|s)(ć|c)|qty)$,
-32,brand,(brand|marke|manufacturer|producer|producent|hersteller|maker|supplier)([ _.]?name)?$,
-33,brand,(brand|marke|manufacturer|producer|producent|hersteller|maker)\.,
-34,description,(short)?(description|beschreibung|bezeichnung|opis)$,
-35,description,^(name|nazwa|title|titel|bezeichnung|productName|articleName)$,
-36,description,(name|nazwa|title|titel)$,
-37,delivery,(delivery|liefer|dostaw|shipping|ship)[ _.]?(time|date|zeit|termin|datum|czas|days|tage),
-38,delivery,(eta|latestDeliveryDate|leadtime|lieferzeit),
-39,shipping,(shipping|versand|delivery|wysy(ł|l)k)[ _.]?(cost|price|kosten|koszt|fee),
-40,condition,^(condition|zustand|stan)$,
-41,url,^(url|link|href|itemWebUrl|detailUrl|productUrl)$,
-42,url,(web|detail|product|item)[ _]?(url|link)$,
-43,image,(image|bild|photo|zdj|thumb|img)([ _.]?(url|src))?$,
-44,image,(image|img|photo|thumb).*(url|src)$,
-45,price_text,"\d[\d\s.,]*\s?(€|EUR|PLN|zł|zl|USD|\$|CZK|Kč|GBP|£|CHF)(?!\p{L})",
-46,price_text,"(€|EUR|PLN|\$|GBP|£|CHF)\s?\d[\d\s.,]*",
-47,price_text,"^\D{0,4}\d{1,3}([.\s]?\d{3})*,\d{2}\D{0,4}$",
-48,currency_text,€|\bEUR\b,EUR
-49,currency_text,zł|\bPLN\b|\bzl\b,PLN
-50,currency_text,Kč|\bCZK\b,CZK
-51,currency_text,£|\bGBP\b,GBP
-52,currency_text,\bCHF\b,CHF
-53,currency_text,\bHUF\b|\bFt\b,HUF
-54,currency_text,\bRON\b|\blei\b,RON
-55,currency_text,\bUSD\b|\$,USD
-56,available_no,nicht (verf(ü|ue)gbar|lieferbar|vorr(ä|ae)tig|auf lager)|ausverkauft|vergriffen|kein(e)? (bestand|verf)|derzeit nicht,
-57,available_no,(out[ _]?of|not[ _]?in)[ _-]?stock|unavailable|not available|sold ?out,
-58,available_no,\bbrak\b|niedost(ę|e)pn|chwilowo,
-59,available_no,^(no|nein|nie|false|red|rot|czerwony|none|n)$,
-60,available_yes,(auf|ab) lager|verf(ü|ue)gbar|lieferbar|vorr(ä|ae)tig|sofort,
-61,available_yes,in[ _-]?stock|available|on hand,
-62,available_yes,dost(ę|e)pn|na stanie|w magazynie,
-63,available_yes,^(yes|ja|tak|true|green|gr(ü|ue)n|zielony|y|j)$,
-64,number_label,"^([\p{L}.\- ]{0,25}[ .-])?(nr|no|nummer|number|numer|sku|code|kod|indeks|index|mpn|oe|oem)\.?\s*[:#]?\s+",
+id,field,pattern,value,version
+1,login_password,pass,,db9a77025863
+2,login_password,pwd,,db9a77025863
+3,login_password,haslo|hasło,,db9a77025863
+4,login_password,kennwort,,db9a77025863
+5,login_password,^pw$,,db9a77025863
+6,login_username,user,,db9a77025863
+7,login_username,login,,db9a77025863
+8,login_username,mail,,db9a77025863
+9,login_username,klient|customer|kunde,,db9a77025863
+10,login_username,konto|account,,db9a77025863
+11,login_username,name,,db9a77025863
+12,number,(article|artikel|part|product|catalog|katalog|manufacturer|producer)[ _.-]?(number|nummer|nr|no|code)$,,db9a77025863
+13,number,^(index|indeks|articleNumber|partNo|artnr|kod|symbol|mpn|reference|ref)$,,db9a77025863
+14,number,(number|nummer|index|indeks)$,,db9a77025863
+15,number,\.(code|kod|symbol)$|^(code|sku)$,,db9a77025863
+16,key,^(sku|towkod|itemId|productId|articleId|id)$,,db9a77025863
+17,key,(sku|[a-z]Id|_id)$,,db9a77025863
+18,price,(customer|your|my|own|individual|purchase|buy|discount|client|wholesale|hurt)[ _.-]?price[ _.-]?(net|netto),,db9a77025863
+19,price,^(?!.*(list|uvp|retail|catalog|katalog|suggest|recommend|detal|gross|brutto|margin)).*(ek|einkaufs?|netto|cena[ _-]?netto|cenaNetto|net)[ _.-]?(preis|price|cena),,db9a77025863
+20,price,^(?!.*(list|uvp|retail|catalog|katalog|suggest|recommend|detal|gross|brutto|margin)).*(price|preis|cena)[ _.-]?(net|netto|ek|zakupu),,db9a77025863
+21,price,(customer|your|my|own|individual|purchase|buy|discount|client|special|wholesale|hurt)[ _.-]?price,,db9a77025863
+22,price,price\.(value|amount|net|netto)$,,db9a77025863
+23,price,^(?!.*(list|old|base|gross|brutto|uvp|retail|suggest|catalog|group|unit|type|id$|curr|per|formatted)).*(price|preis|cena|cost|koszt),,db9a77025863
+24,list_price,(list|uvp|retail|catalog|katalog|suggested|recommended|old|base|detal)[ _.-]?(price|preis|cena),,db9a77025863
+25,list_price,(price|preis|cena)[ _.-]?(list|uvp|retail|catalog|detal|gross|brutto),,db9a77025863
+26,list_price,(uvp|bruttopreis),,db9a77025863
+27,currency,currency([ _.-]?(code|id|symbol))?$|waehrung|währung|waluta,,db9a77025863
+28,currency,\.(curr|iso)$,,db9a77025863
+29,availability,(in[ _.-]?stock|stock|bestand|lager|stan|onhand|inventory)([ _.-]?(qty|quantity|level|amount|menge|status))?$,,db9a77025863
+30,availability,(availab|verf(ü|ue)gbar|dost(ę|e)pn|lieferbar|deliverable),,db9a77025863
+31,availability,(quantity|menge|ilo(ś|s)(ć|c)|qty)$,,db9a77025863
+32,brand,(brand|marke|manufacturer|producer|producent|hersteller|maker|supplier|dostawca)([ _.-]?(name|nazwa))?$,,db9a77025863
+33,brand,(brand|marke|manufacturer|producer|producent|hersteller|maker)\.,,db9a77025863
+34,description,(short)?(description|beschreibung|bezeichnung|opis)$,,db9a77025863
+35,description,^(name|nazwa|title|titel|bezeichnung|productName|articleName)$,,db9a77025863
+36,description,(name|nazwa|title|titel)$,,db9a77025863
+37,delivery,(delivery|liefer|dostaw|shipping|ship)[ _.-]?(time|date|zeit|termin|datum|czas|days|tage),,db9a77025863
+38,delivery,(?-i:(?<![A-Za-z])(eta|ETA)(?![A-Za-z])|[a-z]E(ta|TA)(?![a-z]))|latestDeliveryDate|leadtime|lieferzeit,,db9a77025863
+39,shipping,(shipping|versand|delivery|wysy(ł|l)k)[ _.-]?(cost|price|kosten|koszt|fee),,db9a77025863
+40,condition,^(condition|zustand|stan)$,,db9a77025863
+41,url,^(url|link|href|itemWebUrl|detailUrl|productUrl)$,,db9a77025863
+42,url,(web|detail|product|item)[ _-]?(url|link)$,,db9a77025863
+43,image,(image|bild|photo|zdj|thumb|img)([ _.]?(url|src))?$,,db9a77025863
+44,image,(image|img|photo|thumb).*(url|src)$,,db9a77025863
+45,price_text,"\d[\d\s.,]*\s?(€|EUR|PLN|zł|zl|USD|\$|CZK|Kč|GBP|£|CHF)(?!\p{L})",,db9a77025863
+46,price_text,"(€|EUR|PLN|\$|GBP|£|CHF)\s?\d[\d\s.,]*",,db9a77025863
+47,price_text,"^\D{0,4}\d{1,3}([.\s]?\d{3})*,\d{2}\D{0,4}$",,db9a77025863
+48,currency_text,€|\bEUR\b,EUR,db9a77025863
+49,currency_text,zł|\bPLN\b|\bzl\b,PLN,db9a77025863
+50,currency_text,Kč|\bCZK\b,CZK,db9a77025863
+51,currency_text,£|\bGBP\b,GBP,db9a77025863
+52,currency_text,\bCHF\b,CHF,db9a77025863
+53,currency_text,\bHUF\b|\bFt\b,HUF,db9a77025863
+54,currency_text,\bRON\b|\blei\b,RON,db9a77025863
+55,currency_text,\bUSD\b|\$,USD,db9a77025863
+56,available_no,"nicht (mehr |sofort |derzeit |aktuell |momentan |zurzeit )*(verf(ü|ue)gbar|lieferbar|vorr(ä|ae|a)tig|(auf|am|im) lager|lagernd)|ausverkauft|vergriffen|kein(e|en|er)? (lager)?(bestand|verf)|(derzeit|aktuell|momentan|zurzeit) nicht|lagerbestand:?\s*0(?![\d.,])",,db9a77025863
+57,available_no,(out[ _-]?of|not[ _-]?in)[ _-]?stock|unavailable|not available|sold[ _-]?out|(?<!\p{L})no[ _-]?stock(?!\p{L})|discontinued,,db9a77025863
+58,available_no,\bbrak\b|niedost(ę|e)pn|chwilowo|(?<!\p{L})nie ma(?!\p{L})|wyprzeda\p{L}*,,db9a77025863
+59,available_no,^(no|nein|nie|false|red|rot|czerwony|none|n|verkauft)$,,db9a77025863
+60,available_yes,(auf|ab) lager|verf(ü|ue)gbar(?!keit)|lieferbar(?!keit)|vorr(ä|ae|a)tig|sofort|(?<!\p{L})lagernd,,db9a77025863
+61,available_yes,in[ _-]?stock|available|on hand,,db9a77025863
+62,available_yes,dost(ę|e)pn(?!o(ś|s)(ć|c))|na stanie|w magazynie,,db9a77025863
+63,available_yes,^(yes|ja|tak|true|green|gr(ü|ue)n|zielony|y|j)$,,db9a77025863
+64,number_label,"^([\p{L}.\- ]{0,25}[ .-])?(nr|no|nummer|number|numer|sku|code|kod|indeks|index|mpn|oe|oem)\.?\s*[:#]?\s+",,db9a77025863
+65,available_yes,(^|\D)[1-9]\d*\s*(st(ü|ue)ck|stk\.?|szt\.?|pcs|pieces?)(?!\p{L}),,db9a77025863
+66,when_date,"(?<![\d.])(?<d>\d{1,2})\.\s?(?<m>\d{1,2})\.(?<y>\d{4}|\d{2})?(?!\d)",,db9a77025863
+67,when_date,(?<!\d)(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})(?!\d),,db9a77025863
+68,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(jan(uar|uary)?|stycz\p{L}*)(?!\p{L})(\s*(?<y>\d{4}))?",1,db9a77025863
+69,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(feb(ruar|ruary)?|lut(y|ego))(?!\p{L})(\s*(?<y>\d{4}))?",2,db9a77025863
+70,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(m(ä|ae)rz|mar(ch)?|marc(a|u)?|marzec)(?!\p{L})(\s*(?<y>\d{4}))?",3,db9a77025863
+71,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(apr(il)?|kwie(cie(ń|n)|tnia))(?!\p{L})(\s*(?<y>\d{4}))?",4,db9a77025863
+72,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(mai|may|maj(a)?)(?!\p{L})(\s*(?<y>\d{4}))?",5,db9a77025863
+73,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(jun(i|e)?|czerw(iec|ca))(?!\p{L})(\s*(?<y>\d{4}))?",6,db9a77025863
+74,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(jul(i|y)?|lip(iec|ca))(?!\p{L})(\s*(?<y>\d{4}))?",7,db9a77025863
+75,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(aug(ust)?|sierp(ie(ń|n)|nia))(?!\p{L})(\s*(?<y>\d{4}))?",8,db9a77025863
+76,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(sep(t|tember)?|wrze(sie(ń|n)|(ś|s)nia))(?!\p{L})(\s*(?<y>\d{4}))?",9,db9a77025863
+77,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(okt(ober)?|oct(ober)?|pa(ź|z)dziernik\p{L}*)(?!\p{L})(\s*(?<y>\d{4}))?",10,db9a77025863
+78,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(nov(ember)?|listopad\p{L}*)(?!\p{L})(\s*(?<y>\d{4}))?",11,db9a77025863
+79,when_date,"(?<!\d)(?<d>\d{1,2})\.?\s*(dez(ember)?|dec(ember)?|grud(zie(ń|n)|nia))(?!\p{L})(\s*(?<y>\d{4}))?",12,db9a77025863
+80,when_span,"(?<n>\d{1,3})(\s*(-|–|bis|to|do)\s*(?<m>\d{1,3}))?\s*(?<w>werk|arbeits|business\s|working\s|bank)?(tag|day)",1,db9a77025863
+81,when_span,"(?<n>\d{1,3})(\s*(-|–|bis|to|do)\s*(?<m>\d{1,3}))?\s*(dni|dzie(ń|n))(\s+(?<w>robocz))?",1,db9a77025863
+82,when_span,"(?<n>\d{1,2})(\s*(-|–|bis|to|do)\s*(?<m>\d{1,3}))?\s*(wochen?|weeks?|tygodni\p{L}*|tydzie(ń|n))",7,db9a77025863
+83,when_weekday,(?<!\p{L})(montag|monday|poniedzia(ł|l)ek)(?!\p{L}),1,db9a77025863
+84,when_weekday,(?<!\p{L})(dienstag|tuesday|wtorek)(?!\p{L}),2,db9a77025863
+85,when_weekday,(?<!\p{L})(mittwoch|wednesday|(ś|s)rod(a|ę|e))(?!\p{L}),3,db9a77025863
+86,when_weekday,(?<!\p{L})(donnerstag|thursday|czwartek)(?!\p{L}),4,db9a77025863
+87,when_weekday,(?<!\p{L})(freitag|friday|pi(ą|a)tek)(?!\p{L}),5,db9a77025863
+88,when_weekday,(?<!\p{L})(samstag|sonnabend|saturday|sobot(a|ę|e))(?!\p{L}),6,db9a77025863
+89,when,(ü|ue)bermorgen|pojutrze|day after tomorrow|48\s?(h(?!\p{L})|std|stunden|godz),2,db9a77025863
+90,when,(?<!\p{L})morgen(?!\p{L})|tomorrow|next (working |business )?day|(?<!\p{L})jutro|n(ä|ae)chste[nr]? (werk|arbeits)?tag|24\s?(h(?!\p{L})|std|stunden|godz),1,db9a77025863
+91,when,72\s?(h(?!\p{L})|std|stunden|godz),3,db9a77025863
+92,when,(?<!\p{L})heute(?!\p{L})|sofort|(ab|auf) lager|lagernd|in (ihrer|der|unserer|deiner) filiale|today|same day|in stock|in your branch|od r(ę|e)ki|(?<!\p{L})dzi(ś|s)(iaj)?(?!\p{L})|na stanie|w magazynie|w oddziale|w (twojej |waszej |naszej )?filii|(?<!\p{L})(?<!order\s|buy\s|shop\s|get\s|call\s|book\s|apply\s|click\s)(now|immediately|right away)(?!\p{L}),0,db9a77025863
+93,tier_qty,"(?<more>[>≥]|(ü|ue)ber\s|mehr als\s|more than\s|over\s|ponad\s|powy(ż|z)ej\s)?\s*(?<q>\d{1,5})\s*(?<plus>\+)?\s*(st(ü|ue)ck|stk\.?|szt\.?|pcs\.?|pieces?|pc(?!\p{L})|x(?!\p{L}))",,db9a77025863
+94,when_dispatch,versand(fertig|bereit)|versand\s+(in|innerhalb|binnen|heute|morgen|am|ab)(?!\p{L})|versendet|verschickt|wysy(ł|l)k(a|ę|e)\s+(w|do|dzi(ś|s)|jutro)|nadani|(?<!\p{L})ships?\s+(in|within|today|tomorrow)|shipped\s+(in|within)|dispatch(ed|es)?\s+(in|within|today|tomorrow),,db9a77025863
+95,when_arrival,liefer|zustell|ankunft|ankomm|bei ihnen|deliver|arriv|dostaw|dor(ę|e)cz,,db9a77025863
+96,available_unknown,(available|lieferbar|verf(ü|ue)gbar|dost(ę|e)pn\p{L}*)[\s:=-]*(to order|(up)?on request|auf (bestellung|anfrage)|nach (r(ü|ue)cksprache|absprache|vereinbarung)|na zam(ó|o)wienie|na zapytanie)|(auf (bestellung|anfrage)|nach (r(ü|ue)cksprache|absprache))\s+(lieferbar|verf(ü|ue)gbar|erh(ä|ae)ltlich|bestellbar)|auf (bestellung|anfrage)|nach (r(ü|ue)cksprache|absprache)|(?<!vor)bestellware|(up)?on request|to order|na zam(ó|o)wienie|na zapytanie,,db9a77025863
+97,negation,"(?<![\p{L}\d])(nicht(?!\s+(nur|mehr\s+lange|lange))|kein\p{L}{0,3}|nichts|nirgend\p{L}*|nie|brak)(?![\p{L}\d])",,db9a77025863
+98,when_hours,"(?<![\d.,:])(?<n>\d{1,4})(\s*(-|–|bis|to|do)\s*(?<m>\d{1,4}))?\s*(h(?!\p{L})|hrs?(?!\p{L})|hours?(?!\p{L})|std(?!\p{L})\.?|stunden?(?!\p{L})|godz(?!\p{L})\.?|godzin\p{L}*)",,db9a77025863
+99,available_no,(?<!\p{L})n\.\s*(lieferbar|verf(ü|ue)gbar|auf lager),,db9a77025863
+100,available_no,lieferstopp|liefersperre|nicht (mehr )?(erh(ä|ae)ltlich|bestellbar)|nicht mehr gef(ü|ue)hrt|nicht mehr im sortiment|abgek(ü|ue)ndigt|(kann|k(ö|oe)nnen) nicht liefern|liefer\p{L}* nicht m(ö|oe)glich|keine liefer\p{L}* m(ö|oe)glich|kein(en)? lager(?!\p{L})|keine? lagerware,,db9a77025863
+101,available_no,"(?<!\p{L})(?!(?:lager|stock)\s+no\.\s*\d)(lieferbar|verf(ü|ue)gbar(keit)?|availab(le|ility)|in[ _-]?stock|(lager)?bestand|lager|stock|dost(ę|e)pn\p{L}*)\s*[:=]?\s*(nein|no|false|keiner|none|brak|0(?![\d.,–-]))(?![\p{L}\d])(?!\s*(tag|day|woche|week|werktag|std|stunde|hour|h(?!\p{L})|dni|dzie))",,db9a77025863
+102,available_no,"(?<![\d.,])0\s*(verf(ü|ue)gbar|in[ _-]?stock|available|auf lager|lieferbar|vorr(ä|ae|a)tig)(?!\p{L})",,db9a77025863
+103,available_no,"(?<![\d.,])0\s*(st(ü|ue)ck|stk\.?|szt\.?|pcs|pieces?)(?!\p{L})",zero,db9a77025863
+104,available_yes,(?<!\p{L})(lieferbar|verf(ü|ue)gbar(keit)?|availab(le|ility)|in[ _-]?stock|(lager)?bestand|lager|stock|dost(ę|e)pn\p{L}*)\s*[:=]\s*(ja|yes|tak|true)(?![\p{L}\d]),,db9a77025863
+105,available_yes,(?<!\p{L})((lager)?bestand|stock)\s*[:=]?\s*[1-9]\d*(?!\s*(tag|day|woche|week|werktag|std|stunde|hour|dni)),,db9a77025863
+106,negation,(?<![\p{L}\d])(not(?!\s+(only|for\s+long))|no|none|nothing|never|nobody)(?![\p{L}\d]),,db9a77025863
+107,negation,(?<![\p{L}\d])\p{L}*n['’]t(?![\p{L}\d]),,db9a77025863
+108,clause_end,"[.,](?!(?<=\d[.,])\d)(?<!\bca\.|\betwa\.|\bungef\.|\bbzw\.|\bstd\.|\bnr\.|\binkl\.|\bzzgl\.|\bmax\.|\bmin\.|\bmind\.|\bapprox\.|\best\.|\bggf\.|\bevtl\.|\busw\.|\btel\.|\bvgl\.|\bz\.|\bz\.b\.|\bz\. b\.)|[;!?|…–—―]|\s-(\s|$)",,db9a77025863
+109,when_skip_before,"(?<!\p{L})(seit|since|vor|stand|aktualisiert(\s+am)?|updated(\s+on)?|zuletzt|last\s+seen|check\s+back|g(ü|ue)ltig(\s+(bis|ab))?|valid(\s+(until|till|from|to))?|(angebot|aktion)\p{L}*\s+(bis|ab|vom|until|from)|öffnungszeit\p{L}*[^.;,|]{0,30}|geöffnet[^.;,|]{0,30}|opening\s+hours[^.;,|]{0,30})[\s:.]*(am|on|ab|bis|vom)?[\s:]*$",,db9a77025863
+110,when_skip_after,^\s*\)?\s*(ago(?!\p{L})|nicht\s+m(ö|oe)glich|not\s+possible),,db9a77025863
+111,when_hours_skip_before,(?<!\p{L})(bis|ab|um|nach|von|gegen|until|till|from|at|after|before)\s*$,,db9a77025863
+112,when_delivery_word,lieferbar|liefer(ung|zeit|termin|frist)|nachlieferung|versand|zustellung|abholbereit|verf(ü|ue)gbar\s+(ab|in)|available\s+(in|from)|(?<!\p{L})ships?(?!\p{L})|shipping|shipped|delivery|dispatch\p{L}*|dostaw\p{L}*|wysy(ł|l)k\p{L}*|dost(ę|e)pn\p{L}*\s+(za|od),,db9a77025863
+113,tier_qty,"(?<![\d.,>≥+:])(?<q>\d{1,5})(?=\s*[,;]?\s+(in|innerhalb|binnen|within|za)\s+\d)",,db9a77025863
+114,when_restock_word,wieder\s+(verf(ü|ue)gbar|lieferbar|auf\s+lager|vorr(ä|ae)tig|erh(ä|ae)ltlich)|nachschub|wareneingang|wiederbeschaffung|erwartet|voraussichtlich\s+(ab|am|in|wieder|lieferbar|verf(ü|ue)gbar)|back\s+in\s+stock|in\s+stock\s+(again|from)|available\s+again|expected|re-?stock\p{L}*|(?<!\p{L})eta(?!\p{L})|ponownie\s+dost(ę|e)pn\p{L}*|uzupe(ł|l)nieni\p{L}*|oczekiwan\p{L}*,,db9a77025863
+115,restriction,^\s*(nach|in\s+(die|den|das|der)|ins|an|auf|per|via|zu|f(ü|ue)r|to|for|into|outside|au(ß|ss)erhalb)(?!\p{L})\s+(the\s+)?(österreich|oesterreich|schweiz|belgien|niederlande|frankreich|italien|spanien|polen|tschechien|d(ä|ae)nemark|luxemburg|norwegen|gro(ß|ss)britannien|ungarn|schweden|usa|uk|eu|europa|nicht-?eu|ausland|auslands\p{L}*|inseln?|insel\p{L}*|packstation\p{L}*|postf(ä|ae)ch\p{L}*|postfach\p{L}*|paketshop\p{L}*|paket\p{L}*|spedition\p{L}*|kurier\p{L}*|express\p{L}*|privat\p{L}*|gewerbe\p{L}*|firmen\p{L}*|l(ä|ae)nder\p{L}*|austria|switzerland|germany|poland|abroad|international|overseas|countr\p{L}*|island\p{L}*|p\.?\s?o\.?\s?box\p{L}*|courier|mainland|eu|europe)(?!\p{L}),,db9a77025863
+116,available_no,nicht\s+(mehr\s+)?geliefert(\s+werden)?(?![\p{L}\d]),,db9a77025863
+117,available_unknown,(verf(ü|ue)gbar|lieferbar|available|dost(ę|e)pn\p{L}*)\s*[:=]?\s*(unbekannt|unknown|ungewiss|unklar|nieznan\p{L}*),,db9a77025863
+118,available_no,"(?<![\p{L}\d])(?!(?:lager|stock)\s+no\.\s*\d)(?:lagernd\p{L}*|vorr(?:ä|ae|a)tig\p{L}*|lieferbar\p{L}*|verf(?:ü|ue)gbar\p{L}*|(?:lager)?bestand|lager(?:menge|best\.)?|(?:auf|am|im)\s+lager|availab(?:le|ility)|in[ _-]?stock|on[ _-]?hand|stock|dost(?:ę|e)pn\p{L}*|w\s+magazynie|na\s+(?:stanie|magazynie)|stan\s+magazynowy|inventory)(?:\s+(?:quantity|qty|stock|units?|menge|anzahl|st(?:ü|ue)ckzahl|bestand|ware|ilo(?:ś|s)(?:ć|c)))?\s*(?:[:=]?\s*(?:nein|no|false|none|keiner|brak|0(?![\d.,–-]))(?![\p{L}\d])|[:=]\s*(?:keine[nrms]?|kein|nil|nie|leer|out|n\/a|-|–|—)(?![\p{L}\d]))(?!\s+(?:angabe|auskunft|info\p{L}*|daten|data|details|specified))(?!\s*(?:tag|day|woche|week|werktag|std|stunde|hour|h(?!\p{L})|dni|dzie))",,db9a77025863
+119,available_no,"(?<![\d.,])0\s*(?:st(?:ü|ue)ck|stk\.?|szt\.?|pcs|pieces?|units?|items?)\s*(?:in[ _-]?stock|available|on[ _-]?hand|auf\s+lager|am\s+lager|im\s+lager|lagernd|lieferbar|verf(?:ü|ue)gbar|vorr(?:ä|ae|a)tig|na\s+stanie|w\s+magazynie|dost(?:ę|e)pn\p{L}*)(?![\p{L}\d])",zero,db9a77025863
+120,available_no,"(?<![\p{L}\d])(?:nicht\s+)?(?:(?:bald|demn(?:ä|ae)chst|in\s+k(?:ü|ue)rze|wkr(?:ó|o)tce|soon|shortly)\s+(?:(?:wieder|again|back|very|to\s+be|jetzt|ju(?:ż|z)|ponownie|sehr|bardzo|b(?:ę|e)dzie|wird)\s+){0,2}(?:verf(?:ü|ue)gbar|lieferbar|dost(?:ę|e)pn\p{L}*|available|in\s+stock|erh(?:ä|ae)ltlich|auf\s+lager|vorr(?:ä|ae|a)tig|lagernd|w\s+magazynie|na\s+(?:stanie|magazynie))|(?:verf(?:ü|ue)gbar|lieferbar|dost(?:ę|e)pn\p{L}*|available|in\s+stock|erh(?:ä|ae)ltlich|auf\s+lager|vorr(?:ä|ae|a)tig|lagernd|w\s+magazynie|na\s+(?:stanie|magazynie))\s+(?:(?:wieder|again|back|very|to\s+be|jetzt|ju(?:ż|z)|ponownie|sehr|bardzo|b(?:ę|e)dzie|wird)\s+){0,2}(?:bald|demn(?:ä|ae)chst|in\s+k(?:ü|ue)rze|wkr(?:ó|o)tce|soon|shortly)|coming\s+soon|will\s+be\s+(?:available|in\s+stock)\s+soon)(?![\p{L}\d])",,db9a77025863
+121,available_unknown,"(?(DEFINE)(?<pre>(?:vorbestell|pre-?order|back-?order|vorreservier|przedsprzeda|vormerk|vorverkauf|pre-?sale)\p{L}*+(?:-(?!(?&word)(?![\p{L}\d]))\p{L}++)*+)(?<word>(?:verf(?:ü|ue)gbar(?!keit)\p{L}{0,2}|lieferbar(?!keit)\p{L}{0,2}|available|dost(?:ę|e)pn(?!o(?:ś|s)(?:ć|c))\p{L}*|in[ _-]?stock|on\s+hand|(?:auf|ab)\s+lager|vorr(?:ä|ae|a)tig\p{L}{0,2}|lagernd\p{L}{0,2}|na\s+stanie|w\s+magazynie|sofort\p{L}*|heute|today|same\s+day|now|immediately|right\s+away|od\s+r(?:ę|e)ki|dzi(?:ś|s)(?:iaj)?))(?<neg>(?:nicht(?!\s+(?:nur|mehr\s+lange|lange))|nich|kein\p{L}{0,3}|nichts|nirgend\p{L}*|nie|brak|not(?!\s+(?:only|for\s+long))|no|none|nothing|never|nobody|\p{L}*n['’]t))(?<tok>(?!-\s)(?![^\s]*(?&pre))[^\s.,;!?|…–—―]+)(?<unit>(?:(?:lagernd|vorr(?:ä|ae|a)tig|lieferbar(?:keit)?|verf(?:ü|ue)gbar(?:keit)?|(?:lager)?bestand|lager(?:menge|status)?|availab(?:le|ility)|in[ _-]?stock|on[ _-]?hand|stock|dost(?:ę|e)pn\p{L}*|w\s+magazynie|na\s+(?:stanie|magazynie)|stan\s+magazynowy|inventory)\s*[:=]\s*(?:(?:ja|yes|tak|true)|(?&word))|(?&word)))(?<skip>(?<![\p{L}\d])(?<!(?<![\d.,])0\s)(?<!(?<![\d.,])0)(?&unit)(?![\p{L}\d])(?!\s*[:=]?\s*(?:nein|no|false|keiner|none|0(?![\d.,–-]))(?![\p{L}\d])))(?<only>(?:nur|erst|only|tylko|dopiero|ausschlie(?:ß|ss)lich|lediglich|exclusively|wy(?:ł|l)(?:ą|a)cznie|noch))(?<fill>(?:jetzt|ab|aktuell|derzeit|currently|teraz|momentan|zurzeit|bereits|schon|wieder|already|again|ju(?:ż|z)))(?<nowish>(?:(?:sofort\p{L}*|heute|today|same\s+day|now|immediately|right\s+away|od\s+r(?:ę|e)ki|dzi(?:ś|s)(?:iaj)?)|(?&fill)))(?<prep>(?:nach|auf|mit|per|for|on|upon|via|as|by|after|po|f(?:ü|ue)r|zur|als|im|zum|przy|na|w|do|in|to|bei|gegen|with|through|(?:ü|ue)ber))(?<art>(?:a|the|eine[mnrs]?|reine[mnrs]?|die|der|den|dem))(?<cop>(?:m(?:ö|oe)glich|ist|sind|wird|werden|possible|is|are|open|jest|s(?:ą|a)|mo(?:ż|z)liw\p{L}*))(?<req>(?:erforderlich|n(?:ö|oe)tig|notwendig|required|needed|necessary|wymagan\p{L}*|konieczn\p{L}*))(?<item>(?:artikel|item|product|produkt))(?<wo>(?:bez|ohne|without))(?<nostmt>\s+(?:(?&cop)\s+)?(?:(?:nicht|not|no|nie|isn['’]t|aren['’]t)(?![\p{L}\d])\s+(?:(?:(?:mehr|l(?:ä|ae)nger|longer|ju(?:ż|z))|(?&cop))\s+){0,2}(?&req)|(?:ended|over|closed|finished|abgeschlossen|beendet|vorbei|unn(?:ö|oe)tig|unnecessary|zako(?:ń|n)czon\p{L}*|zb(?:ę|e)dn\p{L}*))(?![\p{L}\d]))(?<stmt>(?<![\p{L}\d])(?&pre)(?!(?&nostmt)))(?<stmtn>(?<![\p{L}\d])(?<!(?<![\p{L}\d])kein\s)(?<!(?<![\p{L}\d])keine\s)(?<!(?<![\p{L}\d])keiner\s)(?<!(?<![\p{L}\d])no\s)(?<!(?<![\p{L}\d])not\s)(?<!(?<![\p{L}\d])nicht\s)(?<!(?<![\p{L}\d])nie\s)(?<!(?<![\p{L}\d])bez\s)(?<!(?<![\p{L}\d])ohne\s)(?<!(?<![\p{L}\d])without\s)(?&pre)(?!(?&nostmt)))(?<gapw>(?!-(?:\s|$))(?!\S*?(?<![\p{L}\d])(?:(?&neg)|(?&wo))(?![\p{L}\d]))(?:[^\s.,;!?|…–—―]|(?<=\d)[.,](?=\d))++)(?<start>(?:(?:(?&nowish)|(?&only))\s+){0,3}(?:(?&prep)\s+)?(?:(?&art)\s+)?)(?<tail>(?:\s+(?:(?&only)|(?&req)|(?&nowish)|(?&item))(?![\p{L}\d])){0,3})(?<bare>(?&start)(?<![\p{L}\d])(?&pre)(?&tail)\s*(?:$|[.,;!?|…–—―)\]\/]|\s-(?:\s|$)))(?<chain>(?:\s+(?:(?&unit)|(?&fill)|(?:bestellbar|erh(?:ä|ae)ltlich|orderable))(?![\p{L}\d])){0,2}))(?<![\p{L}\d])(?&neg)(?![\p{L}\d])[^\s\p{L}\d.,;!?|…–—―]*(?:\s+(?&tok)\s+(?&tok)\s+(?&tok)\s+|\s+(?&tok)\s+(?&tok)\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?|\s+(?&tok)\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?|\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?)(?&word)(?![\p{L}\d])(*SKIP)(*FAIL)|(?<![\p{L}\d])(?:(?&neg)|(?&wo))(?![\p{L}\d])\s+(?&art)\s+(?&pre)(*SKIP)(*FAIL)|(?&skip)(?=[^\s\p{L}\d.,;!?|…–—―]*+(?:(?:\s+(?&gapw)){0,8}?\s+[^\s\p{L}\d.,;!?|…–—―]*+)?(?&stmt)|(?&chain)\s*[\-–—―]\s*(?&start)(?&stmt)|(?&chain)\s*[,;|]\s*(?=(?&only)(?![\p{L}\d])|(?&pre)\s+(?&only)(?![\p{L}\d])|(?&bare))(?&start)(?&stmt))|(?&stmtn)[^\s\p{L}\d.,;!?|…–—―]*+(?:(?:\s+(?&gapw)){0,12}?\s+[^\s\p{L}\d.,;!?|…–—―]*+)?\K(?&skip)|(?&stmtn)(?&tail)\s*[\-–—―,|!;]\s*(?:(?:(?&fill)|(?&only)|(?&cop))(?![\p{L}\d])\s+){0,3}\K(?&skip)|(?!\A)\G[^\s\p{L}\d.,;!?|…–—―]*+(?:(?:\s+(?&gapw)){0,12}?\s+[^\s\p{L}\d.,;!?|…–—―]*+)?\K(?&skip)",,db9a77025863
+122,available_unknown,"(?<![\p{L}\d])(?:zuletzt|letztmalig|war|waren|was|were|ostatnio|by(?:ł|l)\p{L}*)\s+(?:\p{L}+\s+){0,2}?(?:verf(?:ü|ue)gbar|lieferbar|auf\s+lager|lagernd|vorr(?:ä|ae|a)tig|available|in\s+stock|dost(?:ę|e)pn\p{L}*)(?![\p{L}\d])",,db9a77025863
+123,available_until,^\s*(?:bis|until|till|through|do)\s+,,db9a77025863
+124,available_no_softener,(?<![\p{L}\d])(?:fast|beinahe|nahezu|bald|almost|nearly|soon|shortly|prawie)(?![\p{L}\d]),,db9a77025863
+125,negation,(?<![\p{L}\d])nich(?![\p{L}\d]),,db9a77025863
+126,restriction,"^\s*(?:for\s+)?(?:delivery|shipping|shipment|dispatch(?:ing)?|ordering)\s+(?:to|into|outside|for|in)\s+(?:the\s+)?\p{L}[\p{L}.'’\-\s]{1,30}(?!\d)",,db9a77025863
+127,restriction,"^\s*(?:dostaw\p{L}*|wysy(?:ł|l)k\p{L}*|przesy(?:ł|l)k\p{L}*)\s+(?:do|za|na|poza)\s+\p{L}+|^\p{L}{0,3}\s*(?:do|za|na|poza)\s+(?:austrii|szwajcarii|niemiec|czech|s(?:ł|l)owacji|zagranic\p{L}*|paczkomat\p{L}*|skrytk\p{L}*)",,db9a77025863
+128,when_after_negation,"(?<![\p{L}\d])(?:nicht|kein\p{L}{0,3}|nichts|nie|brak|not|no|never|cannot|unable)(?![\p{L}\d])|unm(?:ö|oe)glich|impossible|niemo(?:ż|z)liw\p{L}*|n['’]t(?![\p{L}\d])",,db9a77025863
+129,when_restock_weak,erwartet|expected|oczekiwan\p{L}*|voraussichtlich\s+(?:ab|am|in),,db9a77025863
+130,when_restock_subject,(?<![\p{L}\d])(?:ware|waren|artikel|teil|teile|produkt|produkte|lieferung|sendung|nachlieferung|bestand|lager|nachschub|wird|werden|ist|sind|war|voraussichtlich|wieder|nun|dann|auch|noch|der|die|das|den|dem|des|ihre?[rsnm]?|unsere?[rsnm]?|neue?[rsnm]?|weitere?[rsnm]?|n(?:ä|ae)chste[rsnm]?|frische[rsnm]?|ca|etwa|goods?|items?|products?|parts?|stock|supply|delivery|shipment|the|is|are|be|will|again|back|new|next|more|further|our|it|this|that|its|towar\p{L}*|produkt\p{L}*|dostaw\p{L}*|nowy\p{L}*|ponownie|jest|b(?:ę|e)dzie|zostanie|nasz\p{L}*|wiederverf(?:ü|ue)gbarkeit\p{L}*|verf(?:ü|ue)gbar\p{L}*|lieferbar\p{L}*|zug(?:a|ä|ae)ng\p{L}*|zulauf\p{L}*|lagerzug(?:a|ä|ae)ng\p{L}*|wareneingang\p{L}*|r(?:ü|ue)ckkehr|neuware|kommt|kommen|availab\p{L}*|restock\p{L}*|arriv\p{L}*|dost(?:ę|e)pno(?:ś|s)(?:ć|c)\p{L}*)(?![\p{L}\d]),,db9a77025863
+131,tier_qty_bare,"(?<![\p{L}\d.,:\/>≥+\-–])(?<q>\d{1,5})(?![\p{L}\d:]|[.,]\d|-\d|\s*(?:%|€|\$|£|eur\b|uhr\b))",,db9a77025863
+132,tier_gap_prep,^\s*(?:(?:und|and|dann|then|weitere?|more|further)\s+)?(?:in|innerhalb(?:\s+von)?|binnen|within|za|nach|after|ab|from)\s*$,,db9a77025863
+133,available_no,"(?<![\d.,])0\s*[x×]\s*(?:in[ _-]?stock|available|on[ _-]?hand|auf\s+lager|am\s+lager|im\s+lager|lagernd|lieferbar|verf(?:ü|ue)gbar|vorr(?:ä|ae|a)tig|na\s+stanie|w\s+magazynie|dost(?:ę|e)pn\p{L}*)(?![\p{L}\d])",zero,db9a77025863
+134,available_unknown,"(?<![\p{L}\d])(?:(?:lieferbar|verf(?:ü|ue)gbar|available|lagernd|vorr(?:ä|ae|a)tig|dost(?:ę|e)pn\p{L}*)\s+(?:ab|bei|von|vom|from|at|ex|in|im|am)\s+)?(?:(?:sofort|aktuell|derzeit|momentan|zurzeit|jetzt|menge|der|die|das|den|dem|im|am|auf|in|currently|now|current|immediately|the|of|our|ihr|ihre|unser|unsere)\s+){0,3}?(?:verf(?:ü|ue)gbar(?:keit)?|lieferbar(?:keit)?|availab(?:le|ility)|in[ _-]?stock|stock|(?:lager)?bestand|lager|dost(?:ę|e)pn\p{L}*|vorr(?:ä|ae|a)tig|lagernd)(?:\s+(?:quantity|qty|menge|anzahl|st(?:ü|ue)ckzahl|units?|ilo(?:ś|s)(?:ć|c)))?\s*[:=]?\s*(?:keine\s+(?:angabe|auskunft|info\p{L}*|daten)|k\.\s?a\.?|n\.\s?a\.?|n\/a|no\s+(?:information|info|data|details)|not\s+(?:specified|stated|known)|nicht\s+(?:bekannt|angegeben)|brak\s+(?:danych|informacji)|nie\s+podano|unknown|unbekannt|unklar|ungewiss|nieznan\p{L}*)(?![\p{L}\d])",,db9a77025863
+135,when_restock_word,"(?<![\p{L}\d])(?:bald|demn(?:ä|ae)chst|in\s+k(?:ü|ue)rze|wkr(?:ó|o)tce|soon|shortly)\s+(?:(?:wieder|again|back|very|to\s+be|jetzt|ju(?:ż|z)|ponownie|sehr|bardzo|b(?:ę|e)dzie|wird)\s+){0,2}(?:vorr(?:ä|ae|a)tig|lagernd|auf\s+lager|w\s+magazynie|na\s+(?:stanie|magazynie)|in\s+stock|available|erh(?:ä|ae)ltlich|dost(?:ę|e)pn\p{L}*)|(?:vorr(?:ä|ae|a)tig|lagernd|auf\s+lager|in\s+stock|available)\s+(?:(?:wieder|again|back|very|to\s+be|jetzt|ju(?:ż|z)|ponownie|sehr|bardzo|b(?:ę|e)dzie|wird)\s+){0,2}(?:bald|demn(?:ä|ae)chst|in\s+k(?:ü|ue)rze|wkr(?:ó|o)tce|soon|shortly)",,db9a77025863
+136,stock_skip,"(?<![\d.,:])\d{1,2}:\d{2}(?::\d{2})?(?!\d)",,db9a77025863
+137,stock_skip,"[€$£]\s*\d[\d.,]*",,db9a77025863
+138,stock_skip,"\d[\d.,]*\s*(?:€|\$|£|eur(?:o)?|usd|gbp|chf|pln|czk|huf|ron|zł|zl|kč)(?![\p{L}\d])",,db9a77025863
+139,stock_skip,"\d[\d.,]*\s*(?:%|prozent|percent|proc(?:ent)?)",,db9a77025863
+140,stock_skip,"\d[\d.,]*\s*[-–]?\s*(?:mm|cm|dm|km|m|ml|cl|l|kg|mg|g|v|ah|mah|w|kw|kva|hz|khz|mhz|ghz|gb|mb|kb|bar|psi|nm|zoll|inch(?:es)?|″|”|°\s?[cf]?|grad|monat(?:e|en|s)?|months?|miesi\p{L}*|jahr(?:e|en|es)?|years?|lat|lata|tag(?:e|en)?|days?|dni|dzie(?:ń|n)|woch(?:e|en)|weeks?|tydzie(?:ń|n)|tygod\p{L}*|stunden?|std|hours?|godz\p{L}*|minuten?|min|minutes?|minut\p{L}*|sek(?:unden?)?|sec(?:onds?)?|uhr|h|am|pm)(?![\p{L}\d])(?!\s+(?:magazynie|oddziale|filii|sklepie))",,db9a77025863
+141,stock_skip,"\d+(?:\.\d+){2,}|\d+,\d+(?:[.,]\d+)*|\d+\.(?!\d{3}(?!\d))\d+",,db9a77025863
+142,stock_skip,"\d{1,4}\/\d{1,4}(?:\/\d{2,4})?|\d{1,2}-\d{1,2}-\d{2,4}|\d{4}-\d{2}-\d{2}",,db9a77025863
+143,stock_skip,"(?<![\p{L}\d])(?:art(?:ikel)?[\s.\-]*(?:nr|nummer|no|number)|artnr|nr|no|n°|nummer|numer|ean|gtin|sku|mpn|oe|oem|teilenummer|bestellnummer|ref|referenz|reference|part\s*(?:no|number|nr)|item\s*(?:no|number)|pn|id|kat(?:alog)?[\s.\-]*nr|indeks|index|typ|type|modell?|serien\p{L}*|serial|charge|lot|batch|tel|telefon|phone|plz)(?![\p{L}])\.?\s*[-:#]?\s*[\w\-.\/]*\d[\w\-.\/]*(?:\s\d{3,4}(?!\d))*",,db9a77025863
+144,stock_skip,"\d{6,}",,db9a77025863
+145,stock_qty,"(?<![\p{L}\d.,\/:-])(?:[>≥~]\s*)?(?<q>\d{1,3}(?:\.\d{3})+|\d{1,5})(?![\d.,]\d)\s*[x×+]?\s*(?:(?:auf|am|im)\s+lager|sofort|lagernd|vorr(?:ä|ae|a)tig|verf(?:ü|ue)gbar|lieferbar|in[ _-]?stock|available|on[ _-]?hand|na\s+stanie|w\s+magazynie|dost(?:ę|e)pn\p{L}*|left|(?:ü|ue)brig|remaining|pozosta\p{L}*)(?![\p{L}\d])",,db9a77025863
+146,stock_qty,"(?<![\p{L}\d])(?:(?:auf|am|im)\s+lager|sofort|lager(?:bestand|menge)|lagernd|vorr(?:ä|ae|a)tig|verf(?:ü|ue)gbar|lieferbar|in[ _-]?stock|stock|available|on[ _-]?hand|na\s+stanie(?:\s+magazynow\p{L}*)?|w\s+magazynie|dost(?:ę|e)pn\p{L}*|bestand|menge|st(?:ü|ue)ckzahl|anzahl|qty|quantity|ilo(?:ś|s)(?:ć|c)|stan(?:\s+magazynowy)?|inventory|noch|nur\s+noch|only|restmenge)\s*(?:[:=(\[]\s*|\s+)(?:[>≥~<]\s*)?(?<q>\d{1,3}(?:\.\d{3})+|\d{1,5})(?![\d.,]\d)(?![\p{L}\d])(?!\s*(?:filial\p{L}*|standort\p{L}*|h(?:ä|ae)ndler|shops?|stores?|branch\p{L}*|warehouses?|lager|l(?:ä|ae)ger|oddzia\p{L}*|magazyn\p{L}*|sklep\p{L}*))",,db9a77025863
+147,stock_qty,"(?<![\p{L}\d.,\/:-])(?<q>\d{1,3}(?:\.\d{3})+|\d{1,5})(?![\d.,]\d)\s*\+?\s*(?:st(?:ü|ue)ck|stk\.?|st\.|szt\.?|pcs\.?|pieces?|pc(?!\p{L})|units?|items?|exemplar\p{L}*|x(?!\p{L}))",,db9a77025863
+148,when_week,"(?<![\p{L}\d])(?<!\d\s)(?:kw|k\.\s?w\.|cw|kalenderwoche|calendar\s+week|week|wk|tydzie(?:ń|n)|tyg)\.?\s*(?:nr\.?\s*)?(?<w>\d{1,2})(?!\d)(?:\s*[-–]\s*(?<m>\d{1,2})(?!\d))?(?:\s*[\/.\-–]\s*(?<y>\d{4})(?!\d)|\s*\/\s*(?<y2>\d{2})(?!\d))?",,db9a77025863
+149,when_week,"(?<![\p{L}\d])(?<w>\d{1,2})\.\s*(?:kw|kalenderwoche)(?![\p{L}])(?:\s*[\/.]?\s*(?<y>\d{4})(?!\d))?",,db9a77025863
+150,when_week,"(?<![\p{L}\d])w\s+(?<w>\d{1,2})\.?\s*tygodniu(?![\p{L}])|(?<![\p{L}\d])w\s+tygodniu\s+(?<w2>\d{1,2})(?!\d)",,db9a77025863
+151,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:j(?:ä|ae)nner|januar|january|jan\.|stycz(?:e(?:ń|n)|nia|niu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",1,db9a77025863
+152,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:jan)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",1?,db9a77025863
+153,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:februar|february|feb\.?|lut(?:y|ego|ym))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",2,db9a77025863
+154,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:m(?:ä|ae)rz|maerz|mrz\.?|marzec|marca|marcu|mar\.)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",3,db9a77025863
+155,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:march|mar)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",3?,db9a77025863
+156,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:april|apr\.?|kwie(?:cie(?:ń|n)|tnia|tniu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",4,db9a77025863
+157,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:mai|maj(?:a|u)?)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",5,db9a77025863
+158,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:may)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",5?,db9a77025863
+159,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:juni|june|jun\.?|czerw(?:iec|ca|cu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",6,db9a77025863
+160,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:juli|july|jul\.?|lip(?:iec|ca|cu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",7,db9a77025863
+161,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:august|aug\.?|sierp(?:ie(?:ń|n)|nia|niu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",8,db9a77025863
+162,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:september|sept?\.?|wrze(?:sie(?:ń|n)|(?:ś|s)nia|(?:ś|s)niu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",9,db9a77025863
+163,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:oktober|october|okt\.?|oct\.?|pa(?:ź|z)dziernik(?:a|u)?)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",10,db9a77025863
+164,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:november|nov\.?|listopad(?:a|zie)?)(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",11,db9a77025863
+165,when_month,"(?<![\p{L}\d])(?<!\d)(?<!\d\.)(?<!\d\s)(?<!\d\.\s)(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:dezember|december|dez\.?|dec\.?|grud(?:zie(?:ń|n)|nia|niu))(?![\p{L}\d])(?!\s+\d{1,2}(?:st|nd|rd|th)?(?![\d:]))(?:\s*(?<y>\d{4})(?!\d))?",12,db9a77025863
+166,when_date,"(?<![\p{L}\d])(?:january|jan)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",1,db9a77025863
+167,when_date,"(?<![\p{L}\d])(?:february|feb)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",2,db9a77025863
+168,when_date,"(?<![\p{L}\d])(?:march|mar)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",3,db9a77025863
+169,when_date,"(?<![\p{L}\d])(?:april|apr)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",4,db9a77025863
+170,when_date,"(?<![\p{L}\d])(?<=\bin\s|\bfrom\s|\bby\s|\bon\s|\buntil\s|\btill\s|\bof\s)(?:may)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",5,db9a77025863
+171,when_date,"(?<![\p{L}\d])(?:june|jun)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",6,db9a77025863
+172,when_date,"(?<![\p{L}\d])(?:july|jul)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",7,db9a77025863
+173,when_date,"(?<![\p{L}\d])(?:august|aug)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",8,db9a77025863
+174,when_date,"(?<![\p{L}\d])(?:september|sept|sep)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",9,db9a77025863
+175,when_date,"(?<![\p{L}\d])(?:october|oct)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",10,db9a77025863
+176,when_date,"(?<![\p{L}\d])(?:november|nov)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",11,db9a77025863
+177,when_date,"(?<![\p{L}\d])(?:december|dec)\.?\s+(?<d>\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s*(?<y>\d{4})(?!\d))?",12,db9a77025863
+178,when_month_prep,(?<![\p{L}\d])(?:in|from|by|during|of|until|till|ab|im|bis|vom|zum|od|do|w)\s*$,,db9a77025863
+179,when_from,(?<![\p{L}\d])(?:ab(?:\s+(?:dem|der|den|dieser|diesem))?|from(?:\s+the)?|od|fr(?:ü|ue)hestens(?:\s+ab)?|earliest(?:\s+from)?|starting(?:\s+from)?|beginning|as\s+of)\s*$,,db9a77025863
+180,when_quarter,(?<![\p{L}\d])q\s?(?<q>[1-4])(?![\p{L}\d])\s*(?:[\/\-–]?\s*(?<y>\d{4})(?!\d)|\/\s*(?<y2>\d{2})(?!\d)),,db9a77025863
+181,when_quarter,(?<![\p{L}\d])(?<q>[1-4])(?:\.|st|nd|rd|th)?\s*(?:quartal|quarter|kwarta(?:ł|l))(?![\p{L}])(?:\s*(?<y>\d{4})(?!\d))?,,db9a77025863
+182,when_quarter,(?<![\p{L}\d])(?:quartal|quarter|kwarta(?:ł|l))\s*(?<q>[1-4])(?![\p{L}\d])(?:\s*[\/\-–]?\s*(?<y>\d{4})(?!\d))?,,db9a77025863
+183,when_relative,(?<![\p{L}\d])(?:(?<wd2>(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|monday|tuesday|wednesday|thursday|friday|saturday|poniedzia(?:ł|l)ek|wtorek|(?:ś|s)rod(?:a|ę|e)|czwartek|pi(?:ą|a)tek|sobot(?:a|ę|e)))\s+(?:(?:der|in\s+der|am|of|in)\s+)?)?(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:n(?:ä|ae)chste[nrms]?|kommende[nrms]?|folgende[nrms]?|next|following|coming|przysz(?:ł|l)ym|nast(?:ę|e)pnym)\s+(?:woche|week|tygodniu)(?![\p{L}\d])(?:\s+(?:am\s+|on\s+|w\s+)?(?<wd>(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|monday|tuesday|wednesday|thursday|friday|saturday|poniedzia(?:ł|l)ek|wtorek|(?:ś|s)rod(?:a|ę|e)|czwartek|pi(?:ą|a)tek|sobot(?:a|ę|e))))?,week_next,db9a77025863
+184,when_relative,"(?<![\p{L}\d])(?:(?<wd2>(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|monday|tuesday|wednesday|thursday|friday|saturday|poniedzia(?:ł|l)ek|wtorek|(?:ś|s)rod(?:a|ę|e)|czwartek|pi(?:ą|a)tek|sobot(?:a|ę|e)))\s+(?:(?:der|in\s+der|am|of|in)\s+)?)?(?:(?:(?<start>anfang|beginn|early|start|pocz(?:ą|a)tek)|(?<mid>mitte|mid|middle|po(?:ł|l)owa)|(?<end>ende|end|late|koniec))[\s-]+(?:(?:der|dieser|diese|of|the|this|von)\s+){0,2}(?:woche|week|tygodnia)|(?:noch\s+)?diese[rnms]?\s+woche|(?:later\s+)?this\s+week|(?:jeszcze\s+)?w\s+tym\s+tygodniu)(?![\p{L}\d])(?:\s+(?:am\s+|on\s+|w\s+)?(?<wd>(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|monday|tuesday|wednesday|thursday|friday|saturday|poniedzia(?:ł|l)ek|wtorek|(?:ś|s)rod(?:a|ę|e)|czwartek|pi(?:ą|a)tek|sobot(?:a|ę|e))))?",week_this,db9a77025863
+185,when_relative,(?<![\p{L}\d])(?:(?:(?<start>anfang|beginn|beginning|early|start|pocz(?:ą|a)tek|pocz(?:ą|a)tku)|(?<mid>mitte|mid|middle|po(?:ł|l)owa|po(?:ł|l)owie)|(?<end>ende|end|late|koniec|ko(?:ń|n)cu|ko(?:ń|n)ca))[\s-]+(?:(?:von|vom|des|of|the|w|im)\s+)?)?(?:n(?:ä|ae)chste[nrms]?|kommende[nrms]?|folgende[nrms]?|next|following|coming|przysz(?:ł|l)ym)\s+(?:monat(?:s)?|month|miesi(?:ą|a)c(?:u)?)(?![\p{L}\d]),month_next,db9a77025863
+186,when_delivery_stop,"(?<![\p{L}\d])(?:eingestellt|beendet|ausgesetzt|gestoppt|\p{L}*stopp|nicht\s+(?:mehr\s+|l(?:ä|ae)nger\s+)?m(?:ö|oe)glich|unm(?:ö|oe)glich|nicht\s+mehr\s+(?:durchgef(?:ü|ue)hrt|angeboten|ausgeliefert|vorgesehen)|nur\s+(?:noch\s+)?bis|endet|endete|enden|l(?:ä|ae)uft\s+(?:(?:\d{1,2}\.(?:\d{1,2}\.)?(?:\d{2,4})?|[^\s.,;]+)\s+){0,4}?aus(?![\p{L}\d])(?!\s+(?:dem|der|den|einem|einer|unserem|unserer)(?![\p{L}\d]))|ausl(?:ä|ae|a)uf\p{L}*|ausgelaufen|entf(?:ä|ae|a)ll\p{L}*|gestrichen|abgesagt|storniert(?!\s+werden(?![\p{L}\d]))|abgek(?:ü|ue)ndigt|discontinued|suspended|stopped|(?<!non[\s-])stops?|halted|ends|ended|ceas\p{L}*|terminat\p{L}*|cancell?ed|impossible|not\s+possible|no\s+longer\s+(?:possible|offered|delivered|shipped|supplied)|niemo(?:ż|z)liw\p{L}*|nie\s+jest\s+mo(?:ż|z)liw\p{L}*|wstrzyma\p{L}*|zako(?:ń|n)cz\p{L}*|ko(?:ń|n)czy\s+si(?:ę|e)|wycofan\p{L}*|zawieszon\p{L}*)(?![\p{L}\d])",,db9a77025863
+187,when_quarter,(?<=(?<![\p{L}\d])ab\s|(?<![\p{L}\d])in\s|(?<![\p{L}\d])im\s|(?<![\p{L}\d])bis\s|(?<![\p{L}\d])zum\s|(?<![\p{L}\d])from\s|(?<![\p{L}\d])by\s|(?<![\p{L}\d])until\s|(?<![\p{L}\d])till\s|(?<![\p{L}\d])od\s|(?<![\p{L}\d])do\s|(?<![\p{L}\d])w\s|(?<![\p{L}\d])lieferung\s|(?<![\p{L}\d])liefertermin\s|(?<![\p{L}\d])lieferzeit\s|(?<![\p{L}\d])erwartet\s|(?<![\p{L}\d])voraussichtlich\s|(?<![\p{L}\d])expected\s|(?<![\p{L}\d])delivery\s|(?<![\p{L}\d])eta\s|(?<![\p{L}\d])lieferung:\s|(?<![\p{L}\d])liefertermin:\s|(?<![\p{L}\d])lieferzeit:\s|(?<![\p{L}\d])erwartet:\s|(?<![\p{L}\d])expected:\s|(?<![\p{L}\d])delivery:\s|(?<![\p{L}\d])eta:\s)q\s?(?<q>[1-4])(?![\p{L}\d]),,db9a77025863
+188,stock_skip,"\d[\d.,]*\s*(?:ps|hp|ccm|bewertung\p{L}*|rezension\p{L}*|meinung\p{L}*|reviews?|ratings?|sterne|stars?|opini\p{L}*|ocen\p{L}*)(?![\p{L}\d])",,db9a77025863
+189,stock_skip,"\d{1,3}(?:\.\d{3})+,\d+",,db9a77025863
+190,when_quarter,"(?<=(?<![\p{L}\d])lieferbar\s|(?<![\p{L}\d])lieferbar:\s|(?<![\p{L}\d])verfügbar\s|(?<![\p{L}\d])verfügbar:\s|(?<![\p{L}\d])verfuegbar\s|(?<![\p{L}\d])verfuegbar:\s|(?<![\p{L}\d])available\s|(?<![\p{L}\d])available:\s|(?<![\p{L}\d])dostępny\s|(?<![\p{L}\d])dostępny:\s|(?<![\p{L}\d])dostepny\s|(?<![\p{L}\d])dostepny:\s|(?<![\p{L}\d])stock\s|(?<![\p{L}\d])stock:\s|(?<![\p{L}\d])again\s|(?<![\p{L}\d])again:\s|(?<![\p{L}\d])lager\s|(?<![\p{L}\d])lager:\s)q\s?(?<q>[1-4])(?![\p{L}\d])(?=\s*(?:$|[,;.|)]))",,db9a77025863
+191,available_unknown,"(?(DEFINE)(?<pre>(?:vorbestell|pre-?order|back-?order|vorreservier|przedsprzeda|vormerk|vorverkauf|pre-?sale)\p{L}*+(?:-(?!(?&word)(?![\p{L}\d]))\p{L}++)*+)(?<word>(?:verf(?:ü|ue)gbar(?!keit)\p{L}{0,2}|lieferbar(?!keit)\p{L}{0,2}|available|dost(?:ę|e)pn(?!o(?:ś|s)(?:ć|c))\p{L}*|in[ _-]?stock|on\s+hand|(?:auf|ab)\s+lager|vorr(?:ä|ae|a)tig\p{L}{0,2}|lagernd\p{L}{0,2}|na\s+stanie|w\s+magazynie|sofort\p{L}*|heute|today|same\s+day|now|immediately|right\s+away|od\s+r(?:ę|e)ki|dzi(?:ś|s)(?:iaj)?))(?<neg>(?:nicht(?!\s+(?:nur|mehr\s+lange|lange))|nich|kein\p{L}{0,3}|nichts|nirgend\p{L}*|nie|brak|not(?!\s+(?:only|for\s+long))|no|none|nothing|never|nobody|\p{L}*n['’]t))(?<tok>(?!-\s)(?![^\s]*(?&pre))[^\s.,;!?|…–—―]+)(?<yes>(?:lieferbar|verf(?:ü|ue)gbar|available|in\s+stock|dost(?:ę|e)pn\p{L}*))(?<adv>(?:(?:voraussichtlich|vsl\.|vorauss\.|wieder|erst|again|expected|ponownie|znowu|dopiero)\s+){0,2})(?<sea>(?:fr(?:ü|ue)hjahr|fr(?:ü|ue)hling|sommer|herbst|winter|spring|summer|autumn|fall|wiosn\p{L}*|lat(?:o|a|em)|lecie|jesie(?:ń|n)\p{L}*|zim(?:a|y|ie|ę|e|ą)))(?<when>(?:(?:ab|im|in|zum|from|by|od|w|na)\s+(?:(?:dem|the|kommenden|n(?:ä|ae)chsten|next|this|diesem)\s+){0,2}(?&sea)(?![\p{L}\d])(?:\s+(?:20)?\d{2}(?:\s*\/\s*\d{2,4})?(?!\d))?|(?&sea)(?![\p{L}\d])\s+(?:20)?\d{2}(?:\s*\/\s*\d{2,4})?(?!\d)|(?:ab|ex|vom|from|z|od)\s+(?:the\s+)?(?:werk|hersteller|fabrik|factory|manufacturer|fabryki|producenta)(?![\p{L}\d]))))(?<![\p{L}\d])(?&neg)(?![\p{L}\d])[^\s\p{L}\d.,;!?|…–—―]*(?:\s+(?&tok)\s+(?&tok)\s+(?&tok)\s+|\s+(?&tok)\s+(?&tok)\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?|\s+(?&tok)\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?|\s+(?:(?!-(?![^\s\p{L}\d.,;!?|…–—―]))[^\s\p{L}\d.,;!?|…–—―]+)?)(?&word)(?![\p{L}\d])(*SKIP)(*FAIL)|(?<![\p{L}\d])(?&yes)\s*[:\-–]?\s*(?&adv)(?&when)|(?<![\p{L}\d])(?&when)\s+(?&adv)(?&yes)(?![\p{L}\d])",,db9a77025863

@@ -205,7 +205,7 @@ const list_el = ref(null)
 const cameraOptions = computed(() => props.cameras.map(c => ({ title: c.name, value: c.id })))
 
 const labelOptions = computed(() =>
-    ['person', 'car', 'truck', 'bus', 'motorcycle', 'bicycle', 'dog', 'cat', 'bird', 'horse']
+    ['person', 'car', 'truck', 'bus', 'motorcycle', 'bicycle', 'dog', 'cat', 'bird', 'horse', 'headlight_flash']
         .map(label => ({ title: t('cam.labels.' + label), value: label }))
 )
 

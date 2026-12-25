@@ -7,7 +7,6 @@
             "money_accounts": "/kiinteistot/raha/vuokratilit",
             "money_dunning": "/kiinteistot/raha/maksumuistutukset",
             "money_outlook": "/kiinteistot/raha/ennuste",
-            "money_owner": "/kiinteistot/raha/omistaja",
             "money_close": "/kiinteistot/raha/kausipaatos",
             "money_account": "/kiinteistot/raha/vuokratili"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Vuokratilit",
                 "dunning": "Maksumuistutukset",
                 "outlook": "Ennuste",
-                "owner": "Omistaja",
                 "close": "Kausipäätös"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Talletettu enemmän kuin sovittu",
                 "overdue_payment": "Vuokravakuuden erä myöhässä",
                 "no_separate_account": "Erillistä vakuustiliä ei ole"
-            },
-            "owner": {
-                "calc": "Laske",
-                "calculated": "Tilitys laskettu.",
-                "closing": "Loppusaldo",
-                "cost": "Kustannukset",
-                "fee": "Isännöintipalkkio",
-                "fee_basis": "Peruste",
-                "fee_calc": "Laske palkkio",
-                "fee_contract": "Isännöintisopimus",
-                "fee_gross": "Brutto",
-                "fee_hint": "Palkkio määräytyy tallennetun isännöintisopimuksen mukaan.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Tälle omistajalle ei ole tallennettu palkkiosääntöä.",
-                "fee_rate": "Prosenttiosuus",
-                "fee_tax": "ALV",
-                "fee_title": "Isännöintipalkkio",
-                "hint": "Tilitys kokoaa jakson tulot, kustannukset ja palkkion.",
-                "income": "Tulot",
-                "none": "Omistajan tilitystä ei ole vielä.",
-                "opening": "Alkusaldo",
-                "payout": "Maksu omistajalle",
-                "statement": "Omistajan tilitys",
-                "subtitle": "Omistajan tilitys ja palkkio.",
-                "title": "Omistajan tilitys",
-                "set_final": "Lukitse",
-                "set_sent": "Merkitse lähetetyksi",
-                "set_paid": "Merkitse maksetuksi",
-                "final_title": "Lukitaanko tilitys?",
-                "final_text": "Lukittua tilitystä ei enää muuteta (GoBD). Tarkista jakso ja summat ennen jatkamista."
             },
             "page_of": "{from}–{to} / {total}",
             "picker": {

@@ -7,7 +7,6 @@
             "money_accounts": "/real-estate/money/rent-accounts",
             "money_dunning": "/real-estate/money/dunning",
             "money_outlook": "/real-estate/money/outlook",
-            "money_owner": "/real-estate/money/owner",
             "money_close": "/real-estate/money/close",
             "money_account": "/real-estate/money/rent-account"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Rent accounts",
                 "dunning": "Reminders",
                 "outlook": "Outlook",
-                "owner": "Owner",
                 "close": "Close"
             },
             "account": {
@@ -194,7 +192,10 @@
                 },
                 "no_hits": "No matches.",
                 "no_hits_hint": "There are no open incoming payments in the selected period.",
-                "more_open": "Showing the newest {n} of {total} open transactions. Use the period above to narrow the list."
+                "more_open": "Showing the latest {n} of {total}. Use the period above to narrow the list.",
+                "dir_label": "Direction",
+                "dir_in": "Incoming",
+                "dir_out": "Outgoing"
             },
             "book": "Book",
             "book_anyway": "Book anyway",
@@ -416,36 +417,6 @@
                 "held_above_agreed": "Held more than agreed",
                 "overdue_payment": "Deposit instalment overdue",
                 "no_separate_account": "No separate deposit account"
-            },
-            "owner": {
-                "calc": "Calculate",
-                "calculated": "Statement calculated.",
-                "closing": "Closing balance",
-                "cost": "Costs",
-                "fee": "Management fee",
-                "fee_basis": "Basis",
-                "fee_calc": "Calculate fee",
-                "fee_contract": "Management contract",
-                "fee_gross": "Gross",
-                "fee_hint": "The fee follows the stored management contract.",
-                "fee_net": "Net",
-                "fee_no_rule": "No fee rule is stored for this owner.",
-                "fee_rate": "Rate",
-                "fee_tax": "VAT",
-                "fee_title": "Management fee",
-                "hint": "The statement summarises income, costs and fee for a period.",
-                "income": "Income",
-                "none": "No owner statement yet.",
-                "opening": "Opening balance",
-                "payout": "Payout",
-                "statement": "Owner statement",
-                "subtitle": "Statement and fee for the owner.",
-                "title": "Owner statement",
-                "set_final": "Finish",
-                "set_sent": "Mark as sent",
-                "set_paid": "Mark as paid out",
-                "final_title": "Finish statement?",
-                "final_text": "A finished statement is no longer changed (GoBD). Check period and amounts before you continue."
             },
             "page_of": "{from}–{to} of {total}",
             "picker": {

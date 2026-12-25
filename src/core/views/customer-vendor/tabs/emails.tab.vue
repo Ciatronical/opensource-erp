@@ -52,8 +52,8 @@
                                 <v-list density="compact" class="pa-0">
                                     <v-list-item
                                         v-for="email in emails"
-                                        :key="email.uid"
-                                        :active="selectedEmail?.uid === email.uid"
+                                        :key="emailKey(email)"
+                                        :active="!!selectedEmail && emailKey(selectedEmail) === emailKey(email)"
                                         @click="selectEmail(email)"
                                         class="email-list-item"
                                         :class="{ 'font-weight-bold': !email.seen }"
@@ -72,6 +72,10 @@
                                         </v-list-item-title>
                                         <v-list-item-subtitle class="text-caption">
                                             <span>{{ email.from_name || email.from }}</span>
+                                            <!-- Nachricht aus einer weiteren E-Mail-Adresse der Firma -->
+                                            <span v-if="email.account_id" class="email-list-item__account" :title="email.account">
+                                                <v-icon size="x-small">mdi-email-multiple-outline</v-icon> {{ email.account }}
+                                            </span>
                                             <span class="float-right">{{ formatDate(email.date) }}</span>
                                         </v-list-item-subtitle>
                                         <template #append>
@@ -237,6 +241,9 @@ export default {
         const sending = ref(false)
         const sendError = ref('')
 
+        // UIDs gelten je Postfach und Ordner — die Liste mischt das eigene Postfach mit den weiteren
+        const emailKey = (email) => `${email.account_id || 0}|${email.folder || 'INBOX'}|${email.uid}`
+
         async function loadEmails() {
             if (!props.emailAddresses.length) return
 
@@ -276,6 +283,7 @@ export default {
             try {
                 const resp = await axios.post('/api/email/', {
                     action: 'getEmail',
+                    account_id: email.account_id || 0,
                     uid: email.uid,
                     folder: email.folder || 'INBOX',
                 })
@@ -388,7 +396,7 @@ export default {
             t, emails, loading, error, configError, page, totalPages,
             selectedEmail, emailBody, loadingBody,
             showCompose, composeData, sending, sendError,
-            loadEmails, selectEmail, doSendEmail,
+            loadEmails, selectEmail, doSendEmail, emailKey,
             formatDate, formatSize, sanitizeHtml, downloadAttachment,
         }
     }
@@ -398,6 +406,11 @@ export default {
 <style scoped>
 .bg-grey-lighten-4 {
     background-color: var(--oserp-section-head-bg);
+}
+
+.email-list-item__account {
+    margin-left: var(--oserp-gap-sm);
+    color: var(--oserp-text-muted);
 }
 
 .email-list-item {

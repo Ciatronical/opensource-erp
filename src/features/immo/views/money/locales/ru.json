@@ -7,7 +7,6 @@
             "money_accounts": "/nedvizhimost/dengi/scheta",
             "money_dunning": "/nedvizhimost/dengi/napominaniya",
             "money_outlook": "/nedvizhimost/dengi/prognoz",
-            "money_owner": "/nedvizhimost/dengi/sobstvennik",
             "money_close": "/nedvizhimost/dengi/zakrytie",
             "money_account": "/nedvizhimost/dengi/schet"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Счета арендаторов",
                 "dunning": "Напоминания",
                 "outlook": "Прогноз",
-                "owner": "Собственник",
                 "close": "Закрытие"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Размещено больше согласованного",
                 "overdue_payment": "Платёж по залогу просрочен",
                 "no_separate_account": "Нет отдельного залогового счёта"
-            },
-            "owner": {
-                "calc": "Рассчитать",
-                "calculated": "Расчёт выполнен.",
-                "closing": "Конечный остаток",
-                "cost": "Расходы",
-                "fee": "Вознаграждение управляющего",
-                "fee_basis": "Основа расчёта",
-                "fee_calc": "Рассчитать вознаграждение",
-                "fee_contract": "Договор управления",
-                "fee_gross": "Брутто",
-                "fee_hint": "Вознаграждение определяется сохранённым договором управления.",
-                "fee_net": "Сальдо",
-                "fee_no_rule": "Для этого собственника правило вознаграждения не задано.",
-                "fee_rate": "Ставка",
-                "fee_tax": "НДС",
-                "fee_title": "Вознаграждение управляющего",
-                "hint": "Отчёт сводит доходы, расходы и вознаграждение за период.",
-                "income": "Доходы",
-                "none": "Отчёта для собственника пока нет.",
-                "opening": "Начальный остаток",
-                "payout": "Выплата",
-                "statement": "Отчёт для собственника",
-                "subtitle": "Отчёт и вознаграждение для собственника.",
-                "title": "Отчёт для собственника",
-                "set_final": "Зафиксировать",
-                "set_sent": "Отметить как отправленное",
-                "set_paid": "Отметить как выплаченное",
-                "final_title": "Зафиксировать отчёт?",
-                "final_text": "Зафиксированный отчёт больше не изменяется (GoBD). Проверьте период и суммы, прежде чем продолжить."
             },
             "page_of": "{from}–{to} из {total}",
             "picker": {

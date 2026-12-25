@@ -161,11 +161,11 @@ BEGIN
         END IF;
     EXCEPTION WHEN OTHERS THEN NULL;
     END;
-    -- Bank-Eingang: Umsätze, die noch keiner Miete zugeordnet sind; safe = davon mit sicherem Vorschlag
+    -- Bank-Eingang: Zahlungseingänge, die noch keiner Miete zugewiesen sind (Ausgänge zählen nicht mit); safe = davon mit sicherem Vorschlag
     BEGIN
         PERFORM immo_p3_check('payment.read', '{}'::jsonb);
         SELECT count(*), count(*) FILTER (WHERE EXISTS (SELECT 1 FROM payment_suggestions_immo s WHERE s.bank_transaction_id = o.id AND s.status_code = 'open' AND COALESCE((s.score_details ->> 'safe')::boolean, false)))
-          INTO v_n, v_m FROM immo_p3_open_transactions(NULL, NULL, NULL, NULL, 1000000) o;
+          INTO v_n, v_m FROM immo_p3_open_transactions(NULL, NULL, NULL, NULL, 1000000) o JOIN bank_transactions b ON b.id = o.id WHERE b.amount > 0;
         IF v_n > 0 THEN v_items := v_items || immo_p9g_next_item('bank', v_n, 2, 40, NULL, NULL, jsonb_build_object('safe', v_m)); END IF;
     EXCEPTION WHEN OTHERS THEN NULL;
     END;

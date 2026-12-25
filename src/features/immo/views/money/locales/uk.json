@@ -7,7 +7,6 @@
             "money_accounts": "/neruhomist/groshi/rakhunky",
             "money_dunning": "/neruhomist/groshi/nahaduvannya",
             "money_outlook": "/neruhomist/groshi/prohnoz",
-            "money_owner": "/neruhomist/groshi/vlasnyk",
             "money_close": "/neruhomist/groshi/zakryttya",
             "money_account": "/neruhomist/groshi/rakhunok"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Рахунки орендарів",
                 "dunning": "Нагадування",
                 "outlook": "Прогноз",
-                "owner": "Власник",
                 "close": "Закриття"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Утримується більше, ніж погоджено",
                 "overdue_payment": "Платіж за заставою прострочено",
                 "no_separate_account": "Окремого рахунку застави немає"
-            },
-            "owner": {
-                "calc": "Розрахувати",
-                "calculated": "Розрахунок виконано.",
-                "closing": "Кінцевий залишок",
-                "cost": "Витрати",
-                "fee": "Винагорода керуючого",
-                "fee_basis": "База розрахунку",
-                "fee_calc": "Розрахувати винагороду",
-                "fee_contract": "Договір управління",
-                "fee_gross": "Брутто",
-                "fee_hint": "Винагорода визначається за збереженим договором управління.",
-                "fee_net": "Сальдо",
-                "fee_no_rule": "Для цього власника правила винагороди не збережено.",
-                "fee_rate": "Ставка",
-                "fee_tax": "ПДВ",
-                "fee_title": "Винагорода керуючого",
-                "hint": "Звіт підсумовує доходи, витрати та винагороду за період.",
-                "income": "Доходи",
-                "none": "Звіту для власника ще немає.",
-                "opening": "Початковий залишок",
-                "payout": "Виплата",
-                "statement": "Звіт для власника",
-                "subtitle": "Звіт і винагорода для власника.",
-                "title": "Звіт для власника",
-                "set_final": "Зафіксувати",
-                "set_sent": "Позначити як надіслане",
-                "set_paid": "Позначити як виплачене",
-                "final_title": "Зафіксувати звіт?",
-                "final_text": "Зафіксований звіт більше не змінюється (GoBD). Перевірте період і суми, перш ніж продовжити."
             },
             "page_of": "{from}–{to} з {total}",
             "picker": {

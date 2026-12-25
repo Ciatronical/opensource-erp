@@ -23,6 +23,11 @@
             <template v-else>
                 <money-bank-accounts @synced="afterSync" @changed="load(true)" />
 
+                <!-- Eingänge sind die Mieten; Ausgänge (Rückbuchungen, Erstattungen) stehen getrennt, damit sie die Liste nicht füllen -->
+                <v-btn-toggle v-model="direction" mandatory density="comfortable" variant="outlined" color="primary" rounded="lg" class="immo-money-bank__dir" data-immo-bank="direction" :aria-label="t('immo.money.bank.dir_label')">
+                    <v-btn value="in" prepend-icon="mdi-arrow-down-bold-circle-outline">{{ t('immo.money.bank.dir_in') }} <b v-if="data" class="immo-money-bank__count">{{ data.total_in ?? '' }}</b></v-btn>
+                    <v-btn value="out" prepend-icon="mdi-arrow-up-bold-circle-outline">{{ t('immo.money.bank.dir_out') }} <b v-if="data" class="immo-money-bank__count">{{ data.total_out ?? '' }}</b></v-btn>
+                </v-btn-toggle>
                 <tx-filter-bar v-model:search="search" v-model:from="from_date" v-model:to="to_date">
                     <v-btn-toggle v-model="filter" mandatory density="compact" variant="outlined" rounded="lg" :aria-label="t('immo.money.bank.filter_label')">
                         <v-btn v-for="f in filters" :key="f.key" :value="f.key" size="small" :color="f.color">
@@ -239,6 +244,7 @@ const busy_tx = ref(null)
 const recent = ref([])
 const list_el = ref(null)
 
+const direction = ref('in')
 const items = computed(() => data.value?.items || [])
 const current = (it) => (it.suggestions?.[alt[it.bank_transaction_id] ?? 0]) || it.best || null
 const rowKind = (it) => { const c = current(it); return !c ? 'unmatched' : c.safe ? 'safe' : 'check' }
@@ -286,7 +292,7 @@ async function load(refresh = false) {
     error.value = null
     try {
         data.value = await store.immoCall('immo_api_payment_inbox', {
-            owner_id: store.owner_id, limit: 200, refresh, from: from_date.value || undefined, to: to_date.value || undefined
+            owner_id: store.owner_id, limit: 200, refresh, direction: direction.value, from: from_date.value || undefined, to: to_date.value || undefined
         })
         for (const k of Object.keys(alt)) delete alt[k]
         if (sel.value >= shown.value.length) sel.value = Math.max(0, shown.value.length - 1)
@@ -458,6 +464,7 @@ async function afterSync() {
     await load(true)
 }
 watch(() => store.owner_id, () => load())
+watch(direction, () => { sel.value = 0; load() })
 onMounted(() => {
     ;['match_methods_immo', 'charge_kinds_immo', 'payer_roles_immo', 'remainder_handlings_immo'].forEach(ensureCatalog)
     load()
@@ -468,6 +475,7 @@ onMounted(() => {
 .immo-money-bank__more-hint { margin-bottom: var(--oserp-gap); }
 .immo-money-bank__count { margin-left: var(--oserp-gap-xs); }
 .immo-money-bank__keys { margin: 0 0 var(--oserp-gap); font-size: 0.8125rem; color: var(--oserp-text-muted); }
+.immo-money-bank__dir { margin-bottom: var(--oserp-gap); }
 .immo-money-bank__list { display: flex; flex-direction: column; gap: var(--oserp-gap); outline: none; border-radius: var(--oserp-radius); }
 .immo-money-bank__list:focus-visible { box-shadow: 0 0 0 2px var(--oserp-primary); }
 .immo-money-bank__row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(260px, 2fr) auto; gap: var(--oserp-gap-lg); padding: var(--oserp-gap-lg); background: var(--oserp-surface); border: 1px solid var(--oserp-border); border-radius: var(--oserp-radius); cursor: pointer; }

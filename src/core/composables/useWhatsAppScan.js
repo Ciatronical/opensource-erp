@@ -1,7 +1,8 @@
 // src/core/composables/useWhatsAppScan.js
 //
 // Bild oder PDF aus einer WhatsApp-Nachricht an den Fahrzeugscheinscanner geben
-// (nur mit LxCars). Das Ergebnis erscheint in der Scanliste.
+// (nur mit LxCars) und gleich zum Anlegen des Fahrzeugs wechseln. Die Rufnummer des
+// Absenders geht mit (useScanHandover) und landet in den Halterdaten.
 
 import { reactive, computed } from 'vue'
 import axios from 'axios'
@@ -9,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toast from '@/core/utils/toasts.js'
+import { rememberScanContact, internationalPhone } from '@/core/composables/useScanHandover.js'
 
 export function useWhatsAppScan() {
     const { t } = useI18n()
@@ -59,12 +61,10 @@ export function useWhatsAppScan() {
                 filename: mediaFilename(msg)
             })
             if (resp.data.success) {
-                const plate = resp.data.payload?.plate || ''
-                toast.clickable(
-                    plate ? t('WhatsAppView.scanSuccessPlate', { plate }) : t('WhatsAppView.scanSuccess'),
-                    t('WhatsAppView.scanOpenList'),
-                    () => router.push({ name: 'car-new-from-scan' })
-                )
+                const { plate, scan_id } = resp.data.payload || {}
+                rememberScanContact(scan_id, { source: 'whatsapp', phone: internationalPhone(msg.phone_number), name: msg.contact_name || '' })
+                toast.success(plate ? t('WhatsAppView.scanSuccessPlate', { plate }) : t('WhatsAppView.scanSuccess'))
+                router.push({ name: 'car-new-from-scan', query: scan_id ? { scan: scan_id } : {} })
             } else {
                 toast.error(t('WhatsAppView.scanError'), { text: resp.data.text || '' })
             }

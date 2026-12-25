@@ -208,16 +208,76 @@ function scanWhatsAppMedia($data) {
         return;
     }
 
-    $mime  = strtolower(trim(explode(';', $media['mime_type'])[0]));
-    $isPdf = $mime === 'application/pdf' || strncmp($media['data'], '%PDF', 4) === 0;
-    if (!$isPdf && !in_array($mime, ['image/jpeg', 'image/png'], true)) {
-        resultInfo(false, 'UNSUPPORTED_TYPE', 'Dateityp nicht unterstützt (' . implode(', ', SCAN_INBOX_EXTENSIONS) . ')');
+    $run = _scanInboxRunFile($db, $media['data'], (string)$media['mime_type'], (string)($data['filename'] ?? ''), 'whatsapp');
+    if (!$run['ok']) {
+        resultInfo(false, $run['error'], $run['message']);
         return;
     }
 
-    $raw = $media['data'];
+    resultInfo(true, 'OK', [
+        'scan_id' => $run['payload']['scan_id'],
+        'plate'   => trim((string)($run['payload']['car']['c_ln'] ?? '')),
+    ]);
+}
+
+/**
+ * Gibt einen Anhang aus dem E-Mail-Programm an den Fahrzeugscheinscanner.
+ *
+ * Das E-Mail-Programm hat den Anhang schon geladen (getEmail) und schickt ihn mit.
+ * Die Datei wird wie ein Scan aus dem Eingangsverzeichnis erkannt und erscheint in
+ * der Scanliste (PDF vorab zur JPEG-Seite gerastert, wenn pdftoppm vorhanden).
+ *
+ * @param string $data['content_base64'] Inhalt des Anhangs (Bild JPEG/PNG oder PDF), Base64
+ * @param string $data['content_type']   MIME-Typ des Anhangs
+ * @param string $data['filename']       Dateiname für die Scanliste (optional)
+ * @testdata {"content_base64": "", "content_type": "image/jpeg", "filename": "fahrzeugschein.jpg"}
+ */
+function scanEmailAttachment($data) {
+    $raw = base64_decode((string)($data['content_base64'] ?? ''), true);
+    if ($raw === false || strlen($raw) < 100) {
+        resultInfo(false, 'VALIDATION_ERROR', 'Der Anhang ist leer oder nicht lesbar');
+        return;
+    }
+
+    // Manche Programme schicken Bilder als application/octet-stream — dann zählt die Endung
+    $mime = strtolower(trim(explode(';', (string)($data['content_type'] ?? ''))[0]));
+    $ext  = strtolower(pathinfo((string)($data['filename'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
+        $mime = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'][$ext] ?? $mime;
+    }
+
+    $run = _scanInboxRunFile(DbhCompany::begin(), $raw, $mime, (string)($data['filename'] ?? ''), 'email');
+    if (!$run['ok']) {
+        resultInfo(false, $run['error'], $run['message']);
+        return;
+    }
+
+    resultInfo(true, 'OK', [
+        'scan_id' => $run['payload']['scan_id'],
+        'plate'   => trim((string)($run['payload']['car']['c_ln'] ?? '')),
+    ]);
+}
+
+/**
+ * Eine Datei aus einer Nachricht (WhatsApp, E-Mail) erkennen lassen: Typ prüfen, PDF
+ * zur JPEG-Seite rastern (wenn pdftoppm vorhanden) und an den Scanner geben.
+ *
+ * @param object $db       Company-Datenbankverbindung
+ * @param string $raw      Dateiinhalt
+ * @param string $mime     MIME-Typ (Parameter wie „; charset" werden übergangen)
+ * @param string $filename Dateiname für die Scanliste, leer = <herkunft>_<Zeit>
+ * @param string $origin   Herkunft: whatsapp | email — Vorsatz von Scan-ID und Dateiname
+ * @return array wie _scanFahrzeugscheinRun: {ok: true, payload} oder {ok: false, error, message}
+ */
+function _scanInboxRunFile($db, string $raw, string $mime, string $filename, string $origin): array {
+    $mime  = strtolower(trim(explode(';', $mime)[0]));
+    $isPdf = $mime === 'application/pdf' || strncmp($raw, '%PDF', 4) === 0;
+    if (!$isPdf && !in_array($mime, ['image/jpeg', 'image/png'], true)) {
+        return ['ok' => false, 'error' => 'UNSUPPORTED_TYPE', 'message' => 'Dateityp nicht unterstützt (' . implode(', ', SCAN_INBOX_EXTENSIONS) . ')'];
+    }
+
     if ($isPdf) {
-        $tmp = tempnam(sys_get_temp_dir(), 'oserp-wa-');
+        $tmp = tempnam(sys_get_temp_dir(), 'oserp-' . $origin . '-');
         file_put_contents($tmp, $raw);
         $jpeg = _scanInboxPdfToJpeg($tmp);
         @unlink($tmp);
@@ -227,20 +287,11 @@ function scanWhatsAppMedia($data) {
         }
     }
 
-    $filename = basename(trim($data['filename'] ?? ''));
-    $run = _scanFahrzeugscheinRun($db, base64_encode($raw), $isPdf, [
-        'filename'  => $filename !== '' ? $filename : 'whatsapp_' . date('Ymd-His') . ($isPdf ? '.pdf' : '.jpg'),
+    $filename = basename(trim($filename));
+    return _scanFahrzeugscheinRun($db, base64_encode($raw), $isPdf, [
+        'filename'  => $filename !== '' ? $filename : $origin . '_' . date('Ymd-His') . ($isPdf ? '.pdf' : '.jpg'),
         'temp_file' => false,     // Original liegt im tmp-Cache (original.jpg)
-        'id_prefix' => 'whatsapp_',
-    ]);
-    if (!$run['ok']) {
-        resultInfo(false, $run['error'], $run['message']);
-        return;
-    }
-
-    resultInfo(true, 'OK', [
-        'scan_id' => $run['payload']['scan_id'],
-        'plate'   => trim((string)($run['payload']['car']['c_ln'] ?? '')),
+        'id_prefix' => $origin . '_',
     ]);
 }
 

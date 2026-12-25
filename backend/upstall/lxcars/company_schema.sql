@@ -2046,9 +2046,13 @@ CREATE TABLE IF NOT EXISTS part_search_sources_lxcars (
     username      text,
     secret        text,                             -- Passwort und Schlüssel, AES-256-GCM (lib/secrets.php)
     preset        text,                             -- Vorlage aus part_search_presets_lxcars (offizielle Schnittstelle)
-    engine        text NOT NULL DEFAULT 'http',     -- http = einzelne Anfragen, browser = Chrome ohne Fenster
+    engine        text NOT NULL DEFAULT 'http',     -- http = einzelne Anfragen, browser = Chrome ohne Fenster, client = Browser des Benutzers (Erweiterung)
     recipe        jsonb,                            -- gelernter Abruf; leer = noch nicht eingerichtet
     options       jsonb NOT NULL DEFAULT '{}'::jsonb, -- gross, vat, currency
+    priority      integer NOT NULL DEFAULT 100,     -- Reihenfolge der Lieferanten: die kleinere Zahl zuerst
+    min_order     numeric(15,2),                    -- Mindestbestellwert netto in EUR
+    delivery_days integer,                          -- Arbeitstage vom Lager des Lieferanten bis in die Werkstatt; leer: Lieferant 0, Shop unbekannt
+    order_until   time,                             -- Bestellschluss: danach geht Lagerware erst am nächsten Arbeitstag auf den Weg
     test_number   text,
     session       text,                             -- Cookies und Token der letzten Anmeldung, verschlüsselt
     session_at    timestamp,
@@ -2072,7 +2076,8 @@ CREATE TABLE IF NOT EXISTS part_search_presets_lxcars (
     url           text,
     fields        jsonb NOT NULL DEFAULT '[]'::jsonb, -- Zugangsfelder der Schnittstelle
     options       jsonb NOT NULL DEFAULT '{}'::jsonb,
-    recipe        jsonb NOT NULL
+    recipe        jsonb NOT NULL,
+    version       text                              -- Stand der CSV, aus der die Zeile stammt
 );
 
 -- Erkennungsmuster: an welchen Feldnamen und Wörtern Preis, Bestand usw. zu erkennen
@@ -2081,5 +2086,1149 @@ CREATE TABLE IF NOT EXISTS part_search_hints_lxcars (
     id            integer PRIMARY KEY,
     field         text NOT NULL,
     pattern       text NOT NULL,
-    value         text
+    value         text,
+    version       text                              -- Stand der CSV, aus der die Zeile stammt
 );
+
+-- Die beiden CSV werden nur in leere Tabellen eingespielt. Damit geänderte Muster
+-- und Vorlagen ankommen, leeren diese Zeilen die Tabelle, sobald ihr Stand nicht
+-- mehr zur CSV passt; der CSV-Import danach füllt sie neu. Den Stand trägt
+-- tools/part-search-data-version.php hier und in den CSV ein — nicht von Hand ändern.
+DELETE FROM part_search_presets_lxcars WHERE version IS DISTINCT FROM '6dd1a040f7a1';
+DELETE FROM part_search_hints_lxcars WHERE version IS DISTINCT FROM 'db9a77025863';
+
+-- Bestellkorb der Online-Teilesuche: übernommene Teile sammeln sich je Lieferant,
+-- bis bestellt wird. Eine Zeile gilt als bestellt, solange ordered_at gesetzt ist
+-- und die Lieferantenbestellung (order_oe_id) noch existiert: wird die Bestellung
+-- gelöscht, liegt die Zeile von selbst wieder offen im Korb und wird bei der nächsten
+-- Aktion am Korb auch in der Tabelle freigegeben (part_search_basket_cleanup_lxcars).
+CREATE TABLE IF NOT EXISTS part_search_basket_lxcars (
+    id            serial PRIMARY KEY,
+    source_id     integer REFERENCES part_search_sources_lxcars(id) ON DELETE SET NULL,
+    vendor_id     integer REFERENCES vendor(id) ON DELETE SET NULL,
+    supplier      text NOT NULL,                    -- Name bei der Übernahme (bleibt, auch wenn die Quelle entfällt)
+    parts_id      integer REFERENCES parts(id) ON DELETE SET NULL,
+    number        text NOT NULL,                    -- Teilenummer beim Lieferanten
+    brand         text,
+    description   text,
+    qty           numeric(15,5) NOT NULL DEFAULT 1,
+    price         numeric(15,5),                    -- Einkaufspreis netto in EUR je Stück
+    url           text,                             -- Angebot beim Lieferanten
+    tiers         jsonb NOT NULL DEFAULT '[]'::jsonb, -- Verfügbarkeit in Staffeln: days oder date, workdays, firm, qty, more
+    alternatives  jsonb NOT NULL DEFAULT '[]'::jsonb, -- dasselbe Teil bei anderen Lieferanten (Stand der Suche)
+    oe_id         integer REFERENCES oe(id) ON DELETE CASCADE,          -- Auftrag, für den das Teil gebraucht wird
+    orderitem_id  integer REFERENCES orderitems(id) ON DELETE CASCADE,  -- dessen Position
+    needed_date   date,                             -- bis wann das Teil da sein muss
+    order_oe_id   integer,                          -- Lieferantenbestellung (oe), in der die Zeile steht
+    arrival       date,                             -- erwartete Ankunft, festgehalten beim Bestellen
+    ordered_at    timestamp,
+    ordered_by    integer,
+    employee_id   integer,
+    itime         timestamp NOT NULL DEFAULT now(),
+    mtime         timestamp NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE part_search_basket_lxcars IS 'Online-Teilesuche: Bestellkorb je Lieferant bis zur Lieferantenbestellung.';
+CREATE INDEX IF NOT EXISTS part_search_basket_lxcars_open_idx ON part_search_basket_lxcars (source_id) WHERE ordered_at IS NULL;
+CREATE INDEX IF NOT EXISTS part_search_basket_lxcars_orderitem_idx ON part_search_basket_lxcars (orderitem_id);
+CREATE INDEX IF NOT EXISTS part_search_basket_lxcars_order_idx ON part_search_basket_lxcars (order_oe_id);
+
+-- Arbeitstag: Montag bis Freitag und kein Feiertag am Firmenstandort. Die
+-- Feiertage stehen je Jahr in defaults_oserp (holidays_<Jahr>_<Land>_<Region>,
+-- gefüllt von getPublicHolidays); gibt es mehrere Stände eines Jahres, zählt
+-- der zuletzt geholte. Fehlt das Jahr, zählen nur die Wochenenden.
+CREATE OR REPLACE FUNCTION part_search_is_workday_lxcars(p_day date) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT EXTRACT(ISODOW FROM p_day) < 6
+       AND NOT COALESCE((
+               SELECT d.value ~ ('"date"\s*:\s*"' || to_char(p_day, 'YYYY-MM-DD') || '"')
+                 FROM defaults_oserp d
+                WHERE d.key LIKE 'holidays\_' || to_char(p_day, 'YYYY') || '\_%'
+                ORDER BY d.mtime DESC NULLS LAST, d.key
+                LIMIT 1), FALSE);
+$$;
+
+-- Kalender für die Ankunftsrechnung: die Arbeitstage von p_from bis p_to (einschließlich), EINMAL je
+-- Anweisung aus defaults_oserp gelesen (je Jahr der zuletzt geholte Stand, Daten wie in
+-- part_search_is_workday_lxcars) und dann an die Rechenfunktionen weitergereicht — so liest eine Ankunft
+-- keine Tabelle mehr und die Übersicht des Korbs bleibt auch mit hunderten Zeilen schnell.
+-- Aufbau des Feldes: [1] erster, [2] letzter abgedeckter Tag, ab [3] die Arbeitstage aufsteigend.
+-- Tage außerhalb des abgedeckten Zeitraums rechnen die Funktionen auf dem langsamen Weg richtig weiter.
+CREATE OR REPLACE FUNCTION part_search_cal_build_lxcars(p_from date, p_to date) RETURNS date[]
+LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN NULL ELSE
+        ARRAY[p_from, p_to] || COALESCE((
+            WITH hol AS (
+                SELECT DISTINCT ON (y.yr) y.yr, d.value
+                  FROM generate_series(CAST(EXTRACT(YEAR FROM p_from) AS integer), CAST(EXTRACT(YEAR FROM p_to) AS integer)) y(yr)
+                  JOIN defaults_oserp d ON d.key LIKE 'holidays\_' || y.yr || '\_%'
+                 ORDER BY y.yr, d.mtime DESC NULLS LAST, d.key
+            ), free AS (
+                SELECT m[1] AS day
+                  FROM hol CROSS JOIN LATERAL regexp_matches(hol.value, '"date"\s*:\s*"(\d{4}-\d{2}-\d{2})"', 'g') m
+                 WHERE left(m[1], 4) = CAST(hol.yr AS text)
+            )
+            SELECT array_agg(p_from + i ORDER BY i)
+              FROM generate_series(0, p_to - p_from) i
+             WHERE EXTRACT(ISODOW FROM p_from + i) < 6
+               AND NOT EXISTS (SELECT 1 FROM free f WHERE f.day = to_char(p_from + i, 'YYYY-MM-DD'))
+        ), '{}'::date[]) END;
+$$;
+
+-- Erster Arbeitstag ab p_day, von dort p_add Arbeitstage weiter, aus einem fertigen Kalender
+-- (part_search_cal_build_lxcars): eine Suche im Feld, keine Abfrage. Liegt p_day außerhalb des Kalenders
+-- oder reicht er nicht weit genug, rechnet part_search_workday_lxcars mit eigenem Kalender.
+-- Wie dort gilt: weiter als 800 Tage nach p_day wird nicht gesucht (Ergebnis dann p_day + 801).
+CREATE OR REPLACE FUNCTION part_search_cal_workday_lxcars(p_cal date[], p_day date, p_add integer DEFAULT 0) RETURNS date
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    v_add integer := GREATEST(COALESCE(p_add, 0), 0);
+    v_lo  integer;
+    v_hi  integer;
+    v_mid integer;
+    v_res date;
+BEGIN
+    IF p_day IS NULL THEN
+        RETURN NULL;
+    END IF;
+    IF p_cal IS NULL OR cardinality(p_cal) < 2 OR p_day < p_cal[1] OR p_day > p_cal[2] THEN
+        RETURN part_search_workday_lxcars(p_day, v_add);
+    END IF;
+    -- erster Eintrag ab p_day (binäre Suche)
+    v_lo := 3;
+    v_hi := cardinality(p_cal) + 1;
+    WHILE v_lo < v_hi LOOP
+        v_mid := (v_lo + v_hi) / 2;
+        IF p_cal[v_mid] < p_day THEN
+            v_lo := v_mid + 1;
+        ELSE
+            v_hi := v_mid;
+        END IF;
+    END LOOP;
+    IF v_lo + v_add <= cardinality(p_cal) THEN
+        v_res := p_cal[v_lo + v_add];
+        RETURN CASE WHEN v_res > p_day + 800 THEN p_day + 801 ELSE v_res END;
+    END IF;
+    -- der Kalender endet vorher: reicht er bis 800 Tage nach p_day, gibt es keinen Treffer mehr
+    IF p_cal[2] >= p_day + 800 THEN
+        RETURN p_day + 801;
+    END IF;
+    RETURN part_search_workday_lxcars(p_day, v_add);
+END;
+$$;
+
+-- Erster Arbeitstag ab p_day, von dort p_add Arbeitstage weiter
+CREATE OR REPLACE FUNCTION part_search_workday_lxcars(p_day date, p_add integer DEFAULT 0) RETURNS date
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF p_day IS NULL THEN
+        RETURN NULL;
+    END IF;
+    -- eigener Kalender über die 800 Tage, die gesucht werden; darin ist p_day immer abgedeckt
+    RETURN part_search_cal_workday_lxcars(part_search_cal_build_lxcars(p_day, p_day + 800), p_day, p_add);
+END;
+$$;
+
+-- Datum aus einem Text JJJJ-MM-TT; Unmögliches (2026-02-30, Monat 13) gibt NULL statt einer Ausnahme,
+-- damit ein verirrter Wert in einer Staffel nicht die Abfrage des ganzen Korbs abbricht.
+CREATE OR REPLACE FUNCTION part_search_valid_date_lxcars(p_text text) RETURNS date
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN p_text ~ '^\d{4}-\d{2}-\d{2}$'
+                 AND CAST(substr(p_text, 1, 4) AS integer) >= 1
+                 AND CAST(substr(p_text, 6, 2) AS integer) BETWEEN 1 AND 12
+                 AND CAST(substr(p_text, 9, 2) AS integer) BETWEEN 1
+                     AND CAST(EXTRACT(DAY FROM make_date(CAST(substr(p_text, 1, 4) AS integer), CAST(substr(p_text, 6, 2) AS integer), 1)
+                                              + interval '1 month' - interval '1 day') AS integer)
+                THEN make_date(CAST(substr(p_text, 1, 4) AS integer), CAST(substr(p_text, 6, 2) AS integer), CAST(substr(p_text, 9, 2) AS integer))
+           END;
+$$;
+
+-- Wann eine Staffel in der Werkstatt ankommt, wenn zum Zeitpunkt p_now bestellt wird.
+--   days      Kalendertage ab heute, wie das Portal sie nennt (0 = ab Lager, 1 = morgen)
+--   date      festes Datum statt days
+--   workdays  days zählt Arbeitstage
+--   firm      die Angabe ist schon die Ankunft beim Kunden (Lieferzeit ab Bestellung); sonst
+--             kommt der Weg vom Lager in die Werkstatt dazu (p_delivery_days, Arbeitstage)
+-- Bearbeitet wird eine Bestellung am nächsten Arbeitstag (v_start), wenn sie heute nicht mehr bearbeitet
+-- werden kann: heute ist kein Arbeitstag (Wochenende, Feiertag), oder es ist ein Bestellschluss
+-- hinterlegt und die Uhrzeit liegt danach. Beides gilt gleich, damit eine Bestellung vom Samstag nie
+-- früher ankommt als eine vom Freitagabend (auch ohne hinterlegten Bestellschluss).
+--   - firm zählt ab v_start, auch in Kalendertagen: „2 Tage“ am Montag um 16 Uhr heisst Donnerstag.
+--     Am Wochenende bestellt zählt ab Montag.
+--   - Lagerware in Kalendertagen: 0 („ab Lager“) kommt am Tag von v_start, 1 („für morgen“) am Arbeitstag
+--     danach; längere Angaben nie vor „für morgen“, damit die Staffeln in ihrer Reihenfolge ankommen.
+--   - ein festes Datum gilt frühestens ab v_start.
+-- NULL: die Ankunft ist nicht bekannt.
+-- Diese Fassung rechnet mit einem fertigen Kalender (part_search_cal_build_lxcars) und liest keine Tabelle.
+CREATE OR REPLACE FUNCTION part_search_arrival_cal_lxcars(p_tier jsonb, p_delivery_days integer, p_order_until time, p_now timestamp, p_cal date[])
+RETURNS date LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    v_today  date := CAST(p_now AS date);
+    v_days   integer := CASE WHEN p_tier->>'days' ~ '^\d{1,4}$' THEN CAST(p_tier->>'days' AS integer) END;
+    v_date   date := part_search_valid_date_lxcars(p_tier->>'date');
+    v_firm   boolean := COALESCE(p_tier->>'firm' = 'true', FALSE);
+    -- heute geht nichts mehr durch: kein Arbeitstag, oder der Bestellschluss ist vorbei
+    v_missed boolean := part_search_cal_workday_lxcars(p_cal, v_today, 0) <> v_today
+                        OR (p_order_until IS NOT NULL AND CAST(p_now AS time) > p_order_until);
+    v_start  date;
+    v_day    date;
+BEGIN
+    v_start := part_search_cal_workday_lxcars(p_cal, CASE WHEN v_missed THEN v_today + 1 ELSE v_today END, 0);
+    IF v_date IS NOT NULL THEN
+        v_day := part_search_cal_workday_lxcars(p_cal, GREATEST(v_date, v_start), 0);
+    ELSIF v_days IS NULL THEN
+        RETURN NULL;
+    ELSIF COALESCE(p_tier->>'workdays' = 'true', FALSE) THEN
+        v_day := part_search_cal_workday_lxcars(p_cal, v_start, v_days);
+    ELSIF v_firm THEN
+        v_day := part_search_cal_workday_lxcars(p_cal, v_start + v_days, 0);
+    ELSE
+        v_day := part_search_cal_workday_lxcars(p_cal, GREATEST(v_today + v_days, v_start), 0);
+        IF v_missed AND v_days >= 1 THEN
+            v_day := GREATEST(v_day, part_search_cal_workday_lxcars(p_cal, v_start, 1));
+        END IF;
+    END IF;
+    IF v_firm THEN
+        RETURN v_day;
+    END IF;
+    IF p_delivery_days IS NULL THEN
+        RETURN NULL;
+    END IF;
+    RETURN part_search_cal_workday_lxcars(p_cal, v_day, p_delivery_days);
+END;
+$$;
+
+-- Dasselbe mit eigenem Kalender (für einzelne Aufrufe und Tests); die Mengenrechnung und die Übersicht
+-- bauen den Kalender einmal und rufen part_search_arrival_cal_lxcars.
+CREATE OR REPLACE FUNCTION part_search_arrival_lxcars(p_tier jsonb, p_delivery_days integer, p_order_until time, p_now timestamp DEFAULT LOCALTIMESTAMP)
+RETURNS date LANGUAGE sql STABLE AS $$
+    SELECT part_search_arrival_cal_lxcars(p_tier, p_delivery_days, p_order_until, p_now,
+                                          part_search_cal_build_lxcars(CAST(p_now AS date), CAST(p_now AS date) + 120));
+$$;
+
+-- Lieferzeit und Bestellschluss einer Quelle; Lieferanten ohne Angabe liefern am selben Tag
+CREATE OR REPLACE FUNCTION part_search_terms_lxcars(p_source_id integer, OUT delivery_days integer, OUT order_until time)
+LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(s.delivery_days, CASE WHEN s.stage = 1 THEN 0 END), s.order_until
+      FROM (SELECT 1) one
+      LEFT JOIN part_search_sources_lxcars s ON s.id = p_source_id;
+$$;
+
+-- Trägt in die Staffeln mehrerer Angebote die Ankunft ein.
+-- p_tiers: Liste (je Angebot) von Staffel-Listen; dieselbe Form kommt zurück, jede Staffel mit „arrival“.
+-- Der Kalender wird einmal für alle Staffeln gebaut.
+CREATE OR REPLACE FUNCTION part_search_arrivals_lxcars(p_source_id integer, p_tiers jsonb, p_now timestamp DEFAULT LOCALTIMESTAMP) RETURNS jsonb
+LANGUAGE sql STABLE AS $$
+    WITH cal AS MATERIALIZED (
+        SELECT part_search_cal_build_lxcars(CAST(p_now AS date), CAST(p_now AS date) + 420) AS c
+    )
+    SELECT COALESCE(jsonb_agg(
+               (SELECT COALESCE(jsonb_agg(t.tier || jsonb_build_object('arrival',
+                            part_search_arrival_cal_lxcars(t.tier, terms.delivery_days, terms.order_until, p_now, cal.c)) ORDER BY t.n), '[]'::jsonb)
+                  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(o.tiers) = 'array' THEN o.tiers ELSE '[]'::jsonb END) WITH ORDINALITY AS t(tier, n))
+               ORDER BY o.n), '[]'::jsonb)
+      FROM cal
+     CROSS JOIN part_search_terms_lxcars(p_source_id) terms
+     CROSS JOIN jsonb_array_elements(CASE WHEN jsonb_typeof(p_tiers) = 'array' THEN p_tiers ELSE '[]'::jsonb END) WITH ORDINALITY AS o(tiers, n);
+$$;
+
+-- Bekannte lieferbare Menge eines Angebots: die Summe der Staffelmengen.
+-- NULL: es gibt keine Staffel, oder eine Staffel nennt keine Menge bzw. „mehr als“ —
+-- dann ist die Menge nicht begrenzt oder unbekannt.
+CREATE OR REPLACE FUNCTION part_search_tiers_stock_lxcars(p_tiers jsonb) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN COUNT(*) = 0 OR bool_or(t.qty IS NULL OR t.more) THEN NULL ELSE SUM(t.qty) END
+      FROM (SELECT CASE WHEN x.tier->>'qty' ~ '^\d+(\.\d+)?$' THEN CAST(x.tier->>'qty' AS numeric) END AS qty,
+                   COALESCE(x.tier->>'more' = 'true', FALSE) AS more
+              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_tiers) = 'array' THEN p_tiers ELSE '[]'::jsonb END) AS x(tier)) t;
+$$;
+
+-- Ankunft einer Menge: die Staffeln der Reihe nach, bis die Menge beisammen ist.
+-- Eine Staffel ohne Mengenangabe oder mit „mehr als“ reicht für jede Menge.
+-- Reicht der Bestand nicht, bleibt die Ankunft leer (NULL): die Menge ist dort nicht lieferbar.
+-- Diese Fassung rechnet mit einem fertigen Kalender (part_search_cal_build_lxcars).
+CREATE OR REPLACE FUNCTION part_search_qty_arrival_cal_lxcars(p_tiers jsonb, p_qty numeric, p_delivery_days integer, p_order_until time, p_now timestamp, p_cal date[])
+RETURNS date LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    v_row  record;
+    v_sum  numeric := 0;
+BEGIN
+    FOR v_row IN
+        SELECT a.arrival, a.qty, a.more
+          FROM (SELECT part_search_arrival_cal_lxcars(t.tier, p_delivery_days, p_order_until, p_now, p_cal) AS arrival,
+                       CASE WHEN t.tier->>'qty' ~ '^\d+(\.\d+)?$' THEN CAST(t.tier->>'qty' AS numeric) END AS qty,
+                       COALESCE(t.tier->>'more' = 'true', FALSE) AS more, t.n
+                  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_tiers) = 'array' THEN p_tiers ELSE '[]'::jsonb END) WITH ORDINALITY AS t(tier, n)) a
+         WHERE a.arrival IS NOT NULL
+         ORDER BY a.arrival, a.n
+    LOOP
+        v_sum := v_sum + COALESCE(v_row.qty, 0);
+        IF v_row.qty IS NULL OR v_row.more OR v_sum >= COALESCE(p_qty, 1) THEN
+            RETURN v_row.arrival;
+        END IF;
+    END LOOP;
+    RETURN NULL;
+END;
+$$;
+
+-- Dasselbe mit eigenem Kalender (einzelne Aufrufe, Tests)
+CREATE OR REPLACE FUNCTION part_search_qty_arrival_lxcars(p_tiers jsonb, p_qty numeric, p_delivery_days integer, p_order_until time, p_now timestamp DEFAULT LOCALTIMESTAMP)
+RETURNS date LANGUAGE sql STABLE AS $$
+    SELECT part_search_qty_arrival_cal_lxcars(p_tiers, p_qty, p_delivery_days, p_order_until, p_now,
+                                              part_search_cal_build_lxcars(CAST(p_now AS date), CAST(p_now AS date) + 120));
+$$;
+
+-- Arbeitstage ab heute für die nächsten p_days Tage als JSON, aus einem fertigen Kalender
+CREATE OR REPLACE FUNCTION part_search_cal_json_lxcars(p_cal date[], p_days integer DEFAULT 60) RETURNS jsonb
+LANGUAGE sql STABLE AS $$
+    SELECT jsonb_build_object(
+               'today', CURRENT_DATE,
+               'workdays', COALESCE((SELECT jsonb_agg(u.d ORDER BY u.d)
+                                       FROM unnest(p_cal) WITH ORDINALITY u(d, n)
+                                      WHERE u.n > 2 AND u.d >= CURRENT_DATE AND u.d <= CURRENT_DATE + GREATEST(p_days, 1)), '[]'::jsonb));
+$$;
+
+-- Arbeitstage der nächsten Wochen (für „gebraucht bis“ in der Oberfläche)
+CREATE OR REPLACE FUNCTION part_search_calendar_lxcars(p_days integer DEFAULT 60) RETURNS jsonb
+LANGUAGE sql STABLE AS $$
+    SELECT part_search_cal_json_lxcars(part_search_cal_build_lxcars(CURRENT_DATE, CURRENT_DATE + GREATEST(p_days, 1)), p_days);
+$$;
+
+-- Gilt die Korbzeile als bestellt: ja, wenn ordered_at gesetzt ist und die Lieferantenbestellung
+-- (order_oe_id) noch existiert; Zeilen ohne Bestellung (Shops) zählen mit ordered_at allein.
+-- Diese eine Definition gilt für Ändern, Entfernen, Umstellen, Ersetzen und Bestellen.
+CREATE OR REPLACE FUNCTION part_search_basket_is_ordered_lxcars(p_ordered_at timestamp, p_order_oe_id integer) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT p_ordered_at IS NOT NULL AND (p_order_oe_id IS NULL OR EXISTS (SELECT 1 FROM oe po WHERE po.id = p_order_oe_id));
+$$;
+
+-- Zeilen, deren Lieferantenbestellung von Hand gelöscht wurde (ordered_at gesetzt, Bestellung weg),
+-- wieder freigeben: so, wie „Zurücknehmen“ es täte, samt Status der Teileanfrage an der Position.
+-- Läuft am Anfang jeder Aktion am Korb. Rückgabe: Anzahl der freigegebenen Zeilen.
+-- Sperrreihenfolge wie in allen Funktionen des Korbs: Korbzeilen (nach id), defaults, Anfragen, Belege.
+CREATE OR REPLACE FUNCTION part_search_basket_cleanup_lxcars() RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_ids integer[];
+BEGIN
+    SELECT array_agg(b.id ORDER BY b.id) INTO v_ids
+      FROM part_search_basket_lxcars b
+     WHERE b.ordered_at IS NOT NULL AND b.order_oe_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM oe po WHERE po.id = b.order_oe_id);
+    IF v_ids IS NULL THEN
+        RETURN 0;
+    END IF;
+    PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids) ORDER BY b.id FOR UPDATE;
+    PERFORM 1 FROM defaults FOR UPDATE;
+    PERFORM 1 FROM oe_parts_requests_lxcars r
+     WHERE r.orderitem_id IN (SELECT b.orderitem_id FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids)) ORDER BY r.id FOR UPDATE;
+    -- Wer an einer Sperre gewartet hat, kann die Zeilen inzwischen freigegeben haben: in neuer Anweisung noch einmal bestimmen
+    SELECT array_agg(b.id ORDER BY b.id) INTO v_ids
+      FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(v_ids) AND b.ordered_at IS NOT NULL AND b.order_oe_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM oe po WHERE po.id = b.order_oe_id);
+    IF v_ids IS NULL THEN
+        RETURN 0;
+    END IF;
+    UPDATE oe_parts_requests_lxcars r
+       SET status = 'pending', ordered_by = NULL, vendor_id = NULL, ordered_at = NULL
+      FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(v_ids) AND r.orderitem_id = b.orderitem_id AND r.status = 'ordered';
+    UPDATE part_search_basket_lxcars b
+       SET order_oe_id = NULL, ordered_at = NULL, ordered_by = NULL, arrival = NULL, mtime = now()
+     WHERE b.id = ANY(v_ids);
+    RETURN cardinality(v_ids);
+END;
+$$;
+
+-- Bestellkorb: je Lieferant die offenen Zeilen mit Summe, Mindestbestellwert,
+-- erwarteter Ankunft und den Ausweichmöglichkeiten; dazu die letzten Bestellungen.
+-- Hängt die Zeile an einer Auftragsposition, gilt deren Menge. Die Lieferanten stehen nach
+-- Gruppe (stage: 1 Lieferanten, 2 Shops) und Reihenfolge (priority), die Prioritäten zählen
+-- nur innerhalb ihrer Gruppe.
+--
+-- Ausweichen (suggest) wird vorgeschlagen, wenn die Zeile ein Problem hat: sie käme zu spät,
+-- die gewünschte Menge ist beim Lieferanten nicht gedeckt (short) oder der Korb liegt unter
+-- dem Mindestbestellwert. Bewertet wird dasselbe Teil bei den anderen Lieferanten:
+--   in_stock  die Menge ist durch die Staffeln gedeckt und ein Ankunftstag ist bekannt
+--   on_time   ein Ankunftstag ist bekannt und er liegt nicht nach „gebraucht bis“
+--   reaches   der Korb dort erreicht mit dieser Zeile den Mindestbestellwert
+-- Rang: tauglich (in_stock und on_time) zuerst, dann reaches, dann die Gruppe, dann der
+-- günstigste Preis, dann die Reihenfolge der Lieferanten, dann die Stelle in der Liste.
+-- Vorgeschlagen wird nur eine taugliche Alternative, die dort den Mindestbestellwert erreicht.
+--
+-- Liegt der Korb eines Lieferanten unter dem Mindestbestellwert, sucht move_all ein gemeinsames
+-- Ziel: die andere Quelle, bei der die meisten seiner Zeilen taugliche Alternativen haben und deren
+-- Korb mit diesen Zeilen den Mindestbestellwert erreicht (dann Gruppe, kleinste Summe, Reihenfolge).
+-- Für diese Zeilen ist suggest die Alternative dort, und reaches ist mit dem gemeinsamen Umzug gerechnet.
+-- Zeigen zwei Körbe gegenseitig aufeinander, bleibt nur der Umzug in den Lieferanten, der in der Reihenfolge
+-- vorn steht (Gruppe, Priorität, Quelle); der andere Korb hat dann kein move_all, und seine Zeilen schlagen
+-- den Weg in den ersten Korb auch einzeln nicht vor (sonst würden die Zeilen nur getauscht).
+-- Ketten (A zieht zu B, B zu C) löst die Aktion move_suggested auf: sie arbeitet Lieferant für Lieferant ab.
+--   late    käme nach dem Tag an, an dem das Teil gebraucht wird
+--   urgent  kommt nur rechtzeitig, wenn heute noch bestellt wird
+--   short   die gewünschte Menge ist durch die Staffeln nicht gedeckt (stock: bekannte lieferbare Menge)
+CREATE OR REPLACE FUNCTION part_search_basket_overview_lxcars(p_days integer DEFAULT 14) RETURNS jsonb
+LANGUAGE sql STABLE AS $$
+    WITH line AS (
+        SELECT b.id, b.parts_id, b.number, b.brand, b.description, COALESCE(oi.qty, b.qty) AS qty, b.price, b.url, b.tiers, b.alternatives,
+               b.oe_id, b.orderitem_id, b.needed_date, b.order_oe_id, b.arrival, b.ordered_at, b.itime,
+               s.id AS src_id, COALESCE(s.vendor_id, b.vendor_id) AS src_vendor_id,
+               -- bei einer Vorlage (offizielle Schnittstelle) ist die Adresse die der Schnittstelle, kein Portal
+               COALESCE(v.name, s.name, b.supplier) AS src_name, CASE WHEN s.preset IS NULL THEN s.url END AS src_url,
+               COALESCE(s.priority, 100000) AS src_priority, COALESCE(s.stage, 1) AS src_stage, s.min_order AS src_min_order,
+               COALESCE(s.delivery_days, CASE WHEN s.stage = 1 THEN 0 END) AS src_delivery_days, s.order_until AS src_order_until,
+               COALESCE('s' || s.id, 'v' || b.vendor_id, 'n' || lower(b.supplier)) AS grp,
+               (b.ordered_at IS NOT NULL AND (b.order_oe_id IS NULL OR po.id IS NOT NULL)) AS ordered,
+               po.ordnumber AS po_number, po.closed AS po_closed,
+               so.ordnumber, so.customer, so.plate, e.name AS employee
+          FROM part_search_basket_lxcars b
+          LEFT JOIN part_search_sources_lxcars s ON s.id = COALESCE(b.source_id, (SELECT s2.id FROM part_search_sources_lxcars s2 WHERE s2.vendor_id = b.vendor_id))
+          LEFT JOIN vendor v ON v.id = COALESCE(s.vendor_id, b.vendor_id)
+          -- Belege je Zeile über den Schlüssel nachschlagen (OFFSET 0 verhindert, dass der Planer daraus einen Hash-Join über die
+          -- ganzen Belegtabellen macht: bei kleinem Korb liest das sonst jedes Mal zehntausende Zeilen)
+          LEFT JOIN LATERAL (SELECT i.qty FROM orderitems i WHERE i.id = b.orderitem_id OFFSET 0) oi ON TRUE
+          LEFT JOIN LATERAL (SELECT p.id, p.ordnumber, p.closed FROM oe p WHERE p.id = b.order_oe_id OFFSET 0) po ON TRUE
+          LEFT JOIN LATERAL (SELECT x.ordnumber, c.name AS customer, car.c_ln AS plate
+                               FROM oe x
+                               LEFT JOIN customer c ON c.id = x.customer_id
+                               LEFT JOIN oe_ext ext ON ext.oe_id = x.id
+                               LEFT JOIN cars_lxcars car ON car.c_id = ext.c_id
+                              WHERE x.id = b.oe_id OFFSET 0) so ON TRUE
+          LEFT JOIN employee e ON e.id = b.employee_id
+    ), cal AS MATERIALIZED (
+        -- Der Kalender wird einmal für die ganze Übersicht gelesen; jede Ankunft rechnet damit, ohne Tabelle
+        SELECT k.c, CAST(part_search_cal_workday_lxcars(k.c, CURRENT_DATE + 1, 0) AS timestamp) AS next_day
+          FROM (SELECT part_search_cal_build_lxcars(CURRENT_DATE, CURRENT_DATE + 420) AS c) k
+    ), own_arr AS MATERIALIZED (
+        -- Jede verschiedene Kombination aus Staffeln, Menge, Lieferzeit und Bestellschluss wird nur einmal gerechnet
+        SELECT d.*,
+               part_search_qty_arrival_cal_lxcars(d.tiers, d.qty, d.dd, d.ou, LOCALTIMESTAMP, cal.c) AS arrival_now,
+               -- dieselbe Bestellung erst am nächsten Arbeitstag
+               part_search_qty_arrival_cal_lxcars(d.tiers, d.qty, d.dd, d.ou, cal.next_day, cal.c) AS arrival_next
+          FROM (SELECT DISTINCT l.tiers, l.qty, l.src_delivery_days AS dd, l.src_order_until AS ou FROM line l WHERE NOT l.ordered) d
+         CROSS JOIN cal
+    ), open_line AS (
+        SELECT l.*, ROUND(l.qty * COALESCE(l.price, 0), 2) AS total, k.stock,
+               COALESCE(k.stock < l.qty, FALSE) AS short, x.arrival_now, x.arrival_next
+          FROM line l
+         CROSS JOIN LATERAL (SELECT part_search_tiers_stock_lxcars(l.tiers) AS stock) k
+          JOIN own_arr x ON x.tiers = l.tiers AND x.qty = l.qty
+                        AND COALESCE(x.dd, -1) = COALESCE(l.src_delivery_days, -1) AND COALESCE(x.ou, TIME '24:00') = COALESCE(l.src_order_until, TIME '24:00')
+         WHERE NOT l.ordered
+    ), grp AS (
+        SELECT o.grp, SUM(o.total) AS total, MAX(o.src_min_order) AS min_order,
+               COALESCE(SUM(o.total) < MAX(o.src_min_order), FALSE) AS below
+          FROM open_line o GROUP BY o.grp
+    ), alt_in AS MATERIALIZED (
+        -- dasselbe Teil bei einem anderen Lieferanten, bewertet nach heutigem Stand
+        SELECT o.id AS line_id, CAST(a.n - 1 AS integer) AS idx, a.offer, s.id AS source_id, COALESCE(v.name, s.name, a.offer->>'supplier') AS supplier,
+               CAST(a.offer->>'price' AS numeric) AS price, ROUND(o.qty * CAST(a.offer->>'price' AS numeric), 2) AS cost,
+               COALESCE(s.stage, 1) AS stage, COALESCE(s.priority, 100000) AS priority, s.min_order, COALESCE(g.total, 0) AS basket_total,
+               COALESCE(a.offer->'tiers', 'null'::jsonb) AS tiers, o.qty,
+               COALESCE(s.delivery_days, CASE WHEN s.stage = 1 THEN 0 END) AS dd, s.order_until AS ou
+          FROM open_line o
+         CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.alternatives) = 'array' THEN o.alternatives ELSE '[]'::jsonb END) WITH ORDINALITY AS a(offer, n)
+          JOIN part_search_sources_lxcars s ON s.active AND s.id = CASE WHEN a.offer->>'source_id' ~ '^\d{1,9}$' THEN CAST(a.offer->>'source_id' AS integer) END
+          LEFT JOIN vendor v ON v.id = s.vendor_id
+          LEFT JOIN grp g ON g.grp = 's' || s.id
+         WHERE s.id IS DISTINCT FROM o.src_id AND a.offer->>'price' ~ '^\d{1,9}(\.\d+)?$'
+    ), alt_arr AS MATERIALIZED (
+        -- die Ankunft je verschiedener Kombination aus Staffeln, Menge, Lieferzeit und Bestellschluss nur einmal (und nie mehrfach je Zeile)
+        SELECT d.*, part_search_qty_arrival_cal_lxcars(d.tiers, d.qty, d.dd, d.ou, LOCALTIMESTAMP, cal.c) AS arrival
+          FROM (SELECT DISTINCT i.tiers, i.qty, i.dd, i.ou FROM alt_in i) d
+         CROSS JOIN cal
+    ), alt AS (
+        SELECT i.line_id, i.idx, i.offer, i.source_id, i.supplier, i.price, i.cost, i.stage, i.priority, i.min_order, i.basket_total, x.arrival
+          FROM alt_in i
+          JOIN alt_arr x ON x.tiers = i.tiers AND x.qty = i.qty
+                        AND COALESCE(x.dd, -1) = COALESCE(i.dd, -1) AND COALESCE(x.ou, TIME '24:00') = COALESCE(i.ou, TIME '24:00')
+    ), rated AS (
+        SELECT a.*, (a.arrival IS NOT NULL) AS in_stock,
+               (a.arrival IS NOT NULL AND (o.needed_date IS NULL OR a.arrival <= o.needed_date)) AS on_time,
+               (a.min_order IS NULL OR a.basket_total + a.cost >= a.min_order) AS reaches
+          FROM alt a JOIN open_line o ON o.id = a.line_id
+    ), ranked AS (
+        SELECT r.*, (r.in_stock AND r.on_time) AS fit,
+               ROW_NUMBER() OVER (PARTITION BY r.line_id ORDER BY NOT (r.in_stock AND r.on_time), NOT r.reaches, r.stage, r.price, r.priority, r.idx) AS rank
+          FROM rated r
+    ), alt_best AS (
+        -- je Zeile und Quelle die beste Alternative
+        SELECT DISTINCT ON (r.line_id, r.source_id) r.* FROM ranked r ORDER BY r.line_id, r.source_id, r.rank
+    ), cand AS (
+        -- Ziel für den ganzen Korb: je Quelle die Zeilen, die dort eine taugliche Alternative haben
+        SELECT o.grp AS from_grp, ab.source_id AS to_source, MIN(ab.supplier) AS to_name, COUNT(*) AS cnt, SUM(ab.cost) AS moving,
+               MIN(ab.stage) AS stage, MIN(ab.priority) AS priority, MIN(ab.min_order) AS min_order, MIN(ab.basket_total) AS basket_total,
+               (SELECT COUNT(*) FROM open_line x WHERE x.grp = o.grp) AS of_cnt
+          FROM alt_best ab
+          JOIN open_line o ON o.id = ab.line_id
+          JOIN grp g ON g.grp = o.grp
+         WHERE g.below AND ab.fit
+         GROUP BY o.grp, ab.source_id
+    ), move_pick0 AS (
+        SELECT DISTINCT ON (c.from_grp) c.*
+          FROM cand c
+         WHERE c.min_order IS NULL OR c.basket_total + c.moving >= c.min_order
+         ORDER BY c.from_grp, c.cnt DESC, c.stage, c.moving, c.priority, c.to_source
+    ), move_cycle AS (
+        -- Zwei Körbe, die gegenseitig aufeinander zeigen, würden nur die Zeilen tauschen: es bleibt der Umzug
+        -- IN den Lieferanten, der in der Reihenfolge (Gruppe, Priorität, Quelle) vorn steht. Der andere Korb
+        -- verliert sein gemeinsames Ziel; (from_grp, to_source) ist der Weg, den seine Zeilen nicht gehen sollen.
+        SELECT m.from_grp, m.to_source
+          FROM move_pick0 m
+          JOIN move_pick0 r ON r.from_grp = 's' || m.to_source AND 's' || r.to_source = m.from_grp
+         WHERE (m.stage, m.priority, m.to_source) > (r.stage, r.priority, r.to_source)
+    ), move_pick AS (
+        SELECT m.* FROM move_pick0 m WHERE NOT EXISTS (SELECT 1 FROM move_cycle y WHERE y.from_grp = m.from_grp)
+    ), move_line AS (
+        SELECT ab.line_id, ab.idx, ab.source_id
+          FROM alt_best ab
+          JOIN open_line o ON o.id = ab.line_id
+          JOIN move_pick mp ON mp.from_grp = o.grp AND mp.to_source = ab.source_id
+         WHERE ab.fit
+    ), state AS (
+        SELECT o.id,
+               (o.needed_date IS NOT NULL AND o.arrival_now IS NOT NULL AND o.arrival_now > o.needed_date) AS late,
+               (o.needed_date IS NOT NULL AND o.arrival_now IS NOT NULL AND o.arrival_now <= o.needed_date
+                    AND (o.arrival_next IS NULL OR o.arrival_next > o.needed_date)) AS urgent
+          FROM open_line o
+    ), row_json AS (
+        SELECT o.grp, o.id, o.itime, st.late, st.urgent, o.short,
+               jsonb_build_object(
+                   'id', o.id, 'parts_id', o.parts_id, 'number', o.number, 'brand', o.brand, 'description', o.description,
+                   'qty', o.qty, 'price', o.price, 'total', o.total, 'url', o.url,
+                   'oe_id', o.oe_id, 'orderitem_id', o.orderitem_id, 'ordnumber', o.ordnumber, 'customer', o.customer, 'plate', o.plate,
+                   'needed_date', o.needed_date, 'arrival', o.arrival_now, 'late', st.late, 'urgent', st.urgent,
+                   'short', o.short, 'stock', o.stock, 'employee', o.employee,
+                   -- gemeinsamer Umzug des Korbs, sonst die beste taugliche Alternative, wenn die Zeile ein Problem hat
+                   'suggest', COALESCE(
+                                (SELECT ml.idx FROM move_line ml WHERE ml.line_id = o.id),
+                                (SELECT r.idx FROM ranked r
+                                  WHERE r.line_id = o.id AND r.rank = 1 AND r.fit AND r.reaches AND (st.late OR o.short OR g.below)
+                                    AND NOT EXISTS (SELECT 1 FROM move_cycle y WHERE y.from_grp = o.grp AND y.to_source = r.source_id))),
+                   'alternatives', COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object(
+                                   'index', r.idx, 'source_id', r.source_id, 'supplier', r.supplier, 'number', r.offer->>'number', 'brand', r.offer->>'brand',
+                                   'price', r.price, 'arrival', r.arrival, 'in_stock', r.in_stock, 'on_time', r.on_time,
+                                   'reaches', r.reaches OR EXISTS (SELECT 1 FROM move_line ml WHERE ml.line_id = r.line_id AND ml.source_id = r.source_id),
+                                   'stage', r.stage, 'min_order', r.min_order, 'basket_total', r.basket_total) ORDER BY r.rank)
+                          FROM ranked r WHERE r.line_id = o.id), '[]'::jsonb)) AS data
+          FROM open_line o
+          JOIN state st ON st.id = o.id
+          JOIN grp g ON g.grp = o.grp
+    ), supplier_json AS (
+        SELECT jsonb_agg(x.data ORDER BY x.src_stage, x.src_priority, x.src_name, x.grp) AS list
+          FROM (
+              SELECT o.grp, MIN(o.src_stage) AS src_stage, MIN(o.src_priority) AS src_priority, MIN(o.src_name) AS src_name,
+                     jsonb_build_object(
+                         'key', o.grp, 'name', MIN(o.src_name), 'source_id', MIN(o.src_id), 'vendor_id', MIN(o.src_vendor_id), 'url', MIN(o.src_url),
+                         'stage', MIN(o.src_stage), 'total', g.total, 'min_order', g.min_order,
+                         'missing', CASE WHEN g.below THEN g.min_order - g.total ELSE 0 END,
+                         'late', COUNT(*) FILTER (WHERE r.late), 'urgent', COUNT(*) FILTER (WHERE r.urgent), 'short', COUNT(*) FILTER (WHERE r.short),
+                         'move_all', (SELECT jsonb_build_object('source_id', mp.to_source, 'supplier', mp.to_name, 'count', mp.cnt, 'of', mp.of_cnt,
+                                                                'total', mp.moving, 'basket_total', mp.basket_total + mp.moving, 'min_order', mp.min_order)
+                                        FROM move_pick mp WHERE mp.from_grp = o.grp),
+                         'lines', jsonb_agg(r.data ORDER BY r.itime, r.id)) AS data
+                FROM open_line o
+                JOIN row_json r ON r.id = o.id
+                JOIN grp g ON g.grp = o.grp
+               GROUP BY o.grp, g.total, g.min_order, g.below) x
+    ), ordered_json AS (
+        SELECT jsonb_agg(x.data ORDER BY x.ordered_at DESC) AS list
+          FROM (
+              SELECT MAX(l.ordered_at) AS ordered_at,
+                     jsonb_build_object(
+                         'key', COALESCE('o' || l.order_oe_id, 'l' || MIN(l.id)), 'line_id', MIN(l.id), 'order_oe_id', l.order_oe_id, 'ordnumber', MIN(l.po_number),
+                         'name', MIN(l.src_name), 'url', MIN(l.src_url), 'ordered_at', to_char(MAX(l.ordered_at), 'YYYY-MM-DD"T"HH24:MI:SS'),
+                         'arrival', MAX(l.arrival), 'total', SUM(ROUND(l.qty * COALESCE(l.price, 0), 2)),
+                         'closed', COALESCE(bool_or(l.po_closed), FALSE),
+                         'lines', jsonb_agg(jsonb_build_object(
+                                      'id', l.id, 'number', l.number, 'brand', l.brand, 'description', l.description, 'qty', l.qty, 'price', l.price,
+                                      'url', l.url, 'oe_id', l.oe_id, 'ordnumber', l.ordnumber, 'customer', l.customer, 'plate', l.plate,
+                                      'needed_date', l.needed_date, 'arrival', l.arrival) ORDER BY l.id)) AS data
+                FROM line l
+               WHERE l.ordered AND l.ordered_at > now() - make_interval(days => GREATEST(p_days, 1))
+               GROUP BY l.order_oe_id, CASE WHEN l.order_oe_id IS NULL THEN l.id END) x
+    )
+    SELECT jsonb_build_object(
+               'calendar', (SELECT part_search_cal_json_lxcars(cal.c) FROM cal),
+               'count', (SELECT COUNT(*) FROM open_line),
+               'suppliers', COALESCE((SELECT list FROM supplier_json), '[]'::jsonb),
+               'ordered', COALESCE((SELECT list FROM ordered_json), '[]'::jsonb));
+$$;
+
+-- Adresse eines Angebots: nur http:// oder https:// mit mindestens einem Zeichen Host, ohne Leer- und Steuerzeichen,
+-- höchstens 1000 Zeichen. Alles andere ergibt NULL (nicht gespeichert); eine zu lange Adresse wird nicht gekürzt,
+-- denn eine abgeschnittene Adresse führt woanders hin.
+CREATE OR REPLACE FUNCTION part_search_basket_url_lxcars(p_url text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN length(p_url) <= 1000
+                 AND p_url ~* '^https?://[^[:space:][:cntrl:]\u00a0\u2028\u2029/?#][^[:space:][:cntrl:]\u00a0\u2028\u2029]*$'
+                THEN p_url END;
+$$;
+
+-- Leerraum außen abschneiden (Leerzeichen, Tabulator, Zeilenwechsel, geschütztes und andere Leerzeichen): Mengen und Preise
+-- mit Leerraum am Rand gelten, in der Mitte bleibt er ungültig.
+CREATE OR REPLACE FUNCTION part_search_basket_trim_lxcars(p_text text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT regexp_replace(p_text, '^[\s\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\s\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]+$', '', 'g');
+$$;
+
+-- Zahl aus einer Angabe lesen (Menge, Preis): NULL, wenn es keine Zahl ist; das Komma gilt als Dezimalzeichen.
+-- Über der Grenze p_max (nach dem Runden auf die fünf Stellen der Spalte) eine lesbare Meldung statt eines rohen
+-- Zahlenfehlers der Datenbank später (Summen der Bestellung, Anzeige); das gilt auch für überlange Exponenten.
+-- p_what und p_limit stehen in der Meldung („Die Menge“ und „99999“).
+CREATE OR REPLACE FUNCTION part_search_basket_number_lxcars(p_text text, p_max numeric, p_what text, p_limit text) RETURNS numeric
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+    v_text text := replace(part_search_basket_trim_lxcars(p_text), ',', '.');
+    v_mant numeric;
+    v_exp  numeric;
+    v_num  numeric;
+BEGIN
+    IF v_text IS NULL OR v_text !~ '^\d+(\.\d+)?([eE][+-]?\d+)?$' THEN
+        RETURN NULL;
+    END IF;
+    v_exp := CAST(COALESCE(substring(v_text FROM '[eE]([+-]?\d+)$'), '0') AS numeric);
+    v_mant := CAST(regexp_replace(v_text, '[eE].*$', '') AS numeric);
+    IF v_mant = 0 THEN
+        RETURN 0;
+    END IF;
+    -- Größenordnung vor dem Umwandeln abschätzen: sehr große Exponenten würden die Datenbank selbst überfordern
+    IF v_exp + floor(log(v_mant)) > 1000 THEN
+        RAISE EXCEPTION '% ist zu groß: höchstens % sind möglich.', p_what, p_limit;
+    ELSIF v_exp + floor(log(v_mant)) < -1000 THEN
+        RETURN 0;
+    END IF;
+    v_num := CAST(v_text AS numeric);
+    IF ROUND(v_num, 5) > p_max THEN
+        RAISE EXCEPTION '% ist zu groß: höchstens % sind möglich.', p_what, p_limit;
+    END IF;
+    RETURN v_num;
+END;
+$$;
+
+-- Teil in den Bestellkorb legen. Gibt es für die Auftragsposition schon eine
+-- offene Zeile, wird sie ersetzt (dasselbe Teil noch einmal übernommen).
+-- p_line: source_id, supplier, parts_id, number, brand, description, qty, price,
+--         url, tiers, alternatives, oe_id, orderitem_id, needed_date
+CREATE OR REPLACE FUNCTION part_search_basket_add_lxcars(p_line jsonb, p_employee_id integer) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_int    text := '^\d{1,9}$';
+    v_source part_search_sources_lxcars%ROWTYPE;
+    v_item   integer := CASE WHEN p_line->>'orderitem_id' ~ v_int THEN CAST(p_line->>'orderitem_id' AS integer) END;
+    v_oe     integer := CASE WHEN p_line->>'oe_id' ~ v_int THEN CAST(p_line->>'oe_id' AS integer) END;
+    v_id     integer;
+    v_qty    numeric;
+    v_price  numeric;
+BEGIN
+    IF COALESCE(btrim(p_line->>'number'), '') = '' THEN
+        RAISE EXCEPTION 'Ohne Teilenummer lässt sich nichts bestellen.';
+    END IF;
+    -- Grenzen: Menge höchstens 99999, Preis höchstens 9999999,99 (sonst läuft die Summe der Bestellung über)
+    v_qty := part_search_basket_number_lxcars(p_line->>'qty', 99999, 'Die Menge', '99999');
+    v_price := part_search_basket_number_lxcars(p_line->>'price', 9999999.99, 'Der Preis', '9.999.999,99');
+    -- Die Spalte hat fünf Nachkommastellen: erst gerundet prüfen, sonst würde aus 1.0e-7 die Menge 0 (Bestellen scheitert später)
+    IF v_qty IS NULL AND COALESCE(part_search_basket_trim_lxcars(p_line->>'qty'), '') <> '' THEN
+        RAISE EXCEPTION 'Die Menge ist ungültig.';
+    END IF;
+    v_qty := ROUND(v_qty, 5);
+    IF p_line->>'source_id' ~ v_int THEN
+        SELECT * INTO v_source FROM part_search_sources_lxcars WHERE id = CAST(p_line->>'source_id' AS integer);
+    END IF;
+    -- Die Position muss zum Auftrag gehören; sonst zählt nur der Auftrag
+    IF v_item IS NOT NULL AND NOT EXISTS (SELECT 1 FROM orderitems i WHERE i.id = v_item AND (v_oe IS NULL OR i.trans_id = v_oe)) THEN
+        v_item := NULL;
+    END IF;
+    IF v_item IS NOT NULL THEN
+        SELECT i.trans_id INTO v_oe FROM orderitems i WHERE i.id = v_item;
+        -- Eine Sperre je Auftragsposition bis zum Ende der Transaktion: ein Doppelklick (zwei gleichzeitige Aufrufe) sähe
+        -- sonst jeweils die noch nicht festgeschriebene Zeile des anderen nicht und ließe zwei offene Zeilen zurück.
+        -- Der Aufruf, der wartet, löscht danach (neue Anweisung, neuer Stand) die Zeile des ersten.
+        PERFORM pg_advisory_xact_lock(hashtext('part_search_basket_lxcars'), v_item);
+        -- Erst die Zeilen der Position sperren (nach id), dann in neuer Anweisung nur die löschen, die wirklich noch offen sind:
+        -- wer an der Sperre gewartet hat, sieht so eine inzwischen festgeschriebene Bestellung; die bestellte Zeile bleibt.
+        PERFORM 1 FROM part_search_basket_lxcars b WHERE b.orderitem_id = v_item ORDER BY b.id FOR UPDATE;
+        DELETE FROM part_search_basket_lxcars b WHERE b.orderitem_id = v_item AND NOT part_search_basket_is_ordered_lxcars(b.ordered_at, b.order_oe_id);
+    END IF;
+    IF v_oe IS NOT NULL AND NOT EXISTS (SELECT 1 FROM oe WHERE id = v_oe) THEN
+        v_oe := NULL;
+    END IF;
+
+    INSERT INTO part_search_basket_lxcars
+        (source_id, vendor_id, supplier, parts_id, number, brand, description, qty, price, url, tiers, alternatives,
+         oe_id, orderitem_id, needed_date, employee_id)
+    VALUES (
+        v_source.id, v_source.vendor_id,
+        left(COALESCE(NULLIF(btrim(p_line->>'supplier'), ''), (SELECT name FROM vendor WHERE id = v_source.vendor_id), v_source.name, '?'), 120),
+        (SELECT p.id FROM parts p WHERE p.id = CASE WHEN p_line->>'parts_id' ~ v_int THEN CAST(p_line->>'parts_id' AS integer) END),
+        left(btrim(p_line->>'number'), 80), NULLIF(left(btrim(COALESCE(p_line->>'brand', '')), 80), ''),
+        NULLIF(left(btrim(COALESCE(p_line->>'description', '')), 300), ''),
+        CASE WHEN v_qty > 0 THEN v_qty ELSE 1 END,
+        v_price,
+        part_search_basket_url_lxcars(p_line->>'url'),
+        CASE WHEN jsonb_typeof(p_line->'tiers') = 'array' THEN p_line->'tiers' ELSE '[]'::jsonb END,
+        -- Adressen der Ausweichmöglichkeiten gelten wie die der Zeile selbst (sonst fällt die Adresse weg)
+        CASE WHEN jsonb_typeof(p_line->'alternatives') = 'array'
+             THEN (SELECT COALESCE(jsonb_agg(CASE WHEN jsonb_typeof(a.alt) = 'object' AND part_search_basket_url_lxcars(a.alt->>'url') IS NULL THEN a.alt - 'url' ELSE a.alt END ORDER BY a.n), '[]'::jsonb)
+                     FROM jsonb_array_elements(p_line->'alternatives') WITH ORDINALITY AS a(alt, n))
+             ELSE '[]'::jsonb END,
+        v_oe, v_item,
+        part_search_valid_date_lxcars(p_line->>'needed_date'),
+        p_employee_id)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+
+-- Zeile auf dasselbe Teil bei einem anderen Lieferanten umstellen (Ausweichen).
+-- Das bisherige Angebot rückt an die Stelle der gewählten Alternative.
+CREATE OR REPLACE FUNCTION part_search_basket_move_lxcars(p_id integer, p_index integer) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_line   part_search_basket_lxcars%ROWTYPE;
+    v_offer  jsonb;
+    v_source part_search_sources_lxcars%ROWTYPE;
+    v_old    jsonb;
+BEGIN
+    SELECT * INTO v_line FROM part_search_basket_lxcars WHERE id = p_id FOR UPDATE;
+    -- Ob die Zeile bestellt ist, erst in einer neuen Anweisung prüfen: wer an der Sperre gewartet hat, sieht in derselben
+    -- Anweisung die inzwischen festgeschriebene Bestellung (oe) noch nicht und hielte die Zeile für offen.
+    IF NOT FOUND OR part_search_basket_is_ordered_lxcars(v_line.ordered_at, v_line.order_oe_id) THEN
+        RAISE EXCEPTION 'Die Zeile liegt nicht mehr offen im Bestellkorb.';
+    END IF;
+    v_offer := v_line.alternatives->p_index;
+    IF v_offer IS NULL OR p_index < 0 OR NOT (v_offer->>'source_id' ~ '^\d{1,9}$') THEN
+        RAISE EXCEPTION 'Diese Ausweichmöglichkeit gibt es nicht mehr.';
+    END IF;
+    SELECT * INTO v_source FROM part_search_sources_lxcars WHERE id = CAST(v_offer->>'source_id' AS integer) AND active;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Der Lieferant der Ausweichmöglichkeit ist nicht mehr eingerichtet.';
+    END IF;
+    v_old := jsonb_build_object('source_id', v_line.source_id, 'supplier', v_line.supplier, 'number', v_line.number, 'brand', v_line.brand,
+                                'price', v_line.price, 'url', v_line.url, 'tiers', v_line.tiers);
+    UPDATE part_search_basket_lxcars SET
+           source_id = v_source.id, vendor_id = v_source.vendor_id,
+           supplier = left(COALESCE((SELECT name FROM vendor WHERE id = v_source.vendor_id), v_source.name, v_offer->>'supplier', '?'), 120),
+           number = left(COALESCE(NULLIF(btrim(v_offer->>'number'), ''), v_line.number), 80),
+           brand = COALESCE(NULLIF(left(btrim(COALESCE(v_offer->>'brand', '')), 80), ''), v_line.brand),
+           price = CASE WHEN v_offer->>'price' ~ '^\d{1,9}(\.\d+)?$' THEN CAST(v_offer->>'price' AS numeric) ELSE v_line.price END,
+           url = part_search_basket_url_lxcars(v_offer->>'url'),
+           tiers = CASE WHEN jsonb_typeof(v_offer->'tiers') = 'array' THEN v_offer->'tiers' ELSE '[]'::jsonb END,
+           alternatives = CASE WHEN v_line.source_id IS NULL THEN v_line.alternatives - p_index
+                               ELSE jsonb_set(v_line.alternatives, ARRAY[CAST(p_index AS text)], v_old) END,
+           mtime = now()
+     WHERE id = p_id;
+    RETURN p_id;
+END;
+$$;
+
+-- Offene Zeilen eines Lieferanten bestellen: legt die Lieferantenbestellung an
+-- (Nummer aus defaults.ponumber, Preise netto), verknüpft sie mit den Aufträgen
+-- der Zeilen und vermerkt an deren Positionen „bestellt“ (oe_parts_requests_lxcars).
+-- Quellen ohne Lieferanten (Shops) werden nur als bestellt vermerkt.
+-- Rückgabe: type, id, ordnumber, lines, reqdate — id leer, wenn es keine Bestellung gibt.
+CREATE OR REPLACE FUNCTION part_search_basket_order_lxcars(p_ids integer[], p_employee_id integer) RETURNS jsonb
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_ids      integer[];
+    v_vendor   vendor%ROWTYPE;
+    v_vendors  integer;
+    v_missing  text;
+    v_po       integer;
+    v_number   text;
+    v_reqdate  date;
+BEGIN
+    -- Erst alle angefragten Zeilen sperren, ohne weiteren Filter und nach id geordnet (kein Deadlock).
+    -- Wer gleichzeitig dasselbe bestellt, wartet hier; erst danach, in einer neuen Anweisung mit frischem
+    -- Stand, zeigt sich, was noch offen liegt und ob die erste Bestellung schon steht.
+    PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = ANY(p_ids) ORDER BY b.id FOR UPDATE;
+    SELECT array_agg(b.id ORDER BY b.itime, b.id) INTO v_ids
+      FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(p_ids) AND NOT part_search_basket_is_ordered_lxcars(b.ordered_at, b.order_oe_id);
+    IF v_ids IS NULL THEN
+        RAISE EXCEPTION 'Im Bestellkorb liegt dazu nichts mehr offen.';
+    END IF;
+
+    -- Eine Position ohne Menge lässt sich nicht bestellen (die Auftragsposition kann inzwischen auf 0 stehen)
+    SELECT string_agg(b.number, ', ') INTO v_missing
+      FROM part_search_basket_lxcars b LEFT JOIN orderitems oi ON oi.id = b.orderitem_id
+     WHERE b.id = ANY(v_ids) AND COALESCE(oi.qty, b.qty) <= 0;
+    IF v_missing IS NOT NULL THEN
+        RAISE EXCEPTION 'Bei % ist die Menge 0 – bitte die Position im Auftrag prüfen oder die Zeile entfernen.', v_missing;
+    END IF;
+
+    -- Die Menge kommt aus der Auftragsposition: dieselbe Grenze wie beim Hineinlegen; die Summe muss in die Felder des Belegs passen
+    SELECT string_agg(b.number, ', ') INTO v_missing
+      FROM part_search_basket_lxcars b LEFT JOIN orderitems oi ON oi.id = b.orderitem_id
+     WHERE b.id = ANY(v_ids) AND COALESCE(oi.qty, b.qty) > 99999;
+    IF v_missing IS NOT NULL THEN
+        RAISE EXCEPTION 'Bei % ist die Menge zu groß: höchstens 99999 sind möglich. Bitte die Position im Auftrag prüfen.', v_missing;
+    END IF;
+    IF (SELECT SUM(ROUND(COALESCE(oi.qty, b.qty) * COALESCE(b.price, 0), 2))
+          FROM part_search_basket_lxcars b LEFT JOIN orderitems oi ON oi.id = b.orderitem_id WHERE b.id = ANY(v_ids)) > 1000000000 THEN
+        RAISE EXCEPTION 'Die Summe dieser Bestellung ist zu groß: höchstens 1.000.000.000 EUR sind möglich.';
+    END IF;
+
+    -- Stand von jetzt festhalten: Lieferant der Quelle, Menge der Auftragsposition, erwartete Ankunft
+    UPDATE part_search_basket_lxcars b
+       SET vendor_id = COALESCE(s.vendor_id, b.vendor_id),
+           qty = COALESCE((SELECT oi.qty FROM orderitems oi WHERE oi.id = b.orderitem_id), b.qty),
+           arrival = part_search_qty_arrival_lxcars(b.tiers, COALESCE((SELECT oi.qty FROM orderitems oi WHERE oi.id = b.orderitem_id), b.qty),
+                                                    COALESCE(s.delivery_days, CASE WHEN s.stage = 1 THEN 0 END), s.order_until)
+      FROM part_search_basket_lxcars b2
+      LEFT JOIN part_search_sources_lxcars s ON s.id = COALESCE(b2.source_id, (SELECT s2.id FROM part_search_sources_lxcars s2 WHERE s2.vendor_id = b2.vendor_id))
+     WHERE b2.id = b.id AND b.id = ANY(v_ids);
+
+    SELECT COUNT(DISTINCT COALESCE(b.vendor_id, 0)), MAX(b.arrival) INTO v_vendors, v_reqdate
+      FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids);
+    IF v_vendors > 1 THEN
+        RAISE EXCEPTION 'Eine Bestellung geht an genau einen Lieferanten.';
+    END IF;
+
+    SELECT v.* INTO v_vendor FROM vendor v WHERE v.id = (SELECT b.vendor_id FROM part_search_basket_lxcars b WHERE b.id = v_ids[1]);
+    -- Weitere Sperren in der Reihenfolge der übrigen Funktionen des Korbs: nach den Korbzeilen defaults, dann die Anfragen
+    IF v_vendor.id IS NOT NULL THEN
+        PERFORM 1 FROM defaults FOR UPDATE;
+    END IF;
+    PERFORM 1 FROM oe_parts_requests_lxcars r
+     WHERE r.orderitem_id IN (SELECT b.orderitem_id FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids)) ORDER BY r.id FOR UPDATE;
+    IF v_vendor.id IS NOT NULL THEN
+        IF COALESCE(v_vendor.obsolete, FALSE) THEN
+            RAISE EXCEPTION 'Der Lieferant % ist als ungültig markiert.', v_vendor.name;
+        END IF;
+        SELECT string_agg(b.number, ', ') INTO v_missing
+          FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids) AND NOT EXISTS (SELECT 1 FROM parts p WHERE p.id = b.parts_id);
+        IF v_missing IS NOT NULL THEN
+            RAISE EXCEPTION 'Zu % gibt es keinen Artikel mehr. Bitte die Zeile aus dem Bestellkorb nehmen.', v_missing;
+        END IF;
+
+        UPDATE defaults SET ponumber = COALESCE(CAST(ponumber AS integer), 0) + 1 RETURNING ponumber INTO v_number;
+        INSERT INTO oe (ordnumber, transdate, reqdate, vendor_id, employee_id, taxzone_id, currency_id, payment_id, delivery_term_id, language_id,
+                        taxincluded, record_type)
+        VALUES (v_number, CURRENT_DATE, v_reqdate, v_vendor.id, p_employee_id, v_vendor.taxzone_id,
+                COALESCE((SELECT id FROM currencies WHERE name = 'EUR'), (SELECT currency_id FROM defaults LIMIT 1)),
+                v_vendor.payment_id, v_vendor.delivery_term_id, v_vendor.language_id, FALSE, 'purchase_order')
+        RETURNING id INTO v_po;
+
+        INSERT INTO orderitems (trans_id, parts_id, position, description, longdescription, qty, sellprice, discount, unit, reqdate)
+        SELECT v_po, p.id, CAST(ROW_NUMBER() OVER (ORDER BY b.itime, b.id) AS integer), COALESCE(NULLIF(b.description, ''), p.description),
+               COALESCE(p.notes, ''), b.qty, COALESCE(b.price, 0), 0, p.unit, b.arrival
+          FROM part_search_basket_lxcars b JOIN parts p ON p.id = b.parts_id
+         WHERE b.id = ANY(v_ids)
+         ORDER BY b.itime, b.id;
+
+        -- Summen wie recalcFakturaTotals (backend/api/faktura/faktura.php)
+        UPDATE oe SET netamount = x.net, amount = x.net + x.tax
+          FROM (SELECT COALESCE(SUM(g.net), 0) AS net, COALESCE(SUM(ROUND(g.net * g.rate, 2)), 0) AS tax
+                  FROM (SELECT COALESCE(bz.rate, 0) AS rate, SUM(ROUND(CAST(i.qty * i.sellprice AS numeric), 2)) AS net
+                          FROM orderitems i
+                          JOIN parts p ON p.id = i.parts_id
+                          LEFT JOIN LATERAL (
+                              SELECT tx.rate
+                                FROM taxzone_charts tc
+                                JOIN chart c2 ON c2.id = tc.income_accno_id
+                                LEFT JOIN taxkeys tk ON tk.chart_id = c2.id AND tk.startdate <= CURRENT_DATE
+                                LEFT JOIN tax tx ON tx.id = tk.tax_id
+                               WHERE tc.buchungsgruppen_id = p.buchungsgruppen_id AND tc.taxzone_id = v_vendor.taxzone_id
+                               ORDER BY tk.startdate DESC NULLS LAST
+                               LIMIT 1) bz ON TRUE
+                         WHERE i.trans_id = v_po
+                         GROUP BY COALESCE(bz.rate, 0)) g) x
+         WHERE oe.id = v_po;
+
+        -- Belegkette: Auftrag → Lieferantenbestellung
+        INSERT INTO record_links (from_table, from_id, to_table, to_id)
+        SELECT DISTINCT 'oe', b.oe_id, 'oe', v_po FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids) AND b.oe_id IS NOT NULL;
+
+        -- Lieferanten-Artikelnummer und Einkaufspreis am Artikel nachtragen (auch nach dem Ausweichen)
+        UPDATE makemodel m SET lastcost = b.price, lastupdate = CURRENT_DATE, model = b.number, mtime = now()
+          FROM part_search_basket_lxcars b
+         WHERE b.id = ANY(v_ids) AND m.parts_id = b.parts_id AND m.make = v_vendor.id AND b.price > 0;
+        INSERT INTO makemodel (parts_id, make, model, lastcost, lastupdate, sortorder)
+        SELECT DISTINCT ON (b.parts_id) b.parts_id, v_vendor.id, b.number, COALESCE(b.price, 0), CURRENT_DATE,
+               COALESCE((SELECT MAX(m.sortorder) FROM makemodel m WHERE m.parts_id = b.parts_id), 0) + 1
+          FROM part_search_basket_lxcars b
+         WHERE b.id = ANY(v_ids) AND NOT EXISTS (SELECT 1 FROM makemodel m WHERE m.parts_id = b.parts_id AND m.make = v_vendor.id)
+         ORDER BY b.parts_id, b.id;
+    END IF;
+
+    UPDATE part_search_basket_lxcars b
+       SET order_oe_id = v_po, ordered_at = now(), ordered_by = p_employee_id, mtime = now()
+     WHERE b.id = ANY(v_ids);
+
+    -- An der Auftragsposition steht das Teil jetzt als bestellt (wie „Teile anfordern“)
+    UPDATE oe_parts_requests_lxcars r
+       SET status = 'ordered', ordered_by = p_employee_id, vendor_id = v_vendor.id, ordered_at = now()
+      FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(v_ids) AND r.orderitem_id = b.orderitem_id AND r.status IN ('pending', 'ordered');
+    INSERT INTO oe_parts_requests_lxcars (oe_id, orderitem_id, parts_id, partnumber, description, qty, unit, status, requested_by, ordered_by, vendor_id, ordered_at)
+    SELECT b.oe_id, b.orderitem_id, b.parts_id, b.number, COALESCE(NULLIF(b.description, ''), b.number), b.qty,
+           COALESCE((SELECT p.unit FROM parts p WHERE p.id = b.parts_id), (SELECT u.name FROM units u ORDER BY u.sortkey LIMIT 1)),
+           'ordered', p_employee_id, p_employee_id, v_vendor.id, now()
+      FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(v_ids) AND b.orderitem_id IS NOT NULL AND b.oe_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM oe_parts_requests_lxcars r WHERE r.orderitem_id = b.orderitem_id);
+
+    RETURN jsonb_build_object('type', 'purchase_order', 'id', v_po, 'ordnumber', v_number, 'lines', cardinality(v_ids), 'reqdate', v_reqdate);
+END;
+$$;
+
+-- Bestellung zurücknehmen: die Zeilen liegen wieder offen im Korb, die Positionen
+-- gelten wieder als „zu bestellen“. Die Lieferantenbestellung wird gelöscht, solange sie
+-- offen ist, keine Folgebelege hat und unverändert ist (nicht gedruckt, Positionen wie die
+-- Korbzeilen in Artikel, Menge, Preis und Rabatt, keine Notizen; geänderte Beschreibungen und
+-- Termine werden nicht geprüft); sonst Abbruch mit Hinweis, sie im Beleg zu ändern oder zu
+-- löschen. War es die letzte Nummer, geht der Nummernkreis um eins zurück (wie deleteFaktura).
+-- Liegt für dieselbe Auftragsposition schon eine andere offene Zeile im Korb, entfällt die zurückgenommene Zeile (die neuere Wahl gilt):
+-- so liegt eine Position nie doppelt offen. Ergebnis: lines (alle zurückgenommenen Zeilen), ordnumber, deleted, dropped (davon entfernt).
+-- p_id: eine beliebige Zeile der Bestellung
+CREATE OR REPLACE FUNCTION part_search_basket_revert_lxcars(p_id integer) RETURNS jsonb
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_line    part_search_basket_lxcars%ROWTYPE;
+    v_peek    part_search_basket_lxcars%ROWTYPE;
+    v_po      oe%ROWTYPE;
+    v_lines   integer;
+    v_diff    integer;
+    v_deleted boolean := FALSE;
+    v_dropped integer := 0;
+    v_locked  integer[] := '{}';
+    v_set     integer[];
+    v_rev     integer[];
+    v_try     integer;
+    v_stable  boolean := FALSE;
+BEGIN
+    -- Sperrreihenfolge wie bei order: Korbzeilen der Bestellung (nach id), defaults, Anfragen, zuletzt der Beleg.
+    -- Die Zeile wird erst gelesen, um die Bestellung zu kennen, und nach dem Sperren in einer neuen Anweisung noch einmal:
+    -- hat inzwischen jemand anderes dieselbe Bestellung zurückgenommen, gilt die Zeile nicht mehr als bestellt.
+    SELECT * INTO v_peek FROM part_search_basket_lxcars WHERE id = p_id AND ordered_at IS NOT NULL;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Diese Zeile ist nicht als bestellt vermerkt.';
+    END IF;
+    -- Gesperrt werden die Zeilen der Bestellung und alle weiteren Zeilen derselben Auftragspositionen (nach id): wird eine Zeile
+    -- wieder offen, entscheidet sich an diesen, ob die Position schon eine andere offene Zeile hat. Wer an einer Sperre gewartet hat,
+    -- bestimmt die Menge in einer neuen Anweisung noch einmal; kam eine Zeile dazu, wird auch sie gesperrt.
+    FOR v_try IN 1..4 LOOP
+        v_set := ARRAY(SELECT b.id FROM part_search_basket_lxcars b
+                        WHERE b.id = p_id OR (v_peek.order_oe_id IS NOT NULL AND b.order_oe_id = v_peek.order_oe_id)
+                           OR b.orderitem_id IN (SELECT b2.orderitem_id FROM part_search_basket_lxcars b2
+                                                  WHERE b2.orderitem_id IS NOT NULL
+                                                    AND (b2.id = p_id OR (v_peek.order_oe_id IS NOT NULL AND b2.order_oe_id = v_peek.order_oe_id)))
+                        ORDER BY b.id);
+        v_stable := v_set <@ v_locked;
+        EXIT WHEN v_stable;
+        PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = ANY(v_set) ORDER BY b.id FOR UPDATE;
+        v_locked := v_locked || v_set;
+    END LOOP;
+    IF NOT v_stable THEN
+        RAISE EXCEPTION 'Der Bestellkorb wurde gerade von jemand anderem geändert. Bitte noch einmal versuchen.';
+    END IF;
+    SELECT * INTO v_line FROM part_search_basket_lxcars WHERE id = p_id AND ordered_at IS NOT NULL;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Diese Zeile ist nicht als bestellt vermerkt.';
+    END IF;
+    IF v_line.order_oe_id IS DISTINCT FROM v_peek.order_oe_id THEN
+        RAISE EXCEPTION 'Der Bestellkorb wurde gerade von jemand anderem geändert. Bitte noch einmal versuchen.';
+    END IF;
+    IF v_line.order_oe_id IS NOT NULL THEN
+        PERFORM 1 FROM defaults FOR UPDATE;
+    END IF;
+    PERFORM 1 FROM oe_parts_requests_lxcars r
+     WHERE r.orderitem_id IN (SELECT b.orderitem_id FROM part_search_basket_lxcars b WHERE b.id = ANY(v_set)) ORDER BY r.id FOR UPDATE;
+    IF v_line.order_oe_id IS NOT NULL THEN
+        SELECT * INTO v_po FROM oe WHERE id = v_line.order_oe_id AND record_type = 'purchase_order' FOR UPDATE;
+    END IF;
+    IF v_po.id IS NOT NULL THEN
+        IF COALESCE(v_po.closed, FALSE) OR COALESCE(v_po.delivered, FALSE)
+           OR EXISTS (SELECT 1 FROM record_links l WHERE l.from_table = 'oe' AND l.from_id = v_po.id) THEN
+            RAISE EXCEPTION 'Die Bestellung % ist abgeschlossen oder hat Folgebelege und lässt sich nicht zurücknehmen.', v_po.ordnumber;
+        END IF;
+        -- Nur eine unveränderte Bestellung wird gelöscht: Positionen wie die Korbzeilen (Artikel, Menge, Preis, Rabatt)
+        -- und weder gedruckt noch mit Notizen oder Versandangaben versehen
+        SELECT COUNT(*) INTO v_diff FROM (
+            (SELECT i.parts_id, i.qty, i.sellprice, CAST(COALESCE(i.discount, 0) AS numeric) FROM orderitems i WHERE i.trans_id = v_po.id
+             EXCEPT ALL
+             SELECT b.parts_id, b.qty, COALESCE(b.price, 0), CAST(0 AS numeric) FROM part_search_basket_lxcars b WHERE b.order_oe_id = v_po.id)
+            UNION ALL
+            (SELECT b.parts_id, b.qty, COALESCE(b.price, 0), CAST(0 AS numeric) FROM part_search_basket_lxcars b WHERE b.order_oe_id = v_po.id
+             EXCEPT ALL
+             SELECT i.parts_id, i.qty, i.sellprice, CAST(COALESCE(i.discount, 0) AS numeric) FROM orderitems i WHERE i.trans_id = v_po.id)) d;
+        IF v_diff > 0 OR COALESCE(v_po.printed, FALSE)
+           OR COALESCE(v_po.notes, '') <> '' OR COALESCE(v_po.intnotes, '') <> ''
+           OR COALESCE(v_po.shippingpoint, '') <> '' OR COALESCE(v_po.shipvia, '') <> '' THEN
+            RAISE EXCEPTION 'Die Bestellung % wurde inzwischen bearbeitet oder gedruckt. Bitte im Beleg ändern oder dort löschen.', v_po.ordnumber;
+        END IF;
+    END IF;
+
+    UPDATE oe_parts_requests_lxcars r
+       SET status = 'pending', ordered_by = NULL, vendor_id = NULL, ordered_at = NULL
+      FROM part_search_basket_lxcars b
+     WHERE r.orderitem_id = b.orderitem_id AND r.status = 'ordered'
+       AND ((v_line.order_oe_id IS NOT NULL AND b.order_oe_id = v_line.order_oe_id) OR b.id = v_line.id);
+
+    WITH u AS (
+        UPDATE part_search_basket_lxcars b
+           SET order_oe_id = NULL, ordered_at = NULL, ordered_by = NULL, arrival = NULL, mtime = now()
+         WHERE (v_line.order_oe_id IS NOT NULL AND b.order_oe_id = v_line.order_oe_id) OR b.id = v_line.id
+        RETURNING b.id)
+    SELECT COALESCE(array_agg(u.id), '{}'), COUNT(*) INTO v_rev, v_lines FROM u;
+
+    -- Liegt für dieselbe Auftragsposition schon eine andere offene Zeile im Korb, gilt die neuere Wahl: die zurückgenommene Zeile
+    -- entfällt (wie ein erneutes „In den Korb“ die offenen Zeilen der Position ersetzt). Kommen mehrere Zeilen einer Position
+    -- zugleich zurück, bleibt die mit der höchsten id. Zeilen ohne Auftragsposition bleiben immer.
+    DELETE FROM part_search_basket_lxcars b
+     WHERE b.id = ANY(v_rev) AND b.orderitem_id IS NOT NULL
+       AND EXISTS (SELECT 1 FROM part_search_basket_lxcars o
+                    WHERE o.orderitem_id = b.orderitem_id AND o.id <> b.id AND NOT part_search_basket_is_ordered_lxcars(o.ordered_at, o.order_oe_id)
+                      AND (o.id > b.id OR NOT (o.id = ANY(v_rev))));
+    GET DIAGNOSTICS v_dropped = ROW_COUNT;
+
+    IF v_po.id IS NOT NULL THEN
+        UPDATE defaults SET ponumber = GREATEST(CAST(ponumber AS integer) - 1, 0) WHERE ponumber = v_po.ordnumber;
+        -- Alles ausdrücklich löschen, was die Bestellung angelegt hat (Positionen, Verknüpfungen in beide Richtungen): so bleibt auch
+        -- in einer Datenbank ohne Kaskaden und Auslöser nichts zurück
+        DELETE FROM calendar_events WHERE order_id = v_po.id;
+        DELETE FROM record_links l WHERE (l.from_table = 'oe' AND l.from_id = v_po.id) OR (l.to_table = 'oe' AND l.to_id = v_po.id)
+                                        OR (l.from_table = 'orderitems' AND l.from_id IN (SELECT i.id FROM orderitems i WHERE i.trans_id = v_po.id))
+                                        OR (l.to_table = 'orderitems' AND l.to_id IN (SELECT i.id FROM orderitems i WHERE i.trans_id = v_po.id));
+        DELETE FROM orderitems WHERE trans_id = v_po.id;
+        DELETE FROM oe WHERE id = v_po.id;
+        v_deleted := TRUE;
+    END IF;
+    RETURN jsonb_build_object('lines', v_lines, 'ordnumber', v_po.ordnumber, 'deleted', v_deleted, 'dropped', v_dropped);
+END;
+$$;
+
+-- Eine Aktion am Bestellkorb ausführen und den neuen Stand gleich mitliefern
+-- (ein Aufruf, eine Abfrage). Aktionen:
+--   add     p_data = Zeile wie bei part_search_basket_add_lxcars
+--   update  id, qty und/oder needed_date einer offenen Zeile (qty nur ohne Auftragsposition, sonst gilt deren Menge)
+--   delete  id einer offenen Zeile
+--   move    id, index: auf die Ausweichmöglichkeit umstellen; Ergebnis {id, moved}. Mit from_number (und from_source_id, null = Zeile ohne Quelle)
+--            zieht die Zeile nur um, wenn sie noch so vorliegt (Nummer und Quelle wie die Oberfläche sie zeigt): ein zweiter Klick
+--            oder ein anderer Benutzer stellt sie nicht zurück, Ergebnis dann {id, moved: false}. Ohne from_number: wie früher, moved: true.
+--   move_suggested  ids: jede dieser offenen Zeilen auf ihren Vorschlag (suggest) umstellen; Zeilen ohne Vorschlag bleiben; Ergebnis {moved}.
+--                   Lieferant für Lieferant in der Reihenfolge der Übersicht, die Vorschläge vor jedem Lieferanten neu; jede Zeile zieht höchstens einmal um.
+--                   Zuerst werden alle Zeilen gesperrt (nach id), erst danach die Vorschläge bestimmt: wer gleichzeitig dasselbe ruft, wartet und rechnet mit dem
+--                   festgeschriebenen Stand. from_source_id: nur Zeilen, die noch bei dieser Quelle liegen (null = ohne Quelle).
+--                   to_source_id: eine Zeile zieht nur um, wenn ihr Vorschlag zu genau dieser Quelle führt (gemeinsamer Umzug eines Korbs).
+--                   Jeder Schutz gilt nur, wenn sein Schlüssel in p_data steht.
+--   add, update     Menge höchstens 99999 (auf fünf Stellen gerundet, 0 gilt als fehlend), Preis höchstens 9999999,99; sonst eine lesbare Meldung.
+--                   Das Komma gilt als Dezimalzeichen, Leerraum außen wird abgeschnitten. Eine nichtleere Menge, die keine Zahl ist, wird mit „Die Menge ist ungültig.“ abgewiesen;
+--                   ein unlesbarer Preis bleibt leer.
+--   update          needed_date: leer oder null löscht den Termin, ein ungültiges Datum wird abgewiesen
+--   order   ids: offene Zeilen eines Lieferanten bestellen
+--   revert  id: Bestellung zurücknehmen; Ergebnis {lines, ordnumber, deleted, dropped}
+-- Vor jeder Aktion außer revert werden Zeilen freigegeben, deren Bestellung von Hand gelöscht wurde.
+-- Sperren: jede Funktion, die „ist bestellt?“ fragt und danach ändert oder löscht (update, delete, move, move_suggested, order,
+-- revert, und das Ersetzen in add), sperrt zuerst die betroffenen Korbzeilen in einer eigenen Anweisung (mehrere nach id) und
+-- prüft erst danach in einer neuen Anweisung. Die Reihenfolge aller Sperren: Korbzeilen (nach id), defaults, Anfragen
+-- (oe_parts_requests_lxcars), Belege (oe).
+-- Rückgabe: result (Ergebnis der Aktion), basket (part_search_basket_overview_lxcars)
+CREATE OR REPLACE FUNCTION part_search_basket_act_lxcars(p_action text, p_data jsonb, p_employee_id integer) RETURNS jsonb
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_int    text := '^\d{1,9}$';
+    v_id     integer := CASE WHEN p_data->>'id' ~ v_int THEN CAST(p_data->>'id' AS integer) END;
+    v_result jsonb := '{}'::jsonb;
+    v_pairs  jsonb;
+    v_row    record;
+    v_moved  integer := 0;
+    v_qty    numeric;
+    v_ids    integer[];
+    v_keys   text[];
+    v_key    text;
+    v_done   integer[] := '{}';
+    v_from_number text := p_data->>'from_number';
+    v_from   integer := CASE WHEN p_data->>'from_source_id' ~ v_int THEN CAST(p_data->>'from_source_id' AS integer) END;
+    v_to     integer := CASE WHEN p_data->>'to_source_id' ~ v_int THEN CAST(p_data->>'to_source_id' AS integer) END;
+    v_date   text := p_data->>'needed_date';
+BEGIN
+    IF p_action <> 'revert' THEN
+        PERFORM part_search_basket_cleanup_lxcars();
+    END IF;
+    CASE p_action
+        WHEN 'add' THEN
+            v_result := jsonb_build_object('id', part_search_basket_add_lxcars(p_data, p_employee_id));
+        WHEN 'update' THEN
+            v_qty := ROUND(part_search_basket_number_lxcars(p_data->>'qty', 99999, 'Die Menge', '99999'), 5);
+            IF v_qty IS NULL AND COALESCE(part_search_basket_trim_lxcars(p_data->>'qty'), '') <> '' THEN
+                RAISE EXCEPTION 'Die Menge ist ungültig.';
+            END IF;
+            IF COALESCE(btrim(v_date), '') <> '' AND part_search_valid_date_lxcars(v_date) IS NULL THEN
+                RAISE EXCEPTION 'Das Datum ist ungültig.';
+            END IF;
+            -- Zeile sperren, dann in einer NEUEN Anweisung prüfen, ob sie noch offen ist (wer an der Sperre gewartet hat,
+            -- sieht sonst eine inzwischen festgeschriebene Bestellung nicht)
+            PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = v_id FOR UPDATE;
+            UPDATE part_search_basket_lxcars b
+               SET qty = CASE WHEN b.orderitem_id IS NULL AND v_qty > 0 THEN v_qty ELSE b.qty END,
+                   needed_date = CASE WHEN part_search_valid_date_lxcars(p_data->>'needed_date') IS NOT NULL THEN part_search_valid_date_lxcars(p_data->>'needed_date')
+                                      WHEN jsonb_exists(p_data, 'needed_date') THEN NULL ELSE b.needed_date END,
+                   mtime = now()
+             WHERE b.id = v_id AND NOT part_search_basket_is_ordered_lxcars(b.ordered_at, b.order_oe_id);
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'Die Zeile liegt nicht mehr offen im Bestellkorb.';
+            END IF;
+        WHEN 'delete' THEN
+            PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = v_id FOR UPDATE;
+            DELETE FROM part_search_basket_lxcars b WHERE b.id = v_id AND NOT part_search_basket_is_ordered_lxcars(b.ordered_at, b.order_oe_id);
+        WHEN 'move' THEN
+            IF jsonb_exists(p_data, 'from_number') THEN
+                -- Zeile sperren, dann in einer NEUEN Anweisung vergleichen: wer an der Sperre gewartet hat, sieht so den festgeschriebenen Stand
+                PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = v_id FOR UPDATE;
+                IF NOT EXISTS (SELECT 1 FROM part_search_basket_lxcars b
+                                WHERE b.id = v_id AND b.number = v_from_number AND b.source_id IS NOT DISTINCT FROM v_from) THEN
+                    v_result := jsonb_build_object('id', v_id, 'moved', FALSE);
+                END IF;
+            END IF;
+            IF v_result = '{}'::jsonb THEN
+                v_result := jsonb_build_object('id', part_search_basket_move_lxcars(v_id,
+                                CASE WHEN p_data->>'index' ~ '^\d{1,4}$' THEN CAST(p_data->>'index' AS integer) ELSE -1 END), 'moved', TRUE);
+            END IF;
+        WHEN 'move_suggested' THEN
+            -- Lieferant für Lieferant in der Reihenfolge der Übersicht; die Vorschläge werden vor jedem Lieferanten
+            -- neu bestimmt (der Korb des Ziels hat sich durch den vorigen Umzug ja verändert). Jede Zeile zieht je Aufruf
+            -- höchstens einmal um: so tauschen zwei Körbe ihre Zeilen nicht und eine Kette A → B → C läuft nicht weiter.
+            v_ids := ARRAY(SELECT CAST(i.value AS integer) FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p_data->'ids') = 'array' THEN p_data->'ids' ELSE '[]'::jsonb END) i
+                            WHERE i.value ~ v_int);
+            -- Alle Zeilen sperren (nach id, damit zwei Aufrufe sich nicht gegenseitig festhalten), erst dann in neuen Anweisungen
+            -- bestimmen, welche noch bei from_source_id liegen und wohin sie ziehen
+            PERFORM 1 FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids) ORDER BY b.id FOR UPDATE;
+            IF jsonb_exists(p_data, 'from_source_id') THEN
+                v_ids := ARRAY(SELECT b.id FROM part_search_basket_lxcars b WHERE b.id = ANY(v_ids) AND b.source_id IS NOT DISTINCT FROM v_from);
+            END IF;
+            SELECT COALESCE(array_agg(x.key ORDER BY x.n), '{}') INTO v_keys
+              FROM (SELECT s->>'key' AS key, n FROM jsonb_array_elements(part_search_basket_overview_lxcars()->'suppliers') WITH ORDINALITY AS t(s, n)
+                     WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(s->'lines') l WHERE CAST(l->>'id' AS integer) = ANY(v_ids))) x;
+            FOREACH v_key IN ARRAY v_keys LOOP
+                FOR v_row IN
+                    SELECT CAST(l->>'id' AS integer) AS id, CAST(l->>'suggest' AS integer) AS idx
+                      FROM jsonb_array_elements(part_search_basket_overview_lxcars()->'suppliers') s, jsonb_array_elements(s->'lines') l
+                     WHERE s->>'key' = v_key AND l->>'suggest' IS NOT NULL
+                       AND CAST(l->>'id' AS integer) = ANY(v_ids) AND NOT (CAST(l->>'id' AS integer) = ANY(v_done))
+                       AND (NOT jsonb_exists(p_data, 'to_source_id')
+                            OR (SELECT CAST(a->>'source_id' AS integer) FROM jsonb_array_elements(l->'alternatives') a WHERE a->>'index' = l->>'suggest') = v_to)
+                     ORDER BY CAST(l->>'id' AS integer)
+                LOOP
+                    PERFORM part_search_basket_move_lxcars(v_row.id, v_row.idx);
+                    v_done := v_done || v_row.id;
+                    v_moved := v_moved + 1;
+                END LOOP;
+            END LOOP;
+            v_result := jsonb_build_object('moved', v_moved);
+        WHEN 'order' THEN
+            v_result := part_search_basket_order_lxcars(
+                            ARRAY(SELECT CAST(x.value AS integer)
+                                    FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p_data->'ids') = 'array' THEN p_data->'ids' ELSE '[]'::jsonb END) x
+                                   WHERE x.value ~ v_int),
+                            p_employee_id);
+        WHEN 'revert' THEN
+            v_result := part_search_basket_revert_lxcars(v_id);
+        ELSE
+            RAISE EXCEPTION 'Unbekannte Aktion am Bestellkorb: %', p_action;
+    END CASE;
+    RETURN jsonb_build_object('result', v_result, 'basket', part_search_basket_overview_lxcars());
+END;
+$$;

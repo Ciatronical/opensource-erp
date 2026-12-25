@@ -48,7 +48,7 @@ BEGIN PERFORM immo_api_check('document.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -56,7 +56,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_typ
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.read', 'document', immo_pj_bigint(p, 'id'), p);
@@ -64,7 +64,7 @@ BEGIN PERFORM immo_api_p6_check('document.read', 'document', immo_pj_bigint(p, '
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_link(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 'document_id'), p);
@@ -73,7 +73,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_unlink(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('document.write', jsonb_build_object('owner_id', (SELECT d.owner_id FROM document_links_immo l JOIN documents_immo d ON d.id = l.document_id WHERE l.id = immo_pj_bigint(p, 'link_id'))));
@@ -81,7 +81,7 @@ BEGIN PERFORM immo_api_check('document.write', jsonb_build_object('owner_id', (S
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_search(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('document.read', p);
@@ -89,7 +89,7 @@ BEGIN PERFORM immo_api_check('document.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_checklist(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -97,7 +97,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_typ
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_delete(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 'id'), p);
@@ -105,7 +105,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_settlement_evidence(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', 'settlement', immo_pj_bigint(p, 'settlement_id'));
@@ -113,7 +113,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', 'settlement', immo_pj_bigin
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 CREATE OR REPLACE FUNCTION immo_api_immo_einvoice_propose(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -122,7 +122,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- KI: Einwilligung, Aufträge, Auslesungen
@@ -132,7 +132,7 @@ BEGIN PERFORM immo_api_check('ai.use', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_consent_accept(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('consent.manage', p, COALESCE(immo_pj_bool(p, 'tenant_wide', false), false));
@@ -140,7 +140,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, COALESCE(immo_pj_bool(p, 'tena
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_consent_revoke(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('consent.manage', p, true);
@@ -148,7 +148,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 -- Liste ganzer Zahlen aus der Nutzlast; falsche Typen ergeben IMMO_PARAM statt eines PostgreSQL-Rohfehlers
 CREATE OR REPLACE FUNCTION immo_p6_int_array(p jsonb, k text) RETURNS integer[] LANGUAGE plpgsql IMMUTABLE AS $$
@@ -173,7 +173,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_enqueue(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -185,7 +185,7 @@ BEGIN PERFORM immo_api_check('ai.use', jsonb_build_object('owner_id', COALESCE(i
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_job_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.use', 'job', immo_pj_bigint(p, 'job_id'), p);
@@ -193,7 +193,7 @@ BEGIN PERFORM immo_api_p6_check('ai.use', 'job', immo_pj_bigint(p, 'job_id'), p)
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_extraction_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.use', 'extraction', immo_pj_bigint(p, 'extraction_id'), p);
@@ -201,7 +201,7 @@ BEGIN PERFORM immo_api_p6_check('ai.use', 'extraction', immo_pj_bigint(p, 'extra
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_extraction_apply(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.apply', 'extraction', immo_pj_bigint(p, 'extraction_id'), p);
@@ -209,7 +209,7 @@ BEGIN PERFORM immo_api_p6_check('ai.apply', 'extraction', immo_pj_bigint(p, 'ext
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 -- Arbeiter der KI-Anbindung (PHP transportiert nur): Aufträge abholen und Ergebnis zurückgeben
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_claim(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -218,7 +218,7 @@ BEGIN PERFORM immo_api_check('ai.use', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_finish(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('ai.use', p, true);
@@ -226,7 +226,7 @@ BEGIN PERFORM immo_api_check('ai.use', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_forms_prefill(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -237,7 +237,7 @@ BEGIN PERFORM immo_api_check('document.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Empfehlungen, Erinnerungen, Fristen, Notizen
@@ -247,7 +247,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_recommendations_refresh(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.write', p);
@@ -255,7 +255,7 @@ BEGIN PERFORM immo_api_check('masterdata.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_recommendations_decide(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'recommendation', immo_pj_bigint(p, 'id'), p);
@@ -263,15 +263,27 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'recommendation', immo_pj_bi
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE v jsonb;
 BEGIN PERFORM immo_api_check('masterdata.read', p);
-    RETURN immo_reminders_all(COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE), COALESCE(p -> 'filter', '{}'::jsonb));
+    v := immo_reminders_all(COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE), COALESCE(p -> 'filter', '{}'::jsonb));
+    -- place: worum es geht, als Kurzname der Wohnung mit Mieter statt Vertragsnummer; title ohne die angehängte Vertragsnummer
+    RETURN v || jsonb_build_object('reminders', COALESCE((
+        SELECT jsonb_agg(r.x || jsonb_build_object(
+                   'place', COALESCE(
+                       -- Fragen und Empfehlungen nennen das Haus oder die Wohnung, um die es geht (nicht sich selbst)
+                       CASE r.x ->> 'entity_type'
+                           WHEN 'clarification' THEN (SELECT immo_short_entity(c.entity_type, c.entity_id) FROM clarifications_immo c WHERE c.id = (r.x ->> 'entity_id')::bigint)
+                           WHEN 'recommendation' THEN (SELECT immo_short_entity(c.entity_type, c.entity_id) FROM recommendations_immo c WHERE c.id = (r.x ->> 'entity_id')::bigint) END,
+                       immo_short_entity(COALESCE(r.x -> 'params' ->> 'on_entity_type', r.x ->> 'entity_type'), COALESCE(r.x -> 'params' ->> 'on_entity_id', r.x ->> 'entity_id')::bigint)),
+                   'title', CASE WHEN r.x ->> 'entity_type' IN ('contract', 'unit') THEN regexp_replace(r.x ->> 'title', '\s*\([^)]*\)\s*$', '') ELSE r.x ->> 'title' END) ORDER BY r.n)
+          FROM jsonb_array_elements(v -> 'reminders') WITH ORDINALITY r(x, n)), '[]'::jsonb));
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_snooze(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -279,7 +291,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_dismiss(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -287,7 +299,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -295,7 +307,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_done(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p, 'id'), p);
@@ -303,7 +315,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_create_task(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p, 'id'), p);
@@ -311,7 +323,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_notes_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -320,7 +332,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_notes_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -328,7 +340,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_t
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Klärungspunkte
@@ -338,7 +350,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_answer(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -346,7 +358,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_snooze(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -354,7 +366,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_dismiss(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -362,7 +374,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_create(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('clarification.answer', p);
@@ -373,7 +385,7 @@ BEGIN PERFORM immo_api_check('clarification.answer', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Schriftverkehr
@@ -384,7 +396,7 @@ BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COAL
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_update(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.write', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -392,7 +404,7 @@ BEGIN PERFORM immo_api_p6_check('letter.write', 'communication', immo_pj_bigint(
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_send(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -400,7 +412,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'communication', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -408,7 +420,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_t
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.read', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -416,7 +428,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.read', 'communication', immo_pj_bigi
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_batch(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -432,7 +444,7 @@ BEGIN
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_receive(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COALESCE(immo_pj_int(p, 'owner_id'), (SELECT c.owner_id FROM contracts_immo c WHERE c.id = immo_pj_int(p -> 'entity', 'contract_id')))));
@@ -440,7 +452,7 @@ BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COAL
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_dispatch_status(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'dispatch_id'), p);
@@ -449,7 +461,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'di
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_dispatch_receipt(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'dispatch_id'), p);
@@ -457,7 +469,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'di
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_party_channel_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.write', p);
@@ -465,7 +477,7 @@ BEGIN PERFORM immo_api_check('masterdata.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -473,7 +485,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('templates.manage', p, true);
@@ -481,7 +493,7 @@ BEGIN PERFORM immo_api_check('templates.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_review(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('templates.manage', p, true);
@@ -489,7 +501,7 @@ BEGIN PERFORM immo_api_check('templates.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_preview(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -499,7 +511,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 COMMENT ON FUNCTION immo_p6_owner(text, bigint) IS 'Eigentümer einer Sache (Dokument, Schreiben, Versand, Klärungspunkt, Frist, Empfehlung, Vorlage, KI-Auftrag) für die Rechteprüfung';
@@ -527,7 +539,7 @@ COMMENT ON FUNCTION immo_api_immo_forms_prefill(jsonb) IS 'API-Aktion immoFormsP
 COMMENT ON FUNCTION immo_api_immo_recommendations_list(jsonb) IS 'API-Aktion immoRecommendationsList: Empfehlungen; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_recommendations_refresh(jsonb) IS 'API-Aktion immoRecommendationsRefresh: wertet die Empfehlungsregeln aus; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_recommendations_decide(jsonb) IS 'API-Aktion immoRecommendationsDecide: entscheidet eine Empfehlung; prüft zuerst das Recht';
-COMMENT ON FUNCTION immo_api_immo_reminders_list(jsonb) IS 'API-Aktion immoRemindersList: Erinnerungen aller Quellen und Heute zu tun; prüft zuerst das Recht';
+COMMENT ON FUNCTION immo_api_immo_reminders_list(jsonb) IS 'API-Aktion immoRemindersList: Erinnerungen aller Quellen und Heute zu tun, je Zeile mit place (Kurzname der Wohnung statt Vertragsnummer); prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_reminders_snooze(jsonb) IS 'API-Aktion immoRemindersSnooze: stellt eine Erinnerung zurück; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_reminders_dismiss(jsonb) IS 'API-Aktion immoRemindersDismiss: blendet eine Erinnerung aus oder erledigt sie; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_deadlines_save(jsonb) IS 'API-Aktion immoDeadlinesSave: legt eine Frist an (auch aus einer Fristregel); prüft zuerst das Recht';

@@ -6,6 +6,11 @@
         "drafts": "Drafts",
         "trash": "Trash",
         "folders": "Folders",
+        "accounts": {
+            "title": "Mailboxes",
+            "own": "My mailbox",
+            "main": "Main mailbox"
+        },
         "compose": {
             "new": "New email",
             "title": {
@@ -106,6 +111,12 @@
         "remoteShow": "Show images",
         "remoteAlways": "Always for this sender",
         "download": "Download",
+        "scan": {
+            "button": "Send to vehicle registration scanner",
+            "success": "Vehicle registration recognised",
+            "successPlate": "Vehicle registration recognised: {plate}",
+            "error": "The attachment could not be scanned"
+        },
         "undo": "Undo",
         "show": "Show",
         "undone": "Undone",

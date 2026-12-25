@@ -153,7 +153,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = p_tenant_id;
     IF NOT FOUND OR t.settlement_id <> p_settlement_id THEN PERFORM immo_raise('not_found', 'Mieterzeile gehört nicht zu dieser Abrechnung', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id)); END IF;
     IF t.contract_id IS NULL OR EXISTS (SELECT 1 FROM recipient_kinds_immo rk WHERE rk.code = t.recipient_kind_code AND rk.is_landlord_side) THEN
-        PERFORM immo_raise('state', 'Handkorrekturen gibt es nur für Mieterzeilen mit Vertrag (nicht für Leerstand oder Eigennutzung)', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id));
+        PERFORM immo_raise('state', 'Korrekturen von Hand gibt es nur für vermietete Wohnungen (nicht für Leerstand oder Eigennutzung)', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id));
     END IF;
     RETURN t;
 END
@@ -271,7 +271,7 @@ BEGIN
     IF v_id IS NOT NULL THEN
         SELECT * INTO a FROM settlement_adjustments_immo x WHERE x.id = v_id AND x.settlement_id = s.id;
         IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Korrektur nicht gefunden', jsonb_build_object('id', v_id)); END IF;
-        IF a.pair_key IS NOT NULL THEN PERFORM immo_raise('state', 'Die Zeile gehört zu einem Paar; Paare werden nur gemeinsam geändert oder gelöscht (immoSettlementAdjustmentPairSave)', jsonb_build_object('pair_key', a.pair_key)); END IF;
+        IF a.pair_key IS NOT NULL THEN PERFORM immo_raise('state', 'Diese Korrektur gehört zu einer zweiten Korrektur; beide lassen sich nur gemeinsam ändern oder löschen', jsonb_build_object('pair_key', a.pair_key)); END IF;
         IF immo_pj_bool(p, 'delete', false) THEN
             DELETE FROM settlement_adjustments_immo WHERE id = v_id;
             PERFORM immo_audit_event('adjustment_delete', 'settlement', s.id, 'Korrektur gelöscht', jsonb_build_object('table', 'settlement_adjustments_immo', 'id', v_id, 'amount', a.amount));
@@ -510,7 +510,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = v_tid;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
-    IF NOT COALESCE(s.is_imported, false) THEN PERFORM immo_raise('state', 'Nur für importierte Abrechnungen; sonst die Zustellung über die Zustellerfassung buchen', jsonb_build_object('settlement_id', s.id)); END IF;
+    IF NOT COALESCE(s.is_imported, false) THEN PERFORM immo_raise('state', 'Das geht nur bei importierten Abrechnungen; sonst bitte die Zustellung beim Versand erfassen', jsonb_build_object('settlement_id', s.id)); END IF;
     IF v_deliv IS NULL THEN PERFORM immo_raise('param', 'Das Zustelldatum fehlt', jsonb_build_object('field', 'delivered_on')); END IF;
     IF v_deliv < s.period_to THEN PERFORM immo_raise('param', 'Das Zustelldatum liegt vor dem Ende des Abrechnungszeitraums', jsonb_build_object('field', 'delivered_on')); END IF;
     IF v_sent IS NOT NULL AND v_sent > v_deliv THEN PERFORM immo_raise('param', 'Der Zugang liegt vor der Absendung', jsonb_build_object('field', 'sent_on')); END IF;

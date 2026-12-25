@@ -55,11 +55,30 @@
             <v-card-text class="compose__body">
                 <!-- Adressfelder: Beschriftung links, Feld ohne Rahmen -->
                 <div class="compose__fields">
-                    <div v-if="context.from_address" class="compose__field">
+                    <div v-if="fromAccount.address" class="compose__field">
                         <label>{{ t('EmailView.from') }}</label>
                         <div class="compose__from">
                             <strong v-if="context.from_name">{{ context.from_name }}</strong>
-                            <span>{{ context.from_address }}</span>
+                            <!-- Mehrere Postfächer: Absender wählbar, vorbelegt mit dem gerade geöffneten -->
+                            <v-menu v-if="sendAccounts.length > 1">
+                                <template #activator="{ props: menu }">
+                                    <button type="button" class="compose__from-pick" v-bind="menu">
+                                        <span>{{ fromAccount.address }}</span>
+                                        <v-icon size="small">mdi-menu-down</v-icon>
+                                    </button>
+                                </template>
+                                <v-list density="compact">
+                                    <v-list-item
+                                        v-for="account in sendAccounts"
+                                        :key="account.id"
+                                        :active="account.id === fromAccount.id"
+                                        :title="account.address"
+                                        :subtitle="account.kind === 'own' ? t('EmailView.accounts.own') : (account.name !== account.address ? account.name : '')"
+                                        @click="from = account.id"
+                                    />
+                                </v-list>
+                            </v-menu>
+                            <span v-else>{{ fromAccount.address }}</span>
                         </div>
                     </div>
 
@@ -264,6 +283,8 @@ const props = defineProps({
      * quote_text ist dieselbe Nachricht als Text — Grundlage für den KI-Entwurf.
      */
     initial: { type: Object, default: () => ({}) },
+    /** Postfach, aus dem der Dialog geöffnet wurde (0 = das eigene) — Vorgabe für den Absender */
+    accountId: { type: Number, default: 0 },
 })
 const emit = defineEmits(['update:modelValue', 'sent'])
 const { t } = useI18n()
@@ -274,7 +295,12 @@ const emptyDraft = () => ({
     in_reply_to: '', references: '', origin_uid: 0, origin_folder: '', origin_mode: '', quote_text: '',
 })
 const draft = reactive(emptyDraft())
-const context = reactive({ loaded: false, from_address: '', from_name: '', signature: '', ai_available: false })
+const context = reactive({ loaded: false, from_address: '', from_name: '', signature: '', ai_available: false, accounts: [] })
+// Absender: Postfach, über das gesendet wird (0 = das eigene)
+const from = ref(0)
+const sendAccounts = computed(() => (context.accounts || []).filter(account => account.address))
+const fromAccount = computed(() => sendAccounts.value.find(account => account.id === from.value)
+    || { id: 0, name: '', address: context.from_address })
 const show = reactive({ cc: false, bcc: false })
 const full = ref(false)
 const sending = ref(false)
@@ -437,6 +463,7 @@ watch(() => props.modelValue, async (open) => {
     aiText.value = ''
     aiUndo.value = null
     await loadContext()
+    from.value = sendAccounts.value.some(account => account.id === props.accountId) ? props.accountId : 0
 
     const initial = JSON.parse(JSON.stringify(props.initial || {}))
     Object.assign(draft, emptyDraft(), {
@@ -713,8 +740,11 @@ async function send(force = false) {
     try {
         // Zitate mit Inline-Stil: Mailprogramme der Empfänger kennen unser Stylesheet nicht
         const html = draft.body.replace(/<blockquote>/g, `<blockquote style="${QUOTE_STYLE}">`)
+        // „Beantwortet“/„Weitergeleitet“ lässt sich nur im Postfach der Ursprungsnachricht setzen
+        const origin = fromAccount.value.id === props.accountId
         const resp = await axios.post('/api/email/', {
             action: 'sendEmail',
+            account_id: fromAccount.value.id,
             to, cc, bcc,
             from_name: context.from_name || '',
             signature_included: true,   // steht schon im Text — auch wenn der Benutzer sie dort gelöscht hat
@@ -725,7 +755,7 @@ async function send(force = false) {
             attachments: draft.attachments.map(({ filename, content_type, content_base64 }) => ({ filename, content_type, content_base64 })),
             in_reply_to: draft.in_reply_to,
             references: draft.references,
-            origin_uid: draft.origin_uid,
+            origin_uid: origin ? draft.origin_uid : 0,
             origin_folder: draft.origin_folder,
             origin_mode: draft.origin_mode === 'forward' ? 'forward' : (draft.origin_mode ? 'reply' : ''),
         })
@@ -735,7 +765,7 @@ async function send(force = false) {
         }
         if (isNew.value) clearSaved()
         toast.success(t('EmailView.compose.sent'))
-        emit('sent', { ...draft })
+        emit('sent', { ...draft, origin_uid: origin ? draft.origin_uid : 0 })
         close()
     } catch (err) {
         error.value = err.message || String(err)
@@ -842,6 +872,17 @@ defineExpose({ escapeHtml })
 
 .compose__from span {
     opacity: 0.75;
+}
+
+.compose__from-pick {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
 }
 
 .compose__toggles {

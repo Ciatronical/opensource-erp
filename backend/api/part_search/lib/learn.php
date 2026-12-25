@@ -16,7 +16,8 @@
  * Macht aus HAR-Einträgen oder Einträgen der Aufzeichnung einheitliche Einträge
  *
  * @param array $recording HAR ({log:{entries}}) oder {entries:[…]}
- * @return array Liste: url, method, headers, body, status, mime, response, cookies (gesetzte, Name => Wert)
+ * @return array Liste: url, method, headers, body, status, mime, response, cookies (gesetzte, Name => Wert),
+ *               location (Ziel einer Weiterleitung), from (Eintrag, der hierher weitergeleitet hat)
  */
 function partSearchEntries(array $recording): array {
     $entries = [];
@@ -40,20 +41,40 @@ function partSearchEntries(array $recording): array {
                     if (preg_match('/^\s*([^=;\s]+)=([^;]*)/', $line, $m)) $cookies[$m[1]] = $m[2];
                 }
             }
+            $location = (string)($e['response']['redirectURL'] ?? '');
+            foreach ($e['response']['headers'] ?? [] as $h) if ($location === '' && strtolower($h['name'] ?? '') === 'location') $location = (string)$h['value'];
             $entry = ['url' => (string)($e['request']['url'] ?? ''), 'method' => strtoupper($e['request']['method'] ?? 'GET'), 'headers' => $headers,
                       'body' => $body, 'status' => (int)($e['response']['status'] ?? 0), 'mime' => strtolower(strtok((string)($content['mimeType'] ?? ''), ';') ?: ''),
-                      'response' => $response, 'cookies' => $cookies];
+                      'response' => $response, 'cookies' => $cookies, 'location' => $location];
         } else {
             $entry = ['url' => (string)($e['url'] ?? ''), 'method' => strtoupper($e['method'] ?? 'GET'),
                       'headers' => array_change_key_case((array)($e['headers'] ?? []), CASE_LOWER),
                       'body' => $e['postData'] ?? null, 'status' => (int)($e['status'] ?? 0), 'mime' => strtolower(strtok((string)($e['mime'] ?? ''), ';') ?: ''),
-                      'response' => (string)($e['body'] ?? ''), 'cookies' => (array)($e['cookies'] ?? [])];
+                      'response' => (string)($e['body'] ?? ''), 'cookies' => (array)($e['cookies'] ?? []), 'location' => (string)($e['location'] ?? '')];
         }
         if (!preg_match('~^https?://~i', $entry['url']) || $entry['method'] === 'OPTIONS') continue;
         if (preg_match('~^(image|font|audio|video)/|css|javascript~', $entry['mime'])) continue;
         if ($entry['body'] === '') $entry['body'] = null;
         if (!mb_check_encoding($entry['response'], 'UTF-8')) $entry['response'] = mb_convert_encoding($entry['response'], 'UTF-8', 'ISO-8859-1');
         $entries[] = $entry;
+    }
+    // Weiterleitungen verketten: Das Ziel hat der Browser nicht selbst gewählt, seine Adresse
+    // stammt vom Portal — samt dem, was hinter „#“ steht (Token nach der Anmeldung)
+    $plain = fn(string $url) => strtok($url, '#');
+    foreach ($entries as $i => $e) {
+        if ($e['status'] < 300 || $e['status'] >= 400) continue;
+        if ($e['location'] === '') {
+            // Aufzeichnung ohne Zieladresse: der nächste Eintrag ist das Ziel
+            if (isset($entries[$i + 1]) && !isset($entries[$i + 1]['from'])) $entries[$i + 1]['from'] = $i;
+            continue;
+        }
+        $target = partSearchAbsoluteUrl($e['url'], $e['location']);
+        for ($j = $i + 1; $j < count($entries) && $j <= $i + 12; $j++) {
+            if (isset($entries[$j]['from']) || $plain($entries[$j]['url']) !== $plain($target)) continue;
+            $entries[$j]['from'] = $i;
+            if (str_contains($target, '#') && !str_contains($entries[$j]['url'], '#')) $entries[$j]['url'] = $target;
+            break;
+        }
     }
     return $entries;
 }
@@ -359,7 +380,7 @@ function partSearchGuessHtml(string $html, string $number, array $hints): array 
 function partSearchGuess(string $body, string $number, array $hints): ?array {
     $data = json_decode($body, true);
     if (is_array($data)) {
-        $candidates = partSearchGuessJson($data, $number, $hints);
+        $candidates = partSearchGuessJson(partSearchJsonApi($data), $number, $hints);
         // Manche Schnittstellen liefern fertiges HTML in einem JSON-Feld — das liest nur die Seite selbst
         return $candidates[0] ?? null;
     }
@@ -519,20 +540,31 @@ class PartSearchRecipeBuilder {
     public function __construct(private array $entries, private array $login, private string $number, private array $hints) {
         if ($login['index'] === null) return;
         $this->add($login['index'], '');
-        $this->steps[$login['index']]['submit'] = true;
+        $this->steps[$this->start($login['index'])]['submit'] = true;
         // Die Anmeldeseite davor setzt oft die Sitzung — auch wenn kein Wert daraus gebraucht wird
         $host = parse_url($entries[$login['index']]['url'], PHP_URL_HOST);
         for ($i = $login['index'] - 1; $i >= 0; $i--) {
             $e = $entries[$i];
             if ($e['method'] === 'GET' && parse_url($e['url'], PHP_URL_HOST) === $host && (str_contains($e['mime'], 'html') || $e['cookies'])) {
-                if (!isset($this->steps[$i])) $this->add($i, '');
+                $this->add($i, '');
                 break;
             }
         }
     }
 
+    /**
+     * Erster Eintrag der Weiterleitungskette, an deren Ende dieser Eintrag steht.
+     * Der Abruf folgt Weiterleitungen selbst: Schritt ist immer der Anfang der
+     * Kette, ausgewertet wird die Antwort am Ende.
+     */
+    private function start(int $index): int {
+        for ($n = 0; $n < 12 && isset($this->entries[$index]['from']); $n++) $index = $this->entries[$index]['from'];
+        return $index;
+    }
+
     /** Nimmt einen Eintrag als Schritt auf und liefert seine Kennung */
     public function add(int $index, string $expect): string {
+        $index = $this->start($index);
         $id = 's'.$index;
         if (isset($this->steps[$index])) {
             if ($expect !== '') $this->steps[$index]['expect'] = $expect;
@@ -658,7 +690,7 @@ class PartSearchRecipeBuilder {
                     $name = 'v'.(count($this->vars) + 1);
                     $this->vars["\x1d".$id.$join] = $name;
                     $this->add($i, 'json');
-                    $this->steps[$i]['extract'][] = ['var' => $name, 'from' => 'json', 'path' => explode("\x1f", $id), 'join' => $join];
+                    $this->steps[$this->start($i)]['extract'][] = ['var' => $name, 'from' => 'json', 'path' => explode("\x1f", $id), 'join' => $join];
                     $placeholder = $mark('{{'.$name.$filter.'}}');
                     return str_replace($quoted, $written === '","' ? '["'.$placeholder.'"]' : $placeholder, $text);
                 }
@@ -686,15 +718,34 @@ class PartSearchRecipeBuilder {
         if (isset($this->vars[$value])) return $this->vars[$value];
         for ($i = $before - 1; $i >= 0; $i--) {
             $e = $this->entries[$i];
-            $extract = $this->origin($e, $value);
-            if (!$extract) continue;
-            // Derselbe Wert stand schon in der eigenen Anfrage dieses Schritts: dann liegt der Ursprung weiter vorn
-            if (str_contains($e['url'].' '.$e['body'], $value)) continue;
+            $at = $this->start($i);
+            // Der Wert muss vor dem Schritt bekannt sein, der ihn braucht
+            if ($at >= $this->start($before)) continue;
+            $arrived = isset($e['from']);
+            $final   = $e['status'] < 300 || $e['status'] >= 400;
+            // Ziel einer Weiterleitung: Was in seiner Adresse steht, hat das Portal mitgegeben
+            $extract = $arrived && $final ? $this->originUrl($e['url'], $value) : null;
+            if (!$extract) {
+                $extract = $final ? $this->origin($e, $value) : null;
+                if (!$extract) continue;
+                // Derselbe Wert stand schon in der eigenen Anfrage dieses Schritts: dann liegt der Ursprung weiter vorn
+                if (str_contains(($arrived ? '' : $e['url']).' '.$e['body'], $value)) continue;
+            }
             $name = 'v'.(count($this->vars) + 1);
             $this->vars[$value] = $name;
-            $this->add($i, '');
-            $this->steps[$i]['extract'][] = ['var' => $name] + $extract;
+            $this->add($at, '');
+            $this->steps[$at]['extract'][] = ['var' => $name] + $extract;
             return $name;
+        }
+        return null;
+    }
+
+    /** Wert als Parameter einer Adresse („…#access_token=…“, „?ReturnUrl=…“) */
+    private function originUrl(string $url, string $value): ?array {
+        foreach (array_column(partSearchEncodings($value), 0) as $written) {
+            $at = strpos($url, $written);
+            if ($at === false || !preg_match('/[?&#;]([\w.\-\[\]%]{1,40})=$/', substr($url, 0, $at), $m)) continue;
+            return ['from' => 'url', 'expr' => '/[?&#;]'.preg_quote($m[1], '/').'=([^&#]+)/'];
         }
         return null;
     }

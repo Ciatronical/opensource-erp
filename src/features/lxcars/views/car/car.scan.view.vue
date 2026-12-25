@@ -351,6 +351,20 @@
 
         <!-- ========== ANSICHT 3: Ergebnis + Kundenzuordnung ========== -->
         <template v-if="step === 'result'">
+            <!-- Scan kam aus einer E-Mail oder aus WhatsApp: Absender wird in die Halterdaten übernommen -->
+            <v-alert
+                v-if="scanContactInfo"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="mb-3"
+                :icon="scanContactInfo.source === 'whatsapp' ? 'mdi-whatsapp' : 'mdi-email-outline'"
+            >
+                {{ scanContactInfo.source === 'whatsapp'
+                    ? t('CarScanView.contactHint.whatsapp', { phone: scanContactInfo.phone })
+                    : t('CarScanView.contactHint.email', { email: scanContactInfo.email }) }}
+            </v-alert>
+
             <!-- Duplikat-Info: Fahrzeug existiert bereits -->
             <v-alert v-if="existingCarId && isOwnerMatch" type="info" variant="tonal" density="compact" class="mb-3" prominent>
                 <div class="font-weight-bold mb-1">{{ t('CarScanView.duplicate.title') }}</div>
@@ -926,6 +940,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
+import { scanContact, samePhone } from '@/core/composables/useScanHandover.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { lxcarsStore } from '@/features/lxcars/stores/lxcars.store.js'
 import { onServerEvent } from '@/core/composables/sseClient.js'
@@ -947,6 +962,27 @@ export default {
         function applyAnprPlate() {
             const car = scanResult.value?.car
             if (car && !car.c_ln && anprPlate.value) car.c_ln = anprPlate.value
+        }
+        // Absender der E-Mail bzw. WhatsApp-Nachricht, aus der der Scan stammt (useScanHandover):
+        // füllt E-Mail-Adresse, Telefon und Namen des Halters, soweit dort noch nichts steht.
+        const scanContactInfo = ref(null)
+        function applyScanContact() {
+            const contact = scanContactInfo.value
+            const owner = scanResult.value?.owner
+            if (!contact || !owner) return
+            if (contact.email && !owner.email) owner.email = contact.email
+            // Name des Absenders nur, wenn der Scan keinen Halter gelesen hat
+            if (contact.name && !owner.name) owner.name = contact.name
+            if (contact.phone) {
+                if (!owner.phone) owner.phone = contact.phone
+                else if (!samePhone(owner.phone, contact.phone)) {
+                    // Hauptnummer ist schon eine andere: als weitere Nummer dazulegen
+                    if (!owner.phone_numbers) owner.phone_numbers = []
+                    if (!owner.phone_numbers.some(entry => samePhone(entry.number, contact.phone))) {
+                        owner.phone_numbers.push({ label: 'WhatsApp', number: contact.phone })
+                    }
+                }
+            }
         }
         const oserpData = oserpStore()
         const carsStore = lxcarsStore()
@@ -1623,6 +1659,7 @@ export default {
                 raw: { scan_id: scan.scan_id, scan_detail_id: scan.scan_detail_id }
             }
             applyAnprPlate()
+            scanContactInfo.value = scanContact(scan.scan_id)
 
             // Duplikat-Info aus bereits geladenem scanCarStatus nutzen
             const status = getScanStatus(scan)
@@ -1647,6 +1684,8 @@ export default {
             // Auto-Match: Kunde anhand Name + Adresse finden
             selectedCustomer.value = null
             await tryAutoMatchCustomer()
+            // Danach: Was der gefundene Kunde nicht hat, kommt vom Absender der Nachricht
+            applyScanContact()
 
             // Kunden-Suche immer ausführen (für Dropdown-Liste)
             const name = scanResult.value.owner?.name || ''
@@ -1695,6 +1734,7 @@ export default {
                     // Auto-Match mit vollständigen Daten erneut versuchen (falls beim ersten Mal fehlgeschlagen)
                     if (!selectedCustomer.value) {
                         const detailMatched = await tryAutoMatchCustomer()
+                        applyScanContact()
                         if (!detailMatched) {
                             const name = scanResult.value.owner?.name || ''
                             if (name) searchCustomers(name)
@@ -1746,6 +1786,7 @@ export default {
                 // temp_image_id kommt vom Backend (scanFahrzeugschein speichert Original als Temp-Datei)
                 normalizeScanResult(result)
                 pendingDetailPromise = null // Upload hat Bilder sofort, kein Detail-Load noetig
+                scanContactInfo.value = null
                 scanResult.value = result
                 applyAnprPlate()
                 applyHuExtrapolation()
@@ -2171,6 +2212,7 @@ export default {
                 scanResult.value.owner.homepage = value.homepage || owner.homepage || ''
                 scanResult.value.owner.invoice_mail = value.invoice_mail || owner.invoice_mail || ''
                 scanResult.value.owner.delivery_order_mail = value.delivery_order_mail || owner.delivery_order_mail || ''
+                applyScanContact()
                 return
             }
             // Freitext → Kundenzuordnung aufheben + Anrede anhand Vorname ermitteln
@@ -2580,10 +2622,22 @@ export default {
             } catch { /* ignorieren */ }
         }
 
+        // Sprung aus dem E-Mail-Programm (useEmailScan): den gerade erkannten Scan gleich
+        // öffnen, als hätte der Benutzer ihn in der Liste angeklickt — ein schon
+        // vorhandenes Fahrzeug wird also geöffnet, sonst geht es zum Anlegen
+        function openScanFromQuery() {
+            const wanted = String(route.query.scan || '')
+            if (!wanted) return
+            const { scan, ...rest } = route.query
+            router.replace({ query: rest })
+            const hit = scanList.value.find(entry => String(entry.scan_id) === wanted)
+            if (hit) onScanRowClick(hit)
+        }
+
         // Beim Laden Scans abrufen
         onMounted(() => {
             if (hasApiKey.value) {
-                loadScans()
+                loadScans().then(openScanFromQuery)
                 unsubScanEvent = onServerEvent('message', onScanEvent)
                 scanSyncInterval = setInterval(syncScansInBackground, SCAN_SYNC_INTERVAL)
             }
@@ -2596,7 +2650,7 @@ export default {
         })
 
         return {
-            t, step, anprPlate,
+            t, step, anprPlate, scanContactInfo,
             // Scan-Liste
             scanList, loadingScans, scanListError, scanCarStatus, scanPage, scanTotalPages, scanTotal, scanSearch,
             loadScans, formatTimestamp, selectScan, scanRowClass, onScanRowClick, getScanIcon, getScanStatus, openCar, openOwner,

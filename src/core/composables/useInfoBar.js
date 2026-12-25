@@ -158,7 +158,10 @@ export function useInfoBar() {
                 limit: 50
             })
             if (response.data.success) {
-                newEmails.value = response.data.payload?.emails || []
+                // UIDs gelten je Postfach: Nachrichten aus weiteren E-Mail-Adressen der Firma
+                // bekommen die Postfach-ID vorangestellt, die des eigenen behalten ihre UID
+                newEmails.value = (response.data.payload?.emails || [])
+                    .map(email => ({ ...email, notice_id: email.account_id ? `${email.account_id}:${email.uid}` : email.uid }))
             }
         } catch { /* Email nicht konfiguriert → still ignorieren */ }
     }
@@ -379,13 +382,13 @@ export function useInfoBar() {
 
         // Emails
         newEmails.value
-            .filter(e => !dismissed.value.emails.includes(e.uid))
+            .filter(e => !dismissed.value.emails.includes(e.notice_id))
             .slice(0, maxEmails.value)
             .forEach(email => {
                 items.push({
                     type: 'email',
-                    id: 'email-' + email.uid,
-                    dismissId: email.uid,
+                    id: 'email-' + email.notice_id,
+                    dismissId: email.notice_id,
                     timestamp: email.date ? new Date(email.date).getTime() : 0,
                     name: email.from || null,
                     data: email
@@ -525,7 +528,7 @@ export function useInfoBar() {
     function collectDuplicateIds(type, id) {
         const sourceMap = {
             call:      { list: newCalls.value,             idField: 'crmti_id' },
-            email:     { list: newEmails.value,            idField: 'uid' },
+            email:     { list: newEmails.value,            idField: 'notice_id' },
             whatsapp:  { list: newWhatsapps.value,         idField: 'id' },
             parts:     { list: pendingPartsRequests.value, idField: 'oe_id' },
             anpr:      { list: anprDetections.value,       idField: 'id' },

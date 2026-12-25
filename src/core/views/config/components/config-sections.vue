@@ -80,7 +80,7 @@ const props = defineProps({
     context: { type: Object, default: () => ({}) },
 })
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const store = oserpStore()
 
 const lazy = loader => defineAsyncComponent(loader)
@@ -111,7 +111,11 @@ const BLOCKS = {
     'whatsapp-profile-picture': { is: lazy(() => import('../tabs/whatsapp-profile-picture.config.vue')) },
     'email-autoconfig': { is: lazy(() => import('../tabs/email-autoconfig.config.vue')), props: withCrm },
     'email-maxsize': { is: lazy(() => import('../tabs/email-maxsize.config.vue')), props: withCrm },
+    'email-accounts': { is: lazy(() => import('../tabs/email-accounts.config.vue')), rows: true },
     'sms-setup': { is: lazy(() => import('../tabs/sms-setup.config.vue')) },
+    'phone-forwarding': { is: lazy(() => import('../tabs/phone-forwarding.config.vue')), rows: true },
+    'phone-holidays': { is: lazy(() => import('../tabs/phone-holidays.config.vue')), props: withCrm },
+    'phone-sip': { is: lazy(() => import('../tabs/phone-sip.config.vue')), rows: true },
     'sumup-reader-pairing': { is: lazy(() => import('../tabs/sumup-reader-pairing.config.vue')) },
     'eletter-status': { is: lazy(() => import('../tabs/eletter-status.config.vue')) },
     'beleg-quellen': { is: lazy(() => import('../tabs/beleg-quellen.config.vue')) },
@@ -156,6 +160,18 @@ const LOADERS = {
     whatsapp_templates: async () => {
         const payload = await post('/api/whatsapp/', 'getWhatsAppTemplates')
         return payload.templates || (Array.isArray(payload) ? payload : [])
+    },
+    // Bundesländer für die Feiertage; der Eintrag mit leerem Wert steht für „automatisch aus der Postleitzahl"
+    holidayRegions: async () => {
+        const payload = await post('/api/oserp_config/', 'getHolidays')
+        const regions = payload.regions || []
+        const nameOf = region => te(`ConfigView.phoneHolidays.regions.${region.code}`) ? t(`ConfigView.phoneHolidays.regions.${region.code}`) : region.name
+        const auto = regions.find(region => region.code === payload.region_auto)
+        return [
+            { value: '', title: auto ? t('ConfigView.phoneHolidays.regionAuto', { name: nameOf(auto) }) : t('ConfigView.phoneHolidays.regionAutoUnknown') },
+            ...regions.map(region => ({ value: region.code, title: nameOf(region) })),
+            { value: 'none', title: t('ConfigView.phoneHolidays.regionNone') },
+        ]
     },
     // Lagerplätze für Verkäufe als „Lager – Platz"
     shopStockBins: async () => ((await post('/api/warehouse/', 'getWarehouseOptions')).results?.warehouses || [])

@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
-    "name": "OSERP Teilesuche einrichten",
-    "version": "1.0",
-    "description": "Zeichnet einmal auf, wie Sie beim Lieferanten eine Teilenummer suchen, und übergibt den Ablauf an OpensourceERP.",
+    "name": "OSERP Teilesuche",
+    "version": "1.6",
+    "description": "Sucht Teile im Lieferantenportal, in dem Sie angemeldet sind, übergibt Preis und Bestand an OpensourceERP und füllt den Warenkorb.",
     "minimum_chrome_version": "118",
     "permissions": ["debugger"],
     "icons": { "128": "icon128.png" },

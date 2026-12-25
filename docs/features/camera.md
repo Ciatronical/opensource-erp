@@ -250,16 +250,69 @@ Unter **Videoüberwachung → Regeln** werden Aktionen konfiguriert, die bei Ere
 | WhatsApp | Nachricht an eine Mobilnummer (erfordert WhatsApp-Business-API) |
 | E-Mail | Platzhalter, in Kürze verfügbar |
 | Nur Protokoll | Ereignis wird gespeichert, keine aktive Benachrichtigung |
+| Tor/Schaltgerät schalten | Löst einen Impuls an einem Schaltgerät aus (z. B. Shelly am Rolltorantrieb), siehe „Tor per Lichthupe öffnen“ |
 
 **Einstellbare Filter pro Regel:**
 
 - Kamera (alle oder eine bestimmte)
 - Zone (nur Ereignisse in einer bestimmten Zone)
-- Objekttypen (Person, Auto, Motorrad, Fahrrad, Bus, LKW, Hund, Katze, Vogel, Pferd)
-- Zeitfenster (z.B. nur nachts 22:00–06:00)
+- Objekttypen (Person, Auto, Motorrad, Fahrrad, Bus, LKW, Hund, Katze, Vogel, Pferd) und das Ereignis „Lichthupe (2×)“
+- Zeitfenster (z.B. nur nachts 22:00–06:00) oder die Arbeitszeit der Firma ohne Feiertage
 - Wochentage
 - Mindest-Erkennungsgenauigkeit (0–100 %)
 - Cooldown (Mindestabstand zwischen zwei Auslösungen in Sekunden)
+
+---
+
+## Tor per Lichthupe öffnen
+
+Ein Fahrzeug, das auf den Hof fährt oder vor einem Rolltor steht und zweimal kurz hintereinander aufblendet, öffnet das Tor. Der Erkennungs-Dienst erkennt die doppelte Lichthupe im Bild der Torkamera, legt ein Ereignis mit dem Objekt „Lichthupe (2×)“ an und wertet die normalen Regeln aus. Eine Regel mit der Aktion „Tor/Schaltgerät schalten“ löst dann den Impuls am hinterlegten Gerät aus. Die Lichthupe wird nur auf Kameras gemessen, für die mindestens eine aktive Regel mit diesem Auslöser besteht.
+
+Zuerst wird unter **Videoüberwachung → Einstellungen → Schaltgeräte** je Tor ein Gerät angelegt. Gebraucht werden ein Name (z. B. „Tor A“), die Art (Shelly ab Generation 2 oder Generation 1), die Adresse des Geräts im Netz, der Kanal (bei einem einkanaligen Shelly 0) und die Impulsdauer. Die Impulsdauer ist die Zeit, nach der der Ausgang von selbst wieder abfällt; für einen Torantrieb mit Tastereingang genügen 300 Millisekunden. Mit „Jetzt schalten“ lässt sich das Gerät nach einer Sicherheitsabfrage von Hand prüfen. Das bewegt das echte Tor, deshalb vorher sicherstellen, dass der Bereich frei ist.
+
+Danach wird im Zonen-Editor der Kamera vor jedem Tor eine Zone gezeichnet, in der das wartende Fahrzeug steht. Die Zone entscheidet, welches Tor sich öffnet: Steht das Fahrzeug in der Zone von Tor A, öffnet nur Tor A.
+
+Zuletzt wird unter **Regeln** je Tor eine Regel angelegt. Als erkanntes Objekt gilt „Lichthupe (2×)“ (bei dieser Aktion fest vorgegeben, das Backend lehnt andere Objekte ab und der Dienst schaltet nie auf ein anderes Ereignis), als Zone die Zone vor dem Tor, als Aktion „Tor/Schaltgerät schalten“ und als Schaltgerät das passende Tor. Eine Mindest-Genauigkeit gibt es für die Lichthupe nicht, der Regler verschwindet, sobald nur dieses Objekt gewählt ist. Beim Wechsel auf diese Aktion setzt die Oberfläche den Standard-Cooldown von 300 auf 60 Sekunden.
+
+| Hinweis | Erklärung |
+|---------|-----------|
+| Ein Impuls wirkt wie der Taster am Tor | Ist das Tor offen, schließt die Lichthupe es wieder. Ein zweiter Impuls, während das Tor fährt, hält es an. |
+| Mindestabstand | Der Cooldown der Regel (empfohlen 60 Sekunden oder mehr) verhindert einen zweiten Impuls kurz nach dem ersten. Zusätzlich schaltet eine Regel dasselbe Gerät innerhalb von 10 Sekunden nach einem Schaltvorgang nicht erneut, auch nicht nach einem manuellen Schalten. Das gilt auch, wenn das Gerät nicht rechtzeitig geantwortet hat, denn der Impuls kann trotzdem angekommen sein. Der Knopf „Jetzt schalten“ sperrt nach einem Schaltvorgang 3 Sekunden gegen Doppelklicks. Scheitert das Schalten oder wird es verweigert, wird der Cooldown der Regel zurückgenommen. |
+| Nachvollziehbarkeit | Jede Auslösung steht mit Standbild und Video unter **Ereignisse** und im **Schaltprotokoll** (aufklappbar unter den Schaltgeräten), auch fehlgeschlagene Versuche mit der Meldung des Geräts. |
+| Richtig blenden | Zweimal zügig hintereinander aufblenden, wie ein Doppelklick: jedes Aufblenden und die Pause dazwischen deutlich, alles zusammen in etwa einer halben Sekunde. Wer langsamer blendet (länger als 0,7 Sekunden für beide Lichthupen), wird wie ein Blinker behandelt und öffnet nichts. Das Fahrzeug muss für die Kamera von vorn sichtbar sein, beide Scheinwerfer im Bild. |
+| Warum zweimal | Eine einzelne Lichthupe wäre bequemer, ist im Kamerabild aber nicht von alltäglichen Helligkeitssprüngen zu unterscheiden. Ein Versuch mit denselben Schwellen (Muster Tal-Spitze-Tal statt Tal-Spitze-Tal-Spitze-Tal) löste in den 3.500 Vergleichsaufnahmen je nach Strenge in 120 bis 153 Aufnahmen aus, an jedem der 27 Tage, die doppelte Lichthupe in keiner. Gesichtete Beispiele: Schneeflocken vor der Linse, das angehende Hoflicht, das Nachregeln der Kamera in der Dämmerung, Sonnenreflexe auf Fahrzeugen. |
+| Zeitfenster der Regel | Die Regel sollte auf die Zeiten begrenzt werden, in denen das Tor per Lichthupe aufgehen darf. Außerhalb dieser Zeiten schaltet sie nicht, auch nicht bei einer Fehlauslösung. Zwei Wege: der Schalter „Arbeitszeit der Firma statt eigener Uhrzeiten“ oder eigene Uhrzeiten von und bis (das Zeitfenster gilt nur, wenn beide eingetragen sind). Die Wochentage gelten in beiden Fällen. |
+| Arbeitszeit der Firma | Mit dem Schalter gilt die Regel an den gewählten Wochentagen zwischen Arbeitsbeginn und Arbeitsende aus der Konfiguration (`lxcars_arbeitsbeginn`, `lxcars_arbeitsende`, ohne Eintrag 08:00 bis 17:00 Uhr) und nicht an Feiertagen. Eine geänderte Arbeitszeit wirkt sofort, die Regel muss nicht neu gespeichert werden. Neue Schaltregeln haben den Schalter von Anfang an. |
+| Feiertage | Es gelten die Feiertage der Firma, gepflegt in der Konfiguration unter „Feiertage“ (Bundesland, eigene Tage, Heiligabend und Silvester nach Wahl). Dieselben Tage nutzt die Rufweiterleitung der Telefonanlage. |
+| Testbetrieb | Zum Ausprobieren außerhalb der Arbeitszeit oder an einem Feiertag: In der gespeicherten Schaltregel unter „Zeitraum“ den Testbetrieb für 2 Stunden, bis Mitternacht oder 7 Tage einschalten. Bis dahin gilt die Regel immer; Wochentage, Uhrzeiten, Arbeitszeit und Feiertage zählen nicht, der Cooldown schon. Der Testbetrieb wirkt sofort, endet von selbst und steht als gelbe Marke auf der Regelkarte. |
+| Warum ging das Tor nicht auf? | Erkennt der Dienst eine Lichthupe, während die Regel nicht gilt, steht das im Schaltprotokoll, etwa „Nicht geschaltet: Feiertag (1. Weihnachtstag)“ oder „Nicht geschaltet: außerhalb der Arbeitszeit (08:00 bis 17:00 Uhr)“. Auf der Regelkarte steht außerdem, ob die Regel in diesem Augenblick gilt. Fehlt auch dieser Eintrag, wurde die Lichthupe nicht erkannt. |
+| Testsysteme | Auf Test-Kopien mit abgeschalteten Hintergrunddiensten schaltet keine Regel von selbst; nur „Jetzt schalten“ funktioniert dort. |
+
+### So wird die Lichthupe erkannt
+
+Der Dienst zählt in jedem Bild der Kamera die überstrahlten Pixel (Grauwert ab 245) in einem Raster aus 16×16-Pixel-Zellen und prüft fünf Dinge. Erstens muss die helle Fläche im Bild zweimal kurz hintereinander anwachsen und dazwischen wieder zurückfallen, gemessen gegen den stetigen Anstieg, den ein näherkommendes Auto ohnehin erzeugt. Zweitens müssen zwei Lichtflecken nebeneinander, also der linke und der rechte Scheinwerfer, beide dieses Muster zeigen. Drittens darf dasselbe Paar in der guten Sekunde davor nicht schon geflackert haben: LED-Scheinwerfer, die im Kamerabild flimmern, und offenes Feuer pulsieren dauernd, eine Lichthupe genau zweimal. Viertens müssen es echte Scheinwerfer sein: Jeder der beiden Flecken ist in beiden Lichthupen groß genug, geht dazwischen nicht aus, wenn er davor und danach leuchtet, und beide stehen in der ersten Lichthupe im selben Abstand zueinander wie in der zweiten. Fünftens das Tempo: Vom Beginn der ersten bis zum Ende der zweiten Lichthupe vergehen höchstens 0,7 Sekunden. Blinker und Warnblinker dürfen höchstens 120-mal je Minute aufleuchten und brauchen für zweimal Aufleuchten deshalb mindestens 0,75 Sekunden, üblich ist rund eine Sekunde. Danach sucht die Objekterkennung an der Stelle der Scheinwerfer ein Fahrzeug; ohne Fahrzeug gibt es kein Ereignis. Die Zone ergibt sich wie bei allen Erkennungen aus dem Fußpunkt des Fahrzeugs.
+
+Das Verfahren steht in `backend/services/camera-monitor/flash_detector.py`, die Schwellen sind dort als Konstanten mit Erklärung hinterlegt. Abgestimmt wurde es an einer echten Lichthupe vor der Torkamera (Tag, Tagfahrlicht an, Auto rollt auf die Kamera zu) und an 3.500 Aufnahmen derselben Kamera ohne Lichthupe (Tag, Dämmerung, Nacht, Regen, Schnee, Feuertonne), bei denen es kein einziges Mal auslöst.
+
+Danach lief es über das ganze Archiv der Torkamera: 29.397 Aufnahmen aus 27 Tagen, zusammen 143 Stunden. Mit den ersten drei Prüfungen allein gab es dort neben der echten Lichthupe 19 falsche Szenen: zehnmal Schneeflocken dicht vor der Linse, die nachts hell aufblitzen, zweimal Blinker oder Warnblinker, siebenmal fahrende Autos mit Licht oder Glanzlichtern auf Lack und Scheiben und helle Flächen, die an der Schwelle zur Überstrahlung flackern. Sieben dieser Szenen hätten ein Fahrzeug an der Stelle gehabt und damit geschaltet. Die vierte und fünfte Prüfung sind daraus entstanden; mit ihnen löst im ganzen Archiv nur noch die echte Lichthupe aus (die 19 Szenen stehen in 20 Aufnahmen, eine ist doppelt aufgenommen). Weil diese beiden Prüfungen an denselben Aufnahmen entwickelt wurden, ist das Ergebnis geschönt: Bei absichtlich gelockerten Schwellen halten sie etwa zwei Drittel der Beinahe-Treffer auf, nicht alle. Mit einzelnen Fehlauslösungen ist also weiterhin zu rechnen, deshalb das Zeitfenster in der Regel.
+
+| Grenze | Erklärung |
+|--------|-----------|
+| Sehr hastiges Blenden | Die Kamera wird mit 10 Bildern je Sekunde ausgewertet. Liegt zwischen den beiden Lichthupen weniger als etwa eine Zehntelsekunde, verschmelzen sie zu einer. Bei so schnellem Blenden entscheidet der Zufall, ob ein Bild genau in die Pause fällt; dann einfach noch einmal etwas ruhiger blenden. |
+| Langsames Blenden | Dauern beide Lichthupen zusammen länger als 0,7 Sekunden, wird nichts erkannt, weil das im Bild nicht von einem Blinker zu unterscheiden ist. |
+| Entfernung | Jeder Scheinwerfer muss im Bild mindestens 120 Pixel überstrahlen, das ist etwa ein Viertel dessen, was die Scheinwerfer bei der echten Lichthupe in der Hofeinfahrt hatten. Sehr weit entfernte Fahrzeuge lösen nicht aus. |
+| Beide Scheinwerfer sichtbar | Ist ein Scheinwerfer verdeckt oder defekt, wird nichts erkannt. Motorräder mit nur einem Scheinwerfer lösen nicht aus. |
+| Flimmernde LED-Scheinwerfer | Flimmert das Abblendlicht eines Fahrzeugs im Kamerabild dauernd, wird auch dessen Lichthupe verworfen. |
+| Licht aus oder an | Gebaut ist es für beides: Lichthupe aus ausgeschaltetem Licht und Aufblenden bei eingeschaltetem Abblend- oder Tagfahrlicht. An einer echten Aufnahme geprüft ist bisher nur das Aufblenden bei eingeschaltetem Tagfahrlicht am Tag. |
+| Blinken beim Aufschließen | Manche Fahrzeuge blinken beim Aufschließen zweimal sehr schnell. Steht ein solches Fahrzeug bei Dunkelheit von vorn sichtbar in einer Tor-Zone und blinkt schneller als ein normaler Blinker, kann das wie eine Lichthupe wirken. Das normale Blinktempo wird verworfen. |
+
+Mit `flash_replay.py` lässt sich das Verfahren ohne Dienst und ohne Datenbank gegen gespeicherte Aufnahmen prüfen, etwa nach einer Änderung der Schwellen oder wenn eine Lichthupe nicht erkannt wurde:
+
+```bash
+cd backend/services/camera-monitor
+venv/bin/python flash_replay.py /pfad/zur/aufnahme.mp4          # eine Aufnahme
+venv/bin/python flash_replay.py /pfad/zum/ordner --jobs 4       # ein ganzer Ordner
+```
 
 ---
 

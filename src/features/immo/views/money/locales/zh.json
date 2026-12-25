@@ -7,7 +7,6 @@
             "money_accounts": "/fangchan/zijin/zuhuzhanghu",
             "money_dunning": "/fangchan/zijin/cuikuan",
             "money_outlook": "/fangchan/zijin/yuce",
-            "money_owner": "/fangchan/zijin/yezhu",
             "money_close": "/fangchan/zijin/jiezhang",
             "money_account": "/fangchan/zijin/zhanghu"
         },
@@ -22,7 +21,6 @@
                 "accounts": "租户账户",
                 "dunning": "催款",
                 "outlook": "预测",
-                "owner": "业主",
                 "close": "结账"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "存入超过约定",
                 "overdue_payment": "押金分期逾期",
                 "no_separate_account": "没有独立的押金账户"
-            },
-            "owner": {
-                "calc": "计算",
-                "calculated": "结算单已计算。",
-                "closing": "期末余额",
-                "cost": "费用",
-                "fee": "管理费",
-                "fee_basis": "计算基础",
-                "fee_calc": "计算管理费",
-                "fee_contract": "管理合同",
-                "fee_gross": "含税",
-                "fee_hint": "管理费依据已登记的管理合同确定。",
-                "fee_net": "净额",
-                "fee_no_rule": "该业主未登记管理费规则。",
-                "fee_rate": "费率",
-                "fee_tax": "增值税",
-                "fee_title": "管理费",
-                "hint": "结算单汇总某一期间的收入、费用和管理费。",
-                "income": "收入",
-                "none": "暂无业主结算单。",
-                "opening": "期初余额",
-                "payout": "支付",
-                "statement": "业主结算单",
-                "subtitle": "业主的结算单与管理费。",
-                "title": "业主结算单",
-                "set_final": "定稿",
-                "set_sent": "标记为已寄出",
-                "set_paid": "标记为已支付",
-                "final_title": "是否将结算单定稿?",
-                "final_text": "定稿后的结算单不再更改(GoBD)。继续前请核对期间和金额。"
             },
             "page_of": "第 {from}–{to} 条,共 {total} 条",
             "picker": {

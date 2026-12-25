@@ -82,7 +82,7 @@
       "next_t_overdue_steps": "One process step is overdue | {n} process steps are overdue",
       "next_t_steps": "One process step is due today | {n} process steps are due today",
       "next_t_dunning": "One tenant is in arrears – {sum} open | {n} tenants are in arrears – {sum} open",
-      "next_t_bank": "One bank transaction is not assigned yet | {n} bank transactions are not assigned yet",
+      "next_t_bank": "One incoming payment is not assigned yet | {n} incoming payments are not assigned yet",
       "next_t_extractions": "One document is waiting for your confirmation | {n} documents are waiting for your confirmation",
       "next_t_readings": "One meter reading is missing | {n} meter readings are missing",
       "next_t_clarifications_blocking": "One open question is holding up the statement | {n} open questions are holding up the statement",

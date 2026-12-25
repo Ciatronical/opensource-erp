@@ -1,5 +1,5 @@
 // src/features/immo/routes/money.routes.js
-// Bereich Geld: Gewinn-Cockpit, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen, Vorschau, Eigentümer, Abschluss.
+// Bereich Geld: Gewinn-Cockpit, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen, Vorschau, Abschluss.
 // Alle Routen sind flach; meta.immo_nav hält den Modulreiter „Geld“ aktiv.
 export default ({ routePath, guarded }) => [
     {
@@ -41,12 +41,6 @@ export default ({ routePath, guarded }) => [
         ...routePath('immo.routes.money_outlook'),
         name: 'immo-money-outlook',
         component: guarded(() => import('../views/money/immo.money-outlook.vue')),
-        meta: { immo_nav: 'immo-money' },
-    },
-    {
-        ...routePath('immo.routes.money_owner'),
-        name: 'immo-money-owner',
-        component: guarded(() => import('../views/money/immo.money-owner.vue')),
         meta: { immo_nav: 'immo-money' },
     },
     {

@@ -1,5 +1,50 @@
 {
     "PartSearch": {
+        "day": {
+            "today": "heute",
+            "tomorrow": "morgen"
+        },
+        "needed": {
+            "label": "Gebraucht bis",
+            "now": "sofort",
+            "tomorrow": "morgen",
+            "days": "in n Tagen",
+            "daysField": "Tage",
+            "hint": "An diesem Tag soll das Teil spätestens da sein. Wochenenden und Feiertage zählen nicht mit.",
+            "qty": "Menge",
+            "qtyHint": "Für diese Menge wird die Ankunft gerechnet. Sie wird nicht gespeichert."
+        },
+        "arrival": {
+            "now": "sofort",
+            "late": "zu spät",
+            "lateHint": "Kommt erst nach dem Tag, an dem das Teil gebraucht wird ({day})",
+            "unknownHint": "Der Lieferant nennt keinen Liefertag.",
+            "tier": "{qty} Stück {day}",
+            "only": "nur {count} Stück",
+            "qtyOnly": "{qty} Stück"
+        },
+        "recommended": "Empfehlung",
+        "otherNumber": "Andere Nummer",
+        "otherNumberHint": "Nicht die gesuchte Nummer – vor dem Bestellen prüfen, ob das Teil passt.",
+        "stageWhere": {
+            "all": "bei eBay, Shops und KI",
+            "web": "bei eBay und Shops",
+            "ai": "mit KI"
+        },
+        "stageWhy": {
+            "none": "Die Lieferanten haben nichts gefunden – suche {where} weiter.",
+            "unavailable": "Bei den Lieferanten nicht lieferbar – suche {where} weiter.",
+            "short": "Die Lieferanten haben nicht genug Bestand für {qty} Stück – suche {where} weiter.",
+            "late": "Die Lieferanten liefern nicht rechtzeitig bis {day} – suche {where} weiter.",
+            "unclear": "Bei den Lieferanten ist die Verfügbarkeit unklar – suche {where} weiter.",
+            "error": "Die Lieferanten waren nicht erreichbar – suche {where} weiter."
+        },
+        "basketButton": {
+            "label": "Bestellkorb",
+            "added": "Im Bestellkorb bei {name}",
+            "failed": "Das Teil ist im Auftrag, aber nicht im Bestellkorb: {error}",
+            "noPosition": "Die Position konnte im Auftrag nicht gespeichert werden – das Teil liegt deshalb nicht im Bestellkorb."
+        },
         "title": "Teilesuche",
         "input": "Teilenummer oder Ersatzteil",
         "search": "Suchen",
@@ -28,13 +73,15 @@
             "number": "Teilenummer",
             "description": "Bezeichnung",
             "stock": "Verfügbarkeit",
+            "arrival": "Ankunft",
             "cost": "EK netto"
         },
         "stock": {
             "yes": "lieferbar",
             "no": "nicht lieferbar",
             "unknown": "keine Angabe",
-            "count": "{count} auf Lager"
+            "count": "{count} auf Lager",
+            "only": "nur {count} am Lager"
         },
         "status": {
             "ok": "Verbindung in Ordnung",
@@ -55,13 +102,22 @@
             "login_form_missing": "Anmeldefeld nicht gefunden",
             "har_invalid": "Das ist keine lesbare HAR-Datei",
             "record_failed": "Aufzeichnung gescheitert",
-            "failed": "Das hat nicht geklappt"
+            "failed": "Das hat nicht geklappt",
+            "bot_blocked": "Portal weist automatische Abfragen ab",
+            "extension_missing": "Erweiterung fehlt in diesem Browser",
+            "extension_old": "Erweiterung veraltet",
+            "portal_login": "im Portal nicht angemeldet",
+            "client_only": "läuft im eigenen Browser"
         },
         "help": {
             "login_failed": "Bitte Benutzername und Passwort prüfen. Damit der Zugang nicht gesperrt wird, versucht es OSERP nicht von selbst noch einmal.",
             "number_not_found": "Bitte eine Nummer nehmen, die der Lieferant sicher führt und für die er einen Preis zeigt.",
-            "search_field_missing": "Dieses Portal ließ sich nicht von selbst bedienen. Zeigen Sie den Ablauf unten einmal vor.",
-            "login_form_missing": "Dieses Portal ließ sich nicht von selbst bedienen. Zeigen Sie den Ablauf unten einmal vor."
+            "search_field_missing": "Nach der Anmeldung fand OSERP kein Suchfeld. Steht oben die Adresse des Katalogs, in dem Sie sonst nach Teilen suchen, und nicht die des Kundenkontos? Sonst zeigen Sie den Ablauf unten einmal vor.",
+            "login_form_missing": "Dieses Portal ließ sich nicht von selbst bedienen. Zeigen Sie den Ablauf unten einmal vor.",
+            "bot_blocked": "Dieses Portal weist Abfragen vom Server ab. OSERP umgeht solche Sperren nicht, weil das Ihren Zugang kosten könnte. Stattdessen kann die Browser-Erweiterung das Teil in Ihrem eigenen Browser nachschlagen, in dem Sie beim Lieferanten angemeldet sind: unten „Im eigenen Browser suchen“. Gibt es eine offizielle Schnittstelle, steht ihre Vorlage ebenfalls unten.",
+            "extension_missing": "Diese Quelle wird in Ihrem Browser abgefragt. Dafür muss die OSERP-Erweiterung in diesem Browser geladen sein; die Anleitung steht unten bei „Im eigenen Browser suchen“.",
+            "extension_old": "Die geladene Erweiterung ist eine ältere Fassung und kann noch nicht im Portal suchen. Bitte neu herunterladen, die alte entfernen und die neue laden.",
+            "portal_login": "Bitte das Portal in diesem Browser öffnen, dort anmelden und es dann noch einmal versuchen. Verlangt das Portal eine Sicherheitsprüfung, erledigen Sie die bitte ebenfalls dort."
         },
         "notes": {
             "no_price": "Einen Preis konnte OSERP in der Antwort nicht erkennen.",
@@ -92,7 +148,8 @@
             "busy": {
                 "learn": "OSERP öffnet das Portal, meldet sich an und sucht die Teilenummer. Das dauert bis zu zwei Minuten.",
                 "record": "Die Aufzeichnung läuft im neuen Tab. Dort anmelden, die Teilenummer suchen und unten auf „Fertig“ klicken.",
-                "test": "Suche läuft …"
+                "test": "Suche läuft …",
+                "client": "Die Erweiterung sucht die Teilenummer im Portal. Dafür öffnet sich kurz ein Tab im Hintergrund."
             },
             "works": "Die Suche funktioniert ({seconds} s).",
             "compare": "Bitte Preis und Verfügbarkeit mit dem Portal vergleichen.",
@@ -100,31 +157,202 @@
             "viaBrowser": "Dieses Portal läuft über einen Browser auf dem Server und braucht deshalb etwas länger.",
             "gross": "Die Preise dieses Portals enthalten Mehrwertsteuer",
             "presetActive": "Abruf über die offizielle Schnittstelle: {name}",
-            "presetLeave": "Stattdessen das Portal verwenden"
+            "presetLeave": "Stattdessen das Portal verwenden",
+            "viaClient": "Dieses Portal wird in Ihrem Browser abgefragt. Sie müssen dort beim Lieferanten angemeldet sein, und die Erweiterung muss geladen sein.",
+            "minOrder": "Mindestbestellwert (€ netto)",
+            "minOrderInvalid": "Der Betrag ist nicht lesbar – gespeichert bleibt der alte Wert.",
+            "deliveryDays": "Lieferzeit in Arbeitstagen",
+            "deliveryDaysHint": "Leer = der Lieferant liefert am selben Tag, beim Shop ist die Lieferzeit unbekannt. Gemeint ist der Weg vom Lager des Lieferanten in die Werkstatt.",
+            "orderUntil": "Bestellschluss",
+            "orderUntilHint": "Uhrzeit, z. B. 16:30. Danach geht Lagerware erst am nächsten Arbeitstag raus."
         },
         "other": {
             "title": "Es klappt nicht von selbst? Einmal vormachen",
             "titleAgain": "Neu einrichten",
-            "extension": "Mit der Browser-Erweiterung",
-            "extensionText": "Sie suchen das Teil einmal wie gewohnt im Portal, OSERP schaut zu und übernimmt den Ablauf. Für Chrome und Edge.",
-            "install1": "Erweiterung herunterladen und die ZIP-Datei entpacken.",
-            "install2": "Diese Adresse öffnen und oben rechts den Entwicklermodus einschalten:",
-            "install3": "„Entpackte Erweiterung laden“ wählen, den Ordner angeben und diese Seite neu laden.",
+            "extension": "Mit der Browser-Erweiterung vormachen",
+            "extensionText": "Sie suchen das Teil einmal wie gewohnt im Portal, OSERP schaut zu und übernimmt den Ablauf. Für Firefox, Chrome und Edge.",
+            "chrome": {
+                "install1": "Erweiterung herunterladen und die ZIP-Datei entpacken.",
+                "install2": "Diese Adresse in einem neuen Tab öffnen und oben rechts den Entwicklermodus einschalten:",
+                "install3": "„Entpackte Erweiterung laden“ wählen, den Ordner angeben und diese Seite neu laden.",
+                "harText": "Im Portal F12 drücken, „Netzwerk“ öffnen und „Protokoll beibehalten“ ankreuzen. Dann anmelden, die Teilenummer suchen und alles als HAR mit Inhalten speichern. Die Datei enthält Ihr Passwort: danach löschen und nicht weitergeben."
+            },
+            "firefox": {
+                "install1": "Erweiterung herunterladen. Die Datei nicht entpacken.",
+                "install2": "Diese Adresse in einem neuen Tab öffnen:",
+                "install3": "„Temporäres Add-on laden…“ wählen und die heruntergeladene Datei angeben. Firefox behält die Erweiterung, bis er geschlossen wird, und braucht sie nach jedem Start neu.",
+                "harText": "Im Portal F12 drücken und „Netzwerkanalyse“ öffnen. Über das Zahnrad „Logs nicht leeren“ ankreuzen. Dann anmelden, die Teilenummer suchen und über das Zahnrad „Alle als HAR speichern“ wählen. Die Datei enthält Ihr Passwort: danach löschen und nicht weitergeben."
+            },
+            "signed": {
+                "install": "Erweiterung installieren",
+                "installText": "Firefox fragt nach, ob die Erweiterung installiert werden darf. Danach bleibt sie dauerhaft erhalten, auch nach einem Neustart, und aktualisiert sich selbst.",
+                "update": "Aktualisierung liegt bereit",
+                "updateText": "Die geladene Erweiterung ist älter als die bereitliegende Fassung. Ein Klick auf den Knopf aktualisiert sie.",
+                "file": "Datei herunterladen",
+                "fileText": "Diese Adresse hat kein https, deshalb lässt sich die Erweiterung nicht mit einem Klick installieren. Datei herunterladen, about:addons öffnen, das Zahnrad wählen und „Add-on aus Datei installieren…“ angeben. Aktualisierungen kommen dann nicht von selbst.",
+                "temporary": "Diese Anleitung lädt die Erweiterung nur vorübergehend: Firefox vergisst sie beim Schließen. Der Administrator kann sie dauerhaft machen, indem er sie von Mozilla signieren lässt (siehe Dokumentation, Abschnitt „Firefox: dauerhaft installieren“).",
+                "pending": "Die Signatur ist bei Mozilla beantragt, die Freigabe steht noch aus."
+            },
             "download": "Erweiterung herunterladen",
             "record": "Aufzeichnung starten",
             "har": "Mit einer HAR-Datei",
-            "harText": "Im Portal F12 drücken, „Netzwerk“ öffnen und „Protokoll beibehalten“ ankreuzen. Dann anmelden, die Teilenummer suchen und alles als HAR mit Inhalten speichern. Die Datei enthält Ihr Passwort: danach löschen und nicht weitergeben.",
             "harChoose": "HAR-Datei auswählen",
             "auto": "Automatisch",
             "autoText": "OSERP öffnet das Portal noch einmal selbst. Sinnvoll, wenn der Lieferant sein Portal umgebaut hat.",
             "api": "Offizielle Schnittstelle",
             "apiText": "Schneller und haltbarer als das Portal. Die Zugangsdaten gibt der Anbieter aus."
         },
+        "client": {
+            "title": "Im eigenen Browser suchen",
+            "text": "Für Portale, die Abfragen vom Server abweisen. Die Erweiterung schlägt das Teil in Ihrem Browser nach, in dem Sie beim Lieferanten angemeldet sind; Ihr Passwort braucht OSERP dafür nicht. Bei jeder Suche öffnet sich kurz ein Tab im Hintergrund. Die Erweiterung muss in jedem Browser geladen sein, in dem gesucht wird.",
+            "setUp": "Im eigenen Browser einrichten",
+            "missing": "Für {names} braucht dieser Browser die OSERP-Erweiterung, denn dieses Portal wird in Ihrem Browser abgefragt:",
+            "login": "Bei {name} sind Sie in diesem Browser nicht angemeldet. Bitte im Portal anmelden und noch einmal suchen.",
+            "openPortal": "Portal öffnen",
+            "saveCapture": "Mitschnitt für die Fehlersuche speichern"
+        },
         "recorder": {
             "hint": "Bitte anmelden und nach {number} suchen. Wenn Preis und Bestand zu sehen sind:",
             "done": "Fertig",
             "cancel": "Abbrechen",
             "sending": "Wird übertragen …"
+        },
+        "basket": {
+            "title": "Bestellkorb",
+            "openPage": "Als Seite öffnen",
+            "menu": "Bestellkorb",
+            "loadError": "Der Bestellkorb konnte nicht geladen werden.",
+            "reload": "Erneut laden",
+            "empty": "Der Bestellkorb ist leer.",
+            "emptyHint": "Teile kommen hinein, wenn Sie bei der Übernahme aus der Teilesuche „Beim Lieferanten bestellen“ anhaken.",
+            "openPortal": "Portal öffnen",
+            "order": "Bestellen",
+            "orderShop": "Als bestellt vermerken",
+            "noPermission": "Zum Bestellen fehlt Ihnen das Recht „Lieferantenbestellung bearbeiten“.",
+            "minReached": "{total} € von {min} € Mindestbestellwert – erreicht",
+            "minMissing": "{total} € von {min} € Mindestbestellwert – es fehlen {missing} €",
+            "col": {
+                "part": "Teil",
+                "order": "Auftrag",
+                "qty": "Menge",
+                "price": "Preis",
+                "total": "Summe",
+                "needed": "Gebraucht bis",
+                "arrival": "Ankunft"
+            },
+            "link": "Angebot beim Lieferanten",
+            "late": "zu spät",
+            "urgent": "heute bestellen",
+            "arrivalUnknown": "unbekannt",
+            "remove": "Entfernen",
+            "moveTo": "→ {supplier}: {price}, {arrival}",
+            "moveMenu": "Anderswo bestellen",
+            "moveItem": "Bei {supplier} bestellen",
+            "moveInfo": "{price}, {arrival}",
+            "moveInfoNoArrival": "{price}",
+            "moveArrivalUnknown": "Ankunft unbekannt",
+            "moveReaches": "Mindestbestellwert dort erreicht",
+            "moveNotReaches": "Mindestbestellwert dort nicht erreicht",
+            "moveOnTime": "rechtzeitig",
+            "moveLate": "zu spät",
+            "belowMin": "Der Korb liegt unter dem Mindestbestellwert von {min} € – es fehlen {missing} €. Bei einem anderen Lieferanten können die Teile vielleicht trotzdem bestellt werden.",
+            "belowMinNoAlt": "Der Korb liegt unter dem Mindestbestellwert von {min} € – es fehlen {missing} €. Weiter sammeln oder trotzdem bestellen.",
+            "moveAll": "Alles Vorgeschlagene umstellen",
+            "orderAnyway": "Trotzdem bestellen",
+            "askTitle": "Bei {name} trotzdem bestellen?",
+            "askMin": "Der Mindestbestellwert von {min} € ist nicht erreicht – es fehlen {missing} €.",
+            "askShort": "{count} Teil hat beim Lieferanten zu wenig Bestand. | {count} Teile haben beim Lieferanten zu wenig Bestand.",
+            "askLate": "{count} Teil kommt später als gebraucht. | {count} Teile kommen später als gebraucht.",
+            "askNoPrice": "{count} Teil ohne bekannten Preis (zählt nicht zur Summe). | {count} Teile ohne bekannten Preis (zählen nicht zur Summe).",
+            "cancel": "Abbrechen",
+            "noExtensionAsk": "Ohne die Browser-Erweiterung legt OSERP nur die Bestellung an. Die Teile bitte selbst im Portal in den Warenkorb legen.",
+            "noExtensionConfirm": "Bestellung anlegen",
+            "noExtensionOld": "Die Browser-Erweiterung ist veraltet und wird nicht benutzt. OSERP legt nur die Bestellung an; die Teile bitte selbst im Portal in den Warenkorb legen.",
+            "extensionHint": "Mit der Browser-Erweiterung legt OSERP die Teile im Portal selbst in den Warenkorb.",
+            "extensionOldHint": "Die Browser-Erweiterung ist veraltet. Bitte neu herunterladen, die alte entfernen und die neue laden – erst dann legt OSERP die Teile im Portal selbst in den Warenkorb.",
+            "extensionGone": "Die Browser-Erweiterung hat sich nicht mehr gemeldet. Es wurde nichts bestellt – bitte noch einmal versuchen.",
+            "run": {
+                "waiting": "wartet",
+                "working": "in Arbeit",
+                "added": "im Warenkorb",
+                "problem": "Problem",
+                "cancel": "Abbrechen",
+                "running": "Die Teile werden bei {name} in den Warenkorb gelegt …",
+                "cancelling": "Wird abgebrochen …"
+            },
+            "why": {
+                "not_found": "Beim Lieferanten nicht gefunden.",
+                "no_cart_button": "Kein Warenkorb-Knopf erkannt.",
+                "ambiguous": "Mehrere passende Treffer – bitte im Portal auswählen.",
+                "unconfirmed": "Das Portal hat das Teil nicht erkennbar angenommen – bitte im Warenkorb prüfen.",
+                "quantity": "Die Menge passt nicht ins Mengenfeld des Portals (Verpackungseinheit oder Höchstmenge) – bitte dort selbst einlegen.",
+                "skipped": "Nicht mehr versucht.",
+                "other": "Nicht in den Warenkorb gelegt.",
+                "in_cart": "Liegt schon im Warenkorb des Portals. Die Erweiterung erkennt das Teil an der Nummer, nicht an der Menge – bitte dort die Menge prüfen (benötigt: {qty})."
+            },
+            "qtyDiffers": "Nur {qty} Stück im Warenkorb – bitte dort anpassen.",
+            "qtyNote": "{number}: gewünscht {wanted}, im Warenkorb nur {qty} – bitte dort anpassen.",
+            "cancelledNote": "Abgebrochen – schon eingelegte Teile liegen im Warenkorb bei {name}. Bitte dort prüfen.",
+            "cartFilledNoOrder": "Die Teile liegen im Warenkorb bei {name}, die Bestellung in OSERP konnte aber nicht angelegt werden: {message} „Bestellen“ versucht es noch einmal, ohne die Teile doppelt einzulegen.",
+            "takeAnyway": "Trotzdem als bestellt übernehmen",
+            "login": "Bitte im geöffneten Tab bei {name} anmelden und dann noch einmal auf Bestellen klicken.",
+            "ordered": "Bestellt bei {name}:",
+            "orderedShop": "Bei {name} als bestellt vermerkt. Eine Lieferantenbestellung gibt es dafür nicht.",
+            "cartOpen": "Der Warenkorb bei {name} ist geöffnet – bitte dort prüfen und abschicken.",
+            "cartSelf": "Bitte die Teile im Portal von {name} selbst in den Warenkorb legen und dort abschicken.",
+            "error": {
+                "timeout": "Die Erweiterung hat zu lange nicht geantwortet. Bitte im Warenkorb des Portals nachsehen.",
+                "browser_error": "Die Erweiterung konnte das Portal nicht bedienen. Bitte noch einmal versuchen.",
+                "search_field_missing": "Im Portal wurde kein Suchfeld gefunden. Bitte angemeldet sein und noch einmal versuchen.",
+                "other": "Beim Füllen des Warenkorbs ist etwas schiefgegangen."
+            },
+            "last": {
+                "title": "Zuletzt bestellt",
+                "arrival": "Erwartet",
+                "revert": "Zurücknehmen",
+                "revertAsk": "Bestellung bei {name} zurücknehmen?",
+                "revertText": "Die Teile kommen zurück in den Bestellkorb, die Lieferantenbestellung wird entfernt.",
+                "reverted": "Zurückgenommen: {count} Teil ist wieder im Bestellkorb. | Zurückgenommen: {count} Teile sind wieder im Bestellkorb.",
+                "revertedDropped": "Für {count} Position liegt schon eine neuere Auswahl im Korb, die alte entfällt. | Für {count} Positionen liegt schon eine neuere Auswahl im Korb, die alten entfallen.",
+                "closed": "Die Bestellung ist bereits abgeschlossen und kann nicht mehr zurückgenommen werden."
+            },
+            "loading": "Bestellkorb wird geladen",
+            "changed": "Der Bestellkorb hat sich inzwischen geändert.",
+            "changedOrder": "Der Bestellkorb hat sich inzwischen geändert – bitte prüfen und noch einmal bestellen.",
+            "qtyZero": "Bei {number} ist die Menge 0. Bitte die Position im Auftrag prüfen oder die Zeile entfernen – im Portal wurde nichts eingelegt.",
+            "leftInCart": "{number} liegt noch im Warenkorb bei {name} – dort bitte herausnehmen.",
+            "leftInCartQty": "{number} liegt mit Menge {qty} im Warenkorb bei {name} – dort bitte anpassen.",
+            "cartPartial": "Im Warenkorb liegen {count} von {of} Teilen ({total} €) – der Mindestbestellwert von {min} € ist damit nicht erreicht.",
+            "noPriceNote": "{count} Teil ohne Preis ist nicht mitgerechnet. | {count} Teile ohne Preis sind nicht mitgerechnet.",
+            "qtyLocked": "Die Menge gehört zur Position im Auftrag – dort ändern.",
+            "priceUnknown": "Preis unbekannt",
+            "shortCount": "1 Teil: Die Menge ist beim Lieferanten nicht gedeckt. | {count} Teile: Die Menge ist beim Lieferanten nicht gedeckt.",
+            "shortOnly": "nur {count} Stück lieferbar",
+            "shortUnknown": "Menge nicht lieferbar",
+            "moveAllTitle": "Das Teil bei {supplier} bestellen | Alle {count} Teile bei {supplier} bestellen",
+            "moveAllSome": "{count} von {of} Teilen bei {supplier} bestellen, die übrigen bleiben hier",
+            "moveAllPriceMore": "Dort kosten diese Teile {there} €, hier {here} € – {diff} € teurer.",
+            "moveAllPriceLess": "Dort kosten diese Teile {there} €, hier {here} € – {diff} € günstiger.",
+            "moveAllPriceSame": "Dort kosten diese Teile {there} €, hier {here} € – gleich teuer.",
+            "moveAllStand": "Der Korb dort steht dann bei {total} €.",
+            "moveAllReaches": "Der Korb dort steht dann bei {total} € und erreicht den Mindestbestellwert von {min} €.",
+            "moveAllButton": "Alle zu {supplier} umstellen",
+            "moveAllCountButton": "{count} Teil zu {supplier} umstellen | {count} Teile zu {supplier} umstellen",
+            "moveAllCollect": "Hier fehlen nur {missing} € – günstiger ist es, weiter zu sammeln oder für diesen Betrag etwas dazuzubestellen.",
+            "moved": "Ein Teil umgestellt. | {count} Teile umgestellt.",
+            "diffMore": "{diff} € teurer",
+            "diffLess": "{diff} € günstiger",
+            "moveNoStock": "Bestand dort nicht bekannt",
+            "retry": "Erneut versuchen",
+            "cancelledCart": "Abgebrochen. Ein Teil liegt schon im Warenkorb bei {name}, ist in OSERP aber noch nicht als bestellt vermerkt. „Bestellen“ macht dort weiter, ohne es doppelt einzulegen. | Abgebrochen. {count} Teile liegen schon im Warenkorb bei {name}, sind in OSERP aber noch nicht als bestellt vermerkt. „Bestellen“ macht dort weiter, ohne sie doppelt einzulegen.",
+            "cancelledNone": "Abgebrochen. Bei {name} ist nichts als bestellt vermerkt.",
+            "nothingToSend": "Bei {name} gibt es nichts mehr einzulegen: Die Teile liegen schon im Warenkorb des Portals oder müssen dort geprüft werden. „Trotzdem als bestellt übernehmen“ vermerkt sie in OSERP."
+        },
+        "terms": {
+            "minOrder": "Mindestbestellwert {amount} €",
+            "delivery": "Lieferzeit {days} Arbeitstage",
+            "deliveryOne": "Lieferzeit 1 Arbeitstag",
+            "deliverySame": "liefert am selben Tag"
         },
         "sources": {
             "title": "Quellen der Teilesuche",
@@ -138,7 +366,10 @@
             "active": "Bei der Suche abfragen",
             "inactive": "ausgeschaltet",
             "remove": "Entfernen",
-            "removeConfirm": "{name} mit den Zugangsdaten aus der Teilesuche entfernen?"
+            "removeConfirm": "{name} mit den Zugangsdaten aus der Teilesuche entfernen?",
+            "orderHint": "Wer oben steht, wird in den Treffern zuerst genannt und bei gleicher Lieferzeit empfohlen.",
+            "moveUp": "Nach oben",
+            "moveDown": "Nach unten"
         },
         "takeDialog": {
             "title": "In den Auftrag übernehmen",
@@ -148,7 +379,28 @@
             "sellprice": "VK netto",
             "useListPrice": "UVP {price} € als VK nehmen",
             "netHint": "Der Preis ist ohne Mehrwertsteuer umgerechnet.",
-            "unavailable": "Dieses Teil ist beim Lieferanten zurzeit nicht lieferbar."
+            "unavailable": "Dieses Teil ist beim Lieferanten zurzeit nicht lieferbar.",
+            "order": "Beim Lieferanten bestellen",
+            "orderHint": "Das Teil kommt in den Bestellkorb dieses Lieferanten. Abgeschickt wird die Bestellung erst im Portal des Lieferanten.",
+            "arrival": "Ankunft bei {qty} Stück: {day}",
+            "arrivalLate": "Ankunft bei {qty} Stück: {day}. Das ist zu spät, gebraucht wird es bis {needed}.",
+            "arrivalUnknown": "Der Lieferant nennt keinen Liefertag.",
+            "basketState": "Bestellkorb {name}: {total} € – mit diesem Teil {with} €",
+            "basketStateMin": "Bestellkorb {name}: {total} € – mit diesem Teil {with} € von {min} € Mindestbestellwert",
+            "minMissing": "Es fehlen noch {missing} € bis zum Mindestbestellwert.",
+            "minReached": "Der Mindestbestellwert ist erreicht.",
+            "short": "Laut Portal sind nur {count} Stück lieferbar.",
+            "otherNumber": "Das ist nicht die gesuchte Nummer ({searched}). Bitte prüfen, ob das Teil passt.",
+            "inBasket": "Schon im Bestellkorb: {qty} × {number} bei {supplier}",
+            "inBasketOrder": "Schon im Bestellkorb: {qty} × {number} bei {supplier} (Auftrag {order})"
+        },
+        "aiNotSetUp": "Die Suche mit KI ist nicht eingerichtet. Sie lässt sich in der Firmenkonfiguration unter „KI und Gesundheit“ einrichten.",
+        "aiSources": "Fundstellen",
+        "error": {
+            "network": "Keine Verbindung zum Server. Bitte die Netzwerkverbindung prüfen und noch einmal versuchen.",
+            "timeout": "Der Server hat zu lange nicht geantwortet. Bitte noch einmal versuchen.",
+            "server": "Der Server hat nicht richtig geantwortet (Fehler {status}). Bitte noch einmal versuchen.",
+            "invalid": "Die Antwort des Servers war nicht lesbar. Bitte noch einmal versuchen."
         }
     }
 }

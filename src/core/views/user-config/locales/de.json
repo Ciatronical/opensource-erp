@@ -19,7 +19,8 @@
         "accountingEasymode": "Einfacher Modus",
         "accountingEasymode_help": "Zeigt die Buchhaltung in Alltagssprache: ohne Soll und Haben, ohne Steuerschlüssel, nur mit der anstehenden Arbeit. Ausgeschaltet erscheint die fachliche Sicht. Lässt sich auch direkt in der Buchhaltung umschalten.",
         "letters": "Briefe",
-        "emailSignature": "E-Mail-Signatur und Impressum"
+        "emailSignature": "E-Mail-Signatur und Impressum",
+        "ownMailbox": "Mein Postfach"
     },
     "UserSignature": {
         "title": "Unterschrift",
@@ -78,5 +79,47 @@
         },
         "loadFailed": "Die Signatur konnte nicht geladen werden.",
         "retry": "Erneut versuchen"
+    },
+    "OwnMailbox": {
+        "none": "Sie haben kein eigenes Postfach. Im E-Mail-Programm arbeiten Sie im Postfach der Firma ({mailbox}).",
+        "noneUnnamed": "Sie haben kein eigenes Postfach. Im E-Mail-Programm arbeiten Sie im Postfach der Firma.",
+        "hint": "Ihr eigenes Postfach steht im E-Mail-Programm als „Mein Postfach“ neben den Postfächern der Firma, und nur Sie sehen es. Rechnungen, Mahnungen und andere Belege gehen weiter über das Postfach der Firma.",
+        "active": "steht im E-Mail-Programm als „Mein Postfach“",
+        "add": "Eigenes Postfach einrichten",
+        "edit": "Bearbeiten",
+        "open": "Öffnen",
+        "remove": "Entfernen",
+        "email": "E-Mail-Adresse",
+        "emailInvalid": "Bitte eine gültige E-Mail-Adresse eingeben",
+        "password": "Passwort des Postfachs",
+        "passwordKeep": "Leer lassen, um das gespeicherte Passwort zu behalten",
+        "passwordRequired": "Bitte das Passwort des Postfachs eingeben",
+        "server": "Servereinstellungen",
+        "serverAuto": "werden automatisch ermittelt",
+        "detect": "Automatisch ermitteln",
+        "imapHost": "Posteingangsserver (IMAP)",
+        "imapHostRequired": "Bitte den Posteingangsserver eintragen",
+        "smtpHost": "Postausgangsserver (SMTP)",
+        "smtpHostHint": "Bleibt das Feld leer, gilt der Postausgangsserver der Firma.",
+        "smtpEncryption": "Verschlüsselung Postausgang",
+        "port": "Port",
+        "encryption": "Verschlüsselung",
+        "encryptionNone": "unverschlüsselt",
+        "username": "Benutzername",
+        "stage": {
+            "detect": "Server wird ermittelt …",
+            "save": "Anmeldung wird geprüft und gespeichert …"
+        },
+        "serverNotFound": "Der Server zu dieser Adresse wurde nicht automatisch gefunden. Bitte die Servereinstellungen von Hand eintragen.",
+        "testFailed": "Die Anmeldung am Postfach hat nicht geklappt. Bitte Passwort und Servereinstellungen prüfen.",
+        "checkAndSave": "Prüfen und speichern",
+        "saveUnchecked": "Ohne Prüfung speichern",
+        "saved": "Ihr Postfach ist eingerichtet",
+        "saveFailed": "Das Postfach konnte nicht gespeichert werden",
+        "loadFailed": "Ihr Postfach konnte nicht geladen werden",
+        "removeTitle": "Eigenes Postfach entfernen",
+        "removeConfirm": "„{address}“ entfernen? Sie arbeiten dann wieder im Postfach der Firma. Die E-Mails im Postfach bleiben erhalten.",
+        "removed": "Postfach entfernt",
+        "removeFailed": "Das Postfach konnte nicht entfernt werden"
     }
 }

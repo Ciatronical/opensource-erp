@@ -5,6 +5,7 @@ require_once __DIR__.'/../customer_vendor/filemanager.php';
 require_once __DIR__.'/../lib/kontenrahmen.php';
 require_once __DIR__.'/../lib/mitarbeiter.php';
 require_once __DIR__.'/../lib/belegablage.php';
+require_once __DIR__.'/../lib/tse/tse.php';   // TSE sichert Buchungen auf Kassenkonten ab (tseAutoSync)
 require_once __DIR__.'/bookings.php';
 require_once __DIR__.'/invoice_upload.php';
 require_once __DIR__.'/incoming_invoice_posting.php';

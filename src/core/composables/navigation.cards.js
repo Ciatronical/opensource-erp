@@ -33,6 +33,11 @@ export function useNavigationCards() {
                 lxcarsItems.push('-')
                 lxcarsItems.push({ title: t('PlannerView.title'), to: { name: 'lxcars-planner' } })
             }
+            // Bestellkorb der Online-Teilesuche: gesammelte Teile je Lieferant bestellen
+            if (oserp.isPartSearchEnabled() && oserp.checkPermission(['sales_order_edit', 'purchase_order_edit'])) {
+                lxcarsItems.push('-')
+                lxcarsItems.push({ title: t('PartSearch.basket.menu'), to: { name: 'part-search-basket' } })
+            }
             // Hella Gutmann mega macs als Seite (docs/features/gutmann.md)
             if (oserp.isGutmannEnabled()) {
                 lxcarsItems.push('-')

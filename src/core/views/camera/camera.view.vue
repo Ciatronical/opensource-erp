@@ -327,8 +327,15 @@
                                 <span>
                                     <v-icon size="12" class="mr-1">{{ actionIcons[rule.action] || 'mdi-bell-outline' }}</v-icon>
                                     {{ t('cam.actions.' + rule.action, rule.action) }}
+                                    <template v-if="rule.action === 'switch_device' && rule.device_name"> · {{ rule.device_name }}</template>
                                 </span>
-                                <span v-if="rule.time_from && rule.time_to">
+                                <span v-if="isOn(rule.business_hours)">
+                                    <v-icon size="12" class="mr-1">mdi-briefcase-clock-outline</v-icon>
+                                    {{ rule.business_from
+                                        ? t('cam.ruleBusinessTimes', { from: rule.business_from, to: rule.business_to })
+                                        : t('cam.ruleBusiness') }}
+                                </span>
+                                <span v-else-if="rule.time_from && rule.time_to">
                                     <v-icon size="12" class="mr-1">mdi-clock-outline</v-icon>
                                     {{ rule.time_from.slice(0, 5) }}–{{ rule.time_to.slice(0, 5) }}
                                 </span>
@@ -347,6 +354,16 @@
                                 </v-chip>
                                 <span v-if="rule.last_triggered_at">
                                     {{ t('cam.ruleLastTriggered', { time: formatDateTime(rule.last_triggered_at) }) }}
+                                </span>
+                            </div>
+                            <!-- Testbetrieb läuft, oder warum die Regel in diesem Augenblick nicht gilt -->
+                            <div v-if="isOn(rule.debug_active) || (isOn(rule.active) && rule.block_reason)" class="rule-card-count text-caption">
+                                <v-chip v-if="isOn(rule.debug_active)" size="x-small" variant="flat" color="warning" prepend-icon="mdi-bug-outline">
+                                    {{ t('cam.ruleDebugUntil', { time: formatDateTime(rule.debug_until) }) }}
+                                </v-chip>
+                                <span v-else>
+                                    <v-icon size="12" class="mr-1">mdi-pause-circle-outline</v-icon>
+                                    {{ t('cam.ruleBlocked.' + rule.block_reason, rule.block_reason) }}
                                 </span>
                             </div>
                         </v-card-text>
@@ -552,6 +569,16 @@
                             </v-col>
                         </v-row>
                     </section-card>
+                </v-col>
+            </v-row>
+
+            <!-- Schaltgeräte (Tore) -->
+            <v-row class="mt-4">
+                <v-col cols="12">
+                    <camera-devices
+                        :devices="devices" :device_types="device_types" :loading="loadingDevices"
+                        @changed="loadDevices"
+                    />
                 </v-col>
             </v-row>
 
@@ -1021,7 +1048,7 @@
                                 </div>
                                 <div>
                                     <div class="rule-field-label">{{ t('cam.ruleLabels') }}</div>
-                                    <v-chip-group v-model="editingRule.labels" multiple column>
+                                    <v-chip-group v-model="editingRule.labels" multiple column :disabled="editingRule.action === 'switch_device'">
                                         <v-chip
                                             v-for="lbl in allLabelOptions" :key="lbl" :value="lbl" size="small"
                                             :prepend-icon="labelIcon(lbl)"
@@ -1033,7 +1060,10 @@
                                         </v-chip>
                                     </v-chip-group>
                                 </div>
-                                <div>
+                                <div v-if="editingRule.labels.includes('headlight_flash')" class="rule-hint">
+                                    <v-icon size="x-small" class="mr-1">mdi-information-outline</v-icon>{{ t('cam.headlightHint') }}
+                                </div>
+                                <div v-if="!onlyHeadlightFlash">
                                     <div class="rule-field-label d-flex">
                                         <span>{{ t('cam.minScore') }}</span>
                                         <v-spacer />
@@ -1060,17 +1090,53 @@
                                         </v-chip>
                                     </v-chip-group>
                                 </div>
-                                <div class="rule-grid">
+                                <div class="rule-switch">
+                                    <v-switch
+                                        v-model="editingRule.business_hours" :label="t('cam.ruleBusinessSwitch')"
+                                        color="primary" density="compact" inset hide-details
+                                    />
+                                </div>
+                                <div v-if="!editingRule.business_hours" class="rule-grid">
                                     <v-text-field
                                         v-model="editingRule.time_from" :label="t('cam.timeFrom')" type="time" clearable
-                                        prepend-inner-icon="mdi-clock-start"
+                                        prepend-inner-icon="mdi-clock-start" :rules="[timePairRule]"
                                     />
                                     <v-text-field
                                         v-model="editingRule.time_to" :label="t('cam.timeTo')" type="time" clearable
-                                        prepend-inner-icon="mdi-clock-end"
+                                        prepend-inner-icon="mdi-clock-end" :rules="[timePairRule]"
                                     />
                                 </div>
-                                <div class="rule-hint">{{ t('cam.ruleTimeHint') }}</div>
+                                <div class="rule-hint">
+                                    <template v-if="!editingRule.business_hours">{{ t('cam.ruleTimeHint') }}</template>
+                                    <template v-else-if="business_hours">{{ t('cam.ruleBusinessHintTimes', business_hours) }}</template>
+                                    <template v-else>{{ t('cam.ruleBusinessHint') }}</template>
+                                </div>
+                                <!-- Testbetrieb: nur für gespeicherte Schaltregeln, wirkt sofort und ohne Speichern -->
+                                <div v-if="editingRule.id && editingRule.action === 'switch_device'">
+                                    <div class="rule-field-label">{{ t('cam.ruleDebugTitle') }}</div>
+                                    <div class="rule-debug-row">
+                                        <template v-if="editingRule.debug_until">
+                                            <v-chip size="small" variant="flat" color="warning" prepend-icon="mdi-bug-outline">
+                                                {{ t('cam.ruleDebugUntil', { time: formatDateTime(editingRule.debug_until) }) }}
+                                            </v-chip>
+                                            <v-btn size="small" variant="outlined" :loading="savingDebug" @click="setRuleDebug('off')">
+                                                {{ t('cam.ruleDebugStop') }}
+                                            </v-btn>
+                                        </template>
+                                        <template v-else>
+                                            <v-btn size="small" variant="outlined" prepend-icon="mdi-bug-outline" :loading="savingDebug" @click="setRuleDebug('minutes', 120)">
+                                                {{ t('cam.ruleDebug2h') }}
+                                            </v-btn>
+                                            <v-btn size="small" variant="outlined" :loading="savingDebug" @click="setRuleDebug('today')">
+                                                {{ t('cam.ruleDebugToday') }}
+                                            </v-btn>
+                                            <v-btn size="small" variant="outlined" :loading="savingDebug" @click="setRuleDebug('minutes', 10080)">
+                                                {{ t('cam.ruleDebug7d') }}
+                                            </v-btn>
+                                        </template>
+                                    </div>
+                                    <div class="rule-hint">{{ t('cam.ruleDebugHint') }}</div>
+                                </div>
                             </div>
                         </section-card>
 
@@ -1081,6 +1147,13 @@
                                     <v-select
                                         v-model="editingRule.action" :items="actionOptions" :label="t('cam.ruleAction')"
                                         :prepend-inner-icon="actionIcons[editingRule.action]"
+                                        @update:model-value="onRuleActionChange"
+                                    />
+                                    <v-select
+                                        v-if="editingRule.action === 'switch_device'"
+                                        v-model="editingRule.device_id" :items="deviceOptions" :label="t('cam.ruleDevice')"
+                                        :rules="[requiredRule]" :no-data-text="t('cam.ruleDeviceNone')"
+                                        prepend-inner-icon="mdi-gate"
                                     />
                                     <v-text-field
                                         v-if="editingRule.action === 'whatsapp'"
@@ -1098,7 +1171,8 @@
                                     prepend-inner-icon="mdi-message-text-outline"
                                 />
                                 <v-text-field
-                                    v-model.number="editingRule.cooldown_seconds" :label="t('cam.cooldown')" :hint="t('cam.cooldownHint')"
+                                    v-model.number="editingRule.cooldown_seconds" :label="t('cam.cooldown')"
+                                    :hint="editingRule.action === 'switch_device' ? t('cam.cooldownHintDevice') : t('cam.cooldownHint')"
                                     type="number" min="0" :suffix="t('cam.seconds')" persistent-hint
                                     prepend-inner-icon="mdi-timer-pause-outline"
                                 />
@@ -1202,6 +1276,7 @@ import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toast from '@/core/utils/toasts.js'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import CameraRecordings from './camera.recordings.component.vue'
+import CameraDevices from './camera.devices.component.vue'
 import { labelColor, labelIcon } from './camera.labels.js'
 
 const { t, locale } = useI18n()
@@ -1213,6 +1288,9 @@ const viewMode = ref('live')
 const cameras = ref([])
 const events = ref([])
 const rules = ref([])
+const devices = ref([])
+const device_types = ref([])
+const loadingDevices = ref(false)
 const stats = reactive({})
 const retention_days = ref(null)
 const savingRetention = ref(false)
@@ -1269,12 +1347,25 @@ const showRuleDialog = ref(false)
 const savingRule = ref(false)
 const ruleForm = ref(null)
 const requiredRule = v => !!String(v ?? '').trim() || t('cam.fieldRequired')
+// Ein Zeitfenster gilt nur mit beiden Uhrzeiten; eine einzelne würde stillschweigend ganztägig bedeuten
+const timePairRule = () => (!!editingRule.time_from === !!editingRule.time_to) || t('cam.ruleTimePair')
 const emailRule = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v ?? '').trim()) || t('cam.emailInvalid')
 const editingRule = reactive({
     id: null, name: '', camera_id: null, zone_id: null,
     labels: ['person'], time_from: '', time_to: '',
     days_of_week: [0,1,2,3,4,5,6], min_score: 0.7,
-    action: 'notify', action_config: {}, active: true, cooldown_seconds: 300
+    action: 'notify', action_config: {}, active: true, cooldown_seconds: 300, device_id: null,
+    business_hours: false, debug_until: null
+})
+const savingDebug = ref(false)
+/** Fehlermeldung einer API-Antwort: der Klartext (payload), sonst der Fehlercode */
+const apiError = res => (typeof res.data.payload === 'string' && res.data.payload) || res.data.text
+/** Wahrheitswerte kommen aus der Datenbank als true/false oder als 't'/'f' */
+const isOn = v => v === true || v === 't'
+/** Arbeitszeit der Firma aus der Konfiguration; die Regelliste liefert sie mit jeder Regel */
+const business_hours = computed(() => {
+    const rule = rules.value.find(r => r.business_from && r.business_to)
+    return rule ? { from: rule.business_from, to: rule.business_to } : null
 })
 
 // Medien-Dialoge
@@ -1327,12 +1418,24 @@ const labelOptions = computed(() => [
     { title: t('cam.labels.bicycle'), value: 'bicycle' },
     { title: t('cam.labels.truck'), value: 'truck' },
     { title: t('cam.labels.bird'), value: 'bird' },
+    { title: t('cam.labels.headlight_flash'), value: 'headlight_flash' },
 ])
 
 const allLabelOptions = computed(() => [
     'person', 'car', 'motorcycle', 'bicycle', 'bus', 'truck',
-    'dog', 'cat', 'bird', 'horse'
+    'dog', 'cat', 'bird', 'horse', 'headlight_flash'
 ])
+
+// Nur Lichthupe gewählt: eine Genauigkeit gibt es dann nicht (Ereignis immer 100 %)
+const onlyHeadlightFlash = computed(() =>
+    editingRule.labels.length > 0 && editingRule.labels.every(l => l === 'headlight_flash')
+)
+
+const deviceOptions = computed(() =>
+    devices.value
+        .filter(d => d.active === true || d.active === 't' || d.id === editingRule.device_id)
+        .map(d => ({ title: d.name, value: d.id }))
+)
 
 const ackOptions = [
     { title: t('cam.filterAll'), value: 'all' },
@@ -1355,6 +1458,7 @@ const actionIcons = {
     whatsapp: 'mdi-whatsapp',
     email: 'mdi-email-outline',
     log: 'mdi-text-box-outline',
+    switch_device: 'mdi-gate',
 }
 
 const actionOptions = [
@@ -1362,6 +1466,7 @@ const actionOptions = [
     { title: t('cam.actions.whatsapp'), value: 'whatsapp' },
     { title: t('cam.actions.email'), value: 'email' },
     { title: t('cam.actions.log'), value: 'log' },
+    { title: t('cam.actions.switch_device'), value: 'switch_device' },
 ]
 
 const eventHeaders = [
@@ -1927,8 +2032,60 @@ function editRule(rule) {
         action_config: { ...(r.action_config || {}) },
         active: rule ? r.active === true || r.active === 't' : true,
         cooldown_seconds: Number(r.cooldown_seconds ?? 300),
+        device_id: r.device_id ?? null,
+        business_hours: isOn(r.business_hours),
+        debug_until: isOn(r.debug_active) ? r.debug_until : null,
     })
     showRuleDialog.value = true
+    loadDevices()
+}
+
+/**
+ * Aktion gewechselt: Eine Schaltregel gilt nur für die Lichthupe (sonst würde das Tor bei jeder
+ * Erkennung öffnen) und bekommt statt der üblichen 300 s einen Mindestabstand von 60 s
+ * (ein zweiter Impuls würde das fahrende Tor anhalten). Eigene Werte bleiben unberührt.
+ */
+function onRuleActionChange(action) {
+    if (action !== 'switch_device') return
+    editingRule.labels = ['headlight_flash']
+    if (editingRule.cooldown_seconds === 300) editingRule.cooldown_seconds = 60
+    // Ein Tor soll ohne eigene Uhrzeiten nur in der Arbeitszeit aufgehen
+    if (!editingRule.time_from && !editingRule.time_to) editingRule.business_hours = true
+}
+
+/**
+ * Testbetrieb der geöffneten Regel schalten. Wirkt sofort und unabhängig vom Speichern:
+ * bis zum Ende gilt die Regel immer, auch außerhalb der Arbeitszeit und an Feiertagen.
+ */
+async function setRuleDebug(mode, minutes = 0) {
+    savingDebug.value = true
+    try {
+        const res = await axios.post('/api/camera/', { action: 'setRuleDebug', id: editingRule.id, mode, minutes })
+        if (res.data.success) {
+            const rule = res.data.payload.rule
+            editingRule.debug_until = isOn(rule.debug_active) ? rule.debug_until : null
+            toast.success(t(editingRule.debug_until ? 'cam.ruleDebugOn' : 'cam.ruleDebugOff'))
+            loadRules()
+        } else {
+            toast.error(apiError(res))
+        }
+    } catch (e) { toast.error(e.message) }
+    savingDebug.value = false
+}
+
+/** Schaltgeräte laden (Regel-Dialog und Einstellungen) */
+async function loadDevices() {
+    loadingDevices.value = true
+    try {
+        const res = await axios.post('/api/camera/', { action: 'getDevices' })
+        if (res.data.success) {
+            devices.value = res.data.payload.devices || []
+            device_types.value = res.data.payload.device_types || []
+        } else {
+            toast.error(res.data.text)
+        }
+    } catch (e) { toast.error(e.message) }
+    loadingDevices.value = false
 }
 
 async function saveRule() {
@@ -1942,7 +2099,7 @@ async function saveRule() {
             toast.success(t('cam.ruleSaved'))
             loadRules()
         } else {
-            toast.error(res.data.text)
+            toast.error(apiError(res))
         }
     } catch (e) { toast.error(e.message) }
     savingRule.value = false
@@ -2319,8 +2476,8 @@ function mediaUrl(event, type) {
 
 watch(viewMode, (mode) => {
     if (mode === 'events') loadEvents()
-    if (mode === 'rules') loadRules()
-    if (mode === 'settings') { loadStats(); loadGo2rtcStatus(); loadHardwareInfo(); loadCameraMonitorStatus(); loadAllPreviews() }
+    if (mode === 'rules') { loadRules(); loadDevices() }
+    if (mode === 'settings') { loadDevices(); loadStats(); loadGo2rtcStatus(); loadHardwareInfo(); loadCameraMonitorStatus(); loadAllPreviews() }
     if (mode !== 'live') stopAllWebRTC()
 })
 
@@ -2595,6 +2752,13 @@ onUnmounted(() => {
 }
 .rule-switch { display: flex; }
 .rule-switch .v-switch { flex: 0 0 auto; }
+.rule-debug-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--oserp-gap-sm);
+    margin-bottom: var(--oserp-gap-xs);
+}
 .rule-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.12) !important; }
 
 /* ── Terminal-Output ── */

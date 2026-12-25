@@ -2673,7 +2673,7 @@ BEGIN
         v_acc := immo_s3_find(v_acc, 'blocking', 'KEY-CHANGED-MID-PERIOD', 'Der Verteilschlüssel wechselt mitten im Abrechnungszeitraum', '§ 556a Abs. 2 BGB',
                               'Nur mit bestätigter Abweichung; sonst den Schlüssel zum Beginn des nächsten Zeitraums wechseln', jsonb_build_object('period_from', v_mid.period_from, 'period_to', v_mid.period_to));
         IF NOT v_dry AND NOT immo_pj_bool(p, 'confirm_mid_period', false) THEN
-            PERFORM immo_raise('needs_confirmation', 'Der Wechsel liegt mitten im Abrechnungszeitraum; bitte mit confirm_mid_period bestätigen oder zum Beginn des nächsten Zeitraums wechseln',
+            PERFORM immo_raise('needs_confirmation', 'Der Wechsel liegt mitten im Abrechnungszeitraum; bitte ausdrücklich bestätigen oder zum Beginn des nächsten Zeitraums wechseln',
                                jsonb_build_object('period_from', v_mid.period_from, 'period_to', v_mid.period_to));
         END IF;
     END IF;

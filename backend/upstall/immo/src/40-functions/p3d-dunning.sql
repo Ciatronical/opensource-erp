@@ -27,7 +27,7 @@ BEGIN
     END IF;
     WHILE d <= p_to LOOP
         v_base := immo_p3_base_rate(d);
-        IF v_base IS NULL THEN PERFORM immo_raise('no_base_rate', 'Für den Zeitraum fehlt der Basiszinssatz in der Zeitreihe', jsonb_build_object('on', d)); END IF;
+        IF v_base IS NULL THEN PERFORM immo_raise('no_base_rate', 'Für den Zeitraum ist kein Basiszinssatz hinterlegt', jsonb_build_object('on', d)); END IF;
         SELECT min(rate_date) INTO v_next FROM market_rates_immo WHERE rate_type_code = 'base_rate' AND rate_date > d;
         v_seg_end := CASE WHEN v_next IS NULL OR v_next - 1 > p_to THEN p_to ELSE v_next - 1 END;
         v_rate := GREATEST(v_base + COALESCE(p_spread_pct, 0), 0);
@@ -198,13 +198,13 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('param', 'Unbekannte Mahnstufe', jsonb_build_object('level_code', p_level_code)); END IF;
     IF c.owner_id IS NULL THEN PERFORM immo_raise('no_owner', 'Der Vertrag hat keinen Eigentümer', jsonb_build_object('contract_id', p_contract_id)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
-    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     SELECT id INTO v_exist FROM dunnings_immo WHERE contract_id = p_contract_id AND level_code = p_level_code AND dunning_date = p_on AND status_code <> 'cancelled' ORDER BY id LIMIT 1;
     IF v_exist IS NOT NULL THEN RETURN jsonb_build_object('dunning_id', v_exist, 'already_exists', true); END IF;
     IF EXISTS (SELECT 1 FROM payment_plans_immo WHERE contract_id = p_contract_id AND status_code = 'active' AND kind_code IN ('deferral', 'installments') AND valid_from <= p_on AND (valid_to IS NULL OR valid_to >= p_on))
        AND NOT lv.is_warning THEN
         -- Während eines Zahlungsplans wird nicht gemahnt (Plan zuerst beenden)
-        PERFORM immo_raise('payment_plan_active', 'Für den Vertrag läuft ein Zahlungsplan; vor dem Mahnen den Plan beenden oder verfallen lassen', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('payment_plan_active', 'Für den Vertrag läuft eine Zahlungsvereinbarung; vor dem Mahnen bitte die Vereinbarung beenden oder verfallen lassen', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     v_consumer := immo_p3_debtor_consumer(p_contract_id);
     v_res := immo_p3_is_residential(p_contract_id);
@@ -245,7 +245,7 @@ BEGIN
     END LOOP;
     IF v_n = 0 THEN
         DELETE FROM dunnings_immo WHERE id = v_id;
-        PERFORM immo_raise('nothing_to_dun', 'Es gibt keine mahnfähigen offenen Posten', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('nothing_to_dun', 'Es gibt keine offenen Forderungen, die gemahnt werden können', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     -- Gebühr: Vorgabe der Stufe oder übergeben; Verzugspauschale nur gegenüber Nichtverbrauchern und nie bei Wohnraum
     v_fee := COALESCE(p_fee, lv.default_fee, 0);
@@ -333,12 +333,12 @@ BEGIN
     IF p_charge_ids IS NULL OR array_length(p_charge_ids, 1) IS NULL THEN PERFORM immo_raise('param', 'Es sind keine Sollstellungen gewählt'); END IF;
     IF p_installments IS NULL OR p_installments < 1 OR p_installments > 120 THEN PERFORM immo_raise('param', 'Die Zahl der Raten muss zwischen 1 und 120 liegen', jsonb_build_object('installments', p_installments)); END IF;
     IF EXISTS (SELECT 1 FROM payment_plans_immo WHERE contract_id = p_contract_id AND status_code = 'active' AND kind_code = p_kind_code) THEN
-        PERFORM immo_raise('plan_exists', 'Für den Vertrag läuft bereits ein Plan dieser Art', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('plan_exists', 'Für den Vertrag läuft bereits eine Zahlungsvereinbarung dieser Art', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     SELECT COALESCE(sum(ch.gross_amount - COALESCE(ch.allocated_amount, 0)), 0) INTO v_principal FROM charges_immo ch
      WHERE ch.id = ANY (p_charge_ids) AND ch.contract_id = p_contract_id AND ch.status_code IN ('open', 'deferred') AND ch.cancelled_at IS NULL;
-    IF v_principal <= 0 THEN PERFORM immo_raise('nothing_open', 'Die gewählten Sollstellungen sind nicht offen'); END IF;
+    IF v_principal <= 0 THEN PERFORM immo_raise('nothing_open', 'Die gewählten Forderungen sind nicht offen'); END IF;
     v_months := COALESCE((SELECT months FROM billing_intervals_immo WHERE code = COALESCE(p_interval_code, 'monthly')), 1);
     v_each := floor(v_principal / p_installments * 100) / 100;
     INSERT INTO payment_plans_immo (contract_id, debtor_party_id, kind_code, status_code, principal_amount, installment_amount, interval_code, first_due_date, interest_rate_pct, agreed_on,

@@ -186,7 +186,7 @@ DECLARE
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF immo_p3_period_locked(NEW.owner_id, NEW.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, eine Sollstellung kann dort nicht angelegt werden', jsonb_build_object('period_from', NEW.period_from));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; dort lässt sich keine Forderung mehr anlegen', jsonb_build_object('period_from', NEW.period_from));
         END IF;
         IF NEW.gross_amount IS NOT NULL AND NEW.net_amount IS NOT NULL AND NEW.tax_amount IS NOT NULL AND abs(NEW.gross_amount - (NEW.net_amount + NEW.tax_amount)) > 0.01 THEN
             PERFORM immo_raise('charge_sum', 'Brutto muss Netto plus Steuer entsprechen', jsonb_build_object('gross', NEW.gross_amount, 'net', NEW.net_amount, 'tax', NEW.tax_amount));
@@ -199,10 +199,10 @@ BEGIN
              OR EXISTS (SELECT 1 FROM dunning_items_immo d WHERE d.charge_id = v_old.id);
     IF TG_OP = 'DELETE' THEN
         IF v_booked THEN
-            PERFORM immo_raise('chg_immutable', 'Eine Sollstellung mit Zuordnung, Buchung oder Mahnung wird nur durch Gegenbuchung korrigiert', jsonb_build_object('charge_id', v_old.id));
+            PERFORM immo_raise('chg_immutable', 'Eine Forderung, zu der es schon Zahlungen, Buchungen oder Mahnungen gibt, lässt sich nicht mehr ändern; bitte stornieren und neu erfassen', jsonb_build_object('charge_id', v_old.id));
         END IF;
         IF immo_p3_period_locked(v_old.owner_id, v_old.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('charge_id', v_old.id));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('charge_id', v_old.id));
         END IF;
         RETURN OLD;
     END IF;
@@ -213,14 +213,14 @@ BEGIN
         OR NEW.charge_kind_code IS DISTINCT FROM OLD.charge_kind_code OR NEW.chart_id IS DISTINCT FROM OLD.chart_id
         OR NEW.tax_id IS DISTINCT FROM OLD.tax_id) THEN
         IF v_booked THEN
-            PERFORM immo_raise('chg_immutable', 'Eine Sollstellung mit Zuordnung, Buchung oder Mahnung wird nur durch Gegenbuchung korrigiert', jsonb_build_object('charge_id', OLD.id));
+            PERFORM immo_raise('chg_immutable', 'Eine Forderung, zu der es schon Zahlungen, Buchungen oder Mahnungen gibt, lässt sich nicht mehr ändern; bitte stornieren und neu erfassen', jsonb_build_object('charge_id', OLD.id));
         END IF;
         IF immo_p3_period_locked(OLD.owner_id, OLD.period_from) OR immo_p3_period_locked(NEW.owner_id, NEW.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('charge_id', OLD.id));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('charge_id', OLD.id));
         END IF;
     ELSIF (NEW.status_code IS DISTINCT FROM OLD.status_code OR NEW.cancelled_at IS DISTINCT FROM OLD.cancelled_at)
           AND immo_p3_period_locked(OLD.owner_id, OLD.period_from) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, der Status kann nicht geändert werden', jsonb_build_object('charge_id', OLD.id));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; der Stand lässt sich nicht mehr ändern', jsonb_build_object('charge_id', OLD.id));
     END IF;
     RETURN NEW;
 END
@@ -832,7 +832,7 @@ BEGIN
     SELECT * INTO s FROM settlements_immo WHERE id = p_settlement_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Abrechnung nicht gefunden', jsonb_build_object('settlement_id', p_settlement_id)); END IF;
     IF s.status_code NOT IN ('final', 'sent', 'delivered') THEN
-        PERFORM immo_raise('settlement_not_final', 'Die Abrechnung ist nicht festgeschrieben', jsonb_build_object('settlement_id', p_settlement_id, 'status', s.status_code));
+        PERFORM immo_raise('settlement_not_final', 'Die Abrechnung ist noch nicht fertiggestellt', jsonb_build_object('settlement_id', p_settlement_id, 'status', s.status_code));
     END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     SELECT * INTO v_k FROM charge_kinds_immo WHERE code = v_kind;
@@ -901,10 +901,10 @@ BEGIN
     IF x.status_code = 'cancelled' THEN RETURN jsonb_build_object('charge_id', p_charge_id, 'status', 'cancelled', 'already_cancelled', true); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     IF COALESCE(x.allocated_amount, 0) <> 0 OR EXISTS (SELECT 1 FROM payment_allocations_immo a WHERE a.charge_id = x.id AND a.reversed_at IS NULL) THEN
-        PERFORM immo_raise('charge_allocated', 'Zur Sollstellung gibt es Zahlungen: zuerst die Zahlung rückgängig machen', jsonb_build_object('charge_id', p_charge_id));
+        PERFORM immo_raise('charge_allocated', 'Zu dieser Forderung gibt es Zahlungen: bitte zuerst die Zahlung rückgängig machen', jsonb_build_object('charge_id', p_charge_id));
     END IF;
     IF x.ar_id IS NOT NULL OR x.accrual_gl_id IS NOT NULL THEN
-        PERFORM immo_raise('charge_posted', 'Die Sollstellung ist im Hauptbuch gebucht und wird dort storniert', jsonb_build_object('charge_id', p_charge_id));
+        PERFORM immo_raise('charge_posted', 'Die Forderung ist bereits in der Buchhaltung gebucht und muss dort storniert werden', jsonb_build_object('charge_id', p_charge_id));
     END IF;
     INSERT INTO charges_immo (contract_id, contract_item_id, owner_id, plot_id, building_id, unit_id, party_id, direction_code, charge_kind_code, origin_code, run_id, settlement_id,
             period_from, period_to, due_date, factor, net_amount, tax_rate, tax_amount, gross_amount, vat_treatment_code, account_role_code, posting_profile_id,
@@ -933,13 +933,13 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM write_off_reasons_immo WHERE code = COALESCE(p_reason_code, 'other')) THEN PERFORM immo_raise('param', 'Unbekannter Ausbuchungsgrund', jsonb_build_object('reason_code', p_reason_code)); END IF;
     SELECT * INTO x FROM charges_immo WHERE id = p_charge_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Sollstellung nicht gefunden', jsonb_build_object('charge_id', p_charge_id)); END IF;
-    IF x.status_code IN ('cancelled', 'written_off') THEN PERFORM immo_raise('charge_closed', 'Die Sollstellung ist bereits storniert oder ausgebucht', jsonb_build_object('charge_id', p_charge_id)); END IF;
+    IF x.status_code IN ('cancelled', 'written_off') THEN PERFORM immo_raise('charge_closed', 'Die Forderung ist bereits storniert oder abgeschrieben', jsonb_build_object('charge_id', p_charge_id)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     v_open := x.gross_amount - COALESCE(x.allocated_amount, 0);
     IF v_open <= 0 THEN PERFORM immo_raise('nothing_open', 'Es ist nichts offen', jsonb_build_object('charge_id', p_charge_id)); END IF;
     v_amt := COALESCE(p_amount, v_open);
     IF v_amt <= 0 OR v_amt > v_open THEN PERFORM immo_raise('amount_invalid', 'Der Betrag muss zwischen 0 und dem offenen Betrag liegen', jsonb_build_object('open', v_open, 'amount', v_amt)); END IF;
-    IF immo_p3_period_locked(x.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(x.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_dir := x.direction_code;
     INSERT INTO payments_immo (owner_id, contract_id, direction_code, source_code, status_code, transdate, amount, unallocated_amount, posting_mode_code, tax_year, booked_at, booked_by, note)
     VALUES (x.owner_id, x.contract_id, v_dir, 'write_off', 'booked', p_on, CASE WHEN v_dir = 'expense' THEN -v_amt ELSE v_amt END, 0, NULL, extract(year FROM p_on)::integer, now(),
@@ -1132,7 +1132,7 @@ BEGIN
     SELECT COALESCE(sum(a.amount), 0) INTO v_cred FROM payment_allocations_immo a JOIN payments_immo p ON p.id = a.payment_id
      WHERE p.contract_id = p_contract_id AND a.charge_id IS NULL AND a.allocation_kind_code IN ('credit', 'credit_use') AND a.reversed_at IS NULL AND p.status_code <> 'reversed';
     IF v_cred <= 0 THEN RETURN jsonb_build_object('contract_id', p_contract_id, 'applied', 0, 'credit_before', GREATEST(v_cred, 0)); END IF;
-    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_res := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', 'tenant_credit', 'on', p_on, 'contract_id', c.id));
     v_role_chart := NULLIF(v_res ->> 'chart_id', '')::integer;
     v_left := v_cred;

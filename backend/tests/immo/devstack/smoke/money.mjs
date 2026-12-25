@@ -356,13 +356,6 @@ S.outlook = async b => {
     drain(b, 'outlook')
 }
 
-S.owner = async b => {
-    await open_route(b, 'immo-money-owner')
-    check((await ev_text()).includes(T('immo.money.owner.title')), 'Eigentümerabrechnung: Titel sichtbar')
-    await b.shot('money-12-owner')
-    drain(b, 'owner')
-}
-
 S.close = async b => {
     await open_route(b, 'immo-money-close')
     check((await ev_text()).includes(T('immo.money.close.title')), 'Periodenabschluss: Titel sichtbar')
@@ -386,7 +379,7 @@ async function mobile() {
         await setup(b)
         await b.goto('/')
         await b.ev(`localStorage.setItem('immo.owner_id', '${ctx.owner}')`)
-        for (const [name, params] of [['immo-money'], ['immo-money-bank'], ['immo-money-charges'], ['immo-money-accounts'], ['immo-money-account', { id: String(ctx.c1) }], ['immo-money-dunning'], ['immo-money-outlook'], ['immo-money-owner'], ['immo-money-close']]) {
+        for (const [name, params] of [['immo-money'], ['immo-money-bank'], ['immo-money-charges'], ['immo-money-accounts'], ['immo-money-account', { id: String(ctx.c1) }], ['immo-money-dunning'], ['immo-money-outlook'], ['immo-money-close']]) {
             await b.push(params ? { name, params } : { name }); await b.settle(1200)
             const o = await b.overflow()
             check(o.sw <= o.cw + 2 && !o.bad.length, `390 px: ${name} ohne horizontale Überbreite`, `scrollWidth ${o.sw} > ${o.cw}; ${o.bad.join(', ')}`)
@@ -548,7 +541,7 @@ S.w1readonly = async b => {
     const ro = ['audit.read','claim.read','compliance.view','contract.read','document.read','finance.read','ledger.view_profit','masterdata.read','meter.read','operations.read','payment.read','process.read','prospect.read','settlement.read']
     const patched = await b.ev(`(()=>{const app=document.querySelector('#app').__vue_app__; const st=app.config.globalProperties.$pinia._s.get('immoStore'); st.boot.permissions.actions=${JSON.stringify(ro)}; return st.can('payment.book')})()`)
     check(patched === false, 'Benutzer nur lesend: Rechte im Speicher auf „Leser“ gesetzt')
-    for (const name of ['immo-money', 'immo-money-bank', 'immo-money-charges', 'immo-money-accounts', 'immo-money-dunning', 'immo-money-outlook', 'immo-money-owner', 'immo-money-close']) {
+    for (const name of ['immo-money', 'immo-money-bank', 'immo-money-charges', 'immo-money-accounts', 'immo-money-dunning', 'immo-money-outlook', 'immo-money-close']) {
         await b.push({ name }); await b.settle(1800)
         await b.ev(`(()=>{const app=document.querySelector('#app').__vue_app__; const st=app.config.globalProperties.$pinia._s.get('immoStore'); st.boot.permissions.actions=${JSON.stringify(ro)}})()`); await b.settle(600)
         const btns = await b.ev(`[...document.querySelectorAll('.immo-layout__body .v-btn:not(.v-btn--disabled)')].map(x=>x.innerText.trim()).filter(Boolean)`)
@@ -567,7 +560,7 @@ S.w1en = async b => {
     await b.settle(500)
     LANG = 'en'
     const GERMAN = /\b(Aktualisieren|Speichern|Abbrechen|Mieter|Vertrag|Zahlung|Buchen|Eigentümer|Sollstellung|Mahnung|Rückgängig|Einnahmen|Ausgaben|Betrag)\b/
-    for (const [name, key] of [['immo-money', 'immo.money.profit.title'], ['immo-money-bank', 'immo.money.bank.title'], ['immo-money-charges', 'immo.money.charges.title'], ['immo-money-accounts', 'immo.money.accounts.title'], ['immo-money-dunning', 'immo.money.dunning.title'], ['immo-money-outlook', 'immo.money.outlook.title'], ['immo-money-owner', 'immo.money.owner.title'], ['immo-money-close', 'immo.money.close.title']]) {
+    for (const [name, key] of [['immo-money', 'immo.money.profit.title'], ['immo-money-bank', 'immo.money.bank.title'], ['immo-money-charges', 'immo.money.charges.title'], ['immo-money-accounts', 'immo.money.accounts.title'], ['immo-money-dunning', 'immo.money.dunning.title'], ['immo-money-outlook', 'immo.money.outlook.title'], ['immo-money-close', 'immo.money.close.title']]) {
         await b.push({ name }); await b.settle(1800)
         const t = (await ev_text())
         check(t.includes(T(key)), `Sprache en: ${name} zeigt „${T(key)}“`)
@@ -582,7 +575,7 @@ S.w1en = async b => {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-const order = ['seed', 'profit', 'bank', 'charges', 'accounts', 'dunning', 'outlook', 'owner', 'close', 'lang', 'w1seed', 'w1book', 'w1profit', 'w1readonly', 'w1en']
+const order = ['seed', 'profit', 'bank', 'charges', 'accounts', 'dunning', 'outlook', 'close', 'lang', 'w1seed', 'w1book', 'w1profit', 'w1readonly', 'w1en']
 b0 = await launch()
 const t0 = Date.now()
 try {

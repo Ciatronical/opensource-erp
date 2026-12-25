@@ -84,7 +84,7 @@ CREATE OR REPLACE FUNCTION immo_documents_before_write() RETURNS trigger LANGUAG
 BEGIN
     IF TG_OP = 'UPDATE' AND OLD.legal_hold AND (NEW.file_hash IS DISTINCT FROM OLD.file_hash OR NEW.stored_path IS DISTINCT FROM OLD.stored_path
                                               OR NEW.doc_date IS DISTINCT FROM OLD.doc_date) THEN
-        PERFORM immo_raise('document_locked', 'Das Dokument unterliegt einer Rechtssperre (Hash, Ablage und Datum sind unveränderlich)', jsonb_build_object('document_id', OLD.id));
+        PERFORM immo_raise('document_locked', 'Das Dokument ist rechtlich gesperrt und darf nicht verändert werden', jsonb_build_object('document_id', OLD.id));
     END IF;
     NEW.text_tsv := to_tsvector('german', COALESCE(NEW.title, '') || ' ' || COALESCE(NEW.text_content, ''));
     RETURN NEW;
@@ -261,7 +261,7 @@ BEGIN
         PERFORM immo_raise('entity_type_unknown', 'Unbekannter Entitätstyp', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = p_entity_type AND e.allow_documents) THEN
-        PERFORM immo_raise('documents_not_allowed', 'An diesen Entitätstyp lassen sich keine Dokumente hängen', jsonb_build_object('entity_type', p_entity_type));
+        PERFORM immo_raise('documents_not_allowed', 'Hier lassen sich keine Dokumente ablegen', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM document_link_roles_immo WHERE code = v_role) THEN
         PERFORM immo_raise('param', 'Unbekannte Rolle der Verknüpfung', jsonb_build_object('field', 'role', 'value', v_role));

@@ -76,11 +76,16 @@ $$;
 -- total zählt alle offenen Umsätze des Filters, auch die über limit hinaus
 CREATE OR REPLACE FUNCTION immo_api_payment_inbox(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE t record; v_items jsonb := '[]'::jsonb; v_res jsonb; v_refresh boolean := immo_pj_bool(p, 'refresh', false); v_n integer := 0; v_safe integer := 0; v_total integer;
+    v_dir text := immo_pj_text(p, 'direction'); v_in integer; v_out integer;
 BEGIN
     PERFORM immo_p3_check('payment.read', p);
-    SELECT count(*) INTO v_total FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000);
+    -- direction: in = nur Eingänge, out = nur Ausgänge, sonst alle; total zählt die gewählte Richtung, total_in und total_out beide
+    SELECT count(*) FILTER (WHERE b.amount > 0), count(*) FILTER (WHERE b.amount <= 0) INTO v_in, v_out
+      FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000) o JOIN bank_transactions b ON b.id = o.id;
+    v_total := CASE v_dir WHEN 'in' THEN v_in WHEN 'out' THEN v_out ELSE v_in + v_out END;
     FOR t IN SELECT o.id FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000) o
                JOIN bank_transactions b ON b.id = o.id
+              WHERE v_dir IS NULL OR v_dir NOT IN ('in', 'out') OR (v_dir = 'in' AND b.amount > 0) OR (v_dir = 'out' AND b.amount <= 0)
               ORDER BY b.transdate DESC, b.id DESC LIMIT GREATEST(COALESCE(immo_pj_int(p, 'limit'), 100), 1) LOOP
         IF v_refresh OR NOT EXISTS (SELECT 1 FROM payment_suggestions_immo s WHERE s.bank_transaction_id = t.id AND s.status_code IN ('open', 'rejected')) THEN
             v_res := immo_payment_suggest(t.id);
@@ -95,7 +100,7 @@ BEGIN
         IF COALESCE((v_res -> 'best' ->> 'safe')::boolean, false) THEN v_safe := v_safe + 1; END IF;
         v_items := v_items || v_res;
     END LOOP;
-    RETURN immo_ok(jsonb_build_object('count', v_n, 'total', v_total, 'safe', v_safe, 'items', v_items));
+    RETURN immo_ok(jsonb_build_object('count', v_n, 'total', v_total, 'total_in', v_in, 'total_out', v_out, 'safe', v_safe, 'items', v_items));
 EXCEPTION WHEN integrity_constraint_violation OR data_exception THEN
     -- Eingaben, die eine Bedingung der Datenbank verletzen (unbekannter Code, Zahl außerhalb des Bereichs, Fremdschlüssel): IMMO_PARAM statt PostgreSQL-Rohfehler
     PERFORM immo_raise('param', 'Die Eingabe ist ungültig (Wert, Code oder Verweis stimmt nicht)', jsonb_build_object('sqlstate', SQLSTATE));
@@ -583,7 +588,7 @@ END
 $$;
 
 COMMENT ON FUNCTION immo_p3_check(text, jsonb) IS 'Immo Zahlungen: prüft Recht und Geltungsbereich anhand von Vertrag, Zahlung, Sollstellung, Mahnung oder Eigentümer der Nutzlast, sonst das globale Recht';
-COMMENT ON FUNCTION immo_api_payment_inbox(jsonb) IS 'Immo-API (getImmoPaymentInbox): Postfach Bank {owner_id?, bank_account_id?, from?, to?, limit?, refresh?} mit Vorschlägen je Umsatz, neueste zuerst; total = alle offenen Umsätze des Filters';
+COMMENT ON FUNCTION immo_api_payment_inbox(jsonb) IS 'Immo-API (getImmoPaymentInbox): Postfach Bank {owner_id?, bank_account_id?, from?, to?, limit?, refresh?, direction? (in oder out)} mit Vorschlägen je Umsatz, neueste zuerst; total = alle offenen Umsätze des Filters, total_in und total_out je Richtung';
 COMMENT ON FUNCTION immo_api_payment_refresh(jsonb) IS 'Immo-API (refreshImmoPaymentSuggestions): berechnet Vorschläge neu {bank_transaction_id?, contract_id?} oder für alle offenen Umsätze';
 COMMENT ON FUNCTION immo_api_payment_preview(jsonb) IS 'Immo-API (previewImmoPayment): Vorschau von Zuordnung und Hauptbuchbeinen {bank_transaction_id, contract_id, lines?, payer_role?}';
 COMMENT ON FUNCTION immo_api_payment_book(jsonb) IS 'Immo-API (bookImmoPayment): bucht einen Umsatz {suggestion_id} oder {bank_transaction_id, contract_id, lines?, payer_role?, remainder?} oder Sammelzahlung {bank_transaction_id, parts}';

@@ -1,5 +1,50 @@
 {
     "PartSearch": {
+        "day": {
+            "today": "today",
+            "tomorrow": "tomorrow"
+        },
+        "needed": {
+            "label": "Needed by",
+            "now": "now",
+            "tomorrow": "tomorrow",
+            "days": "in n days",
+            "daysField": "Days",
+            "hint": "The part should be here by this day at the latest. Weekends and public holidays do not count.",
+            "qty": "Quantity",
+            "qtyHint": "The arrival is calculated for this quantity. It is not saved."
+        },
+        "arrival": {
+            "now": "now",
+            "late": "too late",
+            "lateHint": "Arrives only after the day the part is needed ({day})",
+            "unknownHint": "The supplier does not state a delivery day.",
+            "tier": "{qty} pcs {day}",
+            "only": "only {count} pcs",
+            "qtyOnly": "{qty} pcs"
+        },
+        "otherNumber": "Different number",
+        "otherNumberHint": "Not the number you searched for – check that the part fits before ordering.",
+        "stageWhere": {
+            "all": "on eBay, in shops and with AI",
+            "web": "on eBay and in shops",
+            "ai": "with AI"
+        },
+        "stageWhy": {
+            "none": "The suppliers found nothing – searching {where}.",
+            "unavailable": "Not available from the suppliers – searching {where}.",
+            "short": "The suppliers do not have enough stock for {qty} pieces – searching {where}.",
+            "late": "The suppliers cannot deliver in time for {day} – searching {where}.",
+            "unclear": "Availability at the suppliers is unclear – searching {where}.",
+            "error": "The suppliers could not be reached – searching {where}."
+        },
+        "recommended": "Recommended",
+        "basketButton": {
+            "label": "Order basket",
+            "added": "In the order basket at {name}",
+            "failed": "The part is in the order, but not in the order basket: {error}",
+            "noPosition": "The item could not be saved in the order – so the part is not in the order basket."
+        },
         "title": "Part search",
         "input": "Part number or spare part",
         "search": "Search",
@@ -28,13 +73,15 @@
             "number": "Part number",
             "description": "Description",
             "stock": "Availability",
+            "arrival": "Arrival",
             "cost": "Net cost"
         },
         "stock": {
             "yes": "available",
             "no": "not available",
             "unknown": "not stated",
-            "count": "{count} in stock"
+            "count": "{count} in stock",
+            "only": "only {count} in stock"
         },
         "status": {
             "ok": "Connection works",
@@ -55,13 +102,22 @@
             "login_form_missing": "login field not found",
             "har_invalid": "This is not a readable HAR file",
             "record_failed": "recording failed",
-            "failed": "That did not work"
+            "failed": "That did not work",
+            "bot_blocked": "portal rejects automated queries",
+            "extension_missing": "extension missing in this browser",
+            "extension_old": "extension outdated",
+            "portal_login": "not signed in to the portal",
+            "client_only": "runs in your own browser"
         },
         "help": {
             "login_failed": "Please check user name and password. To keep the account from being locked, OSERP does not try again on its own.",
             "number_not_found": "Please use a number that the supplier definitely carries and shows a price for.",
-            "search_field_missing": "This portal could not be operated automatically. Show the procedure once, see below.",
-            "login_form_missing": "This portal could not be operated automatically. Show the procedure once, see below."
+            "search_field_missing": "After logging in OSERP found no search field. Does the address above point to the catalogue where you normally search for parts, and not to the customer account? Otherwise show the procedure once below.",
+            "login_form_missing": "This portal could not be operated automatically. Show the procedure once, see below.",
+            "bot_blocked": "This portal rejects queries from the server. OSERP does not work around such blocks because that could cost you your account. Instead, the browser extension can look up the part in your own browser, where you are signed in to the supplier: “Search in your own browser” below. If there is an official interface, its template is listed below as well.",
+            "extension_missing": "This source is queried in your browser. The OSERP extension must be loaded in this browser for that; the instructions are below under “Search in your own browser”.",
+            "extension_old": "The loaded extension is an older version and cannot search in the portal yet. Please download it again, remove the old one and load the new one.",
+            "portal_login": "Please open the portal in this browser, sign in there and then try again. If the portal asks for a security check, please complete it there as well."
         },
         "notes": {
             "no_price": "OSERP could not recognise a price in the response.",
@@ -92,7 +148,8 @@
             "busy": {
                 "learn": "OSERP opens the portal, logs in and searches for the part number. This takes up to two minutes.",
                 "record": "Recording is running in the new tab. Log in there, search for the part number and click “Done” at the bottom.",
-                "test": "Searching …"
+                "test": "Searching …",
+                "client": "The extension is searching for the part number in the portal. A tab opens briefly in the background for this."
             },
             "works": "The search works ({seconds} s).",
             "compare": "Please compare price and availability with the portal.",
@@ -100,31 +157,202 @@
             "viaBrowser": "This portal runs through a browser on the server and therefore takes a little longer.",
             "gross": "Prices in this portal include VAT",
             "presetActive": "Using the official interface: {name}",
-            "presetLeave": "Use the portal instead"
+            "presetLeave": "Use the portal instead",
+            "viaClient": "This portal is queried in your browser. You must be signed in to the supplier there, and the extension must be loaded.",
+            "minOrder": "Minimum order value (€ net)",
+            "minOrderInvalid": "The amount is not readable – the old value stays saved.",
+            "deliveryDays": "Delivery time in working days",
+            "deliveryDaysHint": "Empty = the supplier delivers the same day; for a shop the delivery time is unknown. This means the way from the supplier's warehouse to the workshop.",
+            "orderUntil": "Order cut-off",
+            "orderUntilHint": "Time of day, e.g. 16:30. After that, stock items only leave on the next working day."
         },
         "other": {
             "title": "Does not work automatically? Show it once",
             "titleAgain": "Set up again",
-            "extension": "With the browser extension",
-            "extensionText": "You search for the part once in the portal as usual, OSERP watches and takes over the procedure. For Chrome and Edge.",
-            "install1": "Download the extension and unpack the ZIP file.",
-            "install2": "Open this address and switch on developer mode at the top right:",
-            "install3": "Choose “Load unpacked”, select the folder and reload this page.",
+            "extension": "Show it once with the browser extension",
+            "extensionText": "You search for the part once in the portal as usual, OSERP watches and takes over the procedure. For Firefox, Chrome and Edge.",
+            "chrome": {
+                "install1": "Download the extension and unpack the ZIP file.",
+                "install2": "Open this address in a new tab and switch on developer mode at the top right:",
+                "install3": "Choose “Load unpacked”, select the folder and reload this page.",
+                "harText": "In the portal press F12, open “Network” and tick “Preserve log”. Then log in, search for the part number and save everything as HAR with content. The file contains your password: delete it afterwards and do not pass it on."
+            },
+            "firefox": {
+                "install1": "Download the extension. Do not unpack the file.",
+                "install2": "Open this address in a new tab:",
+                "install3": "Choose “Load Temporary Add-on…” and select the downloaded file. Firefox keeps the extension until it is closed and needs it again after every start.",
+                "harText": "In the portal press F12 and open “Network”. Tick “Persist Logs” in the gear menu. Then log in, search for the part number and choose “Save All As HAR” in the gear menu. The file contains your password: delete it afterwards and do not pass it on."
+            },
+            "signed": {
+                "install": "Install extension",
+                "installText": "Firefox asks whether the extension may be installed. Afterwards it stays, even after a restart, and updates itself.",
+                "update": "An update is available",
+                "updateText": "The loaded extension is older than the version that is ready. Click the button to update it.",
+                "file": "Download file",
+                "fileText": "This address has no https, so the extension cannot be installed with a click. Download the file, open about:addons, choose the gear and select “Install Add-on From File…”. Updates will not arrive by themselves.",
+                "temporary": "These steps load the extension only temporarily: Firefox forgets it when it is closed. The administrator can make it permanent by having Mozilla sign it (see the documentation, section “Firefox: install permanently”).",
+                "pending": "The signature has been requested from Mozilla, approval is still pending."
+            },
             "download": "Download extension",
             "record": "Start recording",
             "har": "With a HAR file",
-            "harText": "In the portal press F12, open “Network” and tick “Preserve log”. Then log in, search for the part number and save everything as HAR with content. The file contains your password: delete it afterwards and do not pass it on.",
             "harChoose": "Choose HAR file",
             "auto": "Automatically",
             "autoText": "OSERP opens the portal again by itself. Useful if the supplier has changed the portal.",
             "api": "Official interface",
             "apiText": "Faster and longer-lasting than the portal. The provider issues the credentials."
         },
+        "client": {
+            "title": "Search in your own browser",
+            "text": "For portals that reject queries from the server. The extension looks up the part in your browser, where you are signed in to the supplier; OSERP does not need your password for this. A tab opens briefly in the background for every search. The extension must be loaded in every browser that is used for searching.",
+            "setUp": "Set up in your own browser",
+            "missing": "This browser needs the OSERP extension for {names}, because this portal is queried in your browser:",
+            "login": "You are not signed in to {name} in this browser. Please sign in to the portal and search again.",
+            "openPortal": "Open portal",
+            "saveCapture": "Save capture for troubleshooting"
+        },
         "recorder": {
             "hint": "Please log in and search for {number}. When price and stock are visible:",
             "done": "Done",
             "cancel": "Cancel",
             "sending": "Transferring …"
+        },
+        "basket": {
+            "title": "Order basket",
+            "openPage": "Open as page",
+            "menu": "Order basket",
+            "loadError": "The order basket could not be loaded.",
+            "reload": "Reload",
+            "empty": "The order basket is empty.",
+            "emptyHint": "Parts end up here when you tick “Order from the supplier” while taking them over from the part search.",
+            "openPortal": "Open portal",
+            "order": "Order",
+            "orderShop": "Mark as ordered",
+            "noPermission": "You need the permission “Edit purchase orders” to place orders.",
+            "minReached": "€{total} of €{min} minimum order value – reached",
+            "minMissing": "€{total} of €{min} minimum order value – €{missing} missing",
+            "col": {
+                "part": "Part",
+                "order": "Job",
+                "qty": "Qty",
+                "price": "Price",
+                "total": "Total",
+                "needed": "Needed by",
+                "arrival": "Arrival"
+            },
+            "link": "Offer at the supplier",
+            "late": "too late",
+            "urgent": "order today",
+            "arrivalUnknown": "unknown",
+            "remove": "Remove",
+            "moveTo": "→ {supplier}: {price}, {arrival}",
+            "moveMenu": "Order elsewhere",
+            "moveItem": "Order at {supplier}",
+            "moveInfo": "{price}, {arrival}",
+            "moveInfoNoArrival": "{price}",
+            "moveArrivalUnknown": "arrival unknown",
+            "moveReaches": "Minimum order value reached there",
+            "moveNotReaches": "Minimum order value not reached there",
+            "moveOnTime": "in time",
+            "moveLate": "too late",
+            "belowMin": "The basket is below the minimum order value of €{min} – €{missing} missing. The parts may still be orderable from another supplier.",
+            "belowMinNoAlt": "The basket is below the minimum order value of €{min} – €{missing} missing. Keep collecting or order anyway.",
+            "moveAll": "Switch everything suggested",
+            "orderAnyway": "Order anyway",
+            "askTitle": "Order at {name} anyway?",
+            "askMin": "The minimum order value of €{min} is not reached – €{missing} missing.",
+            "askShort": "{count} part is not sufficiently in stock at the supplier. | {count} parts are not sufficiently in stock at the supplier.",
+            "askLate": "{count} part arrives later than needed. | {count} parts arrive later than needed.",
+            "askNoPrice": "{count} part has no known price (not counted in the total). | {count} parts have no known price (not counted in the total).",
+            "cancel": "Cancel",
+            "noExtensionAsk": "Without the browser extension OSERP only creates the order. Please put the parts into the cart in the portal yourself.",
+            "noExtensionConfirm": "Create order",
+            "noExtensionOld": "The browser extension is out of date and will not be used. OSERP only creates the order; please put the parts into the cart in the portal yourself.",
+            "extensionHint": "With the browser extension OSERP puts the parts into the cart in the portal for you.",
+            "extensionOldHint": "The browser extension is out of date. Please download it again, remove the old one and load the new one – only then will OSERP put the parts into the cart in the portal for you.",
+            "extensionGone": "The browser extension did not answer any more. Nothing was ordered – please try again.",
+            "run": {
+                "waiting": "waiting",
+                "working": "working",
+                "added": "in cart",
+                "problem": "problem",
+                "cancel": "Cancel",
+                "running": "Putting the parts into the cart at {name} …",
+                "cancelling": "Cancelling …"
+            },
+            "why": {
+                "not_found": "Not found at the supplier.",
+                "no_cart_button": "No cart button found.",
+                "ambiguous": "Several matching results – please choose in the portal.",
+                "unconfirmed": "The portal did not visibly accept the part – please check the cart.",
+                "quantity": "The quantity does not fit the portal's quantity field (pack size or maximum) – please add it there yourself.",
+                "skipped": "Not tried any more.",
+                "other": "Not put into the cart.",
+                "in_cart": "Already in the portal’s cart. The extension recognises the part by its number, not by the quantity – please check the quantity there (needed: {qty})."
+            },
+            "qtyDiffers": "Only {qty} in the cart – please adjust it there.",
+            "qtyNote": "{number}: wanted {wanted}, only {qty} in the cart – please adjust it there.",
+            "cancelledNote": "Cancelled – parts already added are in the cart at {name}. Please check there.",
+            "cartFilledNoOrder": "The parts are in the cart at {name}, but the order in OSERP could not be created: {message} “Order” tries again without adding the parts twice.",
+            "takeAnyway": "Mark as ordered anyway",
+            "login": "Please log in to {name} in the opened tab and then click Order again.",
+            "ordered": "Ordered at {name}:",
+            "orderedShop": "Marked as ordered at {name}. There is no purchase order for it.",
+            "cartOpen": "The cart at {name} is open – please check it there and submit it.",
+            "cartSelf": "Please put the parts into the cart in the portal of {name} yourself and submit it there.",
+            "error": {
+                "timeout": "The extension did not answer for too long. Please check the cart in the portal.",
+                "browser_error": "The extension could not operate the portal. Please try again.",
+                "search_field_missing": "No search field was found in the portal. Please make sure you are logged in and try again.",
+                "other": "Something went wrong while filling the cart."
+            },
+            "last": {
+                "title": "Recently ordered",
+                "arrival": "Expected",
+                "revert": "Take back",
+                "revertAsk": "Take back the order at {name}?",
+                "revertText": "The parts go back into the order basket and the purchase order is removed.",
+                "reverted": "Taken back: {count} part is in the order basket again. | Taken back: {count} parts are in the order basket again.",
+                "revertedDropped": "For {count} item there is already a newer choice in the basket, so the old one is dropped. | For {count} items there is already a newer choice in the basket, so the old ones are dropped.",
+                "closed": "The order is already closed and can no longer be taken back."
+            },
+            "loading": "Loading the order basket",
+            "changed": "The order basket has changed in the meantime.",
+            "changedOrder": "The order basket has changed in the meantime – please check it and order again.",
+            "qtyZero": "The quantity for {number} is 0. Please check the item in the order or remove the line – nothing was put into the portal.",
+            "leftInCart": "{number} is still in the cart at {name} – please take it out there.",
+            "leftInCartQty": "{number} is in the cart at {name} with quantity {qty} – please adjust it there.",
+            "cartPartial": "The cart holds {count} of {of} parts (€{total}) – the minimum order value of €{min} is therefore not reached.",
+            "noPriceNote": "{count} part without a price is not counted. | {count} parts without a price are not counted.",
+            "qtyLocked": "The quantity belongs to the item in the order – change it there.",
+            "priceUnknown": "Price unknown",
+            "shortCount": "1 part: the supplier cannot cover the quantity. | {count} parts: the supplier cannot cover the quantity.",
+            "shortOnly": "only {count} pcs available",
+            "shortUnknown": "quantity not available",
+            "moveAllTitle": "Order the part from {supplier} | Order all {count} parts from {supplier}",
+            "moveAllSome": "Order {count} of {of} parts from {supplier}, the others stay here",
+            "moveAllPriceMore": "These parts cost {there} € there and {here} € here – {diff} € more expensive.",
+            "moveAllPriceLess": "These parts cost {there} € there and {here} € here – {diff} € cheaper.",
+            "moveAllPriceSame": "These parts cost {there} € there and {here} € here – the same price.",
+            "moveAllStand": "The basket there will then be at {total} €.",
+            "moveAllReaches": "The basket there will then be at {total} € and reaches the minimum order value of {min} €.",
+            "moveAllButton": "Move all to {supplier}",
+            "moveAllCountButton": "Move {count} part to {supplier} | Move {count} parts to {supplier}",
+            "moveAllCollect": "Only €{missing} is missing here – it is cheaper to keep collecting or to add something for that amount.",
+            "moved": "One part moved. | {count} parts moved.",
+            "diffMore": "{diff} € more expensive",
+            "diffLess": "{diff} € cheaper",
+            "moveNoStock": "stock there not known",
+            "retry": "Try again",
+            "cancelledCart": "Cancelled. One part is already in the cart at {name} but not yet marked as ordered in OSERP. “Order” continues from there without adding it twice. | Cancelled. {count} parts are already in the cart at {name} but not yet marked as ordered in OSERP. “Order” continues from there without adding them twice.",
+            "cancelledNone": "Cancelled. Nothing is marked as ordered at {name}.",
+            "nothingToSend": "Nothing left to add at {name}: the parts are already in the portal’s cart or need to be checked there. “Mark as ordered anyway” marks them in OSERP."
+        },
+        "terms": {
+            "minOrder": "Minimum order €{amount}",
+            "delivery": "Delivery {days} working days",
+            "deliveryOne": "Delivery 1 working day",
+            "deliverySame": "delivers the same day"
         },
         "sources": {
             "title": "Part search sources",
@@ -138,7 +366,10 @@
             "active": "Include in the search",
             "inactive": "switched off",
             "remove": "Remove",
-            "removeConfirm": "Remove {name} and its login from the part search?"
+            "removeConfirm": "Remove {name} and its login from the part search?",
+            "orderHint": "Whoever is at the top is named first in the results and recommended when delivery times are equal.",
+            "moveUp": "Move up",
+            "moveDown": "Move down"
         },
         "takeDialog": {
             "title": "Add to the order",
@@ -148,7 +379,28 @@
             "sellprice": "Net sales price",
             "useListPrice": "Use RRP €{price} as sales price",
             "netHint": "The price has been converted to exclude VAT.",
-            "unavailable": "This part is currently not available from the supplier."
+            "unavailable": "This part is currently not available from the supplier.",
+            "order": "Order from the supplier",
+            "orderHint": "The part goes into this supplier's order basket. The order itself is only sent in the supplier's portal.",
+            "arrival": "Arrival for {qty} pcs: {day}",
+            "arrivalLate": "Arrival for {qty} pcs: {day}. That is too late, it is needed by {needed}.",
+            "arrivalUnknown": "The supplier does not state a delivery day.",
+            "basketState": "Order basket {name}: {total} € – with this part {with} €",
+            "basketStateMin": "Order basket {name}: {total} € – with this part {with} € of {min} € minimum order value",
+            "minMissing": "{missing} € are still missing to reach the minimum order value.",
+            "minReached": "The minimum order value is reached.",
+            "short": "According to the portal, only {count} pcs are available.",
+            "otherNumber": "This is not the number you searched for ({searched}). Please check that the part fits.",
+            "inBasket": "Already in the order basket: {qty} × {number} at {supplier}",
+            "inBasketOrder": "Already in the order basket: {qty} × {number} at {supplier} (order {order})"
+        },
+        "aiNotSetUp": "Search with AI is not set up. You can set it up in the company configuration under “AI and Health”.",
+        "aiSources": "Sources",
+        "error": {
+            "network": "No connection to the server. Please check the network connection and try again.",
+            "timeout": "The server did not answer for too long. Please try again.",
+            "server": "The server did not answer properly (error {status}). Please try again.",
+            "invalid": "The server's answer could not be read. Please try again."
         }
     }
 }

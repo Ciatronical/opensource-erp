@@ -57,7 +57,7 @@ BEGIN
     IF p.write_mode_code = 'handover' THEN
         SELECT t.apply_function INTO v_fn FROM document_types_immo t WHERE t.code = x.document_type_code;
         IF v_fn IS NULL OR v_fn !~ '^immo_[a-z0-9_]+$' OR to_regprocedure(v_fn || '(bigint,bigint)') IS NULL THEN
-            PERFORM immo_raise('apply_function_missing', 'Für diesen Dokumenttyp ist keine Übergabefunktion vorhanden', jsonb_build_object('document_type_code', x.document_type_code, 'function', v_fn));
+            PERFORM immo_raise('apply_function_missing', 'Diese Dokumentart kann nicht automatisch übernommen werden', jsonb_build_object('document_type_code', x.document_type_code, 'function', v_fn));
         END IF;
         EXECUTE format('SELECT %I($1, $2)', v_fn) INTO v_res USING x.id, p.id;
         RETURN COALESCE(v_res, '{}'::jsonb) || jsonb_build_object('table', p.target_table);
@@ -93,9 +93,9 @@ BEGIN
                         (SELECT string_agg(quote_ident(c), ', ') FROM unnest(v_cols) c), v_pk);
         EXECUTE v_sql INTO v_id USING v_vals;
     ELSIF p.write_mode_code = 'update' THEN
-        IF p.existing_id IS NULL THEN PERFORM immo_raise('target_missing', 'Für die Änderung fehlt der vorhandene Datensatz', jsonb_build_object('proposal_id', p.id)); END IF;
+        IF p.existing_id IS NULL THEN PERFORM immo_raise('target_missing', 'Für die Änderung fehlt der bisherige Eintrag', jsonb_build_object('proposal_id', p.id)); END IF;
         EXECUTE format('SELECT to_jsonb(t) FROM %I t WHERE t.%I = $1', p.target_table, v_pk) INTO v_old USING p.existing_id;
-        IF v_old IS NULL THEN PERFORM immo_raise('target_missing', 'Der vorhandene Datensatz existiert nicht', jsonb_build_object('table', p.target_table, 'id', p.existing_id)); END IF;
+        IF v_old IS NULL THEN PERFORM immo_raise('target_missing', 'Der Eintrag, der geändert werden soll, existiert nicht', jsonb_build_object('table', p.target_table, 'id', p.existing_id)); END IF;
         v_prev := v_old;
         v_sql := format('UPDATE %1$I t SET %2$s FROM jsonb_populate_record(NULL::%1$I, $1) r WHERE t.%3$I = $2', p.target_table,
                         (SELECT string_agg(format('%1$I = r.%1$I', c), ', ') FROM unnest(v_cols) c), v_pk);
@@ -157,7 +157,7 @@ BEGIN
     SELECT * INTO x FROM ai_extractions_immo WHERE id = p_extraction_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Auslesung nicht gefunden', jsonb_build_object('extraction_id', p_extraction_id)); END IF;
     IF x.status_code NOT IN ('proposed', 'in_review', 'partially_applied') THEN
-        PERFORM immo_raise('extraction_state', 'Die Auslesung nimmt keine Entscheidungen mehr an', jsonb_build_object('extraction_id', x.id, 'status_code', x.status_code));
+        PERFORM immo_raise('extraction_state', 'Das Auslesen dieses Dokuments ist schon abgeschlossen', jsonb_build_object('extraction_id', x.id, 'status_code', x.status_code));
     END IF;
     IF p_decisions IS NULL THEN p_decisions := '[]'::jsonb; END IF;
     IF jsonb_typeof(p_decisions) <> 'array' THEN PERFORM immo_raise('param', 'decisions muss eine Liste sein', jsonb_build_object('field', 'decisions')); END IF;
@@ -647,7 +647,7 @@ BEGIN
     IF v_net IS NULL AND v_gross IS NULL THEN PERFORM immo_raise('param', 'Weder Netto- noch Bruttobetrag vorhanden', jsonb_build_object('field', 'amounts')); END IF;
 
     IF EXISTS (SELECT 1 FROM ai_extractions_immo x WHERE x.document_id = d.id AND x.kind_code = 'e_invoice_parse' AND x.status_code IN ('proposed', 'in_review', 'partially_applied', 'applied')) THEN
-        PERFORM immo_raise('extraction_exists', 'Zu diesem Dokument gibt es schon eine offene oder übernommene Rechnungsauslesung', jsonb_build_object('document_id', d.id));
+        PERFORM immo_raise('extraction_exists', 'Diese Rechnung wurde schon ausgelesen', jsonb_build_object('document_id', d.id));
     END IF;
     -- Zuordnung zum Liefervertrag: Vorgabe, Kundennummer, Vertragskonto, Marktlokation, Zählernummer (jeweils eindeutig oder gar nicht)
     IF v_sc IS NULL THEN

@@ -149,7 +149,7 @@
                 "apply": "Entscheidungen übernehmen",
                 "applied_toast": "{n} Wert(e) übernommen.",
                 "result": "Übernommen: {applied}, zurückgestellt: {skipped}.",
-                "clarified": "{n} Klärungspunkt(e) angelegt.",
+                "clarified": "{n} offene Frage(n) angelegt.",
                 "no_right": "Ihnen fehlt das Recht, Auslesungen zu übernehmen."
             },
             "decision": {
@@ -157,7 +157,7 @@
                 "edited": "Ändern",
                 "rejected": "Verwerfen",
                 "skipped": "Später entscheiden",
-                "clarify": "Als Klärungspunkt anlegen"
+                "clarify": "Als offene Frage anlegen"
             },
             "file": {
                 "title": "Objektakte",

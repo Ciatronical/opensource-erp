@@ -299,12 +299,12 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Vorschlagswert nicht gefunden', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     SELECT * INTO rp FROM reading_proposals_immo WHERE id = v.proposal_id;
     IF v.proposal_status_code NOT IN ('proposed', 'reviewed') THEN
-        PERFORM immo_raise('not_open', 'Der Vorschlagswert ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
+        PERFORM immo_raise('not_open', 'Der Vorschlag ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
     END IF;
     IF p_user_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_user_id::text, true); END IF;
     v_reg := COALESCE(immo_pj_int(o, 'register_id'), v.matched_register_id);
     IF v_reg IS NULL AND immo_pj_int(o, 'meter_point_id') IS NULL AND rp.context_meter_point_id IS NULL THEN
-        PERFORM immo_raise('not_matched', 'Der Vorschlag ist keinem Gerät oder Register zugeordnet', jsonb_build_object('proposal_value_id', p_proposal_value_id));
+        PERFORM immo_raise('not_matched', 'Der Vorschlag ist noch keinem Zähler zugewiesen', jsonb_build_object('proposal_value_id', p_proposal_value_id));
     END IF;
     v_pt := COALESCE(immo_pj_int(o, 'meter_point_id'), rp.context_meter_point_id);
     v_val := COALESCE(immo_p1_num(o, 'value'), v.value);
@@ -315,7 +315,7 @@ BEGIN
     IF v_date IS NULL THEN PERFORM immo_raise('param', 'Das Datum fehlt: weder Vorschlag noch Überschreibung', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     -- Gerätewechsel nur nach ausdrücklicher Bestätigung
     IF rp.suggest_exchange AND NOT immo_pj_bool(o, 'exchange', false) AND NOT immo_pj_bool(o, 'exchange_declined', false) THEN
-        PERFORM immo_raise('needs_confirmation', 'Der Vorschlag meldet einen Gerätewechsel: ausdrücklich bestätigen oder ablehnen', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'exchange', true));
+        PERFORM immo_raise('needs_confirmation', 'Der Vorschlag meldet einen Zählerwechsel: bitte ausdrücklich bestätigen oder ablehnen', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'exchange', true));
     END IF;
     v_pay := jsonb_strip_nulls(jsonb_build_object('register_id', v_reg, 'meter_point_id', CASE WHEN v_reg IS NULL THEN v_pt END, 'reading_date', v_date, 'value', v_val, 'unit_code', v_unit,
                 'reading_kind_code', v_kind, 'source_code', COALESCE(immo_pj_text(o, 'source_code'), 'photo_ai'), 'document_id', rp.document_id, 'proposal_value_id', v.id,
@@ -331,7 +331,7 @@ BEGIN
         END IF;
     EXCEPTION WHEN OTHERS THEN
         IF SQLERRM = 'IMMO_NEEDS_CONFIRMATION' THEN
-            PERFORM immo_raise('needs_confirmation', 'Die Ablesung ist auffällig: zur Übernahme eine Begründung angeben (confirm_reason)', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'findings', v_need));
+            PERFORM immo_raise('needs_confirmation', 'Die Ablesung ist auffällig: bitte zur Übernahme eine Begründung angeben', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'findings', v_need));
         END IF;
         RAISE;
     END;
@@ -360,7 +360,7 @@ BEGIN
     SELECT * INTO v FROM reading_proposal_values_immo WHERE id = p_proposal_value_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Vorschlagswert nicht gefunden', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     IF v.proposal_status_code NOT IN ('proposed', 'reviewed') THEN
-        PERFORM immo_raise('not_open', 'Der Vorschlagswert ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
+        PERFORM immo_raise('not_open', 'Der Vorschlag ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
     END IF;
     UPDATE reading_proposal_values_immo SET proposal_status_code = 'rejected', note = COALESCE(NULLIF(btrim(p_reason), ''), note) WHERE id = v.id;
     UPDATE reading_proposals_immo SET proposal_status_code = 'rejected', reviewed_by = p_user_id, reviewed_at = now() WHERE id = v.proposal_id

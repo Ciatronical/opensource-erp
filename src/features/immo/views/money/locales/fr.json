@@ -7,7 +7,6 @@
             "money_accounts": "/immobilier/argent/comptes-locataires",
             "money_dunning": "/immobilier/argent/relances",
             "money_outlook": "/immobilier/argent/previsions",
-            "money_owner": "/immobilier/argent/proprietaire",
             "money_close": "/immobilier/argent/cloture",
             "money_account": "/immobilier/argent/compte-locataire"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Comptes locataires",
                 "dunning": "Relances",
                 "outlook": "Prévisions",
-                "owner": "Propriétaire",
                 "close": "Clôture"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Déposé plus que convenu",
                 "overdue_payment": "Versement du dépôt de garantie en retard",
                 "no_separate_account": "Pas de compte distinct pour le dépôt de garantie"
-            },
-            "owner": {
-                "calc": "Calculer",
-                "calculated": "Décompte calculé.",
-                "closing": "Solde final",
-                "cost": "Coûts",
-                "fee": "Honoraires de gestion",
-                "fee_basis": "Base de calcul",
-                "fee_calc": "Calculer les honoraires",
-                "fee_contract": "Contrat de gestion",
-                "fee_gross": "Brut",
-                "fee_hint": "Les honoraires suivent le contrat de gestion enregistré.",
-                "fee_net": "Net",
-                "fee_no_rule": "Aucune règle d’honoraires n’est enregistrée pour ce propriétaire.",
-                "fee_rate": "Taux",
-                "fee_tax": "TVA",
-                "fee_title": "Honoraires de gestion",
-                "hint": "Le décompte résume les recettes, les coûts et les honoraires d’une période.",
-                "income": "Recettes",
-                "none": "Aucun décompte propriétaire pour l’instant.",
-                "opening": "Solde initial",
-                "payout": "Versement",
-                "statement": "Décompte propriétaire",
-                "subtitle": "Décompte et honoraires pour le propriétaire.",
-                "title": "Décompte propriétaire",
-                "set_final": "Figer",
-                "set_sent": "Marquer comme envoyé",
-                "set_paid": "Marquer comme versé",
-                "final_title": "Figer le décompte ?",
-                "final_text": "Un décompte figé n’est plus modifié (GoBD). Vérifiez la période et les montants avant de continuer."
             },
             "page_of": "{from}–{to} sur {total}",
             "picker": {

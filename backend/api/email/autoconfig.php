@@ -249,6 +249,20 @@ function _autoconfigGuess(string $domain, string $email): ?array {
 }
 
 /**
+ * Servereinstellungen zu einer (gültigen, klein geschriebenen) E-Mail-Adresse suchen:
+ * Autoconfig des Anbieters, MX, SRV, zuletzt Raten der üblichen Servernamen.
+ *
+ * @return array|null provider, source, imap, smtp — null, wenn nichts gefunden wurde
+ */
+function emailAutoconfigLookup(string $email): ?array {
+    $domain = substr($email, strrpos($email, '@') + 1);
+    return _autoconfigFromDomain($domain, $email)
+        ?? _autoconfigFromMx($domain, $email)
+        ?? _autoconfigFromSrv($domain, $email)
+        ?? _autoconfigGuess($domain, $email);
+}
+
+/**
  * Servereinstellungen eines Postfachs automatisch ermitteln (wie Thunderbird)
  *
  * Gibt IMAP- und SMTP-Server samt Port, Verschlüsselung und Benutzername
@@ -265,10 +279,7 @@ function emailAutoconfig($data) {
     }
     $domain = substr($email, strrpos($email, '@') + 1);
 
-    $result = _autoconfigFromDomain($domain, $email)
-        ?? _autoconfigFromMx($domain, $email)
-        ?? _autoconfigFromSrv($domain, $email)
-        ?? _autoconfigGuess($domain, $email);
+    $result = emailAutoconfigLookup($email);
 
     if (!$result) {
         resultInfo(false, 'EMAIL_AUTOCONFIG_NOT_FOUND',

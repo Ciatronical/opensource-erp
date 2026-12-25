@@ -7,7 +7,6 @@
             "money_accounts": "/nekustamais-ipasums/nauda/ires-konti",
             "money_dunning": "/nekustamais-ipasums/nauda/atgadinajumi",
             "money_outlook": "/nekustamais-ipasums/nauda/prognoze",
-            "money_owner": "/nekustamais-ipasums/nauda/ipasnieks",
             "money_close": "/nekustamais-ipasums/nauda/slegsana",
             "money_account": "/nekustamais-ipasums/nauda/ires-konts"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Īres konti",
                 "dunning": "Atgādinājumi",
                 "outlook": "Prognoze",
-                "owner": "Īpašnieks",
                 "close": "Slēgšana"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Noguldīts vairāk nekā saskaņots",
                 "overdue_payment": "Drošības naudas daļa nokavēta",
                 "no_separate_account": "Nav atsevišķa drošības naudas konta"
-            },
-            "owner": {
-                "calc": "Aprēķināt",
-                "calculated": "Norēķins aprēķināts.",
-                "closing": "Noslēguma atlikums",
-                "cost": "Izmaksas",
-                "fee": "Pārvaldīšanas atlīdzība",
-                "fee_basis": "Aprēķina bāze",
-                "fee_calc": "Aprēķināt atlīdzību",
-                "fee_contract": "Pārvaldīšanas līgums",
-                "fee_gross": "Bruto",
-                "fee_hint": "Atlīdzība atbilst norādītajam pārvaldīšanas līgumam.",
-                "fee_net": "Saldo",
-                "fee_no_rule": "Šim īpašniekam nav norādīts atlīdzības noteikums.",
-                "fee_rate": "Likme",
-                "fee_tax": "PVN",
-                "fee_title": "Pārvaldīšanas atlīdzība",
-                "hint": "Norēķins apkopo perioda ieņēmumus, izmaksas un atlīdzību.",
-                "income": "Ieņēmumi",
-                "none": "Īpašnieka norēķina vēl nav.",
-                "opening": "Sākuma atlikums",
-                "payout": "Izmaksa",
-                "statement": "Īpašnieka norēķins",
-                "subtitle": "Norēķins un atlīdzība īpašniekam.",
-                "title": "Īpašnieka norēķins",
-                "set_final": "Fiksēt",
-                "set_sent": "Atzīmēt kā nosūtītu",
-                "set_paid": "Atzīmēt kā izmaksātu",
-                "final_title": "Fiksēt norēķinu?",
-                "final_text": "Fiksēts norēķins vairs netiek mainīts (GoBD). Pārbaudiet periodu un summas, pirms turpināt."
             },
             "page_of": "{from}–{to} no {total}",
             "picker": {

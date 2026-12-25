@@ -6,9 +6,12 @@
 // Aufruf durch backend/api/part_search/lib/source.php; Auftrag als JSON über
 // stdin (enthält Zugangsdaten, deshalb nie über die Befehlszeile):
 //
-//   {mode: "learn"|"search", chrome, url, username, password, number, timeout, selectors}
+//   {mode: "learn"|"search", chrome, url, username, password, number, timeout, selectors, cookies, expect}
 //
-// Ausgabe: eine JSON-Zeile {ok, entries, html, url, status, message}.
+// Ausgabe: eine JSON-Zeile {ok, entries, html, url, status, message, cookies, loggedIn, open, blocked}.
+// cookies: Sitzung der letzten Suche — gilt sie noch, entfällt die Anmeldung.
+// expect: Adressen der Antworten mit den Treffern (wie partSearchUrlKey in source.php) —
+// beim Suchen wartet der Lauf nur auf sie, nicht auf Ruhe im Netz.
 // Anmeldemaske und Suchfeld werden an ihren Merkmalen erkannt; selectors
 // (cookie, login, username, password, submit, search) überschreibt das je Portal.
 
@@ -28,6 +31,22 @@ const learn = job.mode === 'learn'
 let browser = null
 let finished = false
 const entries = []
+// Hat sich der Lauf angemeldet? Zeigt die Startseite das Suchfeld schon ohne Anmeldung?
+let loggedIn = false
+let open = false
+// Das Portal hat eine Anfrage mit einer Prüfung gegen automatische Zugriffe beantwortet
+let blocked = false
+// Rechner, deren Seiten der Lauf besucht hat: nur deren Cookies gehören zur Sitzung
+const visited = new Set()
+// Erwartete Antworten mit den Treffern und wie oft jede bisher kam
+const expect = new Map((Array.isArray(job.expect) ? job.expect : []).map(key => [key, 0]))
+/** Adresse ohne Parameter; Kennungen im Pfad zählen nicht mit (wie partSearchUrlKey in source.php) */
+function urlKey(address) {
+    try {
+        const url = new URL(address)
+        return url.hostname + url.pathname.replace(/\/(?=[^/]*\d)[^/]+/g, '/*')
+    } catch { return '' }
+}
 
 class StepError extends Error {
     constructor(status, message) { super(message); this.status = status }
@@ -36,7 +55,15 @@ class StepError extends Error {
 async function finish(result) {
     if (finished) return
     finished = true
-    const line = JSON.stringify({ entries, ...result }) + '\n'
+    let cookies = []
+    if (result.ok) {
+        try {
+            cookies = (await browser.cookies())
+                .filter(c => [...visited].some(host => ('.' + host).endsWith('.' + c.domain.replace(/^\./, ''))))
+                .map(({ name, value, domain, path, expires, httpOnly, secure, sameSite }) => ({ name, value, domain, path, expires, httpOnly, secure, sameSite }))
+        } catch { /* Browser ist weg */ }
+    }
+    const line = JSON.stringify({ entries, loggedIn, open, blocked, cookies, ...result }) + '\n'
     await new Promise(resolve => process.stdout.write(line, resolve))
     try { await browser?.close() } catch { /* schon zu */ }
     process.exit(0)
@@ -45,6 +72,15 @@ process.on('SIGTERM', async () => { try { await browser?.close() } catch { /* sc
 process.on('unhandledRejection', () => { /* verwaiste Navigationen beim Schließen */ })
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Fehlersuche von der Befehlszeile (backend/cli/part-search-setup.php --debug=Ordner):
+// ein Bildschirmfoto je Abschnitt. Der Webserver setzt die Variable nie.
+const debugDir = process.env.OSERP_PART_SEARCH_DEBUG || ''
+let shots = 0
+async function shot(page, name) {
+    if (!debugDir) return
+    try { await page.screenshot({ path: `${debugDir}/${++shots}-${name}.png` }) } catch { /* Seite ist weg */ }
+}
 const remaining = () => Math.max(500, deadline - Date.now())
 
 /** Adressen im eigenen Netz ruft der Server für ein fremdes Portal nicht ab */
@@ -132,10 +168,55 @@ async function waitForField(page, kind, ms) {
     }
 }
 
+/**
+ * Schliesst Fenster, die sich über die Seite legen (Aktionen, Hinweise nach der
+ * Anmeldung). Solche Fenster halten die Eingabe fest: getippter Text käme sonst
+ * nicht im Suchfeld an. Anmeldemasken und das Fenster mit dem Feld selbst bleiben.
+ *
+ * @param keep Feld, das erreichbar bleiben muss (optional)
+ * @param force auch Flächen ausblenden, die sich nicht schliessen lassen
+ */
+async function dismissOverlays(page, keep = null, force = false) {
+    for (const frame of page.frames()) {
+        try {
+            await frame.evaluate((keep, force) => {
+                const shown = el => {
+                    const r = el.getBoundingClientRect()
+                    const s = getComputedStyle(el)
+                    return r.width > 40 && r.height > 40 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.1
+                }
+                const windows = new Set([...document.querySelectorAll('[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open], .modal')].filter(shown))
+                if (force) {
+                    // Was in der Mitte des Fensters obenauf liegt und fest steht, verdeckt die Seite
+                    for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el && el !== document.body; el = el.parentElement) {
+                        if (['fixed', 'absolute'].includes(getComputedStyle(el).position) && shown(el)) windows.add(el)
+                    }
+                }
+                for (const el of windows) {
+                    if (el.querySelector('input[type=password]') || (keep && el.contains(keep))) continue
+                    const close = [...el.querySelectorAll('[data-dismiss], [data-bs-dismiss], [aria-label*=close i], [aria-label*=schlie i], [aria-label*=zamknij i], [title*=close i], [title*=schlie i], [title*=zamknij i], [class*=close i]')]
+                        .find(c => c.getBoundingClientRect().width > 0)
+                    if (close) close.click()
+                    else if (el.tagName === 'DIALOG') el.close()
+                    else if (force) el.style.setProperty('display', 'none', 'important')
+                }
+            }, keep, force)
+        } catch { /* Rahmen ist weg */ }
+    }
+    await page.keyboard.press('Escape').catch(() => {})
+    await sleep(400)
+}
+
+/** Tippt in ein Feld und prüft, dass der Text dort angekommen ist */
 async function type(field, text) {
-    await field.element.evaluate(el => { el.focus(); el.value = '' })
-    await field.element.click({ count: 3 }).catch(() => {})
-    await field.element.type(text, { delay: 15 })
+    const page = field.frame.page()
+    for (const force of [false, true, null]) {
+        await field.element.evaluate(el => { el.focus(); el.value = '' })
+        await field.element.click({ count: 3 }).catch(() => {})
+        await field.element.type(text, { delay: 15 })
+        if (await field.element.evaluate((el, text) => el.value === text, text).catch(() => true) || force === null) return
+        await dismissOverlays(page, field.element, force)
+    }
 }
 
 /** Zählt die Anfragen der Seite (Seiten, XHR, fetch) */
@@ -211,6 +292,12 @@ try {
         if (!['document', 'xhr', 'fetch'].includes(request.resourceType()) || request.method() === 'OPTIONS') return
         pending.push((async () => {
             const headers = response.headers()
+            if (headers['cf-mitigated'] === 'challenge') blocked = true
+            const key = urlKey(request.url())
+            if (expect.has(key) && response.status() >= 200 && response.status() < 300) expect.set(key, expect.get(key) + 1)
+            if (request.resourceType() === 'document' && request.frame() === page.mainFrame()) {
+                try { visited.add(new URL(request.url()).hostname) } catch { /* keine Adresse */ }
+            }
             let body = ''
             try { if (response.status() < 300 || response.status() >= 400) body = await response.text() } catch { /* Antwort verworfen */ }
             const cookies = {}
@@ -219,43 +306,95 @@ try {
                 if (m) cookies[m[1]] = m[2]
             }
             return { url: request.url(), method: request.method(), headers: request.headers(), postData: request.postData() ?? null,
-                status: response.status(), mime: headers['content-type'] || '', body: body.slice(0, 3_000_000), cookies }
+                status: response.status(), mime: headers['content-type'] || '', location: headers.location || '', body: body.slice(0, 3_000_000), cookies }
         })())
     })
     const collect = async () => { for (const e of await Promise.all(pending)) entries.push(e) }
 
+    const restored = !learn && Array.isArray(job.cookies) && job.cookies.length > 0
+    if (restored) await browser.setCookie(...job.cookies).catch(() => {})
+
     await page.goto(job.url, { waitUntil: 'domcontentloaded', timeout: Math.min(25000, remaining()) })
         .catch(e => { throw new StepError('unreachable', 'Die Seite lädt nicht: ' + e.message.split('\n')[0]) })
-    await settle(page, 5000)
+    if (learn) {
+        await settle(page, 5000)
+    } else {
+        // Beim Suchen zählt jede Sekunde: weiter, sobald Suchfeld oder Anmeldemaske da sind
+        const end = Date.now() + 6000
+        while (Date.now() < end && !(await findField(page, 'search') || await findField(page, 'password') || await findField(page, 'username'))) await sleep(250)
+        await sleep(300)
+    }
     await dismissCookies(page)
+    await shot(page, 'start')
 
     let html = ''
     try {
-        if (job.password) await login(page)
+        if (job.password) {
+            // Gilt die Sitzung der letzten Suche noch, zeigt das Portal gleich das Suchfeld
+            let needed = true
+            if (restored || learn) {
+                const end = Date.now() + (restored ? 8000 : 0)
+                for (;;) {
+                    if (await findField(page, 'password')) break
+                    if (await findField(page, 'search')) { needed = !restored; open = !restored; break }
+                    if (Date.now() > end) break
+                    await sleep(300)
+                }
+            }
+            if (needed) { await login(page); loggedIn = true }
+        }
         await dismissCookies(page)
+        await dismissOverlays(page)
+        await shot(page, 'angemeldet')
 
         const search = await waitForField(page, 'search', 10000)
-        if (!search) throw new StepError('search_field_missing', 'Nach der Anmeldung wurde kein Suchfeld gefunden.')
-        const before = pending.length
+        if (!search) {
+            throw new StepError('search_field_missing', job.password
+                ? 'Nach der Anmeldung wurde kein Suchfeld gefunden. Bitte als Adresse die Seite eintragen, auf der Sie sonst nach Teilen suchen (den Katalog, nicht das Kundenkonto).'
+                : 'Auf der Seite wurde kein Suchfeld gefunden.')
+        }
         await type(search, job.number)
+        const before = pending.length
+        const seen = new Map(expect)
+        const arrived = () => expect.size > 0 && [...expect].every(([key, count]) => count > seen.get(key))
+        // Manche Suchfelder reagieren nicht auf die Eingabetaste: dann den Knopf daneben drücken
+        const pressButton = () => search.element.evaluate(el => {
+            const scope = el.closest('form') || el.parentElement?.parentElement || document
+            scope.querySelector('button[type=submit], input[type=submit], button')?.click()
+        }).catch(() => {})
         await page.keyboard.press('Enter')
-        await Promise.race([page.waitForNavigation({ timeout: 6000 }).catch(() => {}), sleep(1500)])
-        await settle(page, learn ? 12000 : 8000)
-        if (pending.length === before) {
-            await search.element.evaluate(el => {
-                const scope = el.closest('form') || el.parentElement?.parentElement || document
-                scope.querySelector('button[type=submit], input[type=submit], button')?.click()
-            }).catch(() => {})
-            await settle(page, 8000)
+        if (!learn && expect.size) {
+            const started = Date.now()
+            const end = Math.min(started + 15000, deadline)
+            let pressed = false
+            while (!arrived() && Date.now() < end) {
+                if (!pressed && Date.now() - started > 2500 && pending.length === before) { pressed = true; await pressButton() }
+                await sleep(150)
+            }
+            // Antwort zu Ende lesen; Suchfelder schicken manchmal gleich eine zweite hinterher
+            await sleep(600)
+        } else {
+            await Promise.race([page.waitForNavigation({ timeout: 6000 }).catch(() => {}), sleep(1500)])
+            await settle(page, learn ? 12000 : 8000)
+            if (pending.length === before) {
+                await pressButton()
+                await settle(page, 8000)
+            }
         }
         if (learn) await sleep(1500)
+        await shot(page, 'treffer')
         html = await page.content()
     } catch (e) {
+        await shot(page, 'fehler')
         await collect()
         throw e
     }
     await collect()
     await finish({ ok: true, html: html.slice(0, 4_000_000), url: page.url() })
 } catch (e) {
+    // Hat das Portal den Lauf als automatischen Zugriff abgewiesen, ist das die Ursache — nicht das fehlende Feld
+    if (blocked && e.status !== 'login_failed') {
+        await finish({ ok: false, status: 'bot_blocked', message: 'Das Portal weist automatische Abfragen ab (Schutz gegen Roboter).' })
+    }
     await finish({ ok: false, status: e.status || 'browser_error', message: e.status ? e.message : 'Der Ablauf im Browser ist gescheitert: ' + String(e.message || e).split('\n')[0] })
 }

@@ -21,7 +21,13 @@
  *
  * Außerdem läuft hier der lernende Spamfilter des E-Mail-Clients
  * (backend/api/email/spam.php): Neue Nachrichten im Posteingang werden beurteilt
- * und Spam sofort in den Spamordner verschoben.
+ * und Spam sofort in den Spamordner verschoben. Danach sortieren die Filterregeln
+ * (backend/api/email/rules.php), was kein Spam war.
+ *
+ * Die weiteren E-Mail-Adressen der Firma (Firmenkonfiguration → E-Mail,
+ * beleg_quellen vom Typ Postfach mit eigenen Zugangsdaten) werden genauso
+ * überwacht wie das Firmenpostfach: Kontakthistorie, Auftragsbestätigung,
+ * Spamfilter, Filterregeln. Sie stehen alle im E-Mail-Programm.
  *
  * Gleiche Postfächer in mehreren Mandanten werden nur einmal überwacht (IMAP-
  * Server begrenzen die Verbindungen je Konto). Server ohne IDLE werden alle
@@ -43,6 +49,7 @@ if (php_sapi_name() !== 'cli') {
 require_once dirname(__DIR__) . '/api/error.php';
 require_once dirname(__DIR__) . '/api/config.php';
 require_once dirname(__DIR__) . '/api/database.php';
+require_once dirname(__DIR__) . '/api/lib/secrets.php';
 require_once dirname(__DIR__) . '/api/email/imap.class.php';
 require_once dirname(__DIR__) . '/api/email/spam.php';
 require_once dirname(__DIR__) . '/api/email/rules.php';
@@ -160,7 +167,8 @@ class EmailEingangDienst {
 
     /**
      * Eingerichtete Postfächer eines Mandanten wie _getEmailConfig(): Firmenkonto,
-     * dazu je Mitarbeiter mit eigenen Werten das zusammengeführte Konto
+     * dazu je Mitarbeiter mit eigenen Werten das zusammengeführte Konto. Außerdem die
+     * weiteren E-Mail-Adressen der Firma (sie stehen alle im E-Mail-Programm).
      * @return array<string, array> "host:port|benutzer" → Konfiguration
      */
     private function accounts(PDO $pdo): array {
@@ -183,10 +191,36 @@ class EmailEingangDienst {
                 'port' => (int)($c['email_imap_port'] ?? 993),
                 'encryption' => $c['email_imap_encryption'] ?? 'ssl',
                 'username' => $c['email_username'] ?? '',
-                'password' => $c['email_password'] ?? '',
+                // Eigene Postfächer der Mitarbeiter liegen verschlüsselt (wie emailPasswordPlain in mailer.php)
+                'password' => str_starts_with((string)($c['email_password'] ?? ''), 'enc:')
+                    ? secretDecrypt(substr($c['email_password'], 4)) : (string)($c['email_password'] ?? ''),
             ];
             if ($cfg['host'] === '' || $cfg['username'] === '' || $cfg['password'] === '') continue;
             $result[strtolower($cfg['host']) . ':' . $cfg['port'] . '|' . strtolower($cfg['username'])] = $cfg;
+        }
+
+        // Weitere E-Mail-Adressen der Firma (wie EMAIL_EXTRA_MAILBOX in mailer.php). Die
+        // Tabelle kommt mit dem crm-Upstall — fehlt sie, bleibt es bei den Konten oben.
+        if ($pdo->query("SELECT to_regclass('public.beleg_quellen') IS NOT NULL")->fetchColumn()) {
+            $rows = $pdo->query(
+                "SELECT config, secret FROM beleg_quellen
+                  WHERE type = 'imap' AND active
+                    AND COALESCE(config->>'use_company_mailbox', 'false') NOT IN ('true', '1')
+                  ORDER BY id"
+            )->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as $r) {
+                $c = json_decode($r['config'] ?? '{}', true) ?: [];
+                $cfg = [
+                    'host' => trim((string)($c['host'] ?? '')),
+                    'port' => (int)($c['port'] ?? 993) ?: 993,
+                    'encryption' => $c['encryption'] ?? 'ssl',
+                    'username' => (string)($c['username'] ?? ''),
+                    'password' => secretDecrypt($r['secret'] ?? ''),
+                ];
+                if ($cfg['host'] === '' || $cfg['username'] === '' || $cfg['password'] === '') continue;
+                // Dasselbe Postfach als Firmen- oder Mitarbeiterkonto geht vor
+                $result[strtolower($cfg['host']) . ':' . $cfg['port'] . '|' . strtolower($cfg['username'])] ??= $cfg;
+            }
         }
         return $result;
     }

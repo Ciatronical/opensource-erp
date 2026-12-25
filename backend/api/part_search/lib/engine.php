@@ -13,6 +13,8 @@
 const PART_SEARCH_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36';
 const PART_SEARCH_MAX_REDIRECTS = 8;
 const PART_SEARCH_MAX_BODY      = 6 * 1024 * 1024;
+// Kopfzeilen, die eine Weiterleitung an einen anderen Host oder Port mitnimmt (alles andere fällt weg)
+const PART_SEARCH_FOREIGN_HEADERS = ['accept', 'accept-language'];
 
 /** Fehler eines einzelnen Abrufs; status landet in part_search_sources_lxcars.last_status */
 class PartSearchError extends RuntimeException {
@@ -116,6 +118,7 @@ function partSearchAbsoluteUrl(string $base, string $location): string {
  * Ein Generator liefert je Schritt entweder eine HTTP-Anfrage
  * (['url', 'method', 'headers', 'body']) oder einen Prozess (['process' => [...]],
  * siehe partSearchBrowserProcess) und erhält die Antwort als Array zurück.
+ * Mit ['forget_cookies' => true] verwirft er die Cookies seiner Sitzung.
  * Sein Rückgabewert ist das Ergebnis der Quelle.
  *
  * @param array $jobs Schlüssel => ['run' => Generator, 'timeout' => Sekunden, 'cookies' => string[]]
@@ -149,6 +152,11 @@ function partSearchRunAll(array $jobs, callable $onDone, ?callable $cancelled = 
         $s = &$state[$key];
         try {
             if ($step) $step($s['run']);
+            // Neue Anmeldung von vorn: die Cookies der abgelaufenen Sitzung zählen nicht mehr
+            while ($s['run']->valid() && !empty($s['run']->current()['forget_cookies'])) {
+                curl_setopt($s['handle'], CURLOPT_COOKIELIST, 'ALL');
+                $s['run']->send(true);
+            }
             if (!$s['run']->valid()) {
                 unset($s);
                 $finish($key, $state[$key]['run']->getReturn(), null);
@@ -195,7 +203,8 @@ function partSearchRunAll(array $jobs, callable $onDone, ?callable $cancelled = 
                 $response = partSearchReceive($state[$key], $request);
                 // Weiterleitungen selbst verfolgen: jedes Ziel wird geprüft
                 $location = $response['headers']['location'] ?? '';
-                if ($response['status'] >= 300 && $response['status'] < 400 && $location !== ''
+                // Die Anfrage an die KI (no_redirect) folgt gar keiner Weiterleitung: ihr Schlüssel geht nur an die eine Adresse
+                if ($response['status'] >= 300 && $response['status'] < 400 && $location !== '' && empty($request['no_redirect'])
                     && $state[$key]['redirects'] < PART_SEARCH_MAX_REDIRECTS) {
                     $state[$key]['redirects']++;
                     $next = ['url' => partSearchAbsoluteUrl($request['url'], $location), 'headers' => $request['headers'] ?? []];
@@ -204,9 +213,11 @@ function partSearchRunAll(array $jobs, callable $onDone, ?callable $cancelled = 
                     } else {
                         unset($next['headers']['content-type']);
                     }
-                    // Anmeldedaten im Kopf gehen nicht an einen fremden Server
-                    if (parse_url($next['url'], PHP_URL_HOST) !== parse_url($request['url'], PHP_URL_HOST)) {
-                        unset($next['headers']['authorization']);
+                    // An einen anderen Ursprung (Schema, Host oder Port) gehen weder Körper noch Zugangsangaben: nur die Kopfzeilen der Erlaubnisliste
+                    // bleiben (alles andere kann ein Schlüssel sein, gleich wie die Zeile heißt), und die Anfrage wird zum einfachen Abruf
+                    if (partSearchOrigin($next['url']) !== partSearchOrigin($request['url'])) {
+                        $next['headers'] = array_filter($next['headers'], fn($name) => in_array(strtolower((string)$name), PART_SEARCH_FOREIGN_HEADERS, true), ARRAY_FILTER_USE_KEY);
+                        unset($next['method'], $next['body']);
                     }
                     try {
                         partSearchSend($multi, $state[$key], $next);
@@ -236,6 +247,13 @@ function partSearchRunAll(array $jobs, callable $onDone, ?callable $cancelled = 
         if ($state && curl_multi_select($multi, 0.1) === -1) usleep(50000);
     }
     curl_multi_close($multi);
+}
+
+/** Schema, Host und Port einer Adresse (klein geschrieben, Standardport ergänzt): Zugangsdaten gelten nur für genau diesen Ursprung */
+function partSearchOrigin(string $url): string {
+    $parts = parse_url($url) ?: [];
+    $scheme = strtolower($parts['scheme'] ?? 'http');
+    return $scheme.'://'.strtolower($parts['host'] ?? '').':'.($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
 }
 
 /** Hängt eine Anfrage an den Verteiler */

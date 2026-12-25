@@ -173,7 +173,7 @@ BEGIN
      ORDER BY t.valid_from DESC LIMIT 1;
     IF NOT FOUND THEN
         SELECT * INTO v_t FROM loan_terms_immo t WHERE t.loan_id = p_loan_id ORDER BY t.valid_from LIMIT 1;
-        IF NOT FOUND THEN PERFORM immo_raise('no_term', 'Kein Konditionsabschnitt vorhanden', jsonb_build_object('loan_id', p_loan_id)); END IF;
+        IF NOT FOUND THEN PERFORM immo_raise('no_term', 'Zum Darlehen sind noch keine Konditionen erfasst', jsonb_build_object('loan_id', p_loan_id)); END IF;
     END IF;
     v_interval_code := COALESCE(v_t.instalment_interval_code, 'monthly');
     SELECT b.months INTO v_months FROM billing_intervals_immo b WHERE b.code = v_interval_code;
@@ -204,7 +204,7 @@ BEGIN
             END IF;
         END IF;
         IF v_t.rate_nominal IS NULL THEN
-            PERFORM immo_raise('term_incomplete', 'Der Sollzins des Konditionsabschnitts fehlt', jsonb_build_object('term_id', v_t.id, 'field', 'rate_nominal'));
+            PERFORM immo_raise('term_incomplete', 'In den Konditionen fehlt der Sollzins', jsonb_build_object('term_id', v_t.id, 'field', 'rate_nominal'));
         END IF;
         SELECT * INTO v_rt FROM repayment_types_immo r WHERE r.code = COALESCE(v_t.repayment_type_code, 'annuity');
         SELECT * INTO v_im FROM interest_methods_immo m WHERE m.code = COALESCE(v_t.interest_method_code, 'thirty_360');
@@ -937,7 +937,7 @@ DECLARE
     v_id  bigint;
 BEGIN
     IF EXISTS (SELECT 1 FROM depreciation_entries_immo e WHERE e.base_id = p_base_id AND e.tax_year = p_year AND e.is_final) THEN
-        PERFORM immo_raise('year_locked', 'Dieses Jahr ist bereits festgeschrieben', jsonb_build_object('base_id', p_base_id, 'year', p_year));
+        PERFORM immo_raise('year_locked', 'Dieses Jahr ist bereits abgeschlossen', jsonb_build_object('base_id', p_base_id, 'year', p_year));
     END IF;
     DELETE FROM depreciation_entries_immo WHERE base_id = p_base_id AND tax_year = p_year AND NOT COALESCE(is_final, false);
     v_l := immo_p4_depr_line(p_base_id, p_year);
@@ -974,7 +974,7 @@ BEGIN
     SELECT ao.building_id INTO v_bld FROM acquisition_objects_immo ao WHERE ao.acquisition_id = v_acq AND ao.building_id IS NOT NULL ORDER BY ao.id LIMIT 1;
     SELECT ao.plot_id INTO v_plot FROM acquisition_objects_immo ao WHERE ao.acquisition_id = v_acq AND ao.plot_id IS NOT NULL ORDER BY ao.id LIMIT 1;
     IF v_bld IS NULL AND v_plot IS NULL THEN
-        PERFORM immo_raise('no_object', 'Dem Erwerb ist kein Haus und kein Grundstück zugeordnet', jsonb_build_object('acquisition_id', v_acq));
+        PERFORM immo_raise('no_object', 'Zum Kauf ist weder ein Haus noch ein Grundstück angegeben', jsonb_build_object('acquisition_id', v_acq));
     END IF;
     IF v_cy IS NULL AND v_bld IS NOT NULL THEN SELECT b.year_built INTO v_cy FROM buildings_immo b WHERE b.id = v_bld; END IF;
     IF EXISTS (SELECT 1 FROM depreciation_bases_immo d WHERE d.acquisition_id = v_acq) THEN

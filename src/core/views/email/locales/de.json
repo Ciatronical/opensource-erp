@@ -6,6 +6,11 @@
         "drafts": "Entwürfe",
         "trash": "Papierkorb",
         "folders": "Ordner",
+        "accounts": {
+            "title": "Postfächer",
+            "own": "Mein Postfach",
+            "main": "Hauptpostfach"
+        },
         "compose": {
             "new": "Neue E-Mail",
             "title": {
@@ -106,6 +111,12 @@
         "remoteShow": "Bilder anzeigen",
         "remoteAlways": "Immer für diesen Absender",
         "download": "Herunterladen",
+        "scan": {
+            "button": "An Fahrzeugscheinscanner übergeben",
+            "success": "Fahrzeugschein erkannt",
+            "successPlate": "Fahrzeugschein erkannt: {plate}",
+            "error": "Der Anhang konnte nicht gescannt werden"
+        },
         "undo": "Rückgängig",
         "show": "Anzeigen",
         "undone": "Rückgängig gemacht",

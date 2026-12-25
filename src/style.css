@@ -367,6 +367,12 @@ body,
     z-index: 99000 !important;
 }
 
+/* Rückfrage mit mehreren Zeilen (alerts.question mit keepLines): Zeilenwechsel im Text bleiben sichtbar */
+.swal2-html-container.oserp-swal-lines {
+    white-space: pre-line;
+    text-align: left;
+}
+
 /* Einblendungen (Toasts) laufen nicht über SweetAlert2, sondern über
    core/components/toast-stack.vue — Stile dort. */
 

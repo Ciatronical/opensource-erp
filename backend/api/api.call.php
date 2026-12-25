@@ -86,6 +86,14 @@ if(isset($data['action'])) {
             require_once __DIR__.'/shop/lib/autorun.php';
             shopAutoRun(DbhCompany::begin());
         }
+
+        // Hat die Aktion Bargeld gebucht, sichert die TSE den Vorgang jetzt ab.
+        // Geladen ist der Abgleich nur in Modulen, die Kassenkonten bebuchen
+        // (backend/api/lib/tse/tse.php).
+        if (!$setupMode && function_exists('tseAutoSync') && class_exists('DbhCompany', false)
+            && DbhCompany::connected()) {
+            tseAutoSync(DbhCompany::begin(), $data);
+        }
     }
     catch (PDOException $e) {
         header('Content-Type: application/json');

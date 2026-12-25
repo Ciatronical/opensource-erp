@@ -609,22 +609,88 @@ function acknowledgeAllEvents($data) {
 // ============================================================================
 
 /**
+ * Sind Arbeitszeit-Regeln und Testbetrieb in dieser Firmendatenbank schon vorhanden?
+ *
+ * Die Spalten camera_rule.business_hours und debug_until sowie die Funktionen dazu kommen mit
+ * dem Schema-Update bei der nächsten Anmeldung. Bis dahin liefert getRules die Liste ohne sie.
+ *
+ * @param ApiDatabase $db Offene Verbindung
+ * @return bool true, wenn Spalten und Funktionen vorhanden sind
+ */
+function _cameraRuleTimeSchemaReady($db): bool {
+    static $ready = null;
+    if ($ready === null) {
+        $row = $db->getOne("
+            SELECT ((SELECT count(*) FROM information_schema.columns
+                      WHERE table_schema = 'public' AND table_name = 'camera_rule'
+                        AND column_name IN ('business_hours', 'debug_until')) = 2
+                AND (SELECT count(DISTINCT proname) FROM pg_proc
+                      WHERE proname IN ('camera_rule_block_reason', 'camera_rule_claim', 'company_business_hours')
+                        AND pronamespace = 'public'::regnamespace) = 3)::int AS ready
+        ");
+        $ready = (int)($row['ready'] ?? 0) === 1;
+    }
+    return $ready;
+}
+
+/**
  * Alle Regeln laden
+ *
+ * Je Regel zusätzlich: debug_active (Testbetrieb läuft), block_reason (warum die Regel gerade
+ * nicht gilt: weekday, holiday, business_hours, time_window; leer = sie gilt) und
+ * business_from/business_to (Arbeitszeit der Firma aus der Konfiguration).
  *
  * @param array $data (keine Parameter nötig)
  * @testdata {}
  */
 function getRules($data) {
     $db = DbhCompany::begin();
-    $rules = $db->getAll("
-        SELECT r.*,
-            c.name AS camera_name,
-            z.name AS zone_name
-        FROM camera_rule r
-        LEFT JOIN camera c ON c.id = r.camera_id
-        LEFT JOIN camera_zone z ON z.id = r.zone_id
-        ORDER BY r.name
-    ");
+    // Vollständige Liste: mit Schaltgerät, Arbeitszeit der Firma, Testbetrieb und dem Grund,
+    // warum die Regel in diesem Augenblick nicht gilt (block_reason, NULL = sie gilt)
+    if (_cameraRuleTimeSchemaReady($db)) {
+        $rules = $db->getAll("
+            SELECT r.*,
+                c.name AS camera_name,
+                z.name AS zone_name,
+                d.name AS device_name,
+                (r.debug_until > LOCALTIMESTAMP) IS TRUE AS debug_active,
+                camera_rule_block_reason(r) AS block_reason,
+                to_char(b.time_from, 'HH24:MI') AS business_from,
+                to_char(b.time_to, 'HH24:MI') AS business_to
+            FROM camera_rule r
+            CROSS JOIN company_business_hours() b
+            LEFT JOIN camera c ON c.id = r.camera_id
+            LEFT JOIN camera_zone z ON z.id = r.zone_id
+            LEFT JOIN camera_device d ON d.id = r.device_id
+            ORDER BY r.name
+        ");
+    } elseif (_cameraDeviceSchemaReady($db)) {
+        // Schema-Update mit Arbeitszeit und Testbetrieb steht noch aus: Liste ohne diese Angaben
+        $rules = $db->getAll("
+            SELECT r.*,
+                c.name AS camera_name,
+                z.name AS zone_name,
+                d.name AS device_name
+            FROM camera_rule r
+            LEFT JOIN camera c ON c.id = r.camera_id
+            LEFT JOIN camera_zone z ON z.id = r.zone_id
+            LEFT JOIN camera_device d ON d.id = r.device_id
+            ORDER BY r.name
+        ");
+    } else {
+        // Ohne die Tabellen der Schaltgeräte (Schema-Update noch nicht gelaufen) dieselbe Liste ohne Gerät
+        $rules = $db->getAll("
+            SELECT r.*,
+                c.name AS camera_name,
+                z.name AS zone_name,
+                NULL::int AS device_id,
+                NULL::text AS device_name
+            FROM camera_rule r
+            LEFT JOIN camera c ON c.id = r.camera_id
+            LEFT JOIN camera_zone z ON z.id = r.zone_id
+            ORDER BY r.name
+        ");
+    }
     foreach ($rules as &$rule) {
         $rule['action_config'] = json_decode($rule['action_config'], true) ?: [];
         $rule['labels'] = _pgArrayToPhp($rule['labels']);
@@ -644,8 +710,10 @@ function getRules($data) {
  * @param array $data['time_from'] Zeitfenster von (optional)
  * @param array $data['time_to'] Zeitfenster bis (optional)
  * @param array $data['days_of_week'] Wochentage als Array (0=So, 1=Mo, ..., 6=Sa)
+ * @param array $data['business_hours'] true = statt der Uhrzeiten gilt die Arbeitszeit der Firma, nicht an Feiertagen
  * @param array $data['min_score'] Mindest-Score
- * @param array $data['rule_action'] Aktionstyp (notify, whatsapp, email, log) — nicht 'action', das ist der Name der API-Funktion
+ * @param array $data['rule_action'] Aktionstyp (notify, whatsapp, email, log, switch_device) — nicht 'action', das ist der Name der API-Funktion
+ * @param array $data['device_id'] Schaltgerät (Pflicht bei switch_device, sonst wird NULL gespeichert); switch_device erlaubt nur labels = ["headlight_flash"]
  * @param array $data['action_config'] JSON-Konfiguration
  * @param array $data['active'] Aktiv
  * @param array $data['cooldown_seconds'] Cooldown in Sekunden
@@ -658,6 +726,22 @@ function saveRule($data) {
     $daysOfWeek = _phpArrayToPg($data['days_of_week'] ?? [0,1,2,3,4,5,6]);
     $actionConfig = json_encode($data['action_config'] ?? []);
 
+    // Die Spalten device_id und business_hours kommen mit dem Schema-Update (läuft bei der nächsten Anmeldung)
+    if (!_cameraDeviceSchemaReady($db) || !_cameraRuleTimeSchemaReady($db)) {
+        return resultInfo(false, 'DEVICE_SCHEMA_MISSING', _cameraDeviceSchemaMissingText());
+    }
+
+    $rule_action = $data['rule_action'] ?? 'notify';
+    $device_id = null;
+    if ($rule_action === 'switch_device') {
+        $device_id = !empty($data['device_id']) ? (int)$data['device_id'] : null;
+        if ($device_id === null) return resultInfo(false, 'RULE_DEVICE_REQUIRED', 'Für die Aktion „Gerät schalten“ muss ein Gerät gewählt werden');
+        // Ein Tor darf nur auf die Lichthupe öffnen: leere oder gewöhnliche Labels würden bei jedem Erkennungsereignis schalten
+        if (array_values((array)($data['labels'] ?? [])) !== ['headlight_flash']) {
+            return resultInfo(false, 'RULE_LABEL_INVALID', 'Die Aktion „Gerät schalten“ ist nur mit dem Objekttyp „Lichthupe“ erlaubt');
+        }
+    }
+
     $params = [
         ':name' => $data['name'],
         ':camera_id' => !empty($data['camera_id']) ? $data['camera_id'] : null,
@@ -666,8 +750,10 @@ function saveRule($data) {
         ':time_from' => !empty($data['time_from']) ? $data['time_from'] : null,
         ':time_to' => !empty($data['time_to']) ? $data['time_to'] : null,
         ':days_of_week' => $daysOfWeek,
+        ':business_hours' => filter_var($data['business_hours'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 't' : 'f',
         ':min_score' => $data['min_score'] ?? 0.7,
-        ':action' => $data['rule_action'] ?? 'notify',
+        ':action' => $rule_action,
+        ':device_id' => $device_id,
         ':action_config' => $actionConfig,
         ':active' => ($data['active'] ?? true) ? 't' : 'f',
         ':cooldown_seconds' => $data['cooldown_seconds'] ?? 300,
@@ -679,8 +765,8 @@ function saveRule($data) {
             UPDATE camera_rule SET
                 name = :name, camera_id = :camera_id, zone_id = :zone_id,
                 labels = :labels, time_from = :time_from, time_to = :time_to,
-                days_of_week = :days_of_week, min_score = :min_score,
-                action = :action, action_config = :action_config,
+                days_of_week = :days_of_week, business_hours = :business_hours, min_score = :min_score,
+                action = :action, device_id = :device_id, action_config = :action_config,
                 active = :active, cooldown_seconds = :cooldown_seconds,
                 mtime = NOW()
             WHERE id = :id
@@ -688,14 +774,52 @@ function saveRule($data) {
     } else {
         $db->execute("
             INSERT INTO camera_rule (name, camera_id, zone_id, labels,
-                time_from, time_to, days_of_week, min_score,
-                action, action_config, active, cooldown_seconds)
+                time_from, time_to, days_of_week, business_hours, min_score,
+                action, device_id, action_config, active, cooldown_seconds)
             VALUES (:name, :camera_id, :zone_id, :labels,
-                :time_from, :time_to, :days_of_week, :min_score,
-                :action, :action_config, :active, :cooldown_seconds)
+                :time_from, :time_to, :days_of_week, :business_hours, :min_score,
+                :action, :device_id, :action_config, :active, :cooldown_seconds)
         ", $params);
     }
     resultInfo(true);
+}
+
+/**
+ * Testbetrieb einer Regel ein- oder ausschalten
+ *
+ * Im Testbetrieb gilt die Regel immer: Wochentage, Uhrzeiten, Arbeitszeit und Feiertage zählen
+ * nicht, die Wartezeit schon. Er endet von selbst. mtime bleibt absichtlich stehen: der
+ * Kamera-Dienst liest den Testbetrieb bei jeder Auslösung frisch und muss dafür nicht neu laden.
+ *
+ * @param array $data['id'] Regel-ID
+ * @param array $data['mode'] off = beenden, minutes = für $data['minutes'] Minuten, today = bis Mitternacht
+ * @param array $data['minutes'] Dauer in Minuten bei mode = minutes (1 bis 10080)
+ * @testdata {"id": 1, "mode": "minutes", "minutes": 120}
+ */
+function setRuleDebug($data) {
+    $db = DbhCompany::begin();
+    if (!_cameraRuleTimeSchemaReady($db)) {
+        return resultInfo(false, 'DEVICE_SCHEMA_MISSING', _cameraDeviceSchemaMissingText());
+    }
+    $mode = (string)($data['mode'] ?? '');
+    if (!in_array($mode, ['off', 'minutes', 'today'], true)) {
+        return resultInfo(false, 'RULE_DEBUG_MODE_INVALID', 'Unbekannte Angabe für den Testbetrieb');
+    }
+    $row = $db->getOne("
+        UPDATE camera_rule
+           SET debug_until = CASE CAST(:mode AS TEXT)
+                   WHEN 'minutes' THEN LOCALTIMESTAMP + CAST(:minutes AS INTEGER) * INTERVAL '1 minute'
+                   WHEN 'today' THEN date_trunc('day', LOCALTIMESTAMP) + INTERVAL '1 day'
+               END
+         WHERE id = :id
+        RETURNING id, debug_until, (debug_until > LOCALTIMESTAMP) IS TRUE AS debug_active
+    ", [
+        ':id' => (int)($data['id'] ?? 0),
+        ':mode' => $mode,
+        ':minutes' => max(1, min(10080, (int)($data['minutes'] ?? 120))),
+    ]);
+    if (!$row) return resultInfo(false, 'RULE_NOT_FOUND', 'Regel nicht gefunden');
+    resultInfo(true, '', ['rule' => $row]);
 }
 
 /**

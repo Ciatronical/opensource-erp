@@ -63,6 +63,15 @@ const crmDefaultsConfig = [
 
     { name: "list_limit", type: "input", inputType: "number", size: 10, label: "crm_fields.listLimit", tooltip: "crm_fields.listLimit_help" },
 
+    { name: "phone_forwarding", type: "headline", icon: "mdi-phone-forward-outline", label: "ConfigView.phoneForwarding.title", help: "ConfigView.phoneForwarding.intro", component: "phone-forwarding", keywords: ["weiterleitung", "rufumleitung", "umleitung", "handy", "mobil", "feierabend", "wochenende", "urlaub", "betriebsferien", "forwarding", "asterisk", "leitung", "klingeldauer", "ansage", "ansagetext", "anrufbeantworter"] },
+
+    { name: "phone_holidays", type: "headline", icon: "mdi-calendar-star", label: "ConfigView.phoneHolidays.title", help: "ConfigView.phoneHolidays.intro", keywords: ["feiertag", "feiertage", "bundesland", "heiligabend", "silvester", "weihnachten", "ostern", "brückentag", "holiday"] },
+
+    { name: "holiday_region", type: "dynamic-select", source: "holidayRegions", clearable: false, default: "", label: "ConfigView.phoneHolidays.region", tooltip: "ConfigView.phoneHolidays.regionHelp" },
+    { name: "phone_holidays_list", type: "component", component: "phone-holidays" },
+
+    { name: "phone_sip", type: "headline", icon: "mdi-phone-voip", label: "ConfigView.phoneSip.title", help: "ConfigView.phoneSip.intro", component: "phone-sip", keywords: ["sip", "leitung", "amt", "nebenstelle", "telefon", "fritzbox", "registrierung", "zugang", "passwort", "asterisk"] },
+
     { name: "phoneintegration", type: "headline", icon: "mdi-phone-outline", keywords: ["telefon", "anruf", "asterisk", "tapi"], label: "crm_fields.phoneIntegration" },
 
     { name: "external_contexts", type: "input", size: 60, label: "crm_fields.externalContexts", tooltip: "crm_fields.externalContexts_help" },
@@ -258,6 +267,8 @@ const crmDefaultsConfig = [
     { name: "email_credentials", type: "headline", icon: "mdi-account-key-outline", label: "crm_fields.emailCredentials" },
 
     { name: "email_address", type: "input", inputType: "email", size: 60, label: "crm_fields.emailAddress", tooltip: "crm_fields.emailAddress_help" },
+    // Name des Hauptpostfachs im E-Mail-Programm (leer = die Adresse)
+    { name: "email_account_name", type: "input", size: 60, keywords: ["postfachname", "bezeichnung", "hauptpostfach", "zentrale"], label: "crm_fields.emailAccountName", tooltip: "crm_fields.emailAccountName_help" },
     { name: "email_username", type: "input", size: 60, label: "crm_fields.emailUsername", tooltip: "crm_fields.emailUsername_help" },
     { name: "email_password", type: "password", size: 60, label: "crm_fields.emailPassword", tooltip: "crm_fields.emailPassword_help" },
     { name: "email_autoconfig", type: "component", component: "email-autoconfig" },
@@ -295,6 +306,9 @@ const crmDefaultsConfig = [
     },
     { name: "email_max_message_size_mb", type: "input", inputType: "number", size: 10, label: "crm_fields.emailMaxMessageSize", tooltip: "crm_fields.emailMaxMessageSize_help" },
     { name: "email_maxsize_detect", type: "component", component: "email-maxsize" },
+
+    // Weitere Postfächer der Firma (Rechnungseingang) — gespeichert als Belegquellen, siehe email-accounts.config.vue
+    { name: "email_accounts", type: "headline", icon: "mdi-email-multiple-outline", label: "ConfigView.emailAccounts.title", help: "ConfigView.emailAccounts.intro", component: "email-accounts", keywords: ["postfach", "weitere", "zusätzliche", "rechnungseingang", "eingangsrechnung", "e-rechnung", "erechnung", "xrechnung", "zugferd", "invoice", "mailbox", "sammelpostfach", "gemeinsames postfach", "info", "absender", "e-mail-programm", "shared mailbox"] },
 
     { name: "filemanager", type: "headline", icon: "mdi-folder-open-outline", keywords: ["datei", "dokumente", "upload", "office", "collabora"], label: "crm_fields.filemanager" },
 

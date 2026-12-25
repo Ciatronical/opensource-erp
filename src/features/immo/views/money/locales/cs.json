@@ -7,7 +7,6 @@
             "money_accounts": "/nemovitosti/penize/najemni-konta",
             "money_dunning": "/nemovitosti/penize/upominky",
             "money_outlook": "/nemovitosti/penize/vyhled",
-            "money_owner": "/nemovitosti/penize/vlastnik",
             "money_close": "/nemovitosti/penize/uzaverka",
             "money_account": "/nemovitosti/penize/najemni-konto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Nájemní konta",
                 "dunning": "Upomínky",
                 "outlook": "Výhled",
-                "owner": "Vlastník",
                 "close": "Uzávěrka"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Uloženo více, než bylo sjednáno",
                 "overdue_payment": "Splátka kauce po splatnosti",
                 "no_separate_account": "Žádný oddělený účet pro kauci"
-            },
-            "owner": {
-                "calc": "Vypočítat",
-                "calculated": "Vyúčtování vypočteno.",
-                "closing": "Konečný stav",
-                "cost": "Náklady",
-                "fee": "Honorář správce",
-                "fee_basis": "Základ výpočtu",
-                "fee_calc": "Vypočítat honorář",
-                "fee_contract": "Smlouva o správě",
-                "fee_gross": "Brutto",
-                "fee_hint": "Honorář se řídí uloženou smlouvou o správě.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Pro tohoto vlastníka není uloženo žádné pravidlo honoráře.",
-                "fee_rate": "Sazba",
-                "fee_tax": "Daň z přidané hodnoty",
-                "fee_title": "Honorář správce",
-                "hint": "Vyúčtování shrnuje příjmy, náklady a honorář za určité období.",
-                "income": "Příjmy",
-                "none": "Zatím žádné vyúčtování pro vlastníka.",
-                "opening": "Počáteční stav",
-                "payout": "Výplata",
-                "statement": "Vyúčtování pro vlastníka",
-                "subtitle": "Vyúčtování a honorář pro vlastníka.",
-                "title": "Vyúčtování pro vlastníka",
-                "set_final": "Uzamknout",
-                "set_sent": "Označit jako odeslané",
-                "set_paid": "Označit jako vyplacené",
-                "final_title": "Uzamknout vyúčtování?",
-                "final_text": "Uzamknuté vyúčtování se již nemění (GoBD). Před pokračováním zkontrolujte období a částky."
             },
             "page_of": "{from}–{to} z {total}",
             "picker": {

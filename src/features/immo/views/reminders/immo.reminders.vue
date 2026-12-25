@@ -45,7 +45,7 @@
                             <template v-if="r.priority && r.priority !== 'normal'"> · {{ catLabel('priority_levels_immo', r.priority) }}</template>
                             <template v-if="r.snoozed_until"> · {{ t('immo.clarification.snoozed_until', { date: formatDate(r.snoozed_until) }) }}</template>
                         </span>
-                        <immo-ref-link v-if="target_of(r)" :entity_type="target_of(r).type" :entity_id="target_of(r).id" class="immo-rem__ref" />
+                        <immo-ref-link v-if="target_of(r)" :entity_type="target_of(r).type" :entity_id="target_of(r).id" :label="r.place || ''" class="immo-rem__ref" />
                     </div>
                     <div class="immo-rem__actions">
                         <v-btn v-if="r.source === 'deadlines_table'" size="small" variant="tonal" prepend-icon="mdi-check" @click="done(r)">{{ t('immo.reminder.done') }}</v-btn>

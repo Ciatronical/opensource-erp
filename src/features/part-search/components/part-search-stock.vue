@@ -11,12 +11,14 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps({ offer: { type: Object, required: true } })
+const props = defineProps({ offer: { type: Object, required: true }, qty: { type: Number, default: 1 } })
 const { t } = useI18n()
 
 const color = computed(() => ({ true: 'success', false: 'error' })[String(props.offer.available)] || 'grey')
 const text = computed(() => {
-    const { available, stock, availability, delivery } = props.offer
+    const { available, stock, availability, delivery, ownPart } = props.offer
+    // Eigener Bestand, der für die Menge nicht reicht
+    if (ownPart && available && Number(stock) < props.qty) return t('PartSearch.stock.only', { count: stock })
     const state = available && stock ? t('PartSearch.stock.count', { count: stock })
         : availability || t(`PartSearch.stock.${available === null ? 'unknown' : (available ? 'yes' : 'no')}`)
     return [state, delivery].filter(Boolean).join(', ')

@@ -86,6 +86,9 @@
             </v-col>
         </v-row>
 
+        <!-- TSE: Absicherung der Kasse, Tagesabschluss, DSFinV-K -->
+        <KasseTse v-if="selectedRegister" :tse="tse" :register="selectedRegister" :registers="registers" @changed="reloadTse" />
+
         <!-- Tabs -->
         <v-tabs v-if="selectedRegister" v-model="activeTab" color="primary" class="mb-4">
             <v-tab value="transactions" prepend-icon="mdi-book-open-variant">
@@ -196,6 +199,16 @@
 
                         <template #item.reference="{ item }">
                             <span class="text-body-2">{{ item.reference || '—' }}</span>
+                            <!-- Von der TSE abgesichert: Schild führt zum Kassenbeleg mit QR-Code -->
+                            <v-btn
+                                v-if="tse.signatureFor(item)"
+                                :icon="tseIcon(tse.signatureFor(item)).icon"
+                                :color="tseIcon(tse.signatureFor(item)).color"
+                                :title="t(tseIcon(tse.signatureFor(item)).title)"
+                                size="small"
+                                variant="text"
+                                @click.stop="tse.openReceipt(tse.signatureFor(item).id)"
+                            />
                         </template>
 
                         <template #item.description="{ item }">
@@ -648,6 +661,8 @@ import PeriodPicker from '../components/kasse.period-picker.component.vue'
 import SplitLines from '../components/split-lines.component.vue'
 import BookingDetailDialog from '../components/booking-detail-dialog.component.vue'
 import KasseSendDialog from '../components/kasse.send-dialog.component.vue'
+import KasseTse from '../components/kasse.tse.component.vue'
+import { useTse } from '../composables/useTse.js'
 import { newLine, linesError } from '../composables/useSplitLines.js'
 import * as alerts from '@/core/utils/alerts.js'
 import { openBase64Pdf, downloadBase64File } from '@/core/utils/download.js'
@@ -657,6 +672,26 @@ const { t } = useI18n()
 const route  = useRoute()
 const router = useRouter()
 const API_URL = '/api/banking/'
+
+// TSE der Kasse: Stand, Signaturen der angezeigten Zeilen, Tagesabschluss
+const tse = useTse()
+
+/**
+ * Symbol einer Kassenbuchzeile je nach Stand ihrer Absicherung.
+ *
+ * @param {object} signature Aufzeichnung der TSE (status: signed|failed|legacy)
+ * @returns {{icon: string, color: string|undefined, title: string}}
+ */
+function tseIcon(signature) {
+    if (signature.status === 'signed') return { icon: 'mdi-shield-check', color: 'success', title: 'KasseTse.row.signed' }
+    if (signature.status === 'failed') return { icon: 'mdi-shield-alert', color: 'error', title: 'KasseTse.row.failed' }
+    return { icon: 'mdi-shield-outline', color: undefined, title: 'KasseTse.row.legacy' }
+}
+
+/** Stand der TSE und Signaturen des angezeigten Zeitraums neu laden */
+function reloadTse() {
+    return tse.load(selectedRegisterId.value, fromDate.value, toDate.value)
+}
 
 /**
  * Fehlermeldung einer API-Antwort: Die lesbare Meldung steht im payload,
@@ -1037,6 +1072,8 @@ async function loadTransactions() {
             sumExpense.value      = p.sum_expense ?? 0
             documentsEnabled.value = !!p.documents_enabled
         }
+        // Jede Änderung am Kassenbuch lädt hier neu — der Signaturstand gleich mit
+        reloadTse()
     } finally {
         txLoading.value = false
     }

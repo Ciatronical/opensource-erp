@@ -54,7 +54,7 @@ DECLARE
     v_applies boolean; v_int integer; v_basis date; v_due date; v_src text; v_state text; v_reason text; v_lead integer; v_last date; v_rec record; v_alt boolean; v_region text;
     v_cnt jsonb; v_bld integer; v_m integer; v_d integer; v_y integer; v_cand date; v_mun text;
 BEGIN
-    IF p_building_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = p_building_id) THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF p_building_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = p_building_id) THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     FOR o IN SELECT ob.* FROM obligations_immo ob LEFT JOIN assets_immo ax ON ax.id = ob.asset_id
               WHERE ob.status_code = 'active' AND ob.valid_from <= p_as_of AND (ob.valid_to IS NULL OR ob.valid_to >= p_as_of)
                 AND (p_building_id IS NULL OR COALESCE(ob.building_id, ax.building_id, (SELECT un.building_id FROM units_immo un WHERE un.id = ob.unit_id)) = p_building_id) ORDER BY ob.id
@@ -201,7 +201,7 @@ DECLARE
     v_basement boolean; v_nper integer;
 BEGIN
     SELECT * INTO b FROM buildings_immo WHERE id = p_building_id;
-    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     IF p_inputs IS NOT NULL AND jsonb_typeof(p_inputs) NOT IN ('array', 'object', 'null') THEN PERFORM immo_raise('param', 'inputs muss eine Liste oder ein Objekt sein', jsonb_build_object('field', 'inputs')); END IF;
     IF p_inputs IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', jsonb_build_object('code', 'NO_CONSUMPTION_SOURCE', 'params', '{}'::jsonb)); END IF;
     IF jsonb_typeof(p_inputs) = 'array' THEN v_periods := p_inputs; ELSE v_periods := COALESCE(p_inputs -> 'periods', '[]'::jsonb); v_opt := p_inputs - 'periods'; END IF;
@@ -311,7 +311,7 @@ DECLARE
     b buildings_immo%ROWTYPE; v_n integer; v_max numeric; v_before date; v_req text := 'free'; v_items jsonb; v_exc boolean := false;
 BEGIN
     SELECT * INTO b FROM buildings_immo WHERE id = p_building_id;
-    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     SELECT COUNT(*) INTO v_n FROM units_immo u JOIN unit_types_immo t ON t.code = u.unit_type_code WHERE u.building_id = p_building_id AND COALESCE(t.counts_as_dwelling, false) AND u.valid_from <= p_as_of AND (u.valid_to IS NULL OR u.valid_to >= p_as_of);
     v_max := immo_p4_pnum('energy.demand_cert_max_dwellings', p_as_of); v_before := COALESCE(immo_p4_pdate('energy.demand_cert_application_before', p_as_of), NULLIF(immo_p4_ptext('energy.demand_cert_application_before', p_as_of), '')::date);
     IF v_n > 0 AND v_n < v_max AND b.year_built IS NOT NULL AND v_before IS NOT NULL AND b.year_built <= EXTRACT(year FROM v_before)::integer THEN
@@ -430,15 +430,15 @@ DECLARE
     v_warn jsonb := '[]'::jsonb; v_reg date; v_rd jsonb; v_reads jsonb := '[]'::jsonb; v_opt jsonb := COALESCE(p_options, '{}'::jsonb); v_stat text; v_returned integer[] := ARRAY[]::integer[]; v_key jsonb; v_occ text; v_cat text;
 BEGIN
     SELECT * INTO u FROM units_immo WHERE id = p_unit_id;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit_id)); END IF;
     SELECT * INTO k FROM handover_kinds_immo WHERE code = p_kind_code;
     IF NOT FOUND THEN PERFORM immo_raise('kind_not_found', 'Übergabeart nicht gefunden', jsonb_build_object('kind_code', p_kind_code)); END IF;
     IF p_handover_on IS NULL THEN PERFORM immo_raise('param', 'Übergabedatum fehlt', jsonb_build_object('field', 'handover_on')); END IF;
     IF p_contract_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM contract_objects_immo co WHERE co.contract_id = p_contract_id AND co.unit_id = p_unit_id AND co.valid_from <= p_handover_on AND (co.valid_to IS NULL OR co.valid_to >= p_handover_on)) THEN
-        PERFORM immo_raise('contract_unit_mismatch', 'Der Vertrag hat die Einheit nicht zum Übergabetag', jsonb_build_object('contract_id', p_contract_id, 'unit_id', p_unit_id));
+        PERFORM immo_raise('contract_unit_mismatch', 'Die Wohnung gehört am Übergabetag nicht zu diesem Vertrag', jsonb_build_object('contract_id', p_contract_id, 'unit_id', p_unit_id));
     END IF;
     IF EXISTS (SELECT 1 FROM handovers_immo h WHERE h.unit_id = p_unit_id AND h.kind_code = p_kind_code AND h.handover_on = p_handover_on AND h.status_code <> 'void') THEN
-        PERFORM immo_raise('duplicate_handover', 'Für diese Einheit gibt es am selben Tag schon eine Übergabe dieser Art', jsonb_build_object('unit_id', p_unit_id, 'kind_code', p_kind_code));
+        PERFORM immo_raise('duplicate_handover', 'Für diese Wohnung gibt es am selben Tag schon eine Übergabe dieser Art', jsonb_build_object('unit_id', p_unit_id, 'kind_code', p_kind_code));
     END IF;
     v_stat := CASE WHEN immo_pj_bool(v_opt, 'complete', false) THEN 'completed' ELSE 'draft' END;
     v_reg := CASE WHEN k.registration_notice_required THEN p_handover_on + COALESCE(k.registration_days, 14) END;
@@ -547,7 +547,7 @@ DROP TRIGGER IF EXISTS trg_energy_estimates_immo_guard ON energy_estimates_immo;
 CREATE TRIGGER trg_energy_estimates_immo_guard BEFORE INSERT OR UPDATE ON energy_estimates_immo FOR EACH ROW EXECUTE FUNCTION immo_guard_energy_estimate();
 CREATE OR REPLACE FUNCTION immo_guard_obligation_record() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM immo_raise('record_immutable', 'Erledigungen sind unveränderlich, Storno nur als neue Zeile mit Ergebnis skipped', NULL);
+    PERFORM immo_raise('record_immutable', 'Erledigte Einträge lassen sich nicht ändern; bitte stattdessen einen neuen Eintrag als übersprungen erfassen', NULL);
     RETURN NULL;
 END
 $$;

@@ -19,7 +19,8 @@
         "accountingEasymode": "Simple mode",
         "accountingEasymode_help": "Shows accounting in everyday wording: no debit and credit, no tax keys, only the work at hand. Switched off, the professional view appears. Can also be toggled directly in accounting.",
         "letters": "Letters",
-        "emailSignature": "Email signature and legal notice"
+        "emailSignature": "Email signature and legal notice",
+        "ownMailbox": "My mailbox"
     },
     "UserSignature": {
         "title": "Signature",
@@ -78,5 +79,47 @@
         },
         "loadFailed": "The signature could not be loaded.",
         "retry": "Try again"
+    },
+    "OwnMailbox": {
+        "none": "You have no mailbox of your own. In the email client you work in the company mailbox ({mailbox}).",
+        "noneUnnamed": "You have no mailbox of your own. In the email client you work in the company mailbox.",
+        "hint": "Your own mailbox appears in the email client as “My mailbox” next to the company mailboxes, and only you can see it. Invoices, reminders and other documents are still sent from the company mailbox.",
+        "active": "appears in the email client as “My mailbox”",
+        "add": "Set up my own mailbox",
+        "edit": "Edit",
+        "open": "Open",
+        "remove": "Remove",
+        "email": "Email address",
+        "emailInvalid": "Please enter a valid email address",
+        "password": "Mailbox password",
+        "passwordKeep": "Leave empty to keep the stored password",
+        "passwordRequired": "Please enter the mailbox password",
+        "server": "Server settings",
+        "serverAuto": "are detected automatically",
+        "detect": "Detect automatically",
+        "imapHost": "Incoming mail server (IMAP)",
+        "imapHostRequired": "Please enter the incoming mail server",
+        "smtpHost": "Outgoing mail server (SMTP)",
+        "smtpHostHint": "If left empty, the company's outgoing mail server is used.",
+        "smtpEncryption": "Outgoing encryption",
+        "port": "Port",
+        "encryption": "Encryption",
+        "encryptionNone": "unencrypted",
+        "username": "Username",
+        "stage": {
+            "detect": "Detecting server …",
+            "save": "Checking the login and saving …"
+        },
+        "serverNotFound": "The server for this address could not be detected automatically. Please enter the server settings by hand.",
+        "testFailed": "Logging in to the mailbox failed. Please check the password and the server settings.",
+        "checkAndSave": "Check and save",
+        "saveUnchecked": "Save without checking",
+        "saved": "Your mailbox has been set up",
+        "saveFailed": "The mailbox could not be saved",
+        "loadFailed": "Your mailbox could not be loaded",
+        "removeTitle": "Remove my mailbox",
+        "removeConfirm": "Remove “{address}”? You will then work in the company mailbox again. The emails in the mailbox are kept.",
+        "removed": "Mailbox removed",
+        "removeFailed": "The mailbox could not be removed"
     }
 }

@@ -1,14 +1,43 @@
 // backend/browser-extension/background.js
 //
-// Öffnet das Lieferantenportal in einem neuen Tab und schneidet dort — und nur
-// dort — den Datenverkehr mit, bis der Benutzer in der eingeblendeten Leiste
-// auf „Fertig“ klickt. Das Ergebnis geht ausschließlich an die OSERP-Seite,
-// die die Aufzeichnung gestartet hat.
+// Chrome und Edge (Firefox: firefox/background.js). Drei Aufgaben, jede in
+// einem eigenen Tab und nur dort:
+//   Aufzeichnen  Der Benutzer zeigt einmal vor, wie er beim Lieferanten sucht;
+//                mitgeschnitten wird, bis er in der Leiste auf „Fertig“ klickt.
+//   Suchen       Die Erweiterung schlägt eine Teilenummer im Portal nach, in dem
+//                der Benutzer angemeldet ist (Ablauf: search.js).
+//   Bestellen    Die Erweiterung legt Teile im Portal in den Warenkorb (Ablauf:
+//                cart.js). Kasse und Bestellen drückt sie nie.
+// Das Ergebnis geht ausschließlich an die OSERP-Seite, die es angefordert hat.
+
+importScripts('bar.js', 'pilot.js', 'search.js', 'cart.js')
 
 const MAX_BODY = 3_000_000
 const CHUNK = 4_000_000
 
 chrome.runtime.onConnect.addListener(port => {
+    if (port.name === 'search') {
+        const run = { started: false, cancelled: false }
+        port.onMessage.addListener(message => {
+            if (message.type !== 'search' || run.started) return
+            run.started = true
+            search(port, message.job || {}, run)
+        })
+        port.onDisconnect.addListener(() => { run.cancelled = true })
+        return
+    }
+    if (port.name === 'cart') {
+        const run = { started: false, cancelled: false }
+        port.onMessage.addListener(message => {
+            // Die Seite bricht ab: die Verbindung bleibt, damit das Ergebnis mit den bis dahin gelegten Zeilen noch ankommt
+            if (message.type === 'cancel') run.cancelled = true
+            if (message.type !== 'cart' || run.started) return
+            run.started = true
+            cart(port, message.job || {}, run)
+        })
+        port.onDisconnect.addListener(() => { run.cancelled = true })
+        return
+    }
     if (port.name !== 'record') return
     let stop = null
     port.onMessage.addListener(async message => {
@@ -23,56 +52,71 @@ chrome.runtime.onConnect.addListener(port => {
     port.onDisconnect.addListener(() => stop?.(false))
 })
 
-/** Leiste oben im Portal; läuft in einem abgeschotteten Bereich der Seite */
-function bar(texts) {
-    if (window.top !== window || document.getElementById('oserp-bar')) return
-    const host = document.createElement('div')
-    host.id = 'oserp-bar'
-    const root = host.attachShadow({ mode: 'closed' })
-    root.innerHTML = `
-        <style>
-            div { position: fixed; z-index: 2147483647; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 14px;
-                  align-items: center; padding: 12px 18px; border-radius: 10px; background: #1976d2; color: #fff;
-                  font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 4px 18px rgba(0,0,0,.35) }
-            button { border: 0; border-radius: 6px; padding: 8px 16px; font: 600 15px system-ui, sans-serif; cursor: pointer; background: #fff; color: #1976d2 }
-            button + button { background: transparent; color: #fff }
-        </style>
-        <div><span></span><button></button><button></button></div>`
-    const [done, cancel] = root.querySelectorAll('button')
-    root.querySelector('span').textContent = texts.hint
-    done.textContent = texts.done
-    cancel.textContent = texts.cancel
-    done.onclick = () => { done.textContent = texts.sending; window.oserpRecorder('done') }
-    cancel.onclick = () => window.oserpRecorder('cancel')
-    document.documentElement.append(host)
+/** Übergibt einen großen Text in Stücken; eine einzelne Nachricht darf nicht beliebig groß sein */
+function sendChunks(port, text) {
+    for (let i = 0; i < text.length; i += CHUNK) port.postMessage({ type: 'chunk', data: text.slice(i, i + CHUNK) })
 }
 
-async function record(port, url, texts) {
-    const tab = await chrome.tabs.create({ url: 'about:blank' })
-    const target = { tabId: tab.id }
+/**
+ * Schneidet den Datenverkehr eines Tabs über die Fernsteuerung des Browsers mit
+ *
+ * @param {number} tabId
+ * @param {{onBinding?: (payload: string) => void, onDetach?: () => void}} hooks Klick in der Leiste; Tab zu oder Mitschnitt in der Chrome-Leiste beendet
+ * @returns {Promise<{send: Function, stats: () => object, stop: (detached?: boolean) => Promise<object[]>}>}
+ */
+async function capture(tabId, hooks = {}) {
+    const target = { tabId }
     const send = (method, params) => chrome.debugger.sendCommand(target, method, params)
     const entries = new Map()
     const bodies = []
-    let finished = false
+    const open = new Set()
+    const hits = new Map()
+    // Abgeschickte Änderungen (alles außer GET) für cart.js: {host, path, status, to}; laufende nach Kennung.
+    // path: Pfad und Query der Anfrage; to: Ziel einer Weiterleitung (sonst leer)
+    const writes = []
+    const writing = new Map()
+    const pathOf = address => { try { const url = new URL(address); return url.pathname + url.search } catch { return '' } }
+    const written = (requestId, status, to = '') => {
+        const write = writing.get(requestId)
+        if (write) Object.assign(write, { status, to })
+        writing.delete(requestId)
+    }
+    let requests = 0
+    let last = Date.now()
+    let check = false
 
-    const script = `(${bar})(${JSON.stringify(texts)})`
-    const inject = `document.documentElement ? ${script} : addEventListener('DOMContentLoaded', () => ${script}); addEventListener('load', () => ${script})`
-
+    const applyResponse = (entry, response) => {
+        if (entry) Object.assign(entry, { status: response.status, mime: response.mimeType || '' })
+        // Das Portal verlangt eine Sicherheitsprüfung
+        if (Object.keys(response.headers || {}).some(name => name.toLowerCase() === 'cf-mitigated')) check = true
+    }
     const onEvent = (source, method, params) => {
-        if (source.tabId !== tab.id) return
-        if (method === 'Runtime.bindingCalled' && params.name === 'oserpRecorder') stop(params.payload === 'done')
+        if (source.tabId !== tabId) return
+        if (method === 'Runtime.bindingCalled' && params.name === 'oserpRecorder') hooks.onBinding?.(params.payload)
         if (method === 'Network.requestWillBeSent') {
             // Weiterleitung: der bisherige Eintrag ist fertig, die Kennung wird wiederverwendet
             const previous = entries.get(params.requestId)
+            if (params.redirectResponse) written(params.requestId, params.redirectResponse.status, pathOf(params.request.url))
             if (previous && params.redirectResponse) {
                 applyResponse(previous, params.redirectResponse)
+                // Ziel der Weiterleitung: dort steht nach manchen Anmeldungen das Token hinter „#“
+                previous.location = Object.entries(params.redirectResponse.headers || {}).find(([name]) => name.toLowerCase() === 'location')?.[1] || ''
                 entries.delete(params.requestId)
                 entries.set(params.requestId + '#' + entries.size, previous)
             }
             if (!['Document', 'XHR', 'Fetch'].includes(params.type)) return
-            const entry = { url: params.request.url, method: params.request.method, headers: params.request.headers,
+            const entry = { url: params.request.url + (params.request.urlFragment || ''), method: params.request.method, headers: params.request.headers,
                 postData: params.request.postData ?? null, status: 0, mime: '', body: '', cookies: {} }
             entries.set(params.requestId, entry)
+            open.add(params.requestId)
+            requests++
+            last = Date.now()
+            if (params.request.method !== 'GET') {
+                let host = ''
+                try { host = new URL(params.request.url).hostname } catch { /* keine Adresse */ }
+                writes.push({ host, path: pathOf(params.request.url), status: 0, to: '' })
+                writing.set(params.requestId, writes.at(-1))
+            }
             if (params.request.hasPostData && entry.postData === null) {
                 bodies.push(send('Network.getRequestPostData', { requestId: params.requestId }).then(r => { entry.postData = r.postData }).catch(() => {}))
             }
@@ -81,7 +125,10 @@ async function record(port, url, texts) {
             const entry = entries.get(params.requestId)
             if (entry) entry.headers = { ...entry.headers, ...params.headers }
         }
-        if (method === 'Network.responseReceived') applyResponse(entries.get(params.requestId), params.response)
+        if (method === 'Network.responseReceived') {
+            applyResponse(entries.get(params.requestId), params.response)
+            written(params.requestId, params.response.status)
+        }
         if (method === 'Network.responseReceivedExtraInfo') {
             const entry = entries.get(params.requestId)
             if (!entry) return
@@ -91,32 +138,165 @@ async function record(port, url, texts) {
                 if (m) entry.cookies[m[1]] = m[2]
             }
         }
+        if (method === 'Network.loadingFailed') {
+            written(params.requestId, -1)
+            if (open.delete(params.requestId)) last = Date.now()
+        }
         if (method === 'Network.loadingFinished') {
             const entry = entries.get(params.requestId)
             if (!entry) return
             bodies.push(send('Network.getResponseBody', { requestId: params.requestId }).then(r => {
                 const text = r.base64Encoded ? new TextDecoder().decode(Uint8Array.from(atob(r.body), c => c.charCodeAt(0))) : r.body
                 entry.body = text.slice(0, MAX_BODY)
-            }).catch(() => {}))
+                if (entry.status >= 200 && entry.status < 300) {
+                    const key = oserpUrlKey(entry.url)
+                    hits.set(key, (hits.get(key) || 0) + 1)
+                }
+            }).catch(() => {}).then(() => {
+                open.delete(params.requestId)
+                last = Date.now()
+            }))
         }
     }
-    const applyResponse = (entry, response) => {
-        if (entry) Object.assign(entry, { status: response.status, mime: response.mimeType || '' })
+    const onDetach = source => { if (source.tabId === tabId) hooks.onDetach?.() }
+
+    chrome.debugger.onEvent.addListener(onEvent)
+    chrome.debugger.onDetach.addListener(onDetach)
+    try {
+        await chrome.debugger.attach(target, '1.3')
+        await send('Network.enable', { maxPostDataSize: 1_000_000, maxTotalBufferSize: 100_000_000, maxResourceBufferSize: 10_000_000 })
+        await send('Page.enable')
+        await send('Runtime.enable')
+    } catch (error) {
+        chrome.debugger.onEvent.removeListener(onEvent)
+        chrome.debugger.onDetach.removeListener(onDetach)
+        throw error
     }
-    // Tab geschlossen oder Aufzeichnung in der Chrome-Leiste beendet
-    const onDetach = source => { if (source.tabId === tab.id) stop(false, true) }
+
+    return {
+        send,
+        stats: () => ({ requests, open: open.size, last, check, hits: new Map(hits), writes: writes.map(write => ({ ...write })) }),
+        async stop(detached = false) {
+            // Nicht auf eine Antwort warten, die nie endet
+            await Promise.race([Promise.all(bodies), new Promise(resolve => setTimeout(resolve, 2000))])
+            chrome.debugger.onEvent.removeListener(onEvent)
+            chrome.debugger.onDetach.removeListener(onDetach)
+            if (!detached) await chrome.debugger.detach(target).catch(() => {})
+            return [...entries.values()]
+        },
+    }
+}
+
+/**
+ * Öffnet einen Tab im Hintergrund, schneidet mit und stellt den „driver“ für search.js und cart.js
+ *
+ * @param {{cancelled: boolean}} run
+ * @returns {Promise<{tab: object, gone: boolean, traffic: object, driver: object}>} gone: Tab zu oder Mitschnitt in der Chrome-Leiste beendet
+ */
+async function openPortal(run) {
+    const tab = await chrome.tabs.create({ url: 'about:blank', active: false })
+    const portal = { tab, gone: false }
+    try {
+        portal.traffic = await capture(tab.id, { onDetach: () => { portal.gone = true; run.cancelled = true } })
+    } catch (error) {
+        chrome.tabs.remove(tab.id).catch(() => {})
+        throw error
+    }
+    // pilot.js läuft in der Seite selbst; während eines Seitenwechsels gibt es keine Antwort
+    const pilot = async (action, args) => {
+        try {
+            const answer = await portal.traffic.send('Runtime.evaluate', {
+                expression: `(${oserpPilot})(${JSON.stringify(action)}, ${JSON.stringify(args || {})})`, returnByValue: true, awaitPromise: true,
+            })
+            return answer.exceptionDetails ? null : answer.result?.value ?? null
+        } catch { return null }
+    }
+    portal.driver = { go: url => portal.traffic.send('Page.navigate', { url }), pilot, stats: portal.traffic.stats }
+    return portal
+}
+
+/**
+ * Sucht eine Teilenummer im Portal, in einem Tab im Hintergrund (Ablauf: search.js)
+ *
+ * @param {{url: string, number: string, expect?: string[], page?: boolean, learn?: boolean}} job
+ * @param {{cancelled: boolean}} run
+ */
+async function search(port, job, run) {
+    const started = Date.now()
+    let result
+    let entries = []
+    let portal = null
+    try {
+        portal = await openPortal(run)
+        try {
+            result = await oserpSearch(portal.driver, job, () => run.cancelled)
+        } finally {
+            entries = await portal.traffic.stop(portal.gone)
+        }
+    } catch (error) {
+        result = { ok: false, status: 'browser_error', message: String(error?.message || error) }
+    }
+    if (portal) chrome.tabs.remove(portal.tab.id).catch(() => {})
+    try {
+        sendChunks(port, JSON.stringify({ ...result, entries: result.ok ? oserpSearchEntries(entries, job) : [], ms: Date.now() - started }))
+        port.postMessage({ type: 'searched' })
+    } catch { /* OSERP-Seite wurde geschlossen */ }
+}
+
+/**
+ * Legt Teile im Portal in den Warenkorb (Ablauf: cart.js). Der Tab arbeitet im Hintergrund. Hat sich im
+ * Warenkorb etwas getan oder will das Portal eine Anmeldung, bleibt er offen und kommt nach vorn:
+ * Ansehen und Abschicken der Bestellung ist Sache des Benutzers.
+ *
+ * @param {{url: string, lines: {id: number|string, number: string, brand?: string, qty?: number}[]}} job
+ * @param {{cancelled: boolean}} run
+ */
+async function cart(port, job, run) {
+    let result
+    let portal = null
+    try {
+        portal = await openPortal(run)
+        try {
+            result = await oserpCart(portal.driver, job, () => run.cancelled, (line, status) => {
+                try { port.postMessage({ type: 'progress', line, status }) } catch { /* OSERP-Seite wurde geschlossen */ }
+            })
+        } finally {
+            await portal.traffic.stop(portal.gone)
+        }
+    } catch (error) {
+        result = { ok: false, status: 'browser_error', lines: [], message: String(error?.message || error) }
+    }
+    // Der Abbruch kam, nachdem cart.js fertig war, aber bevor das Ergebnis abgeschickt ist: es lautet trotzdem cancelled
+    if (run.cancelled && result.status === 'ok') result = { ...result, ok: false, status: 'cancelled' }
+    // Der Abbruch kam, nachdem cart.js fertig war, aber bevor das Ergebnis abgeschickt ist: es lautet trotzdem cancelled
+    if (run.cancelled && result.status === 'ok') result = { ...result, ok: false, status: 'cancelled' }
+    if (portal && (result.touched || result.status === 'portal_login')) {
+        chrome.tabs.update(portal.tab.id, { active: true }).then(tab => chrome.windows.update(tab.windowId, { focused: true })).catch(() => {})
+    } else if (portal) {
+        chrome.tabs.remove(portal.tab.id).catch(() => {})
+    }
+    try {
+        port.postMessage({ type: 'carted', result: { ok: result.ok, status: result.status, lines: result.lines || [] } })
+    } catch { /* OSERP-Seite wurde geschlossen */ }
+}
+
+async function record(port, url, texts) {
+    const tab = await chrome.tabs.create({ url: 'about:blank' })
+    let finished = false
+
+    // Die Leiste läuft in der Seite selbst und meldet den Klick über die Bindung oserpRecorder
+    const script = `(${oserpBar})(${JSON.stringify(texts)}, type => window.oserpRecorder(type))`
+    const inject = `{ const run = () => ${script}; run(); addEventListener('DOMContentLoaded', run); addEventListener('load', run) }`
+
+    const traffic = await capture(tab.id, { onBinding: payload => stop(payload === 'done'), onDetach: () => stop(false, true) })
 
     async function stop(success, detached = false) {
         if (finished) return
         finished = true
-        await Promise.all(bodies)
-        chrome.debugger.onEvent.removeListener(onEvent)
-        chrome.debugger.onDetach.removeListener(onDetach)
-        if (!detached) await chrome.debugger.detach(target).catch(() => {})
+        const entries = await traffic.stop(detached)
         try {
             if (success) {
-                const text = JSON.stringify({ entries: [...entries.values()].filter(e => !/^(image|font|audio|video)\/|css|javascript/.test(e.mime)) })
-                for (let i = 0; i < text.length; i += CHUNK) port.postMessage({ type: 'chunk', data: text.slice(i, i + CHUNK) })
+                sendChunks(port, JSON.stringify({ entries: entries.filter(e => !/^(image|font|audio|video)\/|css|javascript/.test(e.mime)) }))
                 port.postMessage({ type: 'recorded' })
             } else {
                 port.postMessage({ type: 'cancelled' })
@@ -126,15 +306,9 @@ async function record(port, url, texts) {
         if (port.sender?.tab) chrome.tabs.update(port.sender.tab.id, { active: true }).catch(() => {})
     }
 
-    chrome.debugger.onEvent.addListener(onEvent)
-    chrome.debugger.onDetach.addListener(onDetach)
-    await chrome.debugger.attach(target, '1.3')
-    await send('Network.enable', { maxPostDataSize: 1_000_000, maxTotalBufferSize: 100_000_000, maxResourceBufferSize: 10_000_000 })
-    await send('Page.enable')
-    await send('Runtime.enable')
-    await send('Runtime.addBinding', { name: 'oserpRecorder' })
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: inject })
-    await send('Page.navigate', { url })
+    await traffic.send('Runtime.addBinding', { name: 'oserpRecorder' })
+    await traffic.send('Page.addScriptToEvaluateOnNewDocument', { source: inject })
+    await traffic.send('Page.navigate', { url })
     port.postMessage({ type: 'started' })
     return stop
 }

@@ -56,6 +56,8 @@ import psycopg2.extras
 # --- Pfade -------------------------------------------------------------------
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)   # headlight_flash / flash_detector liegen daneben
 BACKEND_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
 SETTINGS_INI = os.path.join(BACKEND_DIR, 'config', 'settings.ini')
 # Medien liegen ausserhalb des DocumentRoots (nicht in public/), damit sie
@@ -233,11 +235,16 @@ def is_camera_enabled(company_conn):
         )
         if not cur.fetchone()[0]:
             return False
+        # Test-Klone (background_services_disabled) bedient der Dienst gar nicht:
+        # weder Aufnahme noch Regeln, damit nie von selbst ein Tor schaltet.
         cur.execute("""
             SELECT coalesce(bool_or(
                        CASE WHEN key = 'feature_nvr' THEN value IN ('1', 'true', 't')
                             ELSE value LIKE '%camera%' END
                    ), false)
+                   AND NOT EXISTS (SELECT 1 FROM defaults_oserp
+                                   WHERE key = 'background_services_disabled'
+                                     AND value IN ('1', 't', 'true'))
             FROM defaults_oserp
             WHERE key IN ('feature_nvr', 'features')
         """)
@@ -1054,6 +1061,22 @@ class CameraWorker(threading.Thread):
         self.rule_cooldowns = {}  # rule_id -> last_triggered datetime
         self.frame_size = None    # (width, height) — wird beim ersten Frame gesetzt
         self.record_size = None   # (width, height) der Aufnahme (auf RECORD_MAX_WIDTH begrenzt)
+        # Lichthupen-Messung nur, wenn eine aktive Regel sie braucht — sonst keine Mehrlast
+        self.flash_enabled = self._needs_flash()
+        self.flash = None              # FlashWatcher je Stream-Verbindung
+        self._flash_last_event = 0.0   # time.monotonic() des letzten Lichthupen-Ereignisses
+        self._flash_last_error = 0.0
+
+    def _needs_flash(self):
+        """True, wenn eine aktive Regel für diese Kamera das Label headlight_flash hat."""
+        for rule in self.rules:
+            if not rule.get('active', True):
+                continue
+            if rule.get('camera_id') and rule['camera_id'] != self.cam.get('id'):
+                continue
+            if 'headlight_flash' in (rule.get('labels') or []):
+                return True
+        return False
 
     def stop(self):
         """Worker beenden (Stream schliessen, laufende Clips sauber abschliessen)."""
@@ -1099,6 +1122,13 @@ class CameraWorker(threading.Thread):
 
             last_analysis = 0
             frame_count = 0
+            self.flash = None
+            if self.flash_enabled:
+                try:
+                    import headlight_flash
+                    self.flash = headlight_flash.FlashWatcher()
+                except Exception as e:
+                    print(f"[{cam_name}] Lichthupen-Messung nicht verfügbar: {e}")
 
             while self._active and cap.isOpened():
                 ret, frame = cap.read()
@@ -1112,6 +1142,10 @@ class CameraWorker(threading.Thread):
                 if self.frame_size is None:
                     h, w = frame.shape[:2]
                     self.frame_size = (w, h)
+
+                # Lichthupen-Messung auf JEDEM Bild; Zeit = Bildnummer / FPS, damit
+                # Verzögerungen in der Analyse die Zeitachse nicht verbiegen.
+                self._flash_feed(frame, frame_count / cam_real_fps)
 
                 # Ohne Aufnahme wird weder skaliert noch gepuffert
                 if self.record_clips:
@@ -1160,7 +1194,7 @@ class CameraWorker(threading.Thread):
             # Bewegung vorbei: aktive Recorder in Post-Motion-Phase setzen
             for ev in self.active_events.values():
                 recorder = ev.get('recorder')
-                if recorder and not recorder.finished:
+                if recorder and not recorder.finished and not ev.get('flash'):
                     recorder.signal_motion_end()
             # Abgelaufene Events beenden
             self._end_stale_events()
@@ -1172,7 +1206,7 @@ class CameraWorker(threading.Thread):
         # Auch ohne Objekterkennung: Bewegung in laufende Recorder melden
         for ev in self.active_events.values():
             recorder = ev.get('recorder')
-            if recorder and not recorder.finished and recorder.motion_ended:
+            if recorder and not recorder.finished and recorder.motion_ended and not ev.get('flash'):
                 recorder.signal_motion_resume()
 
         if not detections:
@@ -1250,6 +1284,110 @@ class CameraWorker(threading.Thread):
                 self._insert_event(ev)
                 self._check_rules(ev)
 
+    def _flash_feed(self, frame, ts):
+        """Bild an die Lichthupen-Messung geben. Eine Störung hier darf Aufnahme
+        und Erkennung nie anhalten."""
+        if self.flash is None:
+            return
+        try:
+            self._flash_finalize()
+            hit = self.flash.feed(frame, ts)
+            if hit:
+                self._on_headlight_flash(frame, hit)
+        except Exception as e:
+            nowm = time.monotonic()
+            if nowm - self._flash_last_error > 60:
+                self._flash_last_error = nowm
+                print(f"[{self.cam['cam_key']}] Lichthupen-Messung gestört: {e}")
+
+    def _flash_finalize(self):
+        """Lichthupen-Ereignisse beenden, sobald ihr Clip fertig ist.
+
+        Bewegung steuert sie nicht: ein stehendes Auto erzeugt keine, und
+        _end_stale_events läuft nur ohne Bewegung.
+        """
+        ev = self.active_events.get('headlight_flash')
+        if not ev:
+            return
+        recorder = ev.get('recorder')
+        if recorder is not None:
+            if not recorder.finished:
+                return
+        elif time.monotonic() - ev['flash_started'] < self.post_record_secs:
+            return
+        del self.active_events['headlight_flash']
+        self._finalize_event(ev, datetime.now())
+
+    def _on_headlight_flash(self, frame, hit):
+        """Doppel-Lichthupe gemeldet: Fahrzeug bestätigen, Zonen bestimmen, Ereignis anlegen."""
+        import headlight_flash
+        cam_name = self.cam['cam_key']
+        nowm = time.monotonic()
+        if nowm - self._flash_last_event < 10:
+            return
+
+        # Fahrzeug JETZT erkennen: ein stehendes Auto löst keine Bewegung und damit
+        # keinen YOLO-Lauf aus, alte Boxen gibt es nicht.
+        detections = detect_objects(frame, self.cam_min_score)
+        vehicle = headlight_flash.pick_vehicle(detections, hit['x'], hit['y'])
+        if vehicle is None:
+            print(f"[{cam_name}] Lichthupe bei ({hit['x']}, {hit['y']}) ohne Fahrzeug an der Stelle — verworfen")
+            return
+
+        frame_h, frame_w = frame.shape[:2]
+        matched_zones = [z['zone_key'] for z in self.zones
+                         if z.get('coordinates')
+                         and detection_in_zone(vehicle['box'], z['coordinates'], frame_w, frame_h)]
+        if not matched_zones and any(z.get('coordinates') for z in self.zones):
+            print(f"[{cam_name}] Lichthupe, Fahrzeug steht in keiner Zone — verworfen")
+            return
+
+        # Ein noch laufendes Lichthupen-Ereignis (lange Nachlaufzeit) zuerst abschließen
+        old = self.active_events.pop('headlight_flash', None)
+        if old:
+            if old.get('recorder') and not old['recorder'].finished:
+                old['recorder'].finish()
+            self._finalize_event(old, datetime.now())
+
+        self._flash_last_event = nowm
+        now = datetime.now()
+        event_id = str(uuid.uuid4())[:12]
+        snap_frame = frame
+        if _is_frame_corrupt(frame):
+            clean = [f for f in reversed(self.ring_buffer.get_all()) if not _is_frame_corrupt(f)]
+            if clean:
+                snap_frame = clean[0]
+        snapshot_url = save_snapshot(snap_frame, event_id)
+
+        recorder = None
+        if self.record_clips and self.record_size:
+            recorder = ClipRecorder(event_id, self.record_size, self.record_fps,
+                                    post_record_seconds=self.post_record_secs)
+            recorder.write_pre_buffer(self.ring_buffer.get_all())
+            # Nachlauf sofort starten; Bewegung verlängert den Clip nicht
+            recorder.signal_motion_end()
+
+        ev = {
+            'event_id': event_id,
+            'camera_id': self.cam.get('id'),
+            'camera_name': cam_name,
+            'label': 'headlight_flash',
+            'zones': matched_zones,
+            'score': 1.0,
+            'snapshot_url': snapshot_url,
+            'clip_url': '',
+            'started_at': now,
+            'last_seen': now,
+            'recorder': recorder,
+            'flash': True,
+            'flash_started': nowm,
+        }
+        self.active_events['headlight_flash'] = ev
+        zone_txt = ', '.join(matched_zones) if matched_zones else 'ohne Zone'
+        print(f"[{cam_name}] Lichthupe erkannt (Zone {zone_txt})")
+        self._insert_event(ev)
+        self._check_rules(ev)
+
     def _db(self):
         """Persistente DB-Verbindung — reconnect bei Bedarf."""
         try:
@@ -1317,6 +1455,8 @@ class CameraWorker(threading.Thread):
         stale_keys = []
         for key, ev in self.active_events.items():
             recorder = ev.get('recorder')
+            if ev.get('flash'):
+                continue   # Lichthupen-Ereignisse beendet _flash_finalize selbst
 
             # Recorder fertig? → Event beenden
             if recorder and recorder.finished:
@@ -1388,6 +1528,10 @@ class CameraWorker(threading.Thread):
             rule_labels = rule.get('labels', [])
             if rule_labels and ev['label'] not in rule_labels:
                 continue
+            # Zweite Absicherung: Ein Tor öffnet nur auf die Lichthupe, nie auf ein
+            # gewöhnliches Erkennungsereignis (auch nicht bei leeren oder falschen Labels)
+            if rule.get('action') == 'switch_device' and ev['label'] != 'headlight_flash':
+                continue
 
             # Zone pruefen
             if rule.get('zone_key'):
@@ -1398,28 +1542,43 @@ class CameraWorker(threading.Thread):
             if ev['score'] < rule.get('min_score', 0.7):
                 continue
 
-            # Zeitfenster pruefen
-            time_from = rule.get('time_from')
-            time_to = rule.get('time_to')
-            if time_from and time_to:
-                tf = str(time_from)
-                tt = str(time_to)
-                if tf <= tt:
-                    if current_time < tf or current_time > tt:
-                        continue
-                else:
-                    if current_time < tf and current_time > tt:
-                        continue
+            # Schaltregeln und Regeln mit „Arbeitszeit der Firma“ prüft die Datenbank
+            # (camera_rule_claim): Arbeitszeit aus der Konfiguration, Feiertage und der
+            # Testbetrieb gelten dort sofort, ohne dass der Dienst neu laden muss.
+            by_db = rule.get('claim_fn') and (
+                rule.get('action') == 'switch_device' or rule.get('business_hours'))
+            if by_db:
+                status = self._claim_rule_db(rule, ev)
+                if status == 'cooldown':
+                    self.rule_cooldowns[rule_id] = now
+                if status != 'ok':
+                    if status != 'cooldown':
+                        print(f"[REGEL] '{rule['name']}' gilt jetzt nicht ({status}): {ev['label']} an {ev['camera_name']}")
+                    continue
+                self.rule_cooldowns[rule_id] = now
+            else:
+                # Zeitfenster pruefen
+                time_from = rule.get('time_from')
+                time_to = rule.get('time_to')
+                if time_from and time_to:
+                    tf = str(time_from)
+                    tt = str(time_to)
+                    if tf <= tt:
+                        if current_time < tf or current_time > tt:
+                            continue
+                    else:
+                        if current_time < tf and current_time > tt:
+                            continue
 
-            # Wochentag pruefen
-            rule_days = rule.get('days_of_week', [])
-            if rule_days and str(js_dow) not in [str(d) for d in rule_days]:
-                continue
+                # Wochentag pruefen
+                rule_days = rule.get('days_of_week', [])
+                if rule_days and str(js_dow) not in [str(d) for d in rule_days]:
+                    continue
 
-            # Regel matched! Wartezeit zusaetzlich in der DB pruefen und zaehlen.
-            self.rule_cooldowns[rule_id] = now
-            if not self._claim_rule(rule):
-                continue
+                # Regel matched! Wartezeit zusaetzlich in der DB pruefen und zaehlen.
+                self.rule_cooldowns[rule_id] = now
+                if not self._claim_rule(rule):
+                    continue
             print(f"[REGEL] '{rule['name']}' ausgeloest: {ev['label']} an {ev['camera_name']}")
 
             action = rule.get('action', 'notify')
@@ -1461,7 +1620,7 @@ class CameraWorker(threading.Thread):
         elif action == 'log':
             print(f"[LOG] {message}")
 
-        elif action in ('whatsapp', 'email'):
+        elif action in ('whatsapp', 'email', 'switch_device'):
             # Versand im Hintergrund, damit die Bildanalyse nicht wartet
             threading.Thread(
                 target=self._send_via_php, args=(rule, message, ev), daemon=True
@@ -1474,9 +1633,12 @@ class CameraWorker(threading.Thread):
         und zwei gleichzeitige Ereignisse loesen nicht beide aus.
         Rueckgabe False = Wartezeit laeuft noch.
         """
+        # Schalten ist nicht umkehrbar (Tor fährt): bei DB-Störung lieber nicht
+        # schalten. Alle anderen Aktionen bleiben fail-open (Meldung lieber doppelt).
+        fail_open = rule.get('action') != 'switch_device'
         conn = self._db()
         if not conn:
-            return True
+            return fail_open
         try:
             with conn.cursor() as cur:
                 cur.execute("""
@@ -1491,14 +1653,53 @@ class CameraWorker(threading.Thread):
         except psycopg2.errors.UndefinedColumn:
             # Spalte trigger_count fehlt noch (Schema-Update laeuft erst bei der
             # naechsten Anmeldung) — Regel trotzdem ausloesen, nur ohne Zaehler.
-            return True
+            return fail_open
         except Exception as e:
             print(f"[REGEL] Zaehler-Fehler: {e}")
             self._db_conn = None
-            return True
+            return fail_open
+
+    def _claim_rule_db(self, rule, ev):
+        """Regel in der Datenbank beanspruchen (camera_rule_claim): Wochentag, Uhrzeit oder
+        Arbeitszeit, Feiertag, Testbetrieb und Wartezeit in einem Aufruf.
+
+        Rueckgabe 'ok' oder der Grund, warum die Regel jetzt nicht gilt.
+        """
+        # Schalten ist nicht umkehrbar (Tor fährt): bei DB-Störung lieber nicht schalten.
+        # Alle anderen Aktionen bleiben fail-open (Meldung lieber einmal zu viel).
+        fail = 'ok' if rule.get('action') != 'switch_device' else 'error'
+        conn = self._db()
+        if not conn:
+            return fail
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT camera_rule_claim(%s, %s)", (rule['id'], ev.get('event_id')))
+                row = cur.fetchone()
+                return (row[0] if row else None) or fail
+        except Exception as e:
+            print(f"[REGEL] Pruefung in der Datenbank fehlgeschlagen: {e}")
+            self._db_conn = None
+            return fail
+
+    def _release_rule(self, rule):
+        """Wartezeit einer Regel zurücknehmen (Schalten ist fehlgeschlagen oder wurde verweigert)."""
+        self.rule_cooldowns.pop(rule['id'], None)
+        conn = self._db()
+        if not conn:
+            return
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    UPDATE camera_rule
+                    SET last_triggered_at = NULL, trigger_count = GREATEST(trigger_count - 1, 0)
+                    WHERE id = %s
+                """, (rule['id'],))
+        except Exception as e:
+            print(f"[REGEL] Wartezeit zurücknehmen fehlgeschlagen: {e}")
+            self._db_conn = None
 
     def _send_via_php(self, rule, message, ev):
-        """WhatsApp oder E-Mail ueber das PHP-CLI senden.
+        """WhatsApp, E-Mail oder Geräteschaltung (switch_device) über das PHP-CLI ausführen.
 
         Zugangsdaten, 24h-Fenster, Vorlagen und SMTP liegen in den PHP-Modulen.
         """
@@ -1514,6 +1715,10 @@ class CameraWorker(threading.Thread):
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
             out = (result.stdout or result.stderr or '').strip()
             print(f"[REGEL] {out or 'Versand: keine Rueckmeldung'}")
+            if result.returncode != 0 and rule.get('action') == 'switch_device':
+                # Das Tor hat sich nicht bewegt: die Wartezeit nicht verbrauchen,
+                # sonst wird ein zweites Hupen direkt danach verschluckt
+                self._release_rule(rule)
         except Exception as e:
             print(f"[REGEL] Versand-Fehler: {e}")
 
@@ -1541,11 +1746,11 @@ def load_zones(conn, camera_id):
     with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
         try:
             cur.execute(
-                "SELECT id, name, zone_key, color, coordinates FROM camera_zone WHERE camera_id = %s",
+                "SELECT id, name, zone_key, color, coordinates FROM camera_zone WHERE camera_id = %s ORDER BY id",
                 (camera_id,)
             )
         except Exception:
-            cur.execute("SELECT id, name, zone_key, color FROM camera_zone WHERE camera_id = %s", (camera_id,))
+            cur.execute("SELECT id, name, zone_key, color FROM camera_zone WHERE camera_id = %s ORDER BY id", (camera_id,))
         zones = []
         for row in cur.fetchall():
             zone = dict(row)
@@ -1566,18 +1771,25 @@ def load_rules(conn):
     """Aktive Regeln laden."""
     with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
         cur.execute("""
-            SELECT r.*, z.zone_key
+            SELECT r.*, z.zone_key,
+                   to_regprocedure('camera_rule_claim(integer,text)') IS NOT NULL AS claim_fn
             FROM camera_rule r
             LEFT JOIN camera_zone z ON z.id = r.zone_id
             WHERE r.active
+            ORDER BY r.id
         """)
         rules = []
         for row in cur.fetchall():
             rule = dict(row)
             # Aendert sich bei jeder Ausloesung — darf nicht in die Signatur
-            # einfliessen, sonst startet der Worker nach jedem Alarm neu.
+            # einfliessen, sonst startet der Worker nach jedem Alarm neu. Aus demselben
+            # Grund die feste Reihenfolge (ORDER BY): ein UPDATE verschiebt die Zeile
+            # sonst in der Ergebnisliste.
             rule.pop('last_triggered_at', None)
             rule.pop('trigger_count', None)
+            # Den Testbetrieb liest camera_rule_claim bei jeder Auslösung frisch; in der
+            # Signatur würde jedes Ein- und Ausschalten alle Kameras neu verbinden.
+            rule.pop('debug_until', None)
             # PostgreSQL-Arrays zu Python-Listen
             if isinstance(rule.get('labels'), str):
                 rule['labels'] = [x.strip('" ') for x in rule['labels'].strip('{}').split(',') if x.strip()]

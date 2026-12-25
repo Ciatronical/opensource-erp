@@ -1,0 +1,97 @@
+#!/bin/bash
+# oserp-ansage.agi — spricht den Ansagetext einer Leitung (Text zu Sprache über edge-tts)
+#
+# Gehört in den AGI-Ordner der Telefonanlage (meist /usr/share/asterisk/agi-bin).
+# Einrichten: install/asterisk/weiterleitung-einrichten.sh
+#
+# Aufruf im Wählplan, bevor der Anruf angenommen ist:
+#     Ringing();
+#     AGI(oserp-ansage.agi,"Text",Stimme,Tempo);
+#
+#     Text    Ansagetext
+#     Stimme  Stimme von edge-tts; leer = de-DE-AmalaNeural
+#     Tempo   Sprechtempo; leer = 1.2
+#
+# Liegt die Ansage bereit, nimmt das Skript den Anruf an und spricht sie; danach
+# steht OSERP_ANSAGE=OK am Anruf. Sonst bleibt die Variable leer und der Anruf
+# unangenommen: Der Wählplan nimmt dann die Standardansage der Telefonanlage —
+# der Anrufer landet nie im Leeren.
+#
+# Die Sprachdatei bleibt im Spool-Ordner liegen (oserp-ansage/, Name aus der
+# Prüfsumme von Stimme, Tempo und Text): Derselbe Text wird nur einmal erzeugt,
+# beim nächsten Anruf wartet niemand mehr. Was 30 Tage niemand gehört hat, wird
+# gelöscht.
+#
+# Erzeugt wird im Hintergrund, losgelöst vom Anruf. Das Skript wartet darauf
+# höchstens acht Sekunden — der Anrufer hört solange weiter das Freizeichen.
+# Dauert es länger (langer Text, träges Netz), bekommt dieser eine Anrufer die
+# Standardansage; die Sprachdatei wird trotzdem fertig und steht dem nächsten
+# Anrufer zur Verfügung.
+#
+# Braucht edge-tts und sox im Suchpfad des Asterisk-Dienstes.
+
+# AGI-Umgebung lesen (agi_…-Zeilen bis zur Leerzeile)
+while IFS= read -r line; do
+    line="${line%$'\r'}"
+    [[ -z "$line" ]] && break
+done
+
+text="${1:-}"
+voice="${2:-}"
+tempo="${3:-}"
+
+[[ -n "$text" ]] || exit 0
+[[ "$voice" =~ ^[A-Za-z0-9-]+$ ]] || voice="de-DE-AmalaNeural"
+[[ "$tempo" =~ ^[0-9](\.[0-9]{1,2})?$ ]] || tempo="1.2"
+
+dir="${AST_SPOOL_DIR:-/var/spool/asterisk}/oserp-ansage"
+mkdir -p "$dir" 2>/dev/null || exit 0
+key="$(printf '%s\n%s\n%s' "$voice" "$tempo" "$text" | sha1sum | cut -d' ' -f1)"
+file="$dir/$key"
+lock="$dir/.erzeugt-$key"
+
+# Schickt der Telefonanlage ein Kommando; ihre Antwort steht danach in $answer
+agi() {
+    echo "$1"
+    IFS= read -r answer || answer=""
+}
+
+if [[ ! -s "$file.wav" ]]; then
+    # Ein Erzeuger läuft höchstens eine Minute: Ältere Sperren sind liegengeblieben
+    find "$dir" -maxdepth 1 -type d -name '.erzeugt-*' -mmin +2 -exec rmdir {} + 2>/dev/null
+    # Die Sperre sorgt dafür, dass derselbe Text nur einmal zugleich erzeugt wird
+    if mkdir "$lock" 2>/dev/null; then
+        # Ein- und Ausgabe abgetrennt: Sonst hielte die Telefonanlage das Skript
+        # für nicht beendet, solange der Erzeuger noch läuft
+        (
+            tmp="$dir/.neu-$key"
+            # --text=…: ein Text, der mit „-" beginnt, gälte sonst als Schalter
+            timeout 40 edge-tts --voice "$voice" --text="$text" --write-media "$tmp.mp3" \
+                && timeout 20 sox "$tmp.mp3" -r 8000 -c 1 "$tmp.wav" tempo "$tempo" \
+                && [[ -s "$tmp.wav" ]] \
+                && mv -f "$tmp.wav" "$file.wav"
+            rm -f "$tmp.mp3" "$tmp.wav"
+            rmdir "$lock"
+        ) </dev/null >/dev/null 2>&1 &
+    fi
+    # Warten, bis der Erzeuger fertig ist (die Sperre verschwindet), höchstens acht Sekunden
+    for ((i = 0; i < 80; i++)); do
+        [[ -d "$lock" ]] || break
+        sleep 0.1
+    done
+fi
+
+if [[ -s "$file.wav" ]]; then
+    # Als gehört vermerken, damit das Aufräumen die Datei behält
+    touch "$file.wav" 2>/dev/null
+    agi 'ANSWER'
+    agi 'EXEC Wait 1'
+    agi "STREAM FILE \"$file\" \"\""
+    if [[ "$answer" == "200 result=0"* ]]; then
+        agi 'SET VARIABLE OSERP_ANSAGE "OK"'
+    fi
+fi
+
+# Ansagen, die 30 Tage niemand gehört hat, und liegengebliebene Reste löschen
+find "$dir" -maxdepth 1 -type f \( -name '*.wav' -o -name '.neu-*' \) -mtime +30 -delete 2>/dev/null
+exit 0

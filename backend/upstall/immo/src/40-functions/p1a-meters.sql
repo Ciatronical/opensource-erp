@@ -314,7 +314,7 @@ BEGIN
     IF p_from IS NULL OR p_to IS NULL THEN PERFORM immo_raise('param', 'Zeitraum fehlt', jsonb_build_object('field', 'from,to')); END IF;
     IF p_to < p_from THEN PERFORM immo_raise('param', 'Das Ende liegt vor dem Beginn', jsonb_build_object('from', p_from, 'to', p_to)); END IF;
     IF v_profile NOT IN ('legal', 'replica') THEN PERFORM immo_raise('param', 'Unbekanntes Rechenprofil', jsonb_build_object('profile', v_profile)); END IF;
-    IF v_depth > 12 THEN PERFORM immo_raise('cycle', 'Zählerbaum zu tief oder zyklisch', jsonb_build_object('meter_point_id', p_point_id)); END IF;
+    IF v_depth > 12 THEN PERFORM immo_raise('cycle', 'Die Zähler sind im Kreis miteinander verknüpft; bitte Haupt- und Unterzähler prüfen', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT * INTO v_pt FROM meter_points_immo WHERE id = p_point_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Messstelle nicht gefunden', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     v_unit := v_pt.unit_code;
@@ -350,7 +350,7 @@ BEGIN
         IF v_basis IS NULL THEN v_basis := 'none'; END IF;
         IF v_qty IS NOT NULL AND v_qty < 0 THEN
             IF COALESCE(v_pt.negative_policy_code, 'warn') = 'error' THEN
-                PERFORM immo_raise('negative_residual', 'Der Rest aus Hauptzähler minus Unterzähler ist negativ', jsonb_build_object('meter_point_id', p_point_id, 'quantity', v_qty));
+                PERFORM immo_raise('negative_residual', 'Die Unterzähler zeigen zusammen mehr Verbrauch als der Hauptzähler; bitte die Ablesungen prüfen', jsonb_build_object('meter_point_id', p_point_id, 'quantity', v_qty));
             ELSIF v_pt.negative_policy_code = 'warn' THEN
                 v_find := v_find || to_jsonb('negative_residual'::text);
             END IF;
@@ -474,7 +474,7 @@ DECLARE
     v_asg  jsonb;
     v_cons jsonb;
 BEGIN
-    IF p_depth > 12 THEN PERFORM immo_raise('cycle', 'Zählerbaum zu tief oder zyklisch', jsonb_build_object('meter_point_id', p_point_id)); END IF;
+    IF p_depth > 12 THEN PERFORM immo_raise('cycle', 'Die Zähler sind im Kreis miteinander verknüpft; bitte Haupt- und Unterzähler prüfen', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT * INTO v_pt FROM meter_points_immo WHERE id = p_point_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Messstelle nicht gefunden', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT to_jsonb(d) || jsonb_build_object('registers', COALESCE((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.sort, g.id) FROM meter_registers_immo g

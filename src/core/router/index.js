@@ -218,6 +218,16 @@ const LxCarsPlannerView = () => {
     }
 }
 
+// Bestellkorb der Online-Teilesuche: nur mit eingeschalteter Teilesuche
+const PartSearchBasketView = () => {
+    const oserp = oserpStore()
+    if (oserp.isPartSearchEnabled()) {
+        return import('@/features/part-search/views/part-search-basket.view.vue')
+    } else {
+        return Promise.resolve(NotFoundView)
+    }
+}
+
 // Shop — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite. Ohne
 // diese Prüfung stünde die Adresse jedem offen, der sie kennt.
 const ShopHubView = () => {
@@ -1153,6 +1163,13 @@ function buildRoutes() {
             ...routePath('routes.lxcarsPlanner'),
             name: 'lxcars-planner',
             component: LxCarsPlannerView,
+            meta: { hideCustomerBar: true },
+        },
+        // ── Bestellkorb der Online-Teilesuche (LxCars) ──
+        {
+            ...routePath('routes.partSearchBasket'),
+            name: 'part-search-basket',
+            component: PartSearchBasketView,
             meta: { hideCustomerBar: true },
         },
         // ── Dokumentation ──

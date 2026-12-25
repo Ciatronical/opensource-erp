@@ -82,7 +82,7 @@
       "next_t_overdue_steps": "Ein Vorgangsschritt ist überfällig | {n} Vorgangsschritte sind überfällig",
       "next_t_steps": "Ein Vorgangsschritt steht heute an | {n} Vorgangsschritte stehen heute an",
       "next_t_dunning": "Ein Mieter ist im Rückstand – offen sind {sum} | {n} Mieter sind im Rückstand – offen sind {sum}",
-      "next_t_bank": "Ein Bankumsatz ist noch nicht zugewiesen | {n} Bankumsätze sind noch nicht zugewiesen",
+      "next_t_bank": "Ein Zahlungseingang ist noch nicht zugewiesen | {n} Zahlungseingänge sind noch nicht zugewiesen",
       "next_t_extractions": "Ein Beleg wartet auf Ihre Bestätigung | {n} Belege warten auf Ihre Bestätigung",
       "next_t_readings": "Eine Ablesung fehlt | {n} Ablesungen fehlen",
       "next_t_clarifications_blocking": "Eine offene Frage hält die Abrechnung auf | {n} offene Fragen halten die Abrechnung auf",

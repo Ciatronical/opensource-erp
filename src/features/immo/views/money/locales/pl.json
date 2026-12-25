@@ -7,7 +7,6 @@
             "money_accounts": "/nieruchomosci/pieniadze/konta-najemcow",
             "money_dunning": "/nieruchomosci/pieniadze/monity",
             "money_outlook": "/nieruchomosci/pieniadze/prognoza",
-            "money_owner": "/nieruchomosci/pieniadze/wlasciciel",
             "money_close": "/nieruchomosci/pieniadze/zamkniecie",
             "money_account": "/nieruchomosci/pieniadze/konto-najemcy"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Konta najemców",
                 "dunning": "Monity",
                 "outlook": "Prognoza",
-                "owner": "Właściciel",
                 "close": "Zamknięcie"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Zdeponowano więcej niż uzgodniono",
                 "overdue_payment": "Rata kaucji zaległa",
                 "no_separate_account": "Brak oddzielnego konta kaucyjnego"
-            },
-            "owner": {
-                "calc": "Oblicz",
-                "calculated": "Rozliczenie obliczono.",
-                "closing": "Saldo końcowe",
-                "cost": "Koszty",
-                "fee": "Wynagrodzenie zarządcy",
-                "fee_basis": "Podstawa naliczenia",
-                "fee_calc": "Oblicz wynagrodzenie",
-                "fee_contract": "Umowa o zarządzanie",
-                "fee_gross": "Brutto",
-                "fee_hint": "Wynagrodzenie wynika z zapisanej umowy o zarządzanie.",
-                "fee_net": "Saldo",
-                "fee_no_rule": "Dla tego właściciela nie zapisano zasady wynagrodzenia.",
-                "fee_rate": "Stawka",
-                "fee_tax": "VAT",
-                "fee_title": "Wynagrodzenie zarządcy",
-                "hint": "Rozliczenie podsumowuje przychody, koszty i wynagrodzenie za dany okres.",
-                "income": "Przychody",
-                "none": "Brak rozliczenia z właścicielem.",
-                "opening": "Saldo początkowe",
-                "payout": "Wypłata",
-                "statement": "Rozliczenie z właścicielem",
-                "subtitle": "Rozliczenie i wynagrodzenie dla właściciela.",
-                "title": "Rozliczenie z właścicielem",
-                "set_final": "Zatwierdź ostatecznie",
-                "set_sent": "Oznacz jako wysłane",
-                "set_paid": "Oznacz jako wypłacone",
-                "final_title": "Zatwierdzić rozliczenie ostatecznie?",
-                "final_text": "Zatwierdzone rozliczenie nie podlega już zmianom (GoBD). Przed kontynuacją proszę sprawdzić okres i kwoty."
             },
             "page_of": "{from}–{to} z {total}",
             "picker": {

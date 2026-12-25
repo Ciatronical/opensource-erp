@@ -796,5 +796,105 @@
       "sent": "Kassenbuch gesendet an {to}",
       "failed": "Versand fehlgeschlagen"
     }
+  },
+  "KasseTse": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "error": "Der Vorgang ist fehlgeschlagen.",
+    "bar": {
+      "off": "Diese Kasse ist nicht durch eine TSE abgesichert",
+      "offHint": "Wer Barverkäufe direkt im Kassenbuch erfasst, braucht eine technische Sicherheitseinrichtung (§ 146a AO).",
+      "ok": "TSE aktiv: jede Kassenbewegung wird signiert",
+      "test": "TSE im Testbetrieb: Signaturen ohne Zertifizierung",
+      "outage": "TSE ausgefallen seit {since}",
+      "outageHint": "Buchungen bleiben möglich und werden als Ausfall gekennzeichnet",
+      "open": "{n} Vorgänge seit dem letzten Abschluss",
+      "lastClosing": "letzter Tagesabschluss Nr. {nr} am {at}",
+      "noClosing": "noch kein Tagesabschluss"
+    },
+    "row": {
+      "signed": "Von der TSE signiert – Kassenbeleg öffnen",
+      "failed": "TSE war ausgefallen, Vorgang ohne Signatur – Kassenbeleg öffnen",
+      "legacy": "Buchung aus der Zeit vor der TSE – Kassenbeleg öffnen"
+    },
+    "drivers": {
+      "test": "Testtreiber (ohne Zertifizierung)"
+    },
+    "setup": {
+      "button": "TSE einrichten",
+      "title": "TSE in Betrieb nehmen",
+      "intro": "Ab der Inbetriebnahme sichert die TSE jede Bewegung der gewählten Kassen ab: Bareinnahmen und -ausgaben im Kassenbuch ebenso wie Barzahlungen an Rechnungen.",
+      "driver": "Sicherheitseinrichtung",
+      "name": "Bezeichnung",
+      "notCertified": "Diese Sicherheitseinrichtung ist nicht zertifiziert. Sie dient zum Erproben des Ablaufs und erfüllt die Kassensicherungsverordnung nicht.",
+      "registers": "Abgesicherte Kassen",
+      "legacyHint": "Bereits vorhandene Buchungen bleiben unverändert und werden als Vorbestand geführt. Signiert wird ab jetzt.",
+      "confirm": "In Betrieb nehmen",
+      "done": "Die TSE ist in Betrieb."
+    },
+    "device": {
+      "button": "TSE",
+      "title": "Technische Sicherheitseinrichtung",
+      "name": "Bezeichnung",
+      "driver": "Sicherheitseinrichtung",
+      "kasseId": "Seriennummer der Kasse",
+      "serial": "Seriennummer der TSE",
+      "algorithm": "Signaturverfahren",
+      "activated": "In Betrieb seit",
+      "counts": "Vorgänge dieser Kasse",
+      "countsText": "{signed} signiert, {failed} ohne Signatur (Ausfall), {legacy} Vorbestand",
+      "events": "Protokoll",
+      "test": "Erprobung",
+      "simulateOutage": "Ausfall der TSE simulieren",
+      "simulateOutageHint": "Solange der Schalter an ist, verweigert die Test-TSE jede Signatur. Buchungen bleiben möglich und werden als Ausfall gekennzeichnet.",
+      "deactivate": "Außer Betrieb nehmen",
+      "replace": "TSE ablösen",
+      "deactivateTitle": "TSE außer Betrieb nehmen?",
+      "deactivateText": "Neue Kassenbewegungen werden dann nicht mehr signiert. Alle bisherigen Aufzeichnungen bleiben erhalten."
+    },
+    "events": {
+      "aktiviert": "In Betrieb genommen",
+      "deaktiviert": "Außer Betrieb genommen",
+      "ausfall_beginn": "Ausfall begonnen",
+      "ausfall_ende": "Ausfall beendet"
+    },
+    "outage": {
+      "since": "Die TSE ist seit {since} ausgefallen",
+      "hint": "Buchungen bleiben möglich und werden auf dem Beleg als Ausfall gekennzeichnet. Ursache bitte umgehend beheben. Der Ausfall endet mit der nächsten gelungenen Signatur."
+    },
+    "closing": {
+      "button": "Tagesabschluss",
+      "title": "Tagesabschluss",
+      "open": "Vorgänge seit dem letzten Abschluss",
+      "income": "Einnahmen",
+      "expense": "Ausgaben",
+      "expected": "Bestand laut Kassenbuch",
+      "counted": "Gezählter Bestand",
+      "difference": "Differenz",
+      "failedHint": "{n} Vorgänge ohne Signatur (TSE-Ausfall)",
+      "countTitle": "Zählprotokoll",
+      "countHint": "Anzahl der Scheine und Münzen eintragen, der gezählte Bestand ergibt sich daraus. Er lässt sich auch direkt eintragen.",
+      "note": "Bemerkung",
+      "notePlaceholder": "z. B. Grund einer Differenz",
+      "confirm": "Tag abschließen",
+      "done": "Tagesabschluss Nr. {nr} ist erstellt."
+    },
+    "closings": {
+      "button": "Abschlüsse",
+      "title": "Tagesabschlüsse und DSFinV-K",
+      "number": "Nr.",
+      "closedAt": "Abgeschlossen",
+      "count": "Vorgänge",
+      "print": "Abschluss drucken",
+      "empty": "Noch kein Tagesabschluss vorhanden."
+    },
+    "export": {
+      "title": "DSFinV-K-Export",
+      "hint": "Datenpaket für Kassen-Nachschau und Betriebsprüfung. Enthält die Tagesabschlüsse des Zeitraums, ohne Angabe alle.",
+      "from": "Von",
+      "to": "Bis",
+      "button": "Exportieren",
+      "none": "Im gewählten Zeitraum gibt es keinen Tagesabschluss."
+    }
   }
 }

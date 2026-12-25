@@ -162,6 +162,8 @@ import * as toast from '@/core/utils/toasts.js'
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
     junkFolder: { type: String, default: '' },
+    /** gewähltes Postfach (0 = das eigene): dort liegen Spamordner und Posteingang */
+    accountId: { type: Number, default: 0 },
 })
 const emit = defineEmits(['update:modelValue', 'changed'])
 const { t, locale } = useI18n()
@@ -204,6 +206,7 @@ async function notSpam(entry) {
     try {
         const resp = await axios.post('/api/email/', {
             action: 'emailAction',
+            account_id: props.accountId,
             op: 'ham',
             folder: props.junkFolder,
             message_ids: [entry.message_id],
@@ -232,7 +235,7 @@ async function startRecheck() {
     try {
         do {
             const resp = await axios.post('/api/email/', {
-                action: 'recheckSpam', days: 30, elapsed: Math.round((Date.now() - started) / 1000),
+                action: 'recheckSpam', account_id: props.accountId, days: 30, elapsed: Math.round((Date.now() - started) / 1000),
             })
             if (!resp.data.success) {
                 toast.error(resp.data.text)

@@ -36,6 +36,9 @@
                     <!-- Unterschrift für Briefe: eigener Baustein mit Upload/Zeichnen -->
                     <signature-field v-if="field.type === 'signature'" />
 
+                    <!-- Eigenes Postfach fürs E-Mail-Programm: eigener Baustein, speichert selbst -->
+                    <mailbox-field v-else-if="field.type === 'own-mailbox'" id="own-mailbox" />
+
                     <!-- E-Mail-Signatur mit Impressum: eigener Baustein, speichert selbst -->
                     <email-signature-editor v-else-if="field.type === 'email-signature'" id="email-signature" />
 
@@ -117,6 +120,7 @@ import PageHeader from '@/core/components/layout/page-header.vue';
 import SectionCard from '@/core/components/layout/section-card.vue';
 import SignatureField from './components/signature.field.vue';
 import ThemeField from './components/theme.field.vue';
+import MailboxField from './components/mailbox.field.vue';
 import EmailSignatureEditor from '@/core/components/email-signature.editor.vue';
 import { useRoute } from 'vue-router';
 
@@ -162,7 +166,7 @@ function loadConfigValues() {
     const employeeConfig = store.session?.company_config?.company_employee_config || {};
 
     userConfigFields.value.forEach(field => {
-        if (!['headline', 'signature', 'theme', 'email-signature'].includes(field.type)) {
+        if (!['headline', 'signature', 'theme', 'email-signature', 'own-mailbox'].includes(field.type)) {
             // Ohne gespeicherten Wert gilt der Standard aus der Felddefinition.
             // Sonst zeigt die Maske "aus", waehrend die Anwendung den Standard
             // bereits als "an" behandelt.

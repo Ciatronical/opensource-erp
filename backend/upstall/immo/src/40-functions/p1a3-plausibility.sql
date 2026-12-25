@@ -52,7 +52,7 @@ END
 $$;
 
 CREATE OR REPLACE FUNCTION immo_rule_negative_residual(p_id bigint, p_ctx jsonb) RETURNS jsonb LANGUAGE sql STABLE AS $$
-    SELECT immo_p1_point_code_rule(p_id, p_ctx, 'negative_residual', 'Der Rest aus Hauptzähler minus Unterzähler ist negativ')
+    SELECT immo_p1_point_code_rule(p_id, p_ctx, 'negative_residual', 'Die Unterzähler zeigen zusammen mehr Verbrauch als der Hauptzähler; bitte die Ablesungen prüfen')
 $$;
 CREATE OR REPLACE FUNCTION immo_rule_residual_pct_high(p_id bigint, p_ctx jsonb) RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT immo_p1_point_code_rule(p_id, p_ctx, 'residual_pct_high', 'Der Restverbrauch ist hoch (enthält Allgemeinverbrauch, Verluste und Messdifferenzen)')

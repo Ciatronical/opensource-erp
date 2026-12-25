@@ -457,28 +457,47 @@ const searchIndex = computed(() => pages.value.flatMap((p) => {
     return entries;
 }));
 
+/** Zum Vergleichen: klein und ohne Bindestriche — „Email" findet „E-Mail", „ustid" findet „USt-ID" */
+const compact = text => String(text || '').toLowerCase().replace(/[-‐‑–]/g, '');
+
+/** Suchindex mit den vorbereiteten Vergleichstexten */
+const searchEntries = computed(() => searchIndex.value.map((entry) => {
+    const title = entry.title.toLowerCase();
+    return {
+        entry,
+        title,
+        compactTitle: compact(title),
+        // Wortanfänge: an Bindestrichen getrennt („Mail" in „E-Mail-Adresse") und zusammengeschrieben („Email")
+        words: [...title.split(/[\s\-/().:„“"]+/), ...compact(title).split(/[\s/().:„“"]+/)],
+        keywords: entry.keywords.map(compact),
+        rest: compact(`${entry.help} ${entry.path}`),
+    };
+}));
+
 /**
- * Rang je Suchwort: Titel beginnt damit, ein Wort im Titel beginnt damit, Titel
- * enthält es, dann Schlagwort, dann Hilfetext und Pfad. Alle Wörter müssen
+ * Rang je Suchwort: Titel beginnt damit, ein Wort im Titel beginnt damit, dann
+ * Schlagwort, Titel enthält es, dann Hilfetext und Pfad. Alle Wörter müssen
  * vorkommen, das am schlechtesten getroffene bestimmt die Reihenfolge.
+ * Bindestriche zählen nicht: „Email" und „E-Mail" finden dasselbe.
  */
 const results = computed(() => {
-    const terms = (query.value || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = (query.value || '').toLowerCase().split(/\s+/)
+        .map(term => ({ raw: term, compact: compact(term) }))
+        .filter(term => term.compact);
     if (!terms.length) return [];
-    const rankTerm = (entry, term) => {
-        const title = entry.title.toLowerCase();
-        if (title.startsWith(term)) return 0;
-        if (title.split(/[\s\-/().:„“"]+/).some(word => word.startsWith(term))) return 1;
-        if (entry.keywords.some(k => k.toLowerCase().includes(term))) return 2;
-        if (title.includes(term)) return 3;
-        return `${entry.help} ${entry.path}`.toLowerCase().includes(term) ? 4 : -1;
+    const rankTerm = (item, term) => {
+        if (item.title.startsWith(term.raw) || item.compactTitle.startsWith(term.compact)) return 0;
+        if (item.words.some(word => word.startsWith(term.raw) || word.startsWith(term.compact))) return 1;
+        if (item.keywords.some(keyword => keyword.includes(term.compact))) return 2;
+        if (item.compactTitle.includes(term.compact)) return 3;
+        return item.rest.includes(term.compact) ? 4 : -1;
     };
-    const rank = (entry) => {
-        const ranks = terms.map(term => rankTerm(entry, term));
+    const rank = (item) => {
+        const ranks = terms.map(term => rankTerm(item, term));
         return ranks.includes(-1) ? -1 : Math.max(...ranks);
     };
-    return searchIndex.value
-        .map(entry => ({ ...entry, score: rank(entry) }))
+    return searchEntries.value
+        .map(item => ({ ...item.entry, score: rank(item) }))
         .filter(entry => entry.score >= 0)
         .sort((a, b) => a.score - b.score)
         .slice(0, 60);
@@ -506,6 +525,8 @@ function isTextInput(el) {
     const tag = el.tagName?.toLowerCase();
     if (tag === 'textarea') return true;
     if (tag === 'input') {
+        // Ein v-select rendert ein schreibgeschütztes Eingabefeld: Auswahl speichert sofort
+        if (el.readOnly) return false;
         const type = (el.type || 'text').toLowerCase();
         return ['text', 'number', 'password', 'email', 'url', 'search', 'tel', 'date'].includes(type);
     }

@@ -7,7 +7,6 @@
             "money_accounts": "/gayrimenkul/para/kira-hesaplari",
             "money_dunning": "/gayrimenkul/para/ihtarlar",
             "money_outlook": "/gayrimenkul/para/ongoru",
-            "money_owner": "/gayrimenkul/para/mal-sahibi",
             "money_close": "/gayrimenkul/para/kapanis",
             "money_account": "/gayrimenkul/para/kira-hesabi"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Kira hesapları",
                 "dunning": "İhtarlar",
                 "outlook": "Öngörü",
-                "owner": "Mal sahibi",
                 "close": "Kapanış"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Kararlaştırılandan fazla tutulan",
                 "overdue_payment": "Depozito taksiti gecikmiş",
                 "no_separate_account": "Ayrı depozito hesabı yok"
-            },
-            "owner": {
-                "calc": "Hesapla",
-                "calculated": "Hesap kesimi hesaplandı.",
-                "closing": "Kapanış bakiyesi",
-                "cost": "Giderler",
-                "fee": "Yönetim ücreti",
-                "fee_basis": "Hesaplama esası",
-                "fee_calc": "Ücreti hesapla",
-                "fee_contract": "Yönetim sözleşmesi",
-                "fee_gross": "Brüt",
-                "fee_hint": "Ücret, kayıtlı yönetim sözleşmesine göre belirlenir.",
-                "fee_net": "Net",
-                "fee_no_rule": "Bu mülk sahibi için kayıtlı ücret kuralı yok.",
-                "fee_rate": "Oran",
-                "fee_tax": "KDV",
-                "fee_title": "Yönetim ücreti",
-                "hint": "Hesap özeti, bir dönemin gelirlerini, giderlerini ve ücretini özetler.",
-                "income": "Gelirler",
-                "none": "Henüz mülk sahibi hesap özeti yok.",
-                "opening": "Açılış bakiyesi",
-                "payout": "Ödeme",
-                "statement": "Mülk sahibi hesap özeti",
-                "subtitle": "Mülk sahibi için hesap özeti ve ücret.",
-                "title": "Mülk sahibi hesap özeti",
-                "set_final": "Kesinleştir",
-                "set_sent": "Gönderildi olarak işaretle",
-                "set_paid": "Ödendi olarak işaretle",
-                "final_title": "Hesap özeti kesinleştirilsin mi?",
-                "final_text": "Kesinleştirilen hesap özeti artık değiştirilmez (GoBD). Devam etmeden önce dönemi ve tutarları kontrol edin."
             },
             "page_of": "{from}–{to} / {total}",
             "picker": {

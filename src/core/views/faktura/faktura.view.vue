@@ -346,6 +346,7 @@
                     :car-id="vehicle?.selectedCarId.value"
                     :taxzone-id="faktura.data.common?.taxzone_id"
                     :transdate="faktura.data.common?.transdate || ''"
+                    :reqdate="String(faktura.data.common?.reqdate || '').slice(0, 10)"
                     @take="onPartSearchTake"
                 />
             </section>
@@ -1683,11 +1684,15 @@ export default defineComponent({
             oserp.isPartSearchEnabled() && fakturaType.value === 'order' && !isVendor.value && !!faktura.data && oserp.checkPermission('sales_order_edit'))
 
         /** Gefundenes Teil wie einen ausgewählten Artikel in die letzte leere Zeile setzen */
-        async function onPartSearchTake(article) {
+        async function onPartSearchTake(article, placed) {
             const list = fakturaItems.value
             const last = list[list.length - 1]
             if (!last || last.id || last.parts_id || last.description) list.push(items.createEmptyItem())
-            await items.onArticleSelect(list[list.length - 1], list.length - 1, article)
+            // Position merken: nach dem Speichern trägt sie ihre id
+            const item = list[list.length - 1]
+            await items.onArticleSelect(item, list.length - 1, article)
+            // Ohne gespeicherte Position (onArticleSelect hat den Fehler schon gemeldet) gibt es nichts zu bestellen
+            await placed?.(item.id && fakturaId.value ? { oe_id: fakturaId.value, orderitem_id: item.id } : null)
         }
 
         async function onRequestPart(item) {

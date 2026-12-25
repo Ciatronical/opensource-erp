@@ -289,7 +289,7 @@ BEGIN
     IF p_owner_id IS NULL OR p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN PERFORM immo_raise('period_invalid', 'Eigentümer und gültiger Zeitraum sind Pflicht', jsonb_build_object('from', p_from, 'to', p_to)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     IF EXISTS (SELECT 1 FROM owner_statements_immo WHERE owner_id = p_owner_id AND period_from = p_from AND period_to = p_to AND contract_id IS NOT DISTINCT FROM p_contract_id AND status_code <> 'draft') THEN
-        PERFORM immo_raise('statement_final', 'Für den Zeitraum gibt es schon eine festgeschriebene Abrechnung', jsonb_build_object('owner_id', p_owner_id));
+        PERFORM immo_raise('statement_final', 'Für den Zeitraum gibt es schon eine fertiggestellte Abrechnung', jsonb_build_object('owner_id', p_owner_id));
     END IF;
     pl := immo_pl(p_owner_id, p_from, p_to, v_basis, NULL, false, false);
     v_inc := (pl ->> 'income')::numeric; v_cost := (pl ->> 'expense')::numeric;
@@ -335,7 +335,7 @@ BEGIN
     IF p_amount IS NULL OR p_amount <= 0 THEN PERFORM immo_raise('amount_invalid', 'Der Betrag muss größer 0 sein', jsonb_build_object('amount', p_amount)); END IF;
     IF NOT EXISTS (SELECT 1 FROM reserve_movement_kinds_immo WHERE code = p_kind_code) THEN PERFORM immo_raise('param', 'Unbekannte Bewegungsart', jsonb_build_object('kind_code', p_kind_code)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
-    IF a.owner_id IS NOT NULL AND immo_p3_period_locked(a.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF a.owner_id IS NOT NULL AND immo_p3_period_locked(a.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_bal := immo_reserve_balance(a.id, p_on);
     IF p_kind_code IN ('withdrawal', 'correction_minus') AND v_bal < p_amount THEN
         PERFORM immo_raise('reserve_insufficient', 'Die Rücklage reicht für die Entnahme nicht aus', jsonb_build_object('balance', v_bal, 'amount', p_amount));
@@ -389,17 +389,17 @@ CREATE OR REPLACE FUNCTION immo_guard_payment_change() RETURNS trigger LANGUAGE 
 BEGIN
     IF TG_OP = 'DELETE' THEN
         IF OLD.gl_id IS NOT NULL OR EXISTS (SELECT 1 FROM payment_allocations_immo a WHERE a.payment_id = OLD.id) THEN
-            PERFORM immo_raise('payment_immutable', 'Eine gebuchte Zahlung wird nur rückgängig gemacht, nicht gelöscht', jsonb_build_object('payment_id', OLD.id));
+            PERFORM immo_raise('payment_immutable', 'Eine verbuchte Zahlung lässt sich nicht löschen, nur rückgängig machen', jsonb_build_object('payment_id', OLD.id));
         END IF;
         RETURN OLD;
     END IF;
     IF TG_OP = 'INSERT' THEN
-        IF NEW.owner_id IS NOT NULL AND immo_p3_period_locked(NEW.owner_id, NEW.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('transdate', NEW.transdate)); END IF;
+        IF NEW.owner_id IS NOT NULL AND immo_p3_period_locked(NEW.owner_id, NEW.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('transdate', NEW.transdate)); END IF;
         RETURN NEW;
     END IF;
     IF (NEW.amount IS DISTINCT FROM OLD.amount OR NEW.transdate IS DISTINCT FROM OLD.transdate OR NEW.contract_id IS DISTINCT FROM OLD.contract_id OR NEW.bank_transaction_id IS DISTINCT FROM OLD.bank_transaction_id)
        AND (OLD.gl_id IS NOT NULL OR OLD.status_code = 'booked') THEN
-        PERFORM immo_raise('payment_immutable', 'Betrag, Datum und Zuordnung einer gebuchten Zahlung sind unveränderbar', jsonb_build_object('payment_id', OLD.id));
+        PERFORM immo_raise('payment_immutable', 'Betrag, Datum und Zuweisung einer verbuchten Zahlung lassen sich nicht ändern; bitte die Zahlung rückgängig machen und neu erfassen', jsonb_build_object('payment_id', OLD.id));
     END IF;
     RETURN NEW;
 END
@@ -411,7 +411,7 @@ BEGIN
     v_owner := CASE WHEN TG_OP = 'DELETE' THEN OLD.owner_id ELSE NEW.owner_id END;
     v_on := COALESCE(CASE WHEN TG_OP = 'DELETE' THEN OLD.cash_date ELSE NEW.cash_date END, CASE WHEN TG_OP = 'DELETE' THEN OLD.period_from ELSE NEW.period_from END);
     IF v_on IS NOT NULL AND immo_p3_period_locked(v_owner, v_on) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, der Ergebnisposten ist gesperrt', jsonb_build_object('on', v_on));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; der Eintrag lässt sich nicht mehr ändern', jsonb_build_object('on', v_on));
     END IF;
     RETURN COALESCE(NEW, OLD);
 END

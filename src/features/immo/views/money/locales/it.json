@@ -7,7 +7,6 @@
             "money_accounts": "/immobili/denaro/conti-inquilini",
             "money_dunning": "/immobili/denaro/solleciti",
             "money_outlook": "/immobili/denaro/previsioni",
-            "money_owner": "/immobili/denaro/proprietario",
             "money_close": "/immobili/denaro/chiusura",
             "money_account": "/immobili/denaro/conto-inquilino"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Conti inquilini",
                 "dunning": "Solleciti",
                 "outlook": "Previsioni",
-                "owner": "Proprietario",
                 "close": "Chiusura"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Depositato più del concordato",
                 "overdue_payment": "Rata del deposito cauzionale scaduta",
                 "no_separate_account": "Nessun conto separato per il deposito cauzionale"
-            },
-            "owner": {
-                "calc": "Calcola",
-                "calculated": "Rendiconto calcolato.",
-                "closing": "Saldo finale",
-                "cost": "Costi",
-                "fee": "Compenso di amministrazione",
-                "fee_basis": "Base di calcolo",
-                "fee_calc": "Calcola compenso",
-                "fee_contract": "Contratto di amministrazione",
-                "fee_gross": "Lordo",
-                "fee_hint": "Il compenso segue il contratto di amministrazione registrato.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Per questo proprietario non è registrata alcuna regola di compenso.",
-                "fee_rate": "Aliquota",
-                "fee_tax": "IVA",
-                "fee_title": "Compenso di amministrazione",
-                "hint": "Il rendiconto riassume entrate, costi e compenso di un periodo.",
-                "income": "Entrate",
-                "none": "Ancora nessun rendiconto del proprietario.",
-                "opening": "Saldo iniziale",
-                "payout": "Pagamento",
-                "statement": "Rendiconto del proprietario",
-                "subtitle": "Rendiconto e compenso per il proprietario.",
-                "title": "Rendiconto del proprietario",
-                "set_final": "Blocca definitivamente",
-                "set_sent": "Segna come inviato",
-                "set_paid": "Segna come pagato",
-                "final_title": "Bloccare definitivamente il rendiconto?",
-                "final_text": "Un rendiconto bloccato definitivamente non viene più modificato (GoBD). Controlla periodo e importi prima di continuare."
             },
             "page_of": "{from}–{to} di {total}",
             "picker": {

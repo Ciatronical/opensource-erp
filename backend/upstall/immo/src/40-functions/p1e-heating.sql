@@ -411,7 +411,7 @@ BEGIN
         SELECT pt.metric_type_code INTO v_metric FROM alloc_rule_parts_immo pt WHERE pt.rule_id = immo_p1_rule_at(p_sid, p_ct, s.period_to) AND pt.part_role_code = v_role_b AND pt.key_type_code = 'metric' ORDER BY pt.sort LIMIT 1;
     END IF;
     IF v_metric IS NULL THEN SELECT ct.default_metric_type_code INTO v_metric FROM cost_types_immo ct WHERE ct.code = p_ct; END IF;
-    IF v_metric IS NULL THEN PERFORM immo_raise('no_rule', 'Für die Heizkostenverteilung fehlt der Maßstab des Grundanteils', jsonb_build_object('cost_type', p_ct)); END IF;
+    IF v_metric IS NULL THEN PERFORM immo_raise('no_rule', 'Für die Verteilung der Heizkosten fehlt die Angabe, wonach der Grundanteil verteilt wird (zum Beispiel Wohnfläche)', jsonb_build_object('cost_type', p_ct)); END IF;
     SELECT mt.name, mt.measure_unit_code INTO v_metric_name, v_metric_unit FROM metric_types_immo mt WHERE mt.code = v_metric;
 
     -- Verbrauchsanteil (§ 7 Abs. 1, § 8 Abs. 1) mit Spanne und zwingender Quote
@@ -801,7 +801,7 @@ BEGIN
     v_ct_w := COALESCE(tr.to_cost_type_code,
                        (SELECT ct.code FROM cost_types_immo ct WHERE ct.parent_code IS NULL AND ct.settlement_kind_code = 'heating' AND ct.betrkv_no = 5 AND ct.active ORDER BY ct.sort LIMIT 1));
     IF v_ct_h IS NULL OR (v_ct_w IS NULL AND (v_hwc OR v_hw_direct <> 0)) THEN
-        PERFORM immo_raise('no_rule', 'Für die Heizkostenverteilung fehlt die Ergebniskostenart (Heizung oder Warmwasser)', jsonb_build_object('heating', v_ct_h, 'hot_water', v_ct_w));
+        PERFORM immo_raise('no_rule', 'Für die Verteilung der Heizkosten fehlt die Kostenart Heizung oder Warmwasser', jsonb_build_object('heating', v_ct_h, 'hot_water', v_ct_w));
     END IF;
 
     -- Trennung nach § 9 bei verbundener Anlage

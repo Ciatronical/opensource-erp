@@ -23,6 +23,7 @@
                 :vendor-id="vendorId"
                 :vendor="vendor"
                 :presets="presets"
+                :terms="terms"
                 @saved="reloadState"
             />
         </template>
@@ -38,7 +39,7 @@ import SectionCard from '@/core/components/layout/section-card.vue'
 import PartSearchSourceForm from './part-search-source.form.vue'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import * as toasts from '@/core/utils/toasts.js'
-import { partSearchCall } from '../composables/usePartSearch.js'
+import { partSearchCall, partSearchErrorText } from '../composables/usePartSearch.js'
 
 const props = defineProps({ id: { type: [Number, String], default: null } })
 
@@ -50,6 +51,7 @@ const vendorId = computed(() => Number(props.id) || null)
 const source = ref(null)
 const vendor = ref(null)
 const presets = ref([])
+const terms = ref(false)        // Datenbank kennt Mindestbestellwert, Lieferzeit und Bestellschluss
 const active = ref(false)
 const loaded = ref(false)
 const saving = ref(false)
@@ -66,10 +68,11 @@ async function load() {
         source.value = payload.sources[0] || null
         vendor.value = payload.vendor || null
         presets.value = payload.presets
+        terms.value = payload.terms === true
         active.value = !!source.value?.active
         loaded.value = true
     } catch (e) {
-        error.value = e.message
+        error.value = partSearchErrorText(e, t)
     }
 }
 watch([vendorId, visible], load, { immediate: true })
@@ -91,7 +94,7 @@ async function toggle(value) {
         source.value = { ...s, active: value }
     } catch (e) {
         active.value = !value
-        toasts.error(e.message)
+        toasts.error(partSearchErrorText(e, t))
     } finally {
         saving.value = false
     }

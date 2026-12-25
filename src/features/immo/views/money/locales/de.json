@@ -7,7 +7,6 @@
             "money_accounts": "/immobilien/geld/mietkonten",
             "money_dunning": "/immobilien/geld/mahnwesen",
             "money_outlook": "/immobilien/geld/vorschau",
-            "money_owner": "/immobilien/geld/eigentumer",
             "money_close": "/immobilien/geld/abschluss",
             "money_account": "/immobilien/geld/mietkonto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Mietkonten",
                 "dunning": "Mahnungen",
                 "outlook": "Vorschau",
-                "owner": "Eigentümer",
                 "close": "Abschluss"
             },
             "account": {
@@ -194,7 +192,10 @@
                 },
                 "no_hits": "Keine Treffer.",
                 "no_hits_hint": "Im gewählten Zeitraum gibt es keine offenen Zahlungseingänge.",
-                "more_open": "Angezeigt werden die neuesten {n} von {total} offenen Umsätzen. Mit dem Zeitraum oben grenzen Sie die Liste ein."
+                "more_open": "Angezeigt werden die neuesten {n} von {total}. Mit dem Zeitraum oben grenzen Sie die Liste ein.",
+                "dir_label": "Richtung",
+                "dir_in": "Eingänge",
+                "dir_out": "Ausgänge"
             },
             "book": "Buchen",
             "book_anyway": "Trotzdem buchen",
@@ -416,36 +417,6 @@
                 "held_above_agreed": "Hinterlegt mehr als vereinbart",
                 "overdue_payment": "Kautionsrate überfällig",
                 "no_separate_account": "Kein getrenntes Kautionskonto"
-            },
-            "owner": {
-                "calc": "Berechnen",
-                "calculated": "Abrechnung berechnet.",
-                "closing": "Endbestand",
-                "cost": "Kosten",
-                "fee": "Verwalterhonorar",
-                "fee_basis": "Bemessungsgrundlage",
-                "fee_calc": "Honorar berechnen",
-                "fee_contract": "Verwaltervertrag",
-                "fee_gross": "Brutto",
-                "fee_hint": "Das Honorar richtet sich nach dem hinterlegten Verwaltervertrag.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Für diesen Eigentümer ist keine Honorarregel hinterlegt.",
-                "fee_rate": "Satz",
-                "fee_tax": "Umsatzsteuer",
-                "fee_title": "Verwalterhonorar",
-                "hint": "Die Abrechnung fasst Einnahmen, Kosten und Honorar eines Zeitraums zusammen.",
-                "income": "Einnahmen",
-                "none": "Noch keine Eigentümerabrechnung.",
-                "opening": "Anfangsbestand",
-                "payout": "Auszahlung",
-                "statement": "Eigentümerabrechnung",
-                "subtitle": "Abrechnung und Honorar für den Eigentümer.",
-                "title": "Eigentümerabrechnung",
-                "set_final": "Fertigstellen",
-                "set_sent": "Als versendet markieren",
-                "set_paid": "Als ausgezahlt markieren",
-                "final_title": "Abrechnung fertigstellen?",
-                "final_text": "Eine fertiggestellte Abrechnung wird nicht mehr verändert (GoBD). Prüfen Sie Zeitraum und Beträge, bevor Sie fortfahren."
             },
             "page_of": "{from}–{to} von {total}",
             "picker": {

@@ -1,7 +1,7 @@
 <!-- src/features/immo/components/money/money-tabs.vue -->
 <!--
     Unterreiter des Bereichs "Geld": Gewinn, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen,
-    Vorschau und Kontrolle, Eigentümerabrechnung, Periodenabschluss. Jede Ansicht bindet ihn unter dem Seitenkopf ein.
+    Vorschau und Kontrolle, Periodenabschluss. Jede Ansicht bindet ihn unter dem Seitenkopf ein.
 -->
 <template>
     <!-- Unterpunkte stehen jetzt im Modulrahmen (immo.layout.vue, Gruppe "Geld"); die Zeile hier bleibt aus, damit nichts doppelt erscheint -->

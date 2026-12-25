@@ -29,7 +29,7 @@ function partSearchBaseVars(array $source, string $number): array {
 /**
  * Liest einen Wert aus einer Antwort (CSRF-Schlüssel, Token, Artikelkennungen)
  *
- * @param array $extract var, from (json|html|regex|cookie|header), path|expr, join
+ * @param array $extract var, from (json|html|regex|cookie|header|url), path|expr, join
  * @param array $response Antwort
  * @return string|null
  */
@@ -53,6 +53,9 @@ function partSearchExtract(array $extract, array $response): ?string {
             return null;
         case 'header':
             return $response['headers'][strtolower($extract['expr'])] ?? null;
+        case 'url':
+            // Adresse nach allen Weiterleitungen, samt dem Teil hinter „#“
+            return preg_match($extract['expr'], (string)($response['url'] ?? ''), $m) ? rawurldecode($m[1]) : null;
     }
     return null;
 }
@@ -96,9 +99,14 @@ function partSearchHttp(array $source, string $number, array $context): Generato
     for ($attempt = 0; ; $attempt++) {
         if ($login && $sessionVars === null) {
             $sessionVars = [];
+            $submitted = false;
             foreach ($login as $step) {
                 $response = yield partSearchRequest($step, $base + $sessionVars);
-                $sessionVars = partSearchCollect($step, $response, 'login_failed') + $sessionVars;
+                if (partSearchRefused($response)) throw new PartSearchError('bot_blocked', 'Das Portal weist Abrufe ohne Browser ab.');
+                // Vor dem Absenden der Zugangsdaten hat das Portal noch nichts abgelehnt: fehlt dort ein
+                // Wert, sieht die Anmeldeseite anders aus als beim Einrichten
+                $submitted = $submitted || !empty($step['submit']);
+                $sessionVars = partSearchCollect($step, $response, $submitted ? 'login_failed' : 'recipe_error') + $sessionVars;
                 if (!empty($step['submit']) && in_array($response['status'], [400, 401, 403, 422], true)) {
                     throw new PartSearchError('login_failed', 'Anmeldung abgelehnt (HTTP '.$response['status'].') — Benutzername und Passwort prüfen.');
                 }
@@ -111,6 +119,7 @@ function partSearchHttp(array $source, string $number, array $context): Generato
         $loggedOut = false;
         foreach ($search as $step) {
             $response = yield partSearchRequest($step, $vars);
+            if (partSearchRefused($response)) throw new PartSearchError('bot_blocked', 'Das Portal weist Abrufe ohne Browser ab.');
             if (partSearchLoggedOut($recipe, $step, $response)) { $loggedOut = true; break; }
             if ($response['status'] === 404 && !empty($step['not_found_ok'])) return ['offers' => [], 'vars' => $sessionVars, 'logged_in' => $fresh];
             if ($response['status'] === 429) throw new PartSearchError('rate_limited', 'Zu viele Abfragen — das Portal bremst gerade.');
@@ -129,8 +138,21 @@ function partSearchHttp(array $source, string $number, array $context): Generato
         if ($fresh || $attempt > 0) {
             throw new PartSearchError('login_failed', 'Das Portal verlangt trotz Anmeldung wieder das Passwort — Zugangsdaten prüfen.');
         }
+        // Mit leeren Cookies, wie beim Einrichten: ein Anmeldedienst, der den Benutzer noch am Cookie
+        // erkennt, leitet sonst an der Anmeldemaske vorbei, und der gelernte Ablauf passt nicht
+        yield ['forget_cookies' => true];
         $sessionVars = null;
     }
+}
+
+/**
+ * Hat ein vorgeschalteter Schutz die Anfrage abgewiesen, weil sie nicht aus einem Browser kam?
+ * Das ist keine abgelehnte Anmeldung: Benutzername und Passwort hat das Portal nie gesehen.
+ */
+function partSearchRefused(array $response): bool {
+    if (isset($response['headers']['cf-mitigated'])) return true;
+    return in_array($response['status'], [403, 503], true) && stripos($response['headers']['server'] ?? '', 'cloudflare') !== false
+        && preg_match('/Attention Required|Just a moment|challenge-platform|cf-error-details/i', $response['body']);
 }
 
 /** Baut die Anfrage eines Schritts aus seiner Vorlage */
@@ -156,7 +178,9 @@ function partSearchCollect(array $step, array $response, ?string $error): ?array
         $value = partSearchExtract($extract, $response);
         if ($value === null || $value === '') {
             if ($error === null) return null;
-            throw new PartSearchError($error, 'Die Anmeldung lieferte nicht die erwartete Antwort — Zugangsdaten prüfen oder den Abruf neu einrichten.');
+            throw new PartSearchError($error, $error === 'login_failed'
+                ? 'Die Anmeldung lieferte nicht die erwartete Antwort — Zugangsdaten prüfen oder den Abruf neu einrichten.'
+                : 'Die Anmeldeseite des Portals sieht anders aus als beim Einrichten — bitte den Abruf neu einrichten.');
         }
         $vars[$extract['var']] = $value;
     }
@@ -201,11 +225,17 @@ function partSearchBrowserProcess(string $mode, array $source, string $number, i
         'command' => [$node, $script],
         'cwd'     => dirname($script),
         'env'     => ['HOME' => $home, 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'LANG' => 'de_DE.UTF-8',
-                      'OSERP_PART_SEARCH_ALLOW_LOOPBACK' => PHP_SAPI !== 'fpm-fcgi' ? (string)getenv('OSERP_PART_SEARCH_ALLOW_LOOPBACK') : ''],
+                      'OSERP_PART_SEARCH_ALLOW_LOOPBACK' => PHP_SAPI !== 'fpm-fcgi' ? (string)getenv('OSERP_PART_SEARCH_ALLOW_LOOPBACK') : '',
+                      // Bildschirmfotos zur Fehlersuche: nur von der Befehlszeile (cli/part-search-setup.php --debug)
+                      'OSERP_PART_SEARCH_DEBUG' => PHP_SAPI === 'cli' ? (string)getenv('OSERP_PART_SEARCH_DEBUG') : ''],
         // Zugangsdaten nur über stdin: Befehlszeile und Umgebung sähe jeder Benutzer des Servers
         'stdin'   => json_encode(['mode' => $mode, 'chrome' => $chrome, 'url' => $source['url'], 'username' => $source['username'],
                                   'password' => $source['password'], 'number' => $number, 'timeout' => $timeout,
-                                  'selectors' => (object)($source['recipe']['browser'] ?? [])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                                  'selectors' => (object)($source['recipe']['browser'] ?? []),
+                                  'cookies' => $mode === 'search' ? array_values($source['browser_cookies'] ?? []) : [],
+                                  // Antworten mit den Treffern: auf sie wartet der Lauf beim Suchen
+                                  'expect'  => $mode === 'search' ? array_values(array_filter(array_column($source['recipe']['result'] ?? [], 'match'), fn($m) => $m !== 'page')) : []],
+                                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'cleanup' => function () use ($home) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($home, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
                 $f->isDir() && !$f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
@@ -237,7 +267,24 @@ function partSearchBrowser(array $source, string $number, array $context): Gener
     $recipe = $source['recipe'];
     $result = partSearchBrowserResult(yield partSearchBrowserProcess('search', $source, $number, 40));
     if (!$result['ok']) throw new PartSearchError($result['status'] ?? 'browser_error', $result['message'] ?? 'Der Ablauf im Browser ist gescheitert.');
+    $offers = partSearchBrowserOffers($source, $result, $number, $context);
 
+    // Zeigt das Portal sein Suchfeld auch ohne Anmeldung, fällt eine abgelaufene Sitzung nur
+    // daran auf, dass nichts kommt: dann einmal mit frischer Anmeldung
+    if (!$offers && empty($result['loggedIn']) && !empty($recipe['open']) && !empty($source['browser_cookies']) && $source['password'] !== '') {
+        $result = partSearchBrowserResult(yield partSearchBrowserProcess('search', ['browser_cookies' => []] + $source, $number, 40));
+        if (!$result['ok']) throw new PartSearchError($result['status'] ?? 'browser_error', $result['message'] ?? 'Der Ablauf im Browser ist gescheitert.');
+        $offers = partSearchBrowserOffers($source, $result, $number, $context);
+    }
+    if (!$offers && !empty($result['blocked'])) {
+        throw new PartSearchError('bot_blocked', 'Das Portal weist automatische Abfragen ab (Schutz gegen Roboter).');
+    }
+    return ['offers' => $offers, 'vars' => null, 'logged_in' => !empty($result['loggedIn']), 'browser_cookies' => $result['cookies'] ?? []];
+}
+
+/** Liest die Angebote aus dem Mitschnitt eines Browser-Laufs */
+function partSearchBrowserOffers(array $source, array $result, string $number, array $context): array {
+    $recipe = $source['recipe'];
     $responses = [];
     foreach ($recipe['result'] as $block) {
         if (($block['match'] ?? '') === 'page') {
@@ -245,11 +292,11 @@ function partSearchBrowser(array $source, string $number, array $context): Gener
             continue;
         }
         // Die letzte passende Antwort gilt: Suchfelder fragen schon beim Tippen
-        foreach ($result['entries'] as $entry) {
+        foreach ($result['entries'] ?? [] as $entry) {
             if (partSearchUrlKey($entry['url']) === $block['match'] && $entry['body'] !== '') $responses[$block['step']] = $entry;
         }
     }
-    return ['offers' => partSearchOffers($recipe, $responses, $number, $context + ['base' => $result['url'] ?? $source['url']]), 'vars' => null, 'logged_in' => true];
+    return partSearchOffers($recipe, $responses, $number, $context + ['base' => $result['url'] ?? $source['url']]);
 }
 
 /** Adresse ohne Parameter; Kennungen im Pfad zählen nicht mit */
@@ -260,7 +307,60 @@ function partSearchUrlKey(string $url): string {
 
 /** Wählt den Weg der Quelle */
 function partSearchRunSource(array $source, string $number, array $context): Generator {
-    return ($source['engine'] ?? 'http') === 'browser'
-        ? partSearchBrowser($source, $number, $context)
-        : partSearchHttp($source, $number, $context);
+    return match ($source['engine'] ?? 'http') {
+        'browser' => partSearchBrowser($source, $number, $context),
+        'client'  => partSearchClientOnly(),
+        default   => partSearchHttp($source, $number, $context),
+    };
+}
+
+// ── Browser des Benutzers ──
+//
+// Portale, die Abfragen vom Server abweisen, schlägt die Browser-Erweiterung im
+// Browser des Benutzers nach, in dem er beim Lieferanten angemeldet ist
+// (engine = client). Der Server wertet nur aus, was die Erweiterung mitgelesen
+// hat; Zugangsdaten und Sitzung bleiben im Browser.
+
+/** Solche Quellen kann der Server nicht selbst abfragen */
+function partSearchClientOnly(): Generator {
+    throw new PartSearchError('client_only', 'Diese Quelle wird im Browser des Benutzers abgefragt, nicht vom Server.');
+    yield;
+}
+
+/**
+ * Auftrag an die Erweiterung: Adresse des Portals und die Antworten, auf die sie wartet
+ *
+ * @param array $source url, recipe
+ * @return array url, expect (Adressen wie partSearchUrlKey), page (fertige Seite wird gebraucht)
+ */
+function partSearchClientJob(array $source): array {
+    $matches = array_column($source['recipe']['result'] ?? [], 'match');
+    return ['url'    => (string)$source['url'],
+            'expect' => array_values(array_unique(array_filter($matches, fn($m) => $m !== 'page' && $m !== ''))),
+            'page'   => in_array('page', $matches, true)];
+}
+
+/**
+ * Bringt den Mitschnitt der Erweiterung in die Form eines Browser-Laufs
+ *
+ * Der Mitschnitt kommt aus dem Browser des Benutzers und ist damit Eingabe wie
+ * jede andere: nur die erwarteten Felder, begrenzt in Zahl und Größe.
+ *
+ * @param mixed $raw JSON-Text oder Array: ok, status, message, entries, html, url, ms
+ * @return array|null ok, status, message, entries (url, method, postData, status, mime, body), html, url, ms
+ */
+function partSearchCapture($raw): ?array {
+    if (is_string($raw)) $raw = json_decode($raw, true);
+    if (!is_array($raw)) return null;
+    $text = fn($value, int $max) => is_string($value) ? substr($value, 0, $max) : '';
+    $entries = [];
+    foreach (array_slice(is_array($raw['entries'] ?? null) ? $raw['entries'] : [], 0, 400) as $e) {
+        if (!is_array($e) || !is_string($e['url'] ?? null)) continue;
+        $entries[] = ['url' => $text($e['url'], 4000), 'method' => $text($e['method'] ?? 'GET', 10) ?: 'GET',
+                      'postData' => is_string($e['postData'] ?? null) ? substr($e['postData'], 0, 1_000_000) : null,
+                      'status' => (int)($e['status'] ?? 0), 'mime' => $text($e['mime'] ?? '', 100), 'body' => $text($e['body'] ?? '', PART_SEARCH_MAX_BODY)];
+    }
+    return ['ok' => !empty($raw['ok']), 'status' => preg_replace('/[^a-z_]/', '', $text($raw['status'] ?? '', 40)), 'message' => $text($raw['message'] ?? '', 300),
+            'entries' => $entries, 'html' => $text($raw['html'] ?? '', 4_000_000), 'url' => $text($raw['url'] ?? '', 4000),
+            'ms' => max(0, min(600_000, (int)($raw['ms'] ?? 0)))];
 }

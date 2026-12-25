@@ -796,5 +796,105 @@
             "sent": "Cash book sent to {to}",
             "failed": "Sending failed"
         }
+    },
+  "KasseTse": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "error": "The operation failed.",
+    "bar": {
+      "off": "This cash register is not secured by a TSE",
+      "offHint": "Anyone recording cash sales directly in the cash book needs a technical security device (§ 146a AO).",
+      "ok": "TSE active: every cash movement is signed",
+      "test": "TSE in test mode: signatures without certification",
+      "outage": "TSE down since {since}",
+      "outageHint": "Entries remain possible and are marked as outage",
+      "open": "{n} transactions since the last closing",
+      "lastClosing": "last daily closing no. {nr} on {at}",
+      "noClosing": "no daily closing yet"
+    },
+    "row": {
+      "signed": "Signed by the TSE – open cash receipt",
+      "failed": "TSE was down, transaction without signature – open cash receipt",
+      "legacy": "Entry from before the TSE – open cash receipt"
+    },
+    "drivers": {
+      "test": "Test driver (not certified)"
+    },
+    "setup": {
+      "button": "Set up TSE",
+      "title": "Put TSE into operation",
+      "intro": "Once in operation, the TSE secures every movement of the selected cash registers: cash income and expenses in the cash book as well as cash payments on invoices.",
+      "driver": "Security device",
+      "name": "Name",
+      "notCertified": "This security device is not certified. It is meant for trying out the workflow and does not meet the German cash register regulation (KassenSichV).",
+      "registers": "Secured cash registers",
+      "legacyHint": "Existing entries stay unchanged and are kept as prior stock. Signing starts now.",
+      "confirm": "Put into operation",
+      "done": "The TSE is in operation."
+    },
+    "device": {
+      "button": "TSE",
+      "title": "Technical security device",
+      "name": "Name",
+      "driver": "Security device",
+      "kasseId": "Cash register serial number",
+      "serial": "TSE serial number",
+      "algorithm": "Signature algorithm",
+      "activated": "In operation since",
+      "counts": "Transactions of this cash register",
+      "countsText": "{signed} signed, {failed} without signature (outage), {legacy} prior stock",
+      "events": "Log",
+      "test": "Testing",
+      "simulateOutage": "Simulate a TSE outage",
+      "simulateOutageHint": "While the switch is on, the test TSE refuses every signature. Entries remain possible and are marked as outage.",
+      "deactivate": "Take out of operation",
+      "replace": "Replace TSE",
+      "deactivateTitle": "Take the TSE out of operation?",
+      "deactivateText": "New cash movements will no longer be signed. All existing records are kept."
+    },
+    "events": {
+      "aktiviert": "Put into operation",
+      "deaktiviert": "Taken out of operation",
+      "ausfall_beginn": "Outage started",
+      "ausfall_ende": "Outage ended"
+    },
+    "outage": {
+      "since": "The TSE has been down since {since}",
+      "hint": "Entries remain possible and are marked as outage on the receipt. Please fix the cause immediately. The outage ends with the next successful signature."
+    },
+    "closing": {
+      "button": "Daily closing",
+      "title": "Daily closing",
+      "open": "Transactions since the last closing",
+      "income": "Income",
+      "expense": "Expenses",
+      "expected": "Balance per cash book",
+      "counted": "Counted balance",
+      "difference": "Difference",
+      "failedHint": "{n} transactions without signature (TSE outage)",
+      "countTitle": "Count sheet",
+      "countHint": "Enter the number of notes and coins; the counted balance follows from it. You can also enter it directly.",
+      "note": "Note",
+      "notePlaceholder": "e.g. reason for a difference",
+      "confirm": "Close the day",
+      "done": "Daily closing no. {nr} has been created."
+    },
+    "closings": {
+      "button": "Closings",
+      "title": "Daily closings and DSFinV-K",
+      "number": "No.",
+      "closedAt": "Closed",
+      "count": "Transactions",
+      "print": "Print closing",
+      "empty": "No daily closing yet."
+    },
+    "export": {
+      "title": "DSFinV-K export",
+      "hint": "Data package for cash audits and tax audits. Contains the daily closings of the period, or all if none is given.",
+      "from": "From",
+      "to": "To",
+      "button": "Export",
+      "none": "There is no daily closing in the selected period."
     }
+  }
 }

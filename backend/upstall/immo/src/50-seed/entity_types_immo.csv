@@ -76,7 +76,7 @@ listing,Inserat,670,true,listings_immo,id,title,unit,true,true,true,true,true
 viewing,Besichtigung,680,true,viewings_immo,id,,listing,true,true,true,true,true
 ap_invoice,Eingangsrechnung (ERP),600,true,ap,id,invnumber,,true,true,true,false,true
 bank_transaction,Bankumsatz (ERP),610,true,bank_transactions,id,,,true,true,true,false,false
-clarification,Klärungspunkt,620,true,clarifications_immo,id,,,true,true,true,true,true
+clarification,Offene Frage,620,true,clarifications_immo,id,,,true,true,true,true,true
 generated_document,Erzeugtes Dokument,630,true,generated_documents_immo,id,,,false,true,false,true,false
 letter_template,Vorlage,640,true,letter_templates_immo,id,name,,true,true,false,false,true
 wizard_session,Assistentensitzung,600,true,setup_drafts_immo,id,title,,true,true,false,false,true

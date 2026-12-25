@@ -146,11 +146,11 @@ BEGIN
     -- Aktuelle Miete, Fläche
     v_cur := immo_p2_net_rent_on(p_contract, v_as_of);
     IF v_cur IS NULL THEN
-        PERFORM immo_raise('no_rent', 'Der Vertrag hat am Stichtag keine Nettokaltmiete', jsonb_build_object('contract_id', p_contract, 'as_of', v_as_of));
+        PERFORM immo_raise('no_rent', 'Im Vertrag ist am Stichtag keine Kaltmiete vereinbart', jsonb_build_object('contract_id', p_contract, 'as_of', v_as_of));
     END IF;
     v_area := immo_p2_area(p_contract, v_as_of);
     IF v_area IS NULL OR v_area <= 0 THEN
-        PERFORM immo_raise('no_area', 'Für die Einheit ist keine Wohnfläche erfasst', jsonb_build_object('contract_id', p_contract, 'unit_id', v_unit));
+        PERFORM immo_raise('no_area', 'Für die Wohnung ist keine Wohnfläche erfasst', jsonb_build_object('contract_id', p_contract, 'unit_id', v_unit));
     END IF;
 
     -- 2. Anker der Wartefrist (letzte Änderung mit Kennzeichen) und der Sperrfrist (letzte Erhöhung nach § 558 oder Vereinbarung)
@@ -417,7 +417,7 @@ BEGIN
         v_calc := jsonb_build_object('kind', v_kind);
         IF v_old IS NULL THEN v_old := immo_p2_net_rent_on(v_cid, v_receipt); END IF;
     END IF;
-    IF v_old IS NULL THEN PERFORM immo_raise('no_rent', 'Keine laufende Position für die Änderung', jsonb_build_object('item_type_code', v_item_type)); END IF;
+    IF v_old IS NULL THEN PERFORM immo_raise('no_rent', 'Im Vertrag gibt es keinen laufenden Betrag, der geändert werden könnte', jsonb_build_object('item_type_code', v_item_type)); END IF;
     IF v_kind <> 'sec_558' AND v_eff_req IS NOT NULL AND v_kind NOT IN ('step', 'index') THEN
         v_eff := v_eff_req; v_dates := v_dates || jsonb_build_object('effective_from', v_eff_req);
     END IF;
@@ -582,7 +582,7 @@ BEGIN
     IF v_n = 0 THEN PERFORM immo_raise('no_recipients', 'Kein Empfänger erfasst: alle Mieter müssen das Verlangen erhalten', jsonb_build_object('rent_increase_id', p_increase)); END IF;
     v_gate := immo_compliance_gate('rent_increase', p_increase);
     IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-        PERFORM immo_raise('compliance_blocked', 'Die Rechtsprüfung verhindert den Versand: Befunde beheben oder Abweichungen bestätigen',
+        PERFORM immo_raise('compliance_blocked', 'Die Rechtsprüfung verhindert den Versand: bitte die gemeldeten Punkte beheben oder die Abweichungen bestätigen',
                            jsonb_build_object('blocking', v_gate -> 'blocking', 'warning_open', v_gate -> 'warning_open'));
     END IF;
     UPDATE rent_increase_recipients_immo SET sent_on = COALESCE(p_sent_on, CURRENT_DATE) WHERE rent_increase_id = p_increase;
@@ -706,19 +706,19 @@ BEGIN
     IF v_nb > 0 THEN
         v_gate := immo_compliance_gate('rent_increase', p_increase);
         IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-            PERFORM immo_raise('findings_block', 'Sperrende Rechtsbefunde verhindern das Anwenden', jsonb_build_object('blocking', v_gate -> 'blocking'));
+            PERFORM immo_raise('findings_block', 'Das kann noch nicht übernommen werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen', jsonb_build_object('blocking', v_gate -> 'blocking'));
         END IF;
     END IF;
 
     IF v.increase_kind_code = 'step' THEN
         -- Die geplante Position der Stufe tritt ein
         UPDATE contract_items_immo SET is_planned = false WHERE id = (SELECT s.contract_item_id FROM lease_steps_immo s WHERE s.id = v.lease_step_id) RETURNING id INTO v_new;
-        IF v_new IS NULL THEN PERFORM immo_raise('step_item_missing', 'Zur Staffelstufe gibt es keine geplante Vertragsposition', jsonb_build_object('lease_step_id', v.lease_step_id)); END IF;
+        IF v_new IS NULL THEN PERFORM immo_raise('step_item_missing', 'Zu dieser Stufe der Staffelmiete ist im Vertrag kein Betrag geplant', jsonb_build_object('lease_step_id', v.lease_step_id)); END IF;
     ELSE
         SELECT * INTO v_old FROM contract_items_immo i
          WHERE i.contract_id = v.contract_id AND i.item_type_code = v.item_type_code AND i.position_no = v.position_no AND NOT i.is_planned
            AND i.valid_from < v.effective_from AND (i.valid_to IS NULL OR i.valid_to >= v.effective_from - 1) ORDER BY i.valid_from DESC LIMIT 1;
-        IF NOT FOUND THEN PERFORM immo_raise('no_rent', 'Keine laufende Position, die geändert werden könnte', jsonb_build_object('item_type_code', v.item_type_code)); END IF;
+        IF NOT FOUND THEN PERFORM immo_raise('no_rent', 'Im Vertrag gibt es keinen laufenden Betrag, der geändert werden könnte', jsonb_build_object('item_type_code', v.item_type_code)); END IF;
         UPDATE contract_items_immo SET valid_to = v.effective_from - 1 WHERE id = v_old.id;
         INSERT INTO contract_items_immo (contract_id, item_type_code, position_no, contract_object_id, label, calc_mode_code, quantity, unit_price, metric_type_code, percent_rate,
                 percent_base_item_type_code, amount, amount_is_gross, tax_rate, tax_id, currency, interval_code, due_rule_code, due_day, first_due_month, settlement_kind_code,

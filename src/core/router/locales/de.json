@@ -40,6 +40,7 @@
         "userConfig": "/benutzer/konfiguration",
         "lxcarsReports": "/benutzer/auswertung",
         "lxcarsPlanner": "/werkstattplaner",
+        "partSearchBasket": "/bestellkorb",
         "huSerienbrief": "/serienbrief/hu",
         "wallDisplay": "/wandanzeige",
         "anschlagtafel": "/anschlagtafel",

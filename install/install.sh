@@ -954,6 +954,7 @@ setup_asterisk() {
     todo "Live-Konfiguration liegt NICHT im Repo (reference_asterisk_crmti_config):"
     todo "  - /etc/asterisk aus kivitendo-crm/crmti-Templates befüllen"
     todo "  - crmti_status/CallStatus-Anbindung + AGI-Ansage (migration/asterisk-ansage-fix)"
+    todo "  - Weiterleitung aufs Handy: sudo install/asterisk/weiterleitung-einrichten.sh"
     todo "  - Dies ist eine Neuinstallation: Config vom alten Server migrieren"
 }
 
