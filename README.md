@@ -4,7 +4,7 @@
 
 **Konzept: UX First**
 
-[Live-Demo](https://demo.opensourceerp.dev/) · [GitHub](https://github.com/Ciatronical/opensource-erp)
+[Live-Demo](https://demo.opensourceerp.dev/) · [GitHub](https://github.com/Ciatronical/opensource-erp) · [Download (Windows-Installer, DEB-Paket)](https://github.com/Ciatronical/opensource-erp/releases)
 
 ### Tech-Stack
 
@@ -246,18 +246,28 @@ Zwei Typen, sauber getrennt:
 
 ---
 
-## Installation als Paket
+## Download und Installation als Paket
 
-Fertige Pakete hängen an den [Releases](https://github.com/Ciatronical/opensource-erp/releases).
-Sie enthalten das gebaute Programm; Quelltext, Node und Composer werden zum Installieren nicht gebraucht.
+Fertige Pakete gibt es auf der Release-Seite des Projekts:
 
-| Paket | System | Hinweis |
+**➜ [github.com/Ciatronical/opensource-erp/releases](https://github.com/Ciatronical/opensource-erp/releases)**
+
+Dort unter dem jeweiligen Release den Abschnitt „Assets“ aufklappen. Die Pakete enthalten das gebaute
+Programm; Quelltext, Node und Composer werden zum Installieren nicht gebraucht.
+
+Aktuell: [Vorabversion 4.0.0-r125](https://github.com/Ciatronical/opensource-erp/releases/tag/v4.0.0-r125-vorab)
+
+| Direkter Download | System | Hinweis |
 |---|---|---|
-| `opensource-erp_<version>_all.deb` | Debian 12/13, Ubuntu 24.04, Linux Mint 22 | `sudo apt install ./opensource-erp_<version>_all.deb`, danach `http://localhost:8080/` |
-| `OpensourceERP-Setup-<version>.exe` | Windows 10/11, 64 Bit | nativ: Apache, PHP, PostgreSQL und LaTeX als Windows-Programme, ohne WSL |
-| `OpensourceERP-Setup-WSL-<version>.exe` | Windows 10 (ab 2004)/11 | läuft in einer eigenen WSL2-Umgebung, mit allen Linux-Funktionen |
+| [OpensourceERP-Setup-4.0.0-r125.exe](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-4.0.0-r125.exe) | Windows 10/11, 64 Bit | nativ: Apache, PHP, PostgreSQL und LaTeX als Windows-Programme, ohne WSL |
+| [OpensourceERP-Setup-WSL-4.0.0-r125.exe](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-WSL-4.0.0-r125.exe) | Windows 10 (ab 2004)/11 | läuft in einer eigenen WSL2-Umgebung, mit allen Linux-Funktionen |
+| [OpensourceERP-Setup-4.0.0-r125.zip](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-4.0.0-r125.zip) | Windows 10/11, 64 Bit | Inhalt des nativen Installers; Einrichtung über `oserp-native.ps1` als Administrator |
+| [opensource-erp_4.0.0+r125_all.deb](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/opensource-erp_4.0.0%2Br125_all.deb) | Debian 12/13, Ubuntu 24.04, Linux Mint 22 | `sudo apt install ./opensource-erp_4.0.0+r125_all.deb`, danach `http://localhost:8080/` |
+| [SHA256SUMS.txt](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/SHA256SUMS.txt) | | Prüfsummen: `sha256sum -c SHA256SUMS.txt` |
 
-Nach der Installation führt der Setup-Assistent im Browser durch Datenbank, Administrator und erste Firma.
+Die Windows-Setup-Programme sind nicht signiert; Windows zeigt deshalb beim Start eine Warnung
+(„Weitere Informationen“ → „Trotzdem ausführen“). Nach der Installation führt der Setup-Assistent im
+Browser durch Datenbank, Administrator und erste Firma.
 
 **Stand:** Die Pakete sind Vorabversionen. Sie werden aus dem Zweig `windows-port` gebaut und sind noch
 nicht im Alltag erprobt — für den Produktivbetrieb bitte vorerst `install/install.sh` verwenden.
