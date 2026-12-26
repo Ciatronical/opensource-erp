@@ -115,6 +115,28 @@ LIGHT_PROBE_INTERVAL = 60
 LIGHT_PROBE_MAX_AGE = 3600
 # So lange gilt die Antwort auf „ist gerade Alarmzeit?" für eine Außenkamera
 LIGHT_ALARM_CACHE = 10
+# Licht schaltet nur, wer sich bewegt: im Rahmen der Person muss sich mindestens dieser
+# Anteil der Bildpunkte geändert haben. Die Erkennung hält auch Gegenstände für Personen
+# Gemessen an der Werkstattkamera: Motorkran 0 bis 0,05, einmal 0,10; gehende Personen
+# tagsüber ab 0,15, im Nachtbild 0,14 bis 0,33.
+LIGHT_MOVE_SHARE = 0.12
+# Im Dunkeln ändert ein gehender Mensch nur etwa 1 % des Bildes und bleibt damit oft unter
+# der Bewegungsschwelle der Kamera: die Erkennung liefe gar nicht erst. Kameras, die einen
+# Raum mit Licht sehen, suchen deshalb schon ab diesem Anteil (Prozent) nach Personen,
+# nur für das Licht; Ereignisse und Aufnahmen entstehen weiter erst ab der Schwelle der
+# Kamera. Ruhige Bilder liegen unter 0,3 %.
+LIGHT_MOTION_PERCENT = 0.3
+# Ändert sich mehr als dieser Anteil des ganzen Bildes (Prozent), ist das keine Person,
+# sondern ein Lichtwechsel oder die Kamera schaltet zwischen Tag- und Nachtbild um ...
+LIGHT_GLOBAL_MOTION = 30.0
+# ... und so lange danach zählt keine Bewegung: die Kamera regelt noch nach. Ohne diese
+# Pause schaltete das Ausgehen des Lichts das Licht sofort wieder ein.
+LIGHT_BLIND_SECONDS = 10
+# Wer sich bewegt hat und dann still steht oder sitzt, zählt weiter: sein Rahmen muss sich
+# so weit mit dem zuletzt bewegten decken ...
+LIGHT_STILL_IOU = 0.5
+# ... und wird so lange gemerkt, wie er immer wieder gesehen wird
+LIGHT_BOX_KEEP = 300
 
 # Aufbewahrung von Snapshots und Clips. Die Frist kommt je Mandant aus
 # defaults_oserp (key 'camera_retention_days', Tage; 0 = nie loeschen) und
@@ -785,6 +807,29 @@ def _init_detection_backend():
     print("[HW] ✗ Kein KI-Backend verfuegbar — nur Bewegungserkennung aktiv.")
 
 
+_detection_warmed = False
+
+
+def warm_up_detection():
+    """Modell laden, sobald die erste Kamera läuft, statt bei der ersten Bewegung.
+
+    Das Laden dauert einige Sekunden (gemessen 4,6 s). Ohne Vorladen wartete die erste
+    Person nach einem Dienststart so lange auf ihr Licht. Läuft einmal, im Hintergrund.
+    """
+    global _detection_warmed
+    if _detection_warmed:
+        return
+    _detection_warmed = True
+
+    def load():
+        try:
+            detect_objects(np.zeros((480, 640, 3), dtype=np.uint8))
+        except Exception as e:
+            print(f"[HW] Vorladen der Erkennung fehlgeschlagen: {e}")
+
+    threading.Thread(target=load, daemon=True).start()
+
+
 def detect_objects(frame, min_score=DEFAULT_MIN_SCORE):
     """
     Objekte im Frame erkennen.
@@ -823,6 +868,8 @@ class MotionDetector:
     def __init__(self, threshold_percent=MOTION_THRESHOLD_PERCENT):
         self.prev_gray = None
         self.threshold_percent = threshold_percent
+        self.last_mask = None       # geänderte Bildpunkte des letzten Vergleichs (320x240)
+        self.last_percent = 0.0     # ihr Anteil am ganzen Bild in Prozent
 
     def detect(self, frame):
         """
@@ -835,6 +882,7 @@ class MotionDetector:
 
         if self.prev_gray is None:
             self.prev_gray = gray
+            self.last_mask, self.last_percent = None, 0.0
             return False, []
 
         delta = cv2.absdiff(self.prev_gray, gray)
@@ -846,6 +894,7 @@ class MotionDetector:
         total_pixels = thresh.shape[0] * thresh.shape[1]
         motion_pixels = cv2.countNonZero(thresh)
         motion_percent = (motion_pixels / total_pixels) * 100
+        self.last_mask, self.last_percent = thresh, motion_percent
 
         if motion_percent < self.threshold_percent:
             return False, []
@@ -885,6 +934,34 @@ def box_center(box):
     """Mittelpunkt einer Bounding-Box."""
     x1, y1, x2, y2 = box
     return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+
+def motion_share(mask, box, frame_w, frame_h):
+    """Anteil der geänderten Bildpunkte im Rahmen einer Erkennung (0.0 bis 1.0).
+
+    mask ist die Maske der Bewegungserkennung (verkleinertes Bild), box der Rahmen im
+    vollen Bild.
+    """
+    if mask is None or frame_w <= 0 or frame_h <= 0:
+        return 0.0
+    mh, mw = mask.shape[:2]
+    x1 = max(0, min(mw - 1, int(box[0] * mw / frame_w)))
+    y1 = max(0, min(mh - 1, int(box[1] * mh / frame_h)))
+    x2 = max(x1 + 1, min(mw, int(box[2] * mw / frame_w)))
+    y2 = max(y1 + 1, min(mh, int(box[3] * mh / frame_h)))
+    part = mask[y1:y2, x1:x2]
+    return float(cv2.countNonZero(part)) / float(part.size) if part.size else 0.0
+
+
+def box_iou(a, b):
+    """Überdeckung zweier Rahmen (Schnittfläche durch Gesamtfläche, 0.0 bis 1.0)."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    inter = w * h
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
 
 
 def detection_in_zone(detection_box, zone_coords, frame_w, frame_h):
@@ -1093,6 +1170,8 @@ class CameraWorker(threading.Thread):
         self._light_alarm = False       # Alarmzeit laut letzter Abfrage
         self._light_alarm_at = -1e9     # time.monotonic() dieser Abfrage
         self._light_busy = threading.Lock()
+        self._light_blind_until = 0.0   # bis dahin zählt keine Bewegung (Lichtwechsel)
+        self._light_boxes = []          # [Rahmen, zuletzt gesehen] der Personen, die sich bewegt haben
 
     def _needs_flash(self):
         """True, wenn eine aktive Regel für diese Kamera das Label headlight_flash hat."""
@@ -1225,8 +1304,12 @@ class CameraWorker(threading.Thread):
                     recorder.signal_motion_end()
             # Abgelaufene Events beenden
             self._end_stale_events()
-            self._light_probe(frame)
+            if not self._light_small_motion(frame):
+                self._light_probe(frame)
             return
+
+        # Lichtwechsel: auch merken, wenn die Erkennung in diesem Bild nichts findet
+        self._light_motion_seen()
 
         # Objekterkennung (nur wenn Bewegung)
         detections = detect_objects(frame, self.cam_min_score)
@@ -1243,7 +1326,7 @@ class CameraWorker(threading.Thread):
         frame_h, frame_w = frame.shape[:2]
 
         # Licht zuerst: es soll angehen, bevor Standbild und Aufnahme angelegt sind
-        self._light_person(detections, frame_w, frame_h)
+        self._light_person(detections, frame_w, frame_h, motion_mask=self.motion.last_mask)
 
         for det in detections:
             label = det['label']
@@ -1321,12 +1404,49 @@ class CameraWorker(threading.Thread):
 
     # --- Lichtautomatik -------------------------------------------------------
 
-    def _light_person(self, detections, frame_w, frame_h, probe=False):
+    def _light_motion_seen(self):
+        """Lichtwechsel merken: ändert sich fast das ganze Bild, zählt eine Weile keine Bewegung."""
+        if self.light and self.motion.last_percent >= LIGHT_GLOBAL_MOTION:
+            self._light_blind_until = time.monotonic() + LIGHT_BLIND_SECONDS
+
+    def _light_present(self, persons, frame_w, frame_h, motion_mask, now):
+        """Welche erkannten Personen zählen für das Licht? Liefert (bewegte, stille).
+
+        Die Erkennung hält auch Gegenstände für Personen. Deshalb zählt nur, wer sich
+        bewegt (LIGHT_MOVE_SHARE), und nicht in den Sekunden nach einem Lichtwechsel.
+        Wer sich bewegt hat und dann still steht oder sitzt, zählt als „still" weiter,
+        solange sein Rahmen am selben Platz bleibt: nur in Räumen mit Licht und höchstens
+        LIGHT_PROBE_MAX_AGE nach der letzten Bewegung.
+        """
+        self._light_boxes = [b for b in self._light_boxes if now - b[1] <= LIGHT_BOX_KEEP]
+        can_move = motion_mask is not None and now >= self._light_blind_until
+        still_ok = bool(self.light.get('inside') and self._light_last_person
+                        and now - self._light_last_person <= LIGHT_PROBE_MAX_AGE)
+        moving, still = [], []
+        for d in persons:
+            if can_move and motion_share(motion_mask, d['box'], frame_w, frame_h) >= LIGHT_MOVE_SHARE:
+                moving.append(d)
+                continue
+            if not still_ok:
+                continue
+            for known in self._light_boxes:
+                if box_iou(d['box'], known[0]) >= LIGHT_STILL_IOU:
+                    known[0], known[1] = d['box'], now
+                    still.append(d)
+                    break
+        for d in moving:
+            self._light_boxes = [k for k in self._light_boxes if box_iou(d['box'], k[0]) < 0.3]
+            self._light_boxes.append([d['box'], now])
+        return moving, still
+
+    def _light_person(self, detections, frame_w, frame_h, motion_mask=None):
         """Person im Bild an die Lichtautomatik melden (höchstens alle LIGHT_REPORT_INTERVAL s).
 
         Eine Kamera, die einen Raum mit Licht sieht, meldet jede Person. Eine Kamera
         ohne Licht (außen) meldet nur Personen in einem ihrer Alarmbereiche, und nur in
         der Alarmzeit. Was dann angeht, entscheidet die Datenbank (camera_light_claim).
+        motion_mask ist die Maske der Bewegungserkennung zu diesem Bild; ohne Maske
+        (Nachsehen ohne Bewegung) zählen nur Personen, die sich vorher bewegt haben.
         Eine Störung hier darf Aufnahme und Erkennung nie anhalten.
         """
         if not self.light:
@@ -1335,15 +1455,21 @@ class CameraWorker(threading.Thread):
             persons = [d for d in detections if d['label'] == 'person']
             if not persons:
                 return
+            now = time.monotonic()
+            moving, still = self._light_present(persons, frame_w, frame_h, motion_mask, now)
+            present = moving or still
+            if not present:
+                return
             zone_keys = []
             if not self.light.get('inside'):
                 for zone in self.light_zones:
-                    if any(detection_in_zone(d['box'], zone['coordinates'], frame_w, frame_h) for d in persons):
+                    if any(detection_in_zone(d['box'], zone['coordinates'], frame_w, frame_h) for d in present):
                         zone_keys.append(zone['zone_key'])
                 if not zone_keys:
                     return
-            now = time.monotonic()
-            if not probe:
+            # Nur stille Personen: wie das Nachsehen, verlängert in der Alarmzeit nichts
+            probe = not moving
+            if moving:
                 self._light_last_person = now
             if self._light_last_report and now - self._light_last_report < LIGHT_REPORT_INTERVAL:
                 return
@@ -1362,6 +1488,24 @@ class CameraWorker(threading.Thread):
             ).start()
         except Exception as e:
             print(f"[{self.name}] Lichtautomatik: {e}")
+
+    def _light_small_motion(self, frame):
+        """Bewegung unter der Schwelle der Kamera: trotzdem nach Personen suchen, nur fürs Licht.
+
+        Nur Kameras, die einen Raum mit Licht sehen (LIGHT_MOTION_PERCENT). Liefert True,
+        wenn gesucht wurde; dann entfällt das Nachsehen ohne Bewegung für dieses Bild.
+        """
+        if not self.light or not self.light.get('inside'):
+            return False
+        if self.motion.last_mask is None or self.motion.last_percent < LIGHT_MOTION_PERCENT:
+            return False
+        try:
+            detections = detect_objects(frame, self.cam_min_score)
+            frame_h, frame_w = frame.shape[:2]
+            self._light_person(detections, frame_w, frame_h, motion_mask=self.motion.last_mask)
+        except Exception as e:
+            print(f"[{self.name}] Lichtautomatik (kleine Bewegung): {e}")
+        return True
 
     def _light_probe(self, frame):
         """Ohne Bewegung nachsehen, ob noch jemand im Raum ist (stilles Sitzen am Schreibtisch).
@@ -1384,7 +1528,7 @@ class CameraWorker(threading.Thread):
         try:
             detections = detect_objects(frame, self.cam_min_score)
             frame_h, frame_w = frame.shape[:2]
-            self._light_person(detections, frame_w, frame_h, probe=True)
+            self._light_person(detections, frame_w, frame_h)
         except Exception as e:
             print(f"[{self.name}] Lichtautomatik (Nachsehen): {e}")
 
@@ -2306,6 +2450,7 @@ def supervise(auth_settings):
                 worker = CameraWorker(spec['camera'], spec['conn_params'], spec['zones'], spec['rules'])
                 worker.start()
                 workers[key] = {'signature': spec['signature'], 'worker': worker}
+                warm_up_detection()
                 print(f"[{spec['client']}] Kamera {spec['camera']['cam_key']} gestartet.")
 
             if not workers and not idle_reported:
