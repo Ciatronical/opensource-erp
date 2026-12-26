@@ -3,12 +3,12 @@
 //
 // Online-Teilesuche: hat jedes Wort der Wortlisten einen Testfall?
 //
-// Die Muster für Vorbestellung und Jahreszeit (Zeilen 121 und 191 der Hinweisdaten) baut
+// Die Muster für Vorbestellung, Jahreszeit und Bedingung (id 121, 191 und 192 der Hinweisdaten) baut
 // tools/part-search-hint-patterns.php aus Wortlisten. Hier wird jedes Wort einmal weggelassen:
 // mindestens ein Text aus lesarten.php muss dann anders gelesen werden. Bleibt alles gleich,
 // ist das Wort ungetestet oder überflüssig – dann fehlt in lesarten.php ein Text, in dem es zählt.
 //
-// Aufruf: php tests/part_search/mutation.php     (etwa eine halbe Minute, braucht keine Datenbank)
+// Aufruf: php tests/part_search/mutation.php     (rund 20 Sekunden, braucht keine Datenbank)
 
 putenv('OSERP_PART_SEARCH_ALLOW_LOOPBACK=1');
 const DLOG_ERR = 1, DLOG_WRN = 2;
@@ -21,10 +21,8 @@ foreach (['engine', 'extract', 'source', 'learn', 'ai'] as $lib) require_once "$
 require_once "$root/backend/api/part_search/part_search.php";
 require_once "$root/tools/part-search-hint-patterns.php";
 
-// Wörter, deren Fehlen sich nicht bemerkbar machen kann – jedes mit Begründung
-$equivalent = [
-    'negation' => ['brak' => '„brak“ heißt für sich schon „nicht lieferbar“ – ob das Lieferwort daneben stehen bleibt, ändert die Lesart nicht'],
-];
+// Wörter, deren Fehlen sich nicht bemerkbar machen kann – jedes mit Begründung (zurzeit keines)
+$equivalent = [];
 
 $rows = [];
 $csv = fopen("$root/backend/upstall/lxcars/company_data/part_search_hints_lxcars.csv", 'r');
@@ -63,8 +61,8 @@ foreach ($words as $list => $entries) {
     foreach ($entries as $i => $entry) {
         $less = $words;
         unset($less[$list][$i]);
-        $less[$list] = array_values($less[$list]);
-        if (!$less[$list]) continue;
+        // eine Liste mit nur einem Wort: an seiner Stelle steht etwas, das nie passt
+        $less[$list] = array_values($less[$list]) ?: ['(?!)'];
         $patterns = partSearchHintPatterns($less);
         if ($patterns === $base) {
             $trouble[] = "„{$entry}“ steht in keinem Muster";

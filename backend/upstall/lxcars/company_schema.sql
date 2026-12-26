@@ -2095,7 +2095,7 @@ CREATE TABLE IF NOT EXISTS part_search_hints_lxcars (
 -- mehr zur CSV passt; der CSV-Import danach füllt sie neu. Den Stand trägt
 -- tools/part-search-data-version.php hier und in den CSV ein — nicht von Hand ändern.
 DELETE FROM part_search_presets_lxcars WHERE version IS DISTINCT FROM '6dd1a040f7a1';
-DELETE FROM part_search_hints_lxcars WHERE version IS DISTINCT FROM 'db9a77025863';
+DELETE FROM part_search_hints_lxcars WHERE version IS DISTINCT FROM '607b55ec3946';
 
 -- Bestellkorb der Online-Teilesuche: übernommene Teile sammeln sich je Lieferant,
 -- bis bestellt wird. Eine Zeile gilt als bestellt, solange ordered_at gesetzt ist

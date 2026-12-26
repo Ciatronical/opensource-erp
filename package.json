@@ -47,7 +47,7 @@
         "pdfjs-dist": "^6.5.438",
         "pinia": "^4.1.1",
         "rrule": "^2.8.1",
-        "sweetalert2": "^11.26.31",
+        "sweetalert2": "^11.26.33",
         "temporal-polyfill": "^1.0.9",
         "vue": "^3.5.48",
         "vue-chartjs": "^5.3.7",

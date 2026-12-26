@@ -316,6 +316,32 @@ venv/bin/python flash_replay.py /pfad/zum/ordner --jobs 4       # ein ganzer Ord
 
 ---
 
+## Lichtautomatik und Alarmzeit
+
+Erkennt eine Kamera eine Person, geht das Licht des Raums an und nach der Leuchtdauer von selbst wieder aus. Solange die Person zu sehen ist, wird die Leuchtdauer immer wieder neu gestartet; das Licht geht also die eingestellte Zeit nach der letzten Erkennung aus. In der Alarmzeit geht statt des einen Raums das komplette Licht an, auch dann, wenn die Person draußen in einem Alarmbereich steht. Außerhalb der Alarmzeit schalten Außenkameras kein Licht.
+
+Eingeschaltet wird die Lichtautomatik in der Firmenkonfiguration unter **Module und Funktionen → Kamera & Überwachung**. Dort stehen auch die Leuchtdauer (`camera_light_minutes`, Vorgabe 15 Minuten) und die Alarmzeit (`camera_alarm_from`, `camera_alarm_to`, Vorgabe 21:00 bis 05:00 Uhr). Die Alarmzeit gilt jeden Tag; zwei gleiche Uhrzeiten bedeuten, dass es keine Alarmzeit gibt. Geänderte Werte gelten sofort, nur das Ein- und Ausschalten der Automatik und eine geänderte Leuchtdauer verbinden die beteiligten Kameras einmal neu.
+
+Die Lichter werden unter **Videoüberwachung → Einstellungen → Schaltgeräte** angelegt, mit der Art „Licht“ statt „Tor (Impuls)“. Zu jedem Licht gehören die Kameras, die seinen Raum sehen. Ein Licht ohne Kamera geht nur in der Alarmzeit mit dem kompletten Licht an. Ein Shelly mit mehreren Ausgängen wird je Ausgang als eigenes Gerät angelegt. Lichter erscheinen nicht in der Geräteauswahl der Regeln, und die Lichtautomatik schaltet nie ein Gerät der Art „Tor (Impuls)“.
+
+Alarmbereiche werden im Zonen-Editor der Außenkamera gezeichnet: Zone anlegen, Fläche zeichnen und mit dem Alarm-Symbol in der Zonenliste als Alarmbereich kennzeichnen. Maßgeblich ist wie bei allen Zonen der Fußpunkt der Person. Ein Alarmbereich grenzt die Überwachung nicht ein: Die Kamera meldet und speichert weiterhin alles, was ihre Überwachungszonen vorgeben, oder das ganze Bild, wenn sie keine hat.
+
+Die Karte **Licht und Alarmzeit** über den Schaltgeräten zeigt die Alarmzeit und ob sie gerade gilt, die Leuchtdauer, alle Lichter mit ihren Kameras und die Alarmbereiche. Mit „Alarmzeit 30 Minuten testen“ verhält sich das Licht eine halbe Stunde lang wie in der Alarmzeit, damit sich die Alarmbereiche am Tag prüfen lassen.
+
+| Hinweis | Erklärung |
+|---------|-----------|
+| Das Gerät schaltet selbst aus | Jede Meldung schickt dem Shelly „ein, und nach der Leuchtdauer wieder aus“. Fällt der Server danach aus, geht das Licht trotzdem aus. |
+| Licht von Hand | Der Wandschalter und die App des Geräts funktionieren weiter. Ein von Hand eingeschaltetes Licht bekommt mit der nächsten erkannten Person die Zeitschaltung und geht danach aus. |
+| Stilles Sitzen | Erkannt wird nur bei Bewegung im Bild. Solange das Licht eines Raums brennt, sieht der Dienst deshalb jede Minute auch ohne Bewegung nach, ob noch jemand da ist. Das gilt höchstens eine Stunde nach der letzten Person mit Bewegung und nicht in der Alarmzeit: ein Mantel über dem Stuhl, den die Erkennung für eine Person hält, soll kein Licht halten. |
+| Vergessenes Licht | Zu Beginn der Alarmzeit schaltet der Dienst alle Lichter aus, die ohne Zeitschaltung brennen, also von Hand eingeschaltet und vergessen wurden. Lichter, die die Automatik gerade hält, gehen mit ihrer Zeitschaltung aus. |
+| Schaltprotokoll | Im Schaltprotokoll steht jedes Einschalten mit Kamera und Grund („Alarmzeit: Person an Kamera …, komplettes Licht für 15 Minuten“), das Aufräumen zu Beginn der Alarmzeit und jeder Fehler. Verlängerungen stehen nicht dort. |
+| Gerät nicht erreichbar | Der Fehler steht im Schaltprotokoll, derselbe Fehler höchstens alle 15 Minuten. Die anderen Lichter schalten trotzdem. |
+| Testsysteme | Auf Test-Kopien mit abgeschalteten Hintergrunddiensten schaltet die Lichtautomatik nichts. |
+
+Technisch: Der Erkennungs-Dienst meldet eine Person höchstens alle 30 Sekunden je Kamera an `backend/cli/camera-light.php`. Welche Lichter angehen, entscheidet die Datenbankfunktion `camera_light_claim(kamera, alarmbereiche, nachsehen)`; sie vermerkt in `camera_device.light_until`, bis wann die Automatik das Licht hält. Geschaltet und protokolliert wird in `backend/api/camera/light.php`. Die Zuordnung Licht zu Kamera steht in `camera_light_camera`, die Verwendung einer Zone in `camera_zone.purpose` (`detect` oder `alarm`).
+
+---
+
 ## Fehlerbehebung
 
 ### Kameras werden nicht gefunden (WS-Discovery)

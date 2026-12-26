@@ -261,7 +261,8 @@ CREATE TABLE crmti (
 DROP INDEX IF EXISTS crmti_unique_call_id_idx;
 
 -- Kürzt eine Telefonnummer von rechts auf n Stellen
--- (löst die 0049/+49/0-Präfix-Problematik beim Vergleich)
+-- (früher für den Nummernvergleich in SucheNummer; seit dem vollständigen
+-- Vergleich über telnummer_formen dort nicht mehr verwendet)
 CREATE OR REPLACE FUNCTION kuerze(integer, text)
     RETURNS text
     LANGUAGE plpgsql
@@ -278,50 +279,113 @@ AS $function$
     END;
 $function$;
 
+-- Landesvorwahl der Firma ohne + und ohne 00 (z. B. '49'); dieselbe Einstellung
+-- wie beim Abgleich der WhatsApp-Nummern.
+CREATE OR REPLACE FUNCTION telnummer_landesvorwahl()
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT COALESCE(NULLIF(regexp_replace(COALESCE((SELECT value FROM defaults_oserp WHERE key = 'whatsapp_country_code'), ''), '[^0-9]', '', 'g'), ''), '49');
+$function$;
+
+-- Bringt eine Telefonnummer in die internationale Form ohne + und ohne 00
+-- (Landesvorwahl + Nummer ohne führende 0), damit Nummern VOLLSTÄNDIG verglichen
+-- werden können:
+--   +49 3435 804000, 0049 3435 804000, 03435 804000  →  {493435804000}
+-- Steht weder + noch 0 davor, ist nicht erkennbar, ob die Landesvorwahl schon
+-- enthalten ist (WhatsApp liefert 49171…) oder nur die 0 fehlt (3435 804000);
+-- dann gelten beide Lesarten:
+--   3435 804000  →  {3435804000, 493435804000}
+-- Zwei Nummern sind gleich, wenn sich ihre Lesarten überschneiden (Operator &&).
+-- Ohne Ziffern: leeres Array, passt auf nichts.
+CREATE OR REPLACE FUNCTION telnummer_formen(nummer text, landesvorwahl text)
+    RETURNS text[]
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $function$
+    DECLARE
+        d text;
+    BEGIN
+        d := regexp_replace(regexp_replace(btrim(COALESCE(nummer, '')), '^\+', '00'), '[^0-9]', '', 'g');
+        IF d LIKE '00%' THEN
+            d := substr(d, 3);
+            IF d = '' THEN RETURN ARRAY[]::text[]; END IF;
+            RETURN ARRAY[d];
+        ELSIF d LIKE '0%' THEN
+            d := substr(d, 2);
+            IF d = '' THEN RETURN ARRAY[]::text[]; END IF;
+            RETURN ARRAY[landesvorwahl || d];
+        ELSIF d = '' THEN
+            RETURN ARRAY[]::text[];
+        END IF;
+        RETURN ARRAY[d, landesvorwahl || d];
+    END;
+$function$;
+
 -- Sucht zu einer eingehenden/ausgehenden Telefonnummer den passenden Namen.
 -- Durchsucht Kunden, Lieferanten, Kontakte sowie die zusätzlichen Nummern in den
--- JSON-Spalten von customer_ext und vendor_ext.
+-- JSON-Spalten von customer_ext und vendor_ext, in dieser Reihenfolge (rang).
 -- Rueckgabe: record (id, name, typ); typ = C=Kunde, V=Lieferant, K=Kontakt,
 -- Y=nicht numerisch, X=nicht gefunden. id=0 bei Y/X.
+--
+-- Verglichen wird die VOLLSTÄNDIGE Nummer (telnummer_formen). Die frühere Fassung
+-- schnitt die längere Nummer von links auf die Länge der kürzeren ab; dadurch
+-- galt 033435 804000 als Treffer für 03435 804000, und kurze gespeicherte
+-- Nummern passten auf fast jeden Anrufer.
 CREATE OR REPLACE FUNCTION suchenummer(text)
     RETURNS record
     LANGUAGE plpgsql
 AS $function$
     DECLARE
         telnum ALIAS FOR $1;
-        myname text;
         result record;
-        format text;
+        cc text;
+        formen text[];
     BEGIN
-        format := '99999999999999999';
         IF telnum !~ '[0-9]' THEN
             SELECT INTO result 0 AS id, telnum AS name, 'Y'::char AS typ;
             return result;
         END IF;
-        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT id, name, to_number(phone, format)::char(16) AS p, to_number(phone, format)::char(16) AS f, char_length(to_number(phone, format)::char(16)) AS l, char_length(to_number(phone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer WHERE phone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT id, name, to_number(fax, format)::char(16) AS p, to_number(fax, format)::char(16) AS f, char_length(to_number(fax, format)::char(16)) AS l, char_length(to_number(fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer WHERE fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        -- Zusätzliche Telefonnummern aus customer_ext (JSON-Array [{"label":..,"number":..}])
-        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT c.id AS id, c.name AS name, to_number(e.elem->>'number', format)::char(16) AS p, char_length(to_number(e.elem->>'number', format)::char(16)) AS l, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer_ext ce JOIN customer c ON c.id = ce.customer_id CROSS JOIN LATERAL jsonb_array_elements(ce.phone_numbers) AS e(elem) WHERE jsonb_typeof(ce.phone_numbers) = 'array' AND (e.elem->>'number') ~ '[0-9]') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name AS name, 'V'::char AS typ FROM (SELECT id, name, to_number(phone, format)::char(16) AS p, to_number(phone, format)::char(16) AS f, char_length(to_number(phone, format)::char(16)) AS l, char_length(to_number(phone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor WHERE phone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;        SELECT INTO result id, name, 'V'::char AS typ FROM (SELECT id, name, to_number(fax, format)::char(16) AS p, to_number(fax, format)::char(16) AS f, char_length(to_number(fax, format)::char(16)) AS l, char_length(to_number(fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor WHERE fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        -- Zusätzliche Telefonnummern aus vendor_ext (JSON-Array [{"label":..,"number":..}])
-        SELECT INTO result id, name::text, 'V'::char AS typ FROM (SELECT v.id AS id, v.name AS name, to_number(e.elem->>'number', format)::char(16) AS p, char_length(to_number(e.elem->>'number', format)::char(16)) AS l, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor_ext ve JOIN vendor v ON v.id = ve.vendor_id CROSS JOIN LATERAL jsonb_array_elements(ve.phone_numbers) AS e(elem) WHERE jsonb_typeof(ve.phone_numbers) = 'array' AND (e.elem->>'number') ~ '[0-9]') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_phone1, format)::char(16) AS p, to_number(cp_phone1, format)::char(16) AS f, char_length(to_number(cp_phone1, format)::char(16)) AS l, char_length(to_number(cp_phone1, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_phone1 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_phone2, format)::char(16) AS p, to_number(cp_phone2, format)::char(16) AS f, char_length(to_number(cp_phone2, format)::char(16)) AS l, char_length(to_number(cp_phone2, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_phone2 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_mobile1, format)::char(16) AS p, to_number(cp_mobile1, format)::char(16) AS f, char_length(to_number(cp_mobile1, format)::char(16)) AS l, char_length(to_number(cp_mobile1, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_mobile1 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_mobile2, format)::char(16) AS p, to_number(cp_mobile2, format)::char(16) AS f, char_length(to_number(cp_mobile2, format)::char(16)) AS l, char_length(to_number(cp_mobile2, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_mobile2 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_privatphone, format)::char(16) AS p, to_number(cp_privatphone, format)::char(16) AS f, char_length(to_number(cp_privatphone, format)::char(16)) AS l, char_length(to_number(cp_privatphone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_privatphone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_fax, format)::char(16) AS p, to_number(cp_fax, format)::char(16) AS f, char_length(to_number(cp_fax, format)::char(16)) AS l, char_length(to_number(cp_fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
+        cc := telnummer_landesvorwahl();
+        formen := telnummer_formen(telnum, cc);
+        SELECT INTO result q.id, q.name, q.typ FROM (
+            SELECT  1 AS rang, id, name::text AS name, 'C'::char AS typ, phone AS nummer FROM customer WHERE phone ~ '[0-9]'
+            UNION ALL
+            SELECT  2, id, name::text, 'C'::char, fax FROM customer WHERE fax ~ '[0-9]'
+            UNION ALL
+            -- Zusätzliche Telefonnummern aus customer_ext (JSON-Array [{"label":..,"number":..}])
+            SELECT  3, c.id, c.name::text, 'C'::char, e.elem->>'number'
+              FROM customer_ext ce JOIN customer c ON c.id = ce.customer_id
+             CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(ce.phone_numbers) = 'array' THEN ce.phone_numbers ELSE '[]'::jsonb END) AS e(elem)
+             WHERE (e.elem->>'number') ~ '[0-9]'
+            UNION ALL
+            SELECT  4, id, name::text, 'V'::char, phone FROM vendor WHERE phone ~ '[0-9]'
+            UNION ALL
+            SELECT  5, id, name::text, 'V'::char, fax FROM vendor WHERE fax ~ '[0-9]'
+            UNION ALL
+            -- Zusätzliche Telefonnummern aus vendor_ext (JSON-Array [{"label":..,"number":..}])
+            SELECT  6, v.id, v.name::text, 'V'::char, e.elem->>'number'
+              FROM vendor_ext ve JOIN vendor v ON v.id = ve.vendor_id
+             CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(ve.phone_numbers) = 'array' THEN ve.phone_numbers ELSE '[]'::jsonb END) AS e(elem)
+             WHERE (e.elem->>'number') ~ '[0-9]'
+            UNION ALL
+            SELECT  7, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_phone1 FROM contacts WHERE cp_phone1 ~ '[0-9]'
+            UNION ALL
+            SELECT  8, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_phone2 FROM contacts WHERE cp_phone2 ~ '[0-9]'
+            UNION ALL
+            SELECT  9, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_mobile1 FROM contacts WHERE cp_mobile1 ~ '[0-9]'
+            UNION ALL
+            SELECT 10, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_mobile2 FROM contacts WHERE cp_mobile2 ~ '[0-9]'
+            UNION ALL
+            SELECT 11, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_privatphone FROM contacts WHERE cp_privatphone ~ '[0-9]'
+            UNION ALL
+            SELECT 12, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_fax FROM contacts WHERE cp_fax ~ '[0-9]'
+        ) AS q
+        WHERE q.name <> '' AND telnummer_formen(q.nummer, cc) && formen
+        ORDER BY q.rang, q.id
+        LIMIT 1;
+        IF FOUND THEN return result; END IF;
         SELECT INTO result 0 AS id, telnum AS name, 'X'::char AS typ;
         return result;
     END;
@@ -1909,8 +1973,8 @@ CREATE TRIGGER trg_crmti_notify
 -- neuen Kunden/Lieferanten korrekt an.
 --
 -- Der Abgleich laeuft als EIN UPDATE ueber die unaufgeloesten Anrufe und
--- vergleicht nur mit den Nummern der NEW-Zeile (gleiche Suffix-Logik wie in
--- SucheNummer). Die fruehere Fassung rief SucheNummer fuer JEDEN offenen Anruf
+-- vergleicht nur mit den Nummern der NEW-Zeile (vollständiger Vergleich wie in
+-- SucheNummer, siehe telnummer_formen). Die fruehere Fassung rief SucheNummer fuer JEDEN offenen Anruf
 -- auf (12 Volltabellen-Scans je Aufruf) — bei ~180 offenen Anrufen rund 5 s
 -- pro Kundenspeicherung. Zusaetzlich feuern die Trigger per WHEN-Klausel nur,
 -- wenn sich phone/fax wirklich aendern: saveCV schreibt per UPSERT immer alle
@@ -1922,13 +1986,15 @@ CREATE OR REPLACE FUNCTION backfill_crmti_caller()
     LANGUAGE plpgsql
 AS $$
 DECLARE
-    fmt   CONSTANT text := '99999999999999999';
     typ   char(1) := CASE WHEN TG_TABLE_NAME = 'vendor' THEN 'V' ELSE 'C' END;
+    cc    text;
     nums  text[]  := ARRAY[]::text[];
     r     record;
 BEGIN
-    IF NEW.phone ~ '[0-9]' THEN nums := nums || to_number(NEW.phone, fmt)::char(16)::text; END IF;
-    IF NEW.fax   ~ '[0-9]' THEN nums := nums || to_number(NEW.fax,   fmt)::char(16)::text; END IF;
+    -- nums: alle Lesarten der Nummern dieser Zeile (siehe telnummer_formen)
+    cc := telnummer_landesvorwahl();
+    IF NEW.phone ~ '[0-9]' THEN nums := nums || telnummer_formen(NEW.phone, cc); END IF;
+    IF NEW.fax   ~ '[0-9]' THEN nums := nums || telnummer_formen(NEW.fax,   cc); END IF;
     IF cardinality(nums) = 0 THEN RETURN NEW; END IF;
 
     FOR r IN
@@ -1937,11 +2003,9 @@ BEGIN
                crmti_caller_typ = typ,
                crmti_src = CASE WHEN c.crmti_direction = 'E' THEN NEW.name ELSE c.crmti_src END,
                crmti_dst = CASE WHEN c.crmti_direction = 'A' THEN NEW.name ELSE c.crmti_dst END
-          FROM unnest(nums) AS n(p)
          WHERE (c.crmti_caller_typ IN ('X', 'Y') OR c.crmti_caller_id = 0 OR c.crmti_caller_id IS NULL)
            AND c.crmti_number ~ '[0-9]'
-           AND kuerze(char_length(to_number(c.crmti_number, fmt)::char(16)), n.p)
-               LIKE kuerze(char_length(n.p), to_number(c.crmti_number, fmt)::char(16)) || '%'
+           AND telnummer_formen(c.crmti_number, cc) && nums
         RETURNING c.crmti_id
     LOOP
         PERFORM pg_notify('crmti_change', json_build_object(
@@ -2754,6 +2818,7 @@ CREATE TABLE camera_zone (
     zone_key TEXT NOT NULL,
     color TEXT DEFAULT '#FF5722',
     coordinates JSONB,
+    purpose TEXT NOT NULL DEFAULT 'detect',
     itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
     mtime TIMESTAMP WITHOUT TIME ZONE,
     CONSTRAINT camera_zone_unique UNIQUE (camera_id, zone_key)
@@ -2763,6 +2828,7 @@ COMMENT ON TABLE camera_zone IS 'Überwachungszonen pro Kamera';
 COMMENT ON COLUMN camera_zone.name IS 'Anzeigename der Zone (z.B. Wareneingang)';
 COMMENT ON COLUMN camera_zone.zone_key IS 'Eindeutiger Schlüssel der Zone (Slug)';
 COMMENT ON COLUMN camera_zone.color IS 'Farbe für UI-Anzeige (Hex)';
+COMMENT ON COLUMN camera_zone.purpose IS 'Verwendung: detect = Überwachungszone (hat eine Kamera solche Zonen, zählen nur Objekte darin), alarm = Alarmbereich der Lichtautomatik (Person darin schaltet in der Alarmzeit das komplette Licht ein; grenzt die Überwachung nicht ein)';
 
 CREATE INDEX idx_camera_zone_camera_id ON camera_zone(camera_id);
 
@@ -2812,6 +2878,8 @@ CREATE TABLE camera_device (
     channel SMALLINT NOT NULL DEFAULT 0,
     pulse_ms INTEGER NOT NULL DEFAULT 300,
     active BOOLEAN NOT NULL DEFAULT true,
+    kind TEXT NOT NULL DEFAULT 'pulse',
+    light_until TIMESTAMP WITHOUT TIME ZONE,
     itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
     mtime TIMESTAMP WITHOUT TIME ZONE
 );
@@ -2823,6 +2891,21 @@ COMMENT ON COLUMN camera_device.host IS 'Adresse des Geräts im lokalen Netz (IP
 COMMENT ON COLUMN camera_device.channel IS 'Schaltkanal am Gerät (0 = erster Ausgang)';
 COMMENT ON COLUMN camera_device.pulse_ms IS 'Impulsdauer in Millisekunden: der Ausgang schaltet ein und fällt danach von selbst ab (0 = dauerhaft einschalten)';
 COMMENT ON COLUMN camera_device.active IS 'Gerät aktiv/inaktiv (inaktive Geräte werden nie geschaltet)';
+COMMENT ON COLUMN camera_device.kind IS 'Art: pulse = Impuls (z.B. Torantrieb, schaltet nur per Regel oder von Hand), light = Licht (schaltet die Lichtautomatik für camera_light_minutes ein)';
+COMMENT ON COLUMN camera_device.light_until IS 'Lichtautomatik: bis zu diesem Zeitpunkt ist das Licht eingeschaltet worden (NULL oder vergangen = die Automatik hält es gerade nicht an)';
+
+CREATE TABLE camera_light_camera (
+    device_id INTEGER NOT NULL REFERENCES camera_device(id) ON DELETE CASCADE,
+    camera_id INTEGER NOT NULL REFERENCES camera(id) ON DELETE CASCADE,
+    itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    CONSTRAINT camera_light_camera_pkey PRIMARY KEY (device_id, camera_id)
+);
+
+COMMENT ON TABLE camera_light_camera IS 'Lichtautomatik: welche Kameras den Raum eines Lichts sehen. Erkennt eine dieser Kameras eine Person, geht dieses Licht an (in der Alarmzeit alle Lichter)';
+COMMENT ON COLUMN camera_light_camera.device_id IS 'Licht (camera_device mit kind = light)';
+COMMENT ON COLUMN camera_light_camera.camera_id IS 'Kamera, die den Raum dieses Lichts sieht';
+
+CREATE INDEX idx_camera_light_camera_camera_id ON camera_light_camera(camera_id);
 
 CREATE TABLE camera_rule (
     id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -2881,9 +2964,9 @@ CREATE TABLE camera_device_log (
 
 COMMENT ON TABLE camera_device_log IS 'Protokoll: wann welches Schaltgerät wodurch geschaltet wurde (Regel oder Benutzer)';
 COMMENT ON COLUMN camera_device_log.device_name IS 'Name des Geräts zum Zeitpunkt des Schaltens (bleibt lesbar, wenn das Gerät gelöscht wird)';
-COMMENT ON COLUMN camera_device_log.source IS 'Auslöser: rule (Kamera-Regel) oder manual (Benutzer in der Oberfläche)';
+COMMENT ON COLUMN camera_device_log.source IS 'Auslöser: rule (Kamera-Regel), manual (Benutzer in der Oberfläche) oder light (Lichtautomatik)';
 COMMENT ON COLUMN camera_device_log.rule_id IS 'Auslösende Regel (nur bei source = rule)';
-COMMENT ON COLUMN camera_device_log.event_id IS 'Kamera-Ereignis, das die Regel ausgelöst hat (camera_event.event_id)';
+COMMENT ON COLUMN camera_device_log.event_id IS 'Kamera-Ereignis, das die Regel oder die Lichtautomatik ausgelöst hat (camera_event.event_id)';
 COMMENT ON COLUMN camera_device_log.employee_id IS 'Benutzer, der von Hand geschaltet hat (nur bei source = manual)';
 COMMENT ON COLUMN camera_device_log.success IS 'Gerät hat den Schaltbefehl angenommen';
 COMMENT ON COLUMN camera_device_log.message IS 'Antwort des Geräts oder Fehlertext';
@@ -2976,6 +3059,198 @@ BEGIN
          WHERE d.id = v_rule.device_id;
     END IF;
     RETURN v_reason;
+END;
+$BODY$;
+
+-- ----------------------------------------------------------------------------
+-- LICHTAUTOMATIK: Licht bei erkannter Person, Alarmzeit
+-- ----------------------------------------------------------------------------
+-- Erkennt eine Kamera eine Person, geht das Licht des Raums für camera_light_minutes
+-- an. In der Alarmzeit gehen alle Lichter an, auch wenn die Person draußen in einem
+-- Alarmbereich (camera_zone.purpose = alarm) steht. Geschaltet wird von
+-- backend/cli/camera-light.php, das der Kamera-Monitor aufruft.
+
+-- Alarmzeit der Firma aus der Konfiguration (camera_alarm_from, camera_alarm_to).
+-- Fehlt ein Wert oder ist er keine Uhrzeit, gilt die Vorgabe 21:00 bis 05:00.
+-- Zwei gleiche Uhrzeiten bedeuten: keine Alarmzeit.
+CREATE OR REPLACE FUNCTION camera_alarm_time()
+    RETURNS TABLE (time_from time, time_to time)
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'camera_alarm_from' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '21:00'),
+           COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'camera_alarm_to' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '05:00')
+$BODY$;
+
+-- Ende des Alarmzeit-Tests (camera_alarm_test_until); NULL = kein Test oder abgelaufen.
+-- Im Test verhält sich die Lichtautomatik wie in der Alarmzeit.
+CREATE OR REPLACE FUNCTION camera_alarm_test_until(p_now timestamp DEFAULT LOCALTIMESTAMP)
+    RETURNS timestamp
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT t.until
+      FROM (SELECT to_timestamp(btrim(value), 'YYYY-MM-DD HH24:MI:SS')::timestamp AS until
+              FROM defaults_oserp
+             WHERE key = 'camera_alarm_test_until'
+               AND btrim(value) ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$') t
+     WHERE t.until > p_now
+$BODY$;
+
+-- Gilt zu diesem Zeitpunkt die Alarmzeit (nach der Uhr oder weil ein Test läuft)?
+-- Eine Alarmzeit über Mitternacht (21:00 bis 05:00) gilt von der ersten Uhrzeit bis
+-- Mitternacht und von Mitternacht bis zur zweiten.
+CREATE OR REPLACE FUNCTION camera_alarm_active(p_now timestamp DEFAULT LOCALTIMESTAMP)
+    RETURNS boolean
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT camera_alarm_test_until(p_now) IS NOT NULL
+        OR CASE WHEN a.time_from < a.time_to THEN p_now::time >= a.time_from AND p_now::time < a.time_to
+                WHEN a.time_from > a.time_to THEN p_now::time >= a.time_from OR p_now::time < a.time_to
+                ELSE false END
+      FROM camera_alarm_time() a
+$BODY$;
+
+-- Ist die Lichtautomatik eingeschaltet (Konfiguration camera_light_active)? Vorgabe: aus.
+CREATE OR REPLACE FUNCTION camera_light_enabled()
+    RETURNS boolean
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT lower(btrim(value)) IN ('1', 't', 'true') FROM defaults_oserp
+                      WHERE key = 'camera_light_active'), false)
+$BODY$;
+
+-- Leuchtdauer in Minuten nach der letzten erkannten Person (Konfiguration
+-- camera_light_minutes, 1 bis 240); Vorgabe 15.
+CREATE OR REPLACE FUNCTION camera_light_minutes()
+    RETURNS integer
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT btrim(value)::integer FROM defaults_oserp
+                      WHERE key = 'camera_light_minutes' AND btrim(value) ~ '^[0-9]{1,3}$'
+                        AND btrim(value)::integer BETWEEN 1 AND 240), 15)
+$BODY$;
+
+-- Eine Kamera hat eine Person erkannt: welche Lichter gehen jetzt an und wie lange?
+-- Außerhalb der Alarmzeit die Lichter, deren Raum die Kamera sieht (camera_light_camera).
+-- In der Alarmzeit alle Lichter, wenn die Kamera einen Raum mit Licht sieht oder die
+-- Person in einem Alarmbereich der Kamera steht (p_zone_keys). Vermerkt die Leuchtdauer
+-- in camera_device.light_until. announce = das Licht war bisher nicht von der Automatik
+-- eingeschaltet (nur dann gehört der Vorgang ins Schaltprotokoll, sonst wird verlängert).
+-- p_probe = Nachsehen ohne Bewegung im Bild (die Person sitzt still): verlängert nur
+-- außerhalb der Alarmzeit, denn ein Mantel über dem Stuhl darf nachts kein Licht halten.
+CREATE OR REPLACE FUNCTION camera_light_claim(p_camera_id integer, p_zone_keys text[] DEFAULT NULL,
+                                              p_probe boolean DEFAULT false)
+    RETURNS TABLE (device_id integer, device_name text, device_type text, host text, channel smallint,
+                   seconds integer, announce boolean, reason text)
+    LANGUAGE plpgsql
+AS $BODY$
+#variable_conflict use_column
+DECLARE
+    v_alarm boolean;
+    v_inside boolean;
+    v_all boolean;
+    v_seconds integer;
+    v_camera text;
+BEGIN
+    IF NOT camera_light_enabled() THEN
+        RETURN;
+    END IF;
+
+    v_alarm := camera_alarm_active(LOCALTIMESTAMP);
+    IF v_alarm AND p_probe THEN
+        RETURN;
+    END IF;
+
+    v_inside := EXISTS (SELECT 1 FROM camera_light_camera lc
+                          JOIN camera_device d ON d.id = lc.device_id
+                         WHERE lc.camera_id = p_camera_id AND d.kind = 'light' AND d.active);
+    v_all := v_alarm AND (v_inside OR EXISTS (
+                 SELECT 1 FROM camera_zone z
+                  WHERE z.camera_id = p_camera_id AND z.purpose = 'alarm'
+                    AND z.zone_key = ANY (COALESCE(p_zone_keys, '{}'))));
+    IF NOT v_all AND NOT v_inside THEN
+        RETURN;
+    END IF;
+
+    v_seconds := camera_light_minutes() * 60;
+    SELECT c.name INTO v_camera FROM camera c WHERE c.id = p_camera_id;
+
+    RETURN QUERY
+    WITH target AS (
+        SELECT d.id, d.light_until AS lit_before
+          FROM camera_device d
+         WHERE d.kind = 'light' AND d.active
+           AND (v_all OR EXISTS (SELECT 1 FROM camera_light_camera lc
+                                  WHERE lc.device_id = d.id AND lc.camera_id = p_camera_id))
+         ORDER BY d.id
+           FOR UPDATE OF d
+    ), lit AS (
+        UPDATE camera_device d
+           SET light_until = LOCALTIMESTAMP + v_seconds * INTERVAL '1 second'
+          FROM target t
+         WHERE d.id = t.id
+        RETURNING d.id, d.name, d.device_type, d.host, d.channel, t.lit_before
+    )
+    SELECT l.id, l.name, l.device_type, l.host, l.channel, v_seconds,
+           (l.lit_before IS NULL OR l.lit_before <= LOCALTIMESTAMP),
+           CASE WHEN v_all
+                THEN 'Alarmzeit: Person an Kamera „' || COALESCE(v_camera, '?') || '“, komplettes Licht für '
+                ELSE 'Person an Kamera „' || COALESCE(v_camera, '?') || '“, Licht für '
+           END || (v_seconds / 60) || ' Minuten'
+      FROM lit l
+     ORDER BY l.name, l.id;
+END;
+$BODY$;
+
+-- Beginnt gerade eine Alarmzeit, für die noch nicht aufgeräumt wurde? Liefert dann genau
+-- einmal true und vermerkt den Beginn (camera_light_sweep_at). Der Kamera-Monitor schaltet
+-- daraufhin alle Lichter aus, die ohne Zeitschaltung brennen (von Hand eingeschaltet und
+-- vergessen). Ein Alarmzeit-Test löst das nicht aus.
+CREATE OR REPLACE FUNCTION camera_light_sweep_claim()
+    RETURNS boolean
+    LANGUAGE plpgsql
+AS $BODY$
+DECLARE
+    v_from time;
+    v_to time;
+    v_now timestamp := LOCALTIMESTAMP;
+    v_start timestamp;
+    v_done text;
+BEGIN
+    IF NOT camera_light_enabled() THEN
+        RETURN false;
+    END IF;
+    SELECT a.time_from, a.time_to INTO v_from, v_to FROM camera_alarm_time() a;
+    IF v_from = v_to THEN
+        RETURN false;
+    ELSIF v_from < v_to THEN
+        IF v_now::time < v_from OR v_now::time >= v_to THEN
+            RETURN false;
+        END IF;
+        v_start := v_now::date + v_from;
+    ELSIF v_now::time >= v_from THEN
+        v_start := v_now::date + v_from;
+    ELSIF v_now::time < v_to THEN
+        v_start := (v_now::date - 1) + v_from;
+    ELSE
+        RETURN false;
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtext('camera_light_sweep'));
+    SELECT value INTO v_done FROM defaults_oserp WHERE key = 'camera_light_sweep_at';
+    IF v_done IS NOT NULL AND v_done >= to_char(v_start, 'YYYY-MM-DD HH24:MI:SS') THEN
+        RETURN false;
+    END IF;
+    INSERT INTO defaults_oserp (key, value)
+    VALUES ('camera_light_sweep_at', to_char(v_start, 'YYYY-MM-DD HH24:MI:SS'))
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+    RETURN true;
 END;
 $BODY$;
 

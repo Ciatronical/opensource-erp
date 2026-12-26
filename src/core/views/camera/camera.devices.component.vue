@@ -1,7 +1,10 @@
 <!-- src/core/views/camera/camera.devices.component.vue -->
 <!--
-    Schaltgeräte (z. B. Shelly am Rolltorantrieb): anlegen, bearbeiten, löschen,
-    von Hand schalten und das Schaltprotokoll ansehen.
+    Schaltgeräte (z. B. Shelly am Rolltorantrieb oder am Licht): anlegen, bearbeiten,
+    löschen, von Hand schalten und das Schaltprotokoll ansehen.
+
+    Zwei Arten: Impuls (Tor, schaltet per Regel oder von Hand) und Licht (schaltet die
+    Lichtautomatik; dazu gehören die Kameras, die den Raum des Lichts sehen).
 
     Die Geräteliste gehört der Elternansicht (wird auch im Regel-Dialog gebraucht);
     nach jeder Änderung meldet die Komponente `changed`, die Elternansicht lädt neu.
@@ -27,7 +30,7 @@
                     <th>{{ t('cam.deviceType') }}</th>
                     <th>{{ t('cam.deviceHost') }}</th>
                     <th>{{ t('cam.deviceChannel') }}</th>
-                    <th>{{ t('cam.devicePulse') }}</th>
+                    <th>{{ t('cam.devicePulseOrLight') }}</th>
                     <th>{{ t('cam.deviceActive') }}</th>
                     <th>{{ t('cam.deviceLast') }}</th>
                     <th class="dev-actions-col"></th>
@@ -39,7 +42,11 @@
                     <td>{{ typeLabel(d.device_type) }}</td>
                     <td>{{ d.host }}</td>
                     <td>{{ d.channel }}</td>
-                    <td>{{ d.pulse_ms > 0 ? d.pulse_ms + ' ms' : t('cam.devicePulseNone') }}</td>
+                    <td v-if="isLight(d)">
+                        <v-chip size="x-small" variant="tonal" color="warning" prepend-icon="mdi-lightbulb-on-outline">{{ t('cam.deviceKinds.light') }}</v-chip>
+                        <div class="dev-muted">{{ cameraNames(d) || t('cam.deviceCamerasNone') }}</div>
+                    </td>
+                    <td v-else>{{ d.pulse_ms > 0 ? d.pulse_ms + ' ms' : t('cam.devicePulseNone') }}</td>
                     <td>
                         <v-icon size="small" :color="isActive(d) ? 'success' : undefined">
                             {{ isActive(d) ? 'mdi-check-circle-outline' : 'mdi-minus-circle-outline' }}
@@ -55,6 +62,7 @@
                             <div v-if="d.last_message" class="dev-muted">{{ d.last_message }}</div>
                         </template>
                         <span v-else class="dev-muted">{{ t('cam.deviceNever') }}</span>
+                        <div v-if="d.light_until" class="dev-lit">{{ t('cam.deviceLitUntil', { time: formatClock(d.light_until) }) }}</div>
                     </td>
                     <td class="dev-actions-col">
                         <v-btn
@@ -119,6 +127,13 @@
             <v-card-text>
                 <v-form ref="form" class="dev-form" @submit.prevent="save">
                     <v-text-field v-model="editing.name" :label="t('cam.deviceName')" :rules="[requiredRule]" autofocus prepend-inner-icon="mdi-tag-outline" />
+                    <v-btn-toggle
+                        v-if="device_kinds.length > 1" v-model="editing.kind" mandatory divided color="primary" density="comfortable"
+                        :aria-label="t('cam.deviceKind')"
+                    >
+                        <v-btn value="pulse" prepend-icon="mdi-gate">{{ t('cam.deviceKinds.pulse') }}</v-btn>
+                        <v-btn value="light" prepend-icon="mdi-lightbulb-on-outline">{{ t('cam.deviceKinds.light') }}</v-btn>
+                    </v-btn-toggle>
                     <v-select
                         v-model="editing.device_type" :items="typeOptions" :label="t('cam.deviceType')"
                         :rules="[requiredRule]" prepend-inner-icon="mdi-chip"
@@ -134,11 +149,18 @@
                             :rules="[channelRule]" prepend-inner-icon="mdi-electric-switch"
                         />
                         <v-text-field
+                            v-if="editing.kind !== 'light'"
                             v-model.number="editing.pulse_ms" :label="t('cam.devicePulse')" type="number" min="0" max="60000" step="50"
                             suffix="ms" :rules="[pulseRule]" :hint="t('cam.devicePulseHint')" persistent-hint
                             prepend-inner-icon="mdi-timer-outline"
                         />
                     </div>
+                    <v-select
+                        v-if="editing.kind === 'light'"
+                        v-model="editing.camera_ids" :items="cameraOptions" :label="t('cam.deviceCameras')"
+                        :hint="t('cam.deviceCamerasHint')" persistent-hint multiple chips closable-chips
+                        prepend-inner-icon="mdi-cctv"
+                    />
                     <v-switch v-model="editing.active" :label="t('cam.deviceActive')" color="primary" density="compact" inset hide-details />
                     <button type="submit" class="dev-sr" tabindex="-1">{{ t('cam.save') }}</button>
                 </v-form>
@@ -164,7 +186,7 @@
             <v-card-text>
                 <template v-if="confirm.type === 'switch'">
                     <p><strong>{{ confirm.device.name }}</strong></p>
-                    <p>{{ t('cam.deviceSwitchWarn') }}</p>
+                    <p>{{ isLight(confirm.device) ? t('cam.deviceSwitchLight') : t('cam.deviceSwitchWarn') }}</p>
                 </template>
                 <p v-else>{{ t('cam.deviceDeleteText', { name: confirm.device.name }) }}</p>
             </v-card-text>
@@ -194,6 +216,10 @@ const props = defineProps({
     // Geräte und Gerätearten aus der Elternansicht (dort über getDevices geladen)
     devices: { type: Array, default: () => [] },
     device_types: { type: Array, default: () => [] },
+    // Arten (pulse, light); ohne das Schema der Lichtautomatik nur pulse
+    device_kinds: { type: Array, default: () => ['pulse'] },
+    // Kameras für die Zuordnung „Kameras im Raum" eines Lichts
+    cameras: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
 })
 const emit = defineEmits(['changed'])
@@ -207,7 +233,7 @@ const saving = ref(false)
 const form = ref(null)
 const editing = reactive({
     id: null, name: '', device_type: 'shelly', host: '',
-    channel: 0, pulse_ms: 300, active: true,
+    channel: 0, pulse_ms: 300, active: true, kind: 'pulse', camera_ids: [],
 })
 
 const showConfirm = ref(false)
@@ -232,6 +258,21 @@ const pulseRule = v => (Number.isInteger(v) && v >= 0 && v <= 60000) || t('cam.d
 // ── Anzeige ────────────────────────────────────────────────────────────────
 
 const isActive = d => d.active === true || d.active === 't'
+const isLight = d => d?.kind === 'light'
+
+const cameraOptions = computed(() => props.cameras.map(c => ({ title: c.name, value: c.id })))
+
+/** Namen der Kameras, die den Raum eines Lichts sehen */
+function cameraNames(d) {
+    return (d.camera_ids || [])
+        .map(id => props.cameras.find(c => c.id === id)?.name)
+        .filter(Boolean)
+        .join(', ')
+}
+
+function formatClock(dt) {
+    return new Date(dt).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+}
 const isOk = v => v === true || v === 't'
 
 function typeLabel(type) {
@@ -247,6 +288,7 @@ function formatTime(dt) {
 }
 
 function sourceText(row) {
+    if (row.source === 'light') return t('cam.deviceLogLight')
     if (row.source === 'rule') {
         return row.rule_name ? t('cam.deviceLogRule', { name: row.rule_name }) : t('cam.deviceLogRuleGone')
     }
@@ -264,6 +306,8 @@ function openEdit(d) {
         channel: Number(d?.channel ?? 0),
         pulse_ms: Number(d?.pulse_ms ?? 300),
         active: d ? isActive(d) : true,
+        kind: d?.kind ?? 'pulse',
+        camera_ids: [...(d?.camera_ids ?? [])],
     })
     showEdit.value = true
 }
@@ -277,6 +321,7 @@ async function save() {
             action: 'saveDevice',
             id: editing.id, name: editing.name.trim(), device_type: editing.device_type,
             host: editing.host.trim(), channel: editing.channel, pulse_ms: editing.pulse_ms, active: editing.active,
+            kind: editing.kind, camera_ids: editing.kind === 'light' ? editing.camera_ids : [],
         })
         if (res.data.success) {
             showEdit.value = false
@@ -361,6 +406,10 @@ function toggleLog() {
 .dev-off { opacity: 0.6; }
 .dev-muted {
     color: var(--oserp-text-muted);
+}
+.dev-lit {
+    color: var(--oserp-text-muted);
+    font-weight: 600;
 }
 .dev-actions-col {
     white-space: nowrap;

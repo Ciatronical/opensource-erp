@@ -38,6 +38,39 @@ function _cameraDeviceSchemaMissingText(): string {
 }
 
 /**
+ * Ist die Lichtautomatik in dieser Firmendatenbank schon eingespielt?
+ *
+ * Wie bei _cameraDeviceSchemaReady: zwischen Programmstand und Schema-Update fehlen
+ * Spalten und Funktionen noch. Die Schaltgeräte müssen dann wie bisher weiterlaufen.
+ *
+ * @param ApiDatabase $db Offene Verbindung
+ * @return bool true, wenn camera_device.kind, camera_light_camera und camera_light_claim vorhanden sind
+ */
+function _cameraLightSchemaReady($db): bool {
+    static $ready = null;
+    if ($ready === null) {
+        $row = $db->getOne("
+            SELECT (to_regclass('public.camera_light_camera') IS NOT NULL
+                AND to_regprocedure('camera_light_claim(integer,text[],boolean)') IS NOT NULL
+                AND to_regprocedure('camera_light_sweep_claim()') IS NOT NULL
+                AND EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'camera_device' AND column_name = 'light_until'
+                ))::int AS ready
+        ");
+        $ready = (int)($row['ready'] ?? 0) === 1;
+    }
+    return $ready;
+}
+
+/**
+ * Arten von Schaltgeräten: pulse = Impuls (Torantrieb), light = Licht (Lichtautomatik)
+ */
+function _cameraDeviceKinds(): array {
+    return ['pulse', 'light'];
+}
+
+/**
  * Zentrale Liste der Geräte-Arten (einzige Stelle im Backend, das Frontend bekommt sie über getDevices)
  */
 function _cameraDeviceTypes(): array {
@@ -62,7 +95,7 @@ function _cameraDeviceMaybeSentPrefixes(): array {
 }
 
 /**
- * Schaltbefehl per HTTP an das Gerät senden (nur http, keine Weiterleitungen)
+ * Einschaltbefehl per HTTP an das Gerät senden (nur http, keine Weiterleitungen)
  *
  * @return array ['success' => bool, 'message' => string]
  */
@@ -78,7 +111,46 @@ function _cameraDeviceHttp(array $device): array {
         $url = 'http://'.$device['host'].'/relay/'.$channel.'?turn=on';
         if ($pulse_ms > 0) $url .= '&timer='.max(1, (int)ceil($pulse_ms / 1000));
     }
+    return _cameraDeviceCall($device, $url);
+}
 
+/**
+ * Ausschaltbefehl per HTTP an das Gerät senden
+ *
+ * @return array ['success' => bool, 'message' => string]
+ */
+function _cameraDeviceHttpOff(array $device): array {
+    $channel = (int)$device['channel'];
+    $url = $device['device_type'] === 'shelly'
+        ? 'http://'.$device['host'].'/rpc/Switch.Set?id='.$channel.'&on=false'
+        : 'http://'.$device['host'].'/relay/'.$channel.'?turn=off';
+    return _cameraDeviceCall($device, $url);
+}
+
+/**
+ * Zustand eines Ausgangs lesen: eingeschaltet? läuft eine Zeitschaltung?
+ *
+ * @return array ['success' => bool, 'message' => string, 'on' => bool, 'timer' => bool]
+ */
+function _cameraDeviceHttpStatus(array $device): array {
+    $channel = (int)$device['channel'];
+    $shelly = $device['device_type'] === 'shelly';
+    $url = $shelly
+        ? 'http://'.$device['host'].'/rpc/Switch.GetStatus?id='.$channel
+        : 'http://'.$device['host'].'/relay/'.$channel;
+    $result = _cameraDeviceCall($device, $url);
+    $json = $result['json'] ?? [];
+    $result['on'] = $shelly ? !empty($json['output']) : !empty($json['ison']);
+    $result['timer'] = $shelly ? isset($json['timer_started_at']) : !empty($json['has_timer']);
+    return $result;
+}
+
+/**
+ * Eine Adresse am Gerät aufrufen und die Antwort prüfen (nur http, keine Weiterleitungen)
+ *
+ * @return array ['success' => bool, 'message' => string, 'json' => array (nur bei Erfolg)]
+ */
+function _cameraDeviceCall(array $device, string $url): array {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -111,7 +183,7 @@ function _cameraDeviceHttp(array $device): array {
     } elseif (!array_key_exists('ison', $json)) {
         return ['success' => false, 'message' => 'Unerwartete Antwort des Geräts'];
     }
-    return ['success' => true, 'message' => 'OK '.substr((string)$resp, 0, 200)];
+    return ['success' => true, 'message' => 'OK '.substr((string)$resp, 0, 200), 'json' => $json];
 }
 
 /**
@@ -192,8 +264,19 @@ function _cameraSwitchDevice(array $device, string $source, ?int $rule_id = null
 function getDevices($data) {
     $db = DbhCompany::begin();
     if (!_cameraDeviceSchemaReady($db)) {
-        return resultInfo(true, '', ['devices' => [], 'device_types' => _cameraDeviceTypes(), 'schema_ready' => false]);
+        return resultInfo(true, '', [
+            'devices' => [], 'device_types' => _cameraDeviceTypes(), 'device_kinds' => ['pulse'],
+            'schema_ready' => false, 'light_ready' => false,
+        ]);
     }
+    // Ohne das Schema der Lichtautomatik sind alle Geräte Impulsgeräte ohne Kameras
+    $light_ready = _cameraLightSchemaReady($db);
+    $light_fields = $light_ready
+        ? "'kind', d.kind,
+            'light_until', CASE WHEN d.light_until > LOCALTIMESTAMP THEN d.light_until END,
+            'camera_ids', COALESCE((SELECT json_agg(lc.camera_id ORDER BY lc.camera_id)
+                                      FROM camera_light_camera lc WHERE lc.device_id = d.id), '[]'::json),"
+        : "'kind', 'pulse', 'light_until', NULL, 'camera_ids', '[]'::json,";
     $row = $db->getOne("
         SELECT COALESCE(json_agg(json_build_object(
             'id', d.id,
@@ -203,6 +286,7 @@ function getDevices($data) {
             'channel', d.channel,
             'pulse_ms', d.pulse_ms,
             'active', d.active,
+            $light_fields
             'last_switched_at', l.itime,
             'last_success', l.success,
             'last_message', l.message,
@@ -217,7 +301,9 @@ function getDevices($data) {
     resultInfo(true, '', [
         'devices' => json_decode($row['devices'], true),
         'device_types' => _cameraDeviceTypes(),
+        'device_kinds' => $light_ready ? _cameraDeviceKinds() : ['pulse'],
         'schema_ready' => true,
+        'light_ready' => $light_ready,
     ]);
 }
 
@@ -231,7 +317,9 @@ function getDevices($data) {
  * @param array $data['channel'] Schaltkanal 0..15
  * @param array $data['pulse_ms'] Impulsdauer in ms, 0..60000 (0 = dauerhaft ein)
  * @param array $data['active'] Aktiv
- * @testdata {"name": "Tor A", "device_type": "shelly", "host": "192.168.1.50", "channel": 0, "pulse_ms": 300, "active": true}
+ * @param array $data['kind'] Art: pulse (Impuls, z.B. Torantrieb) oder light (Licht der Lichtautomatik)
+ * @param array $data['camera_ids'] Nur bei Licht: Kameras, die den Raum dieses Lichts sehen
+ * @testdata {"name": "Tor A", "device_type": "shelly", "host": "192.168.1.50", "channel": 0, "pulse_ms": 300, "active": true, "kind": "pulse", "camera_ids": []}
  */
 function saveDevice($data) {
     $db = DbhCompany::begin();
@@ -254,18 +342,52 @@ function saveDevice($data) {
         ':pulse_ms' => max(0, min(60000, (int)($data['pulse_ms'] ?? 300))),
         ':active' => filter_var($data['active'] ?? true, FILTER_VALIDATE_BOOLEAN),
     ];
+    $kind = (string)($data['kind'] ?? 'pulse');
+    if (!in_array($kind, _cameraDeviceKinds(), true)) return resultInfo(false, 'DEVICE_KIND_UNKNOWN', 'Unbekannte Art');
+    $light_ready = _cameraLightSchemaReady($db);
+    if ($kind === 'light' && !$light_ready) {
+        return resultInfo(false, 'DEVICE_SCHEMA_MISSING', _cameraDeviceSchemaMissingText());
+    }
+
+    // Art und Kameras des Raums in derselben Abfrage speichern wie das Gerät. Die Kameras
+    // gelten nur für Lichter: wird aus einem Licht ein Impulsgerät, verschwinden sie.
+    $kind_column = $kind_value = $kind_set = $light_ctes = '';
+    if ($light_ready) {
+        $camera_ids = array_values(array_unique(array_filter(array_map('intval', (array)($data['camera_ids'] ?? [])), fn($id) => $id > 0)));
+        $params[':kind'] = $kind;
+        $params[':ids_keep'] = $params[':ids_add'] = '{'.implode(',', $kind === 'light' ? $camera_ids : []).'}';
+        $kind_column = ', kind';
+        $kind_value = ', :kind';
+        $kind_set = ', kind = :kind';
+        $light_ctes = ",
+            gone AS (
+                DELETE FROM camera_light_camera lc USING dev
+                WHERE lc.device_id = dev.id AND NOT lc.camera_id = ANY (CAST(:ids_keep AS integer[]))
+            ),
+            added AS (
+                INSERT INTO camera_light_camera (device_id, camera_id)
+                SELECT dev.id, c.id FROM dev JOIN camera c ON c.id = ANY (CAST(:ids_add AS integer[]))
+                ON CONFLICT DO NOTHING
+            )";
+    }
     if (!empty($data['id'])) {
         $params[':id'] = (int)$data['id'];
         $row = $db->getOne("
-            UPDATE camera_device SET name = :name, device_type = :device_type, host = :host,
-                channel = :channel, pulse_ms = :pulse_ms, active = :active, mtime = NOW()
-            WHERE id = :id RETURNING id
+            WITH dev AS (
+                UPDATE camera_device SET name = :name, device_type = :device_type, host = :host,
+                    channel = :channel, pulse_ms = :pulse_ms, active = :active $kind_set, mtime = NOW()
+                WHERE id = :id RETURNING id
+            ) $light_ctes
+            SELECT id FROM dev
         ", $params);
         if (!$row) return resultInfo(false, 'DEVICE_NOT_FOUND', 'Gerät nicht gefunden');
     } else {
         $row = $db->getOne("
-            INSERT INTO camera_device (name, device_type, host, channel, pulse_ms, active)
-            VALUES (:name, :device_type, :host, :channel, :pulse_ms, :active) RETURNING id
+            WITH dev AS (
+                INSERT INTO camera_device (name, device_type, host, channel, pulse_ms, active $kind_column)
+                VALUES (:name, :device_type, :host, :channel, :pulse_ms, :active $kind_value) RETURNING id
+            ) $light_ctes
+            SELECT id FROM dev
         ", $params);
     }
     resultInfo(true, '', ['id' => (int)$row['id']]);
@@ -287,7 +409,8 @@ function deleteDevice($data) {
 }
 
 /**
- * Gerät sofort von Hand schalten (Knopf „Jetzt schalten“)
+ * Gerät sofort von Hand schalten (Knopf „Jetzt schalten“). Ein Impulsgerät bekommt seinen
+ * Impuls, ein Licht geht für die Leuchtdauer der Lichtautomatik an.
  *
  * @param array $data['id'] Geräte-ID
  * @testdata {"id": 1}
@@ -300,11 +423,16 @@ function switchDevice($data) {
     $auth = DbhAuth::begin();
     $auth->fetchSessionData();
 
+    $light_seconds = _cameraLightSchemaReady($db) ? 'camera_light_minutes() * 60' : 'NULL';
     $device = $db->getOne("
-        SELECT d.*, (SELECT e.id FROM employee e WHERE e.login = :login) AS employee_id
+        SELECT d.*, (SELECT e.id FROM employee e WHERE e.login = :login) AS employee_id,
+               $light_seconds AS light_seconds
         FROM camera_device d WHERE d.id = :id
     ", [':id' => (int)($data['id'] ?? 0), ':login' => $auth->getLogin()]);
     if (!$device) return resultInfo(false, 'DEVICE_NOT_FOUND', 'Gerät nicht gefunden');
+    if (($device['kind'] ?? 'pulse') === 'light' && $device['light_seconds'] !== null) {
+        $device['pulse_ms'] = (int)$device['light_seconds'] * 1000;
+    }
 
     $result = _cameraSwitchDevice($device, 'manual', null, null, $device['employee_id'] !== null ? (int)$device['employee_id'] : null);
     if (!$result['success']) return resultInfo(false, 'DEVICE_SWITCH_FAILED', $result['message']);

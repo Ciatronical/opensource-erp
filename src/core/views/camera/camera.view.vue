@@ -572,12 +572,20 @@
                 </v-col>
             </v-row>
 
-            <!-- Schaltgeräte (Tore) -->
+            <!-- Lichtautomatik: Alarmzeit, Lichter, Alarmbereiche -->
+            <v-row class="mt-4">
+                <v-col cols="12">
+                    <camera-light ref="lightCard" />
+                </v-col>
+            </v-row>
+
+            <!-- Schaltgeräte (Tore und Lichter) -->
             <v-row class="mt-4">
                 <v-col cols="12">
                     <camera-devices
-                        :devices="devices" :device_types="device_types" :loading="loadingDevices"
-                        @changed="loadDevices"
+                        :devices="devices" :device_types="device_types" :device_kinds="device_kinds"
+                        :cameras="cameras" :loading="loadingDevices"
+                        @changed="onDevicesChanged"
                     />
                 </v-col>
             </v-row>
@@ -950,7 +958,18 @@
                                 <v-list-item-subtitle v-else class="text-caption text-medium-emphasis">
                                     {{ t('cam.zoneNoPolygon') }}
                                 </v-list-item-subtitle>
+                                <v-list-item-subtitle v-if="zonePurpose[zone.id] === 'alarm'" class="text-caption">
+                                    {{ t('cam.zoneAlarm') }}
+                                </v-list-item-subtitle>
                                 <template #append>
+                                    <!-- Alarmbereich der Lichtautomatik statt Überwachungszone -->
+                                    <v-btn
+                                        :icon="zonePurpose[zone.id] === 'alarm' ? 'mdi-alarm-light' : 'mdi-alarm-light-outline'"
+                                        size="x-small" variant="text"
+                                        :color="zonePurpose[zone.id] === 'alarm' ? 'error' : undefined"
+                                        :title="t('cam.zoneAlarmToggle')" :aria-label="t('cam.zoneAlarmToggle')"
+                                        :aria-pressed="zonePurpose[zone.id] === 'alarm'"
+                                        @click.stop="zonePurpose[zone.id] = zonePurpose[zone.id] === 'alarm' ? 'detect' : 'alarm'" />
                                     <v-btn v-if="zonePolygons[zone.id]?.length"
                                         icon="mdi-delete-outline" size="x-small" variant="text" color="error"
                                         @click.stop="clearZonePolygon(zone.id)" />
@@ -1277,6 +1296,7 @@ import * as toast from '@/core/utils/toasts.js'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import CameraRecordings from './camera.recordings.component.vue'
 import CameraDevices from './camera.devices.component.vue'
+import CameraLight from './camera.light.component.vue'
 import { labelColor, labelIcon } from './camera.labels.js'
 
 const { t, locale } = useI18n()
@@ -1290,6 +1310,8 @@ const events = ref([])
 const rules = ref([])
 const devices = ref([])
 const device_types = ref([])
+const device_kinds = ref(['pulse'])
+const lightCard = ref(null)
 const loadingDevices = ref(false)
 const stats = reactive({})
 const retention_days = ref(null)
@@ -1338,6 +1360,7 @@ const zoneCanvas = ref(null)
 const zoneCanvasWrap = ref(null)
 const drawingZoneId = ref(null)
 const zonePolygons = reactive({})     // zone.id → [[x,y], ...]
+const zonePurpose = reactive({})      // zone.id → 'detect' (Überwachungszone) | 'alarm' (Alarmbereich der Lichtautomatik)
 const currentPoints = ref([])         // Punkte der gerade gezeichneten Zone
 const zoneCursorPos = ref(null)       // Cursor-Position (normalisiert)
 const savingZones = ref(false)
@@ -1431,9 +1454,10 @@ const onlyHeadlightFlash = computed(() =>
     editingRule.labels.length > 0 && editingRule.labels.every(l => l === 'headlight_flash')
 )
 
+// Lichter schaltet nur die Lichtautomatik; eine Regel schaltet Impulsgeräte (Tore)
 const deviceOptions = computed(() =>
     devices.value
-        .filter(d => d.active === true || d.active === 't' || d.id === editingRule.device_id)
+        .filter(d => d.id === editingRule.device_id || (d.kind !== 'light' && (d.active === true || d.active === 't')))
         .map(d => ({ title: d.name, value: d.id }))
 )
 
@@ -1753,7 +1777,9 @@ function openZoneEditor(cam) {
 
     // Lokale Kopie der gespeicherten Koordinaten
     for (const key in zonePolygons) delete zonePolygons[key]
+    for (const key in zonePurpose) delete zonePurpose[key]
     for (const zone of cam.zones || []) {
+        zonePurpose[zone.id] = zone.purpose === 'alarm' ? 'alarm' : 'detect'
         zonePolygons[zone.id] = zone.coordinates ? JSON.parse(JSON.stringify(zone.coordinates)) : []
     }
 
@@ -1945,6 +1971,7 @@ async function openAddZoneInEditor() {
             const newZone = updated.zones?.find(z => z.zone_key === zoneKey)
             if (newZone) {
                 zonePolygons[newZone.id] = []
+                zonePurpose[newZone.id] = 'detect'
                 selectZoneForDrawing(newZone)
             }
         }
@@ -1964,10 +1991,12 @@ async function saveAllZones() {
                 zone_key: zone.zone_key,
                 color: zone.color,
                 coordinates: zonePolygons[zone.id]?.length >= 3 ? zonePolygons[zone.id] : null,
+                purpose: zonePurpose[zone.id] === 'alarm' ? 'alarm' : 'detect',
             })
         }
         toast.success(t('cam.zonesSaved'))
         await loadCameras()
+        lightCard.value?.load()
         showZoneDialog.value = false
     } catch (e) { toast.error(e.message) }
     savingZones.value = false
@@ -2073,6 +2102,12 @@ async function setRuleDebug(mode, minutes = 0) {
     savingDebug.value = false
 }
 
+/** Ein Schaltgerät wurde geändert oder geschaltet: Liste und Karte der Lichtautomatik neu laden */
+function onDevicesChanged() {
+    loadDevices()
+    lightCard.value?.load()
+}
+
 /** Schaltgeräte laden (Regel-Dialog und Einstellungen) */
 async function loadDevices() {
     loadingDevices.value = true
@@ -2081,6 +2116,7 @@ async function loadDevices() {
         if (res.data.success) {
             devices.value = res.data.payload.devices || []
             device_types.value = res.data.payload.device_types || []
+            device_kinds.value = res.data.payload.device_kinds || ['pulse']
         } else {
             toast.error(res.data.text)
         }

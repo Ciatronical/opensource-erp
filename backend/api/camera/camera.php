@@ -199,7 +199,8 @@ function getCameras($data) {
                     'name', z.name,
                     'zone_key', z.zone_key,
                     'color', z.color,
-                    'coordinates', z.coordinates
+                    'coordinates', z.coordinates,
+                    'purpose', COALESCE(to_jsonb(z)->>'purpose', 'detect')
                 ) ORDER BY z.name)
                 FROM camera_zone z WHERE z.camera_id = c.id),
                 '[]'
@@ -331,12 +332,27 @@ function deleteCamera($data) {
  * @param array $data['name'] Anzeigename
  * @param array $data['zone_key'] Eindeutiger Zonenname (Slug)
  * @param array $data['color'] Farbe (Hex)
- * @testdata {"camera_id": 1, "name": "Wareneingang", "zone_key": "wareneingang", "color": "#FF5722"}
+ * @param array $data['coordinates'] Eckpunkte der Fläche, normiert auf 0..1: [[x, y], ...]
+ * @param array $data['purpose'] Verwendung: detect (Überwachungszone) oder alarm (Alarmbereich der Lichtautomatik)
+ * @testdata {"camera_id": 1, "name": "Wareneingang", "zone_key": "wareneingang", "color": "#FF5722", "purpose": "detect"}
  */
 function saveZone($data) {
     $db = DbhCompany::begin();
 
     $coordinates = isset($data['coordinates']) ? json_encode($data['coordinates']) : null;
+
+    // Die Verwendung gibt es erst mit dem Schema der Lichtautomatik; bis zum Schema-Update
+    // bleiben alle Zonen Überwachungszonen.
+    $purpose = ($data['purpose'] ?? 'detect') === 'alarm' ? 'alarm' : 'detect';
+    $has_purpose = (bool)$db->getOne("
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'camera_zone' AND column_name = 'purpose'");
+    if ($purpose === 'alarm' && !$has_purpose) {
+        return resultInfo(false, 'ZONE_SCHEMA_MISSING', 'Das Datenbank-Update der Videoüberwachung steht noch aus — bitte einmal ab- und wieder anmelden');
+    }
+    // Ohne Angabe (älterer Aufrufer) bleibt die Verwendung einer bestehenden Zone, wie sie ist
+    if (!empty($data['id']) && !array_key_exists('purpose', $data)) $has_purpose = false;
+    $purpose_params = $has_purpose ? [':purpose' => $purpose] : [];
 
     if (!empty($data['id'])) {
         $db->execute("
@@ -345,6 +361,7 @@ function saveZone($data) {
                 zone_key = :zone_key,
                 color = :color,
                 coordinates = :coordinates::jsonb,
+                ".($has_purpose ? 'purpose = :purpose,' : '')."
                 mtime = NOW()
             WHERE id = :id
         ", [
@@ -353,18 +370,18 @@ function saveZone($data) {
             ':zone_key'    => $data['zone_key'],
             ':color'       => $data['color'] ?? '#FF5722',
             ':coordinates' => $coordinates,
-        ]);
+        ] + $purpose_params);
     } else {
         $db->execute("
-            INSERT INTO camera_zone (camera_id, name, zone_key, color, coordinates)
-            VALUES (:camera_id, :name, :zone_key, :color, :coordinates::jsonb)
+            INSERT INTO camera_zone (camera_id, name, zone_key, color, coordinates".($has_purpose ? ', purpose' : '').")
+            VALUES (:camera_id, :name, :zone_key, :color, :coordinates::jsonb".($has_purpose ? ', :purpose' : '').")
         ", [
             ':camera_id'   => $data['camera_id'],
             ':name'        => $data['name'],
             ':zone_key'    => $data['zone_key'],
             ':color'       => $data['color'] ?? '#FF5722',
             ':coordinates' => $coordinates,
-        ]);
+        ] + $purpose_params);
     }
     resultInfo(true);
 }

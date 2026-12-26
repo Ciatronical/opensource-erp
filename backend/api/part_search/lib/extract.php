@@ -99,8 +99,10 @@ function partSearchCurrency(string $text, array $hints): ?string {
  *
  * @param mixed $value Menge, Ja/Nein oder Text des Portals
  * @param array $hints Wörter aus part_search_hints_lxcars (available_no vor available_yes; dazu available_unknown,
- *                     available_until, available_no_softener, negation, restriction)
- * @return array available (bool|null = unbekannt), stock (float|null), text
+ *                     unknown_qty_word, unknown_qty_before, unknown_qty_after, available_until, available_no_softener, negation,
+ *                     restriction, qty_at_most)
+ * @return array available (bool|null = unbekannt), stock (float|null), text; kommt der Bestand aus dem Text, dazu stock_at
+ *               (Byte-Stelle der Zahl im Text – partSearchTiers() ordnet sie damit der Sofort-Staffel zu)
  */
 function partSearchAvailability($value, array $hints): array {
     if (is_bool($value)) return ['available' => $value, 'stock' => null, 'text' => ''];
@@ -108,11 +110,10 @@ function partSearchAvailability($value, array $hints): array {
     $text = is_scalar($value) ? partSearchReadable((string)$value) : '';
     if ($text === '') return ['available' => null, 'stock' => null, 'text' => ''];
     if (is_numeric($text)) return ['available' => (float)$text > 0, 'stock' => (float)$text, 'text' => ''];
-    // „auf Bestellung“, „available to order“: weder lieferbar noch nicht lieferbar — das Wort wird überlesen
-    $plain = $text;
-    foreach ($hints['available_unknown'] ?? [] as $hint) {
-        $plain = @preg_replace('/'.$hint['pattern'].'/iu', ' ', $plain) ?? $plain;
-    }
+    // „auf Bestellung“, „12 Stück im Zulauf“: was nichts über den Bestand sagt, ist in $plain überschrieben. $marked ist derselbe Text,
+    // in dem auch die überlesenen Wörter als „#“ dastehen: an ihm wird gezählt, wie weit eine Verneinung von einem Wort für
+    // „nicht lieferbar“ entfernt ist (siehe unten)
+    [$plain, $marked] = partSearchOverread($text, $hints);
     $denied = false;
     $deniedClauses = [];
     foreach (['available_no' => false, 'available_yes' => true] as $field => $available) {
@@ -133,8 +134,12 @@ function partSearchAvailability($value, array $hints): array {
                     $deniedClauses[] = $clause;
                     continue;
                 }
-                // „Fast ausverkauft“, „almost sold out“: noch zu haben
-                if (!$available && ($negated || partSearchSoftened($plain, $m[0][1], $hints))) $answer = true;
+                // „Fast ausverkauft“, „almost sold out“, „nicht ausverkauft“: noch zu haben. Ein Wert am Etikett („Lager: 0“, „Verfügbar: nein“ –
+                // Wert label der Regel) ist eine Aussage für sich: eine Verneinung davor kehrt ihn nicht um („Nie dostępny: w magazynie: 0“)
+                // Verneinung und Abschwächung müssen auch dann in Reichweite stehen, wenn die überlesenen Wörter mitzählen: sonst rückte
+                // ein fernes „kein“ an das Wort heran („Kein Herstellerlager: 12 Stück / derzeit nicht verfügbar“ bleibt „nicht lieferbar“)
+                if (!$available && ($hint['value'] ?? '') !== 'label'
+                    && (($negated && partSearchNegation($marked, $m[0][1], $hints)[0]) || partSearchSoftened($marked, $m[0][1], $hints))) $answer = true;
                 if (!$answer) {
                     // „0 Stück für Morgen >10 Stück“: eine Menge 0 neben einer Menge über 0 sagt nicht „nicht lieferbar“
                     if (($hint['value'] ?? '') === 'zero' && partSearchPositiveQuantity($plain, $hints)) continue;
@@ -143,10 +148,12 @@ function partSearchAvailability($value, array $hints): array {
                 // „in 6 Tagen 2 Stück“: die Zahl an der erkannten Stelle zählt, sonst die erste, die eine Menge sein kann —
                 // keine aus einer Zeitangabe („lieferbar ab 12.01.“, „in 6 Tagen“), keine Uhrzeit, kein Preis, kein Maß
                 $stock = null;
+                $at = null;
                 if ($answer && preg_match('/\d+/', $m[0][0], $n, PREG_OFFSET_CAPTURE)) {
                     // „Bestand 12,50“, „Bestand 14:30“: die Zahl in der Stelle ist keine Menge — dann sagt die Stelle nichts
                     if (partSearchInSpans($m[0][1] + $n[0][1], $numberSkip ??= partSearchNumberSpans($plain, $hints))) continue;
                     $stock = (float)$n[0][0];
+                    $at = $m[0][1] + $n[0][1];
                 } elseif ($answer) {
                     $rest = $plain;
                     $spans = [...partSearchWhen($plain, $hints, new DateTimeImmutable('today')), ...partSearchDateSpans($plain, $hints)];
@@ -157,10 +164,12 @@ function partSearchAvailability($value, array $hints): array {
                     }
                     // überschrieben wird mit „#“, nicht mit Leerzeichen: so rückt keine Zahl an ein Wort heran, von dem sie getrennt war
                     foreach ($spans as [$pos, $length]) $rest = substr_replace($rest, str_repeat('#', $length), $pos, $length);
-                    if (!empty($hints['stock_qty'])) $stock = partSearchStockQuantity($rest, $hints);
-                    elseif (preg_match('/[1-9]\d*/', $rest, $n)) $stock = (float)$n[0];
+                    if (!empty($hints['stock_qty'])) $stock = partSearchStockQuantity($rest, $hints, $at);
+                    elseif (preg_match('/[1-9]\d*/', $rest, $n, PREG_OFFSET_CAPTURE)) [$stock, $at] = [(float)$n[0][0], $n[0][1]];
                 }
-                return ['available' => true, 'stock' => $stock, 'text' => $text];
+                // „< 5 Stück auf Lager“, „weniger als 5 Stück“, „0-5 Stück“ nennen nur eine Obergrenze: sicher ist ein Stück
+                if ($stock > 1 && $at !== null && partSearchAtMost($text, $at, $hints)) $stock = 1.0;
+                return ['available' => true, 'stock' => $stock, 'text' => $text] + ($stock !== null && $at !== null ? ['stock_at' => $at] : []);
             }
         }
         // Alle Wörter für lieferbar waren verneint („nicht mehr auf Lager“): nicht lieferbar
@@ -168,10 +177,146 @@ function partSearchAvailability($value, array $hints): array {
     }
     // Menge mit Einheit oder Grenze: „> 10“, „12 szt.“, „4 Stück“ — nur Stückwörter zählen als Einheit,
     // „24h“, „3 Tage“ oder „1 Woche“ sind Zeitangaben und keine Menge
-    if (preg_match('/^[<>≥~]?\s*(\d+)\s*\+?\s*(?:(?:st|stk|st(?:ü|ue)ck|szt|pcs|pc|pieces?|x)\.?)?$/iu', $text, $m)) {
-        return ['available' => (int)$m[1] > 0 || str_contains($text, '>'), 'stock' => (float)$m[1], 'text' => $text];
+    if (preg_match('/^[<>≥~]?\s*(\d+)\s*\+?\s*(?:(?:st|stk|st(?:ü|ue)ck|szt|pcs|pc|pieces?|x)\.?)?$/iu', $text, $m, PREG_OFFSET_CAPTURE)) {
+        $stock = (float)$m[1][0];
+        $available = $stock > 0 || str_contains($text, '>');
+        // „< 5“: höchstens fünf – sicher ist ein Stück
+        if ($stock > 1 && partSearchAtMost($text, $m[1][1], $hints)) $stock = 1.0;
+        return ['available' => $available, 'stock' => $stock, 'text' => $text, 'stock_at' => $m[1][1]];
     }
     return ['available' => null, 'stock' => null, 'text' => $text];
+}
+
+/**
+ * Überliest, was nichts über den Bestand sagt – ein Durchgang für Verfügbarkeit und Staffeln
+ *
+ * „auf Bestellung“, „available to order“: weder lieferbar noch nicht lieferbar — das Wort wird überlesen (available_unknown),
+ * also mit Leerzeichen überschrieben. Die Menge, die daran hängt, ist kein Bestand („12 Stück auf Bestellung“, „Lieferbar ab
+ * Werk: 12 Stück“), ebenso die Menge an einem Wort für Ware, die nicht beim Händler liegt (unknown_qty_word: „12 Stück im
+ * Zulauf“, „12 Stück ab Werk“) – dieses Wort bleibt stehen, die Menge wird mit „#“ überschrieben.
+ * Die Regeln laufen in der Reihenfolge der Hinweisdaten, jede sieht den Text ohne die Stellen der Regeln vor ihr. Verfügbarkeit
+ * und Staffeln lesen denselben Durchgang: was die eine überliest, ist auch für die andere keine Menge.
+ *
+ * @param string $text Text des Portals (partSearchReadable)
+ * @param array $hints available_unknown, unknown_qty_word, unknown_qty_before, unknown_qty_after
+ * @return array [plain, marked, unknown, aside]: der Text mit den überschriebenen Stellen; derselbe Text, in dem auch die überlesenen
+ *               Wörter als „#“ dastehen; die Stellen der überlesenen Aussagen; alle überschriebenen Stellen (Aussagen und Mengen) –
+ *               Stellen als [Byte-Stelle, Länge], je Regel höchstens die ersten 50
+ */
+function partSearchOverread(string $text, array $hints): array {
+    $plain = $marked = $text;
+    $unknown = $aside = [];
+    $ahead = partSearchUnknownAhead($text, $hints);
+    foreach (['available_unknown' => true, 'unknown_qty_word' => false] as $field => $overread) {
+        foreach ($hints[$field] ?? [] as $hint) {
+            foreach (partSearchUnknownSpans($plain, $hint['pattern'], $hints, $ahead) as $i => [$at, $length, $quantities]) {
+                if ($overread && $i < 50) $unknown[] = [$at, $length];
+                foreach ([...$quantities, ...($overread ? [[$at, $length]] : [])] as [$pos, $size]) {
+                    if ($i < 50) $aside[] = [$pos, $size];
+                    // Byte für Byte, damit alle Stellen gleich bleiben; Satzzeichen bleiben stehen (an „12 szt.“ endet der Satzteil weiter).
+                    // Jeder Text wird aus sich selbst überschrieben: was in $plain schon Leerzeichen ist, bleibt in $marked ein „#“.
+                    // Die obere Grenze einer Spanne (range_upper) wird samt ihren Leerzeichen überschrieben: „10 bis 20 Stück“ zählt
+                    // danach so viele Wörter wie „10 Stück“ – sonst rückte eine Verneinung oder Bedingung davor außer Reichweite
+                    $hash = function (string $in) use ($pos, $size, $hints): string {
+                        $part = substr($in, $pos, $size);
+                        foreach ($hints['range_upper'] ?? [] as $hint) {
+                            $part = @preg_replace_callback('/'.$hint['pattern'].'/iu', fn($m) => str_repeat('#', strlen($m[0])), $part) ?? $part;
+                        }
+                        return preg_replace('/[A-Za-z0-9\x80-\xff]/', '#', $part);
+                    };
+                    $marked = substr_replace($marked, $hash($marked), $pos, $size);
+                    $plain = substr_replace($plain, $pos === $at && $overread ? str_repeat(' ', $size) : $hash($plain), $pos, $size);
+                }
+            }
+        }
+    }
+    return [$plain, $marked, $unknown, $aside];
+}
+
+/**
+ * Stellen, die ein Muster trifft, samt der Menge, die unmittelbar daran hängt
+ *
+ * „12 Stück auf Bestellung“, „12 Stück im Zulauf“, „Lieferbar ab Werk: 12 Stück“: die Menge gehört zu einer Aussage, die nichts über
+ * den Bestand beim Händler sagt, und ist deshalb kein Bestand. Die Muster für die Menge stehen als unknown_qty_before (unmittelbar
+ * vor der Stelle, am Ende verankert) und unknown_qty_after (unmittelbar dahinter, am Anfang verankert) in part_search_hints_lxcars,
+ * die Menge selbst in der Gruppe q; fehlen sie (ältere Hinweisdaten), bleibt es bei den Stellen selbst. Gesucht wird nur in den
+ * 64 Bytes davor und dahinter und nie über die Nachbarstelle hinaus.
+ *
+ * Eine Regel unknown_qty_before mit dem Wert alone gilt nur, wenn an der Stelle sonst keine Menge hängt – weder davor (Regeln ohne
+ * diesen Wert) noch dahinter. Sie darf deshalb lockerer sein und vor der Menge fast jedes Wort zulassen („Zusätzlich 12 Stück im
+ * Zulauf“, „Kolejne 20 szt. w drodze“), ohne einer Menge dahinter den Bestand davor wegzunehmen („Hamburg 5 Stück Zulauf 10 Stück“).
+ *
+ * @param string $text Text des Portals
+ * @param string $pattern Muster einer Regel available_unknown oder unknown_qty_word
+ * @param array $hints unknown_qty_before, unknown_qty_after
+ * @param string|null $ahead derselbe Text ohne die Wörter aller überlesenen Aussagen (partSearchUnknownAhead): in ihm wird die Menge
+ *                           hinter der Stelle gesucht, damit ein Lieferwort einer anderen überlesenen Aussage nicht als Lieferwort an der
+ *                           Menge zählt („Auf Bestellung: 40 Stk. Lieferbar ab Werk“)
+ * @return array Liste von [Byte-Stelle, Länge, Mengen als Liste von [Byte-Stelle, Länge]], aufsteigend
+ */
+function partSearchUnknownSpans(string $text, string $pattern, array $hints, ?string $ahead = null): array {
+    if (!@preg_match_all('/'.$pattern.'/iu', $text, $found, PREG_OFFSET_CAPTURE)) return [];
+    $spans = [];
+    $last = 0;
+    foreach ($found[0] as $i => [$word, $at]) {
+        $end = $at + strlen($word);
+        $quantities = [];
+        if ($word !== '') {
+            $from = max($last, $at - 64);
+            while ($from < $at && (ord($text[$from]) & 0xC0) === 0x80) $from++;
+            // die Menge vor der Stelle; $alone: die Regeln, die nur gelten, wenn an der Stelle sonst keine Menge hängt (Wert alone)
+            $before = function (bool $alone) use ($hints, $text, $from, $at, $last): ?array {
+                foreach ($hints['unknown_qty_before'] ?? [] as $hint) {
+                    if ((($hint['value'] ?? '') === 'alone') !== $alone) continue;
+                    if (!@preg_match('/'.$hint['pattern'].'/iu', substr($text, $from, $at - $from), $m, PREG_OFFSET_CAPTURE) || ($m['q'][1] ?? -1) < 0) continue;
+                    // beginnt der Treffer am Rand des Ausschnitts, ist nicht zu sehen, was vor ihm steht
+                    return $m[0][1] > 0 || $from === $last ? [$from + $m['q'][1], strlen($m['q'][0])] : null;
+                }
+                return null;
+            };
+            if ($quantity = $before(false)) $quantities[] = $quantity;
+            $until = $found[0][$i + 1][1] ?? strlen($text);
+            $tail = mb_strcut($ahead ?? $text, $end, min(64, $until - $end));
+            foreach ($hints['unknown_qty_after'] ?? [] as $hint) {
+                if (!@preg_match('/'.$hint['pattern'].'/iu', $tail, $m, PREG_OFFSET_CAPTURE) || ($m['q'][1] ?? -1) < 0) continue;
+                if (strlen($m[0][0]) < strlen($tail) || $end + strlen($tail) === $until) {
+                    $quantities[] = [$end + $m['q'][1], strlen($m['q'][0])];
+                    $end += strlen($m[0][0]);
+                }
+                break;
+            }
+            // „Zusätzlich 12 Stück im Zulauf“: hängt an der Stelle sonst keine Menge, darf vor der Menge auch ein anderes Wort stehen
+            if (!$quantities && ($quantity = $before(true))) $quantities[] = $quantity;
+        }
+        $spans[] = [$at, strlen($word), $quantities];
+        $last = $end;
+    }
+    return $spans;
+}
+
+/**
+ * Der Text ohne die Wörter aller überlesenen Aussagen (available_unknown): mit „#“ überschrieben, alle Stellen bleiben gleich
+ *
+ * Die Regeln laufen nacheinander. Sucht die erste hinter ihrer Stelle nach einer Menge, steht das Lieferwort einer späteren Aussage
+ * noch da: in „Auf Bestellung: 40 Stk. Lieferbar ab Werk“ hinge an den 40 Stück scheinbar ein „lieferbar“. Dieser Text zeigt vorab,
+ * was am Ende überlesen wird.
+ *
+ * @param string $text Text des Portals
+ * @param array $hints available_unknown
+ * @return string
+ */
+function partSearchUnknownAhead(string $text, array $hints): string {
+    $plain = $ahead = $text;
+    foreach ($hints['available_unknown'] ?? [] as $hint) {
+        // wie beim Überlesen selbst sieht jede Regel den Text ohne die Fundstellen der Regeln vor ihr
+        if (!@preg_match_all('/'.$hint['pattern'].'/iu', $plain, $found, PREG_OFFSET_CAPTURE)) continue;
+        foreach (array_slice($found[0], 0, 50) as [$word, $at]) {
+            $plain = substr_replace($plain, str_repeat(' ', strlen($word)), $at, strlen($word));
+            // in der Vorausschau steht „#“: die fremde Aussage ist weder Leerraum noch Wort, über sie hinweg hängt nichts zusammen
+            $ahead = substr_replace($ahead, str_repeat('#', strlen($word)), $at, strlen($word));
+        }
+    }
+    return $ahead;
 }
 
 /**
@@ -207,9 +352,10 @@ function partSearchInSpans(int $pos, array $spans): bool {
  *
  * @param string $text Text des Portals, Nicht-Mengen schon unkenntlich gemacht
  * @param array $hints Erkennungsmuster
+ * @param int|null $at nimmt die Byte-Stelle der Zahl auf (null, wenn keine Zahl eine Menge ist)
  * @return float|null Menge über 0; null, wenn keine Zahl eine Menge ist
  */
-function partSearchStockQuantity(string $text, array $hints): ?float {
+function partSearchStockQuantity(string $text, array $hints, ?int &$at = null): ?float {
     $best = null;
     foreach ($hints['stock_qty'] ?? [] as $hint) {
         if (!@preg_match_all('/'.$hint['pattern'].'/iu', $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) continue;
@@ -220,7 +366,30 @@ function partSearchStockQuantity(string $text, array $hints): ?float {
             if ($quantity > 0 && ($best === null || $m['q'][1] < $best[0])) $best = [$m['q'][1], $quantity];
         }
     }
+    $at = $best[0] ?? null;
     return $best[1] ?? null;
+}
+
+/**
+ * Nennt die Zahl an der Stelle nur eine Obergrenze („< 5 Stück“, „weniger als 5 Stück“, „0-5 Stück“)?
+ *
+ * Dann ist nur ein Stück sicher: die Menge zählt als 1 – sonst reichte „weniger als 5 Stück“ für vier. Die Muster stehen als
+ * qty_at_most in part_search_hints_lxcars und sind am Ende verankert: geprüft wird der Text unmittelbar vor der Zahl (höchstens
+ * 40 Bytes). Fehlen sie (ältere Hinweisdaten), gilt die Zahl wie zuvor.
+ *
+ * @param string $text Text des Portals
+ * @param int $pos Byte-Stelle der Zahl
+ * @param array $hints qty_at_most
+ * @return bool
+ */
+function partSearchAtMost(string $text, int $pos, array $hints): bool {
+    if (empty($hints['qty_at_most']) || $pos <= 0) return false;
+    // ein angeschnittenes Zeichen am Anfang des Ausschnitts fällt weg
+    $before = preg_replace('/^[\x80-\xBF]+/', '', substr($text, max(0, $pos - 40), min(40, $pos)));
+    foreach ($hints['qty_at_most'] as $hint) {
+        if (@preg_match('/'.$hint['pattern'].'/iu', $before)) return true;
+    }
+    return false;
 }
 
 /**
@@ -252,9 +421,10 @@ function partSearchSoftened(string $text, int $pos, array $hints): bool {
     };
     $count = count($words);
     if ($count >= 1 && $soft($words[$count - 1])) return true;
-    // „fast schon ausverkauft“: ein Wort dazwischen, aber nie „immer“/„always“ („Almost always sold out“)
+    // „fast schon ausverkauft“: ein Wort dazwischen, aber nie „immer“/„always“ („Almost always sold out“) und nie „as“
+    // („as soon as“ ist eine Bedingung, kein „bald“)
     return $count >= 2 && $soft($words[$count - 2]) && preg_match('/^\p{L}+$/u', $words[$count - 1])
-        && !preg_match('/^(immer|always|stets|st(ä|ae)ndig|zawsze)$/iu', $words[$count - 1]);
+        && !preg_match('/^(immer|always|stets|st(ä|ae)ndig|zawsze|as)$/iu', $words[$count - 1]);
 }
 
 /**
@@ -360,6 +530,7 @@ function partSearchClauseStart(string $text, int $pos, array $hints): int {
  * Die Verneinung (Feld negation) steht im selben Satzteil, höchstens vier Wörter vor der Stelle:
  * „Kein Artikel auf Lager“, „nicht bei uns auf Lager“, „isn't in stock“. Eine Verneinung, die an einem
  * anderen Hauptwort hängt („kein Versand am Wochenende, Ware auf Lager“), liegt im anderen Satzteil.
+ * Die obere Grenze einer Spanne (Feld range_upper) zählt dabei nicht mit: „10 bis 20 Stück“ zählt wie „10 Stück“.
  *
  * @param string $text Text des Portals
  * @param int $pos Byte-Stelle, an der das Wort für lieferbar bzw. sofort steht
@@ -369,7 +540,11 @@ function partSearchClauseStart(string $text, int $pos, array $hints): int {
 function partSearchNegation(string $text, int $pos, array $hints): array {
     $start = partSearchClauseStart($text, $pos, $hints);
     if ($pos <= $start || empty($hints['negation'])) return [false, $start];
-    $words = preg_split('/\s+/u', trim(substr($text, $start, $pos - $start)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $before = substr($text, $start, $pos - $start);
+    // „Keine 10 bis 20 Stück auf Lager“: die obere Grenze einer Spanne zählt nicht als Wort – sonst stünde die Verneinung weiter weg
+    // als bei „Keine 10 Stück auf Lager“
+    foreach ($hints['range_upper'] ?? [] as $hint) $before = @preg_replace('/'.$hint['pattern'].'/iu', '', $before) ?? $before;
+    $words = preg_split('/\s+/u', trim($before), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $tail = implode(' ', array_slice($words, -4));
     foreach ($hints['negation'] as $hint) {
         if (@preg_match('/'.$hint['pattern'].'/iu', $tail)) return [true, $start];
@@ -619,33 +794,48 @@ function partSearchRestockAboutGoods(string $word, string $before, array $hints)
  * es sei denn, er spricht nur vom Versand („versandfertig in 2 Tagen“).
  * Den Tag der Ankunft rechnet die Datenbank aus (part_search_arrivals_lxcars).
  *
- * @param array $availability Ergebnis von partSearchAvailability()
+ * @param array $availability Ergebnis von partSearchAvailability(): available, stock, text und, wenn der Bestand aus dem Text
+ *                            kommt, stock_at
  * @param string $delivery Liefertext des Portals
  * @param array $hints when, when_span, when_date, when_weekday, when_dispatch, when_arrival, when_delivery_word, tier_qty,
- *                     tier_qty_bare und tier_gap_prep (Zahlen ohne Stückwort), when_after_negation, when_restock_weak, when_restock_subject
+ *                     tier_qty_bare und tier_gap_prep (Zahlen ohne Stückwort), when_after_negation, when_restock_weak, when_restock_subject,
+ *                     when_delivery_stop, when_stop_aside, available_unknown, unknown_qty_word, unknown_qty_before, unknown_qty_after,
+ *                     range_upper, qty_at_most, tier_source (eigenes Lager oder weitere Ware vor einer Zeitangabe ohne Menge)
  * @param DateTimeImmutable|null $today Bezugstag (Vorgabe: heute)
  * @param bool $deliveryOnly true: bei „nicht lieferbar“ zählen nur Zeitangaben, die mit einem Lieferwort im selben
  *                           Satzteil stehen („lieferbar in 5 Tagen“, „Lieferzeit 3 Tage“, „ships in 5 days“) — sonst
- *                           ist es keine Lieferaussage („sold out, restock in 2 weeks“)
- * @return array Staffeln: days oder date, workdays, firm, qty, more; eine Menge 0 streicht die Staffel, zu der sie gehört
+ *                           ist es keine Lieferaussage („sold out, restock in 2 weeks“); bei „nicht lieferbar“ und bei
+ *                           unbekannt zählt keine Zeitangabe neben einem Wort für das Ende der Lieferung (when_delivery_stop) –
+ *                           bei unbekannt nur, wenn das Wort nicht in einer Nebenangabe steht (when_stop_aside)
+ * @return array Staffeln: days oder date, workdays, firm, qty, more (mehr als qty: reicht für jede Menge); eine Menge 0 streicht
+ *               die Staffel, zu der sie gehört; eine Obergrenze („< 5 Stück“) zählt als 1 Stück
  */
 function partSearchTiers(array $availability, string $delivery, array $hints, ?DateTimeImmutable $today = null, bool $deliveryOnly = false): array {
     $today ??= new DateTimeImmutable('today');
     $text = (string)$availability['text'];
     $delivery = partSearchReadable($delivery);
     $times = $text === '' ? [] : partSearchWhen($text, $hints, $today);
-    // „Auf Lager: keine Angabe“, „auf Bestellung“: das Wort für sofort steht in einer Aussage, die nichts über den Bestand sagt
-    $unknown = [];
-    foreach ($hints['available_unknown'] ?? [] as $hint) {
-        if (!$times || !@preg_match_all('/'.$hint['pattern'].'/iu', $text, $found, PREG_OFFSET_CAPTURE)) continue;
-        foreach (array_slice($found[0], 0, 50) as [$word, $at]) $unknown[] = [$at, strlen($word)];
+    // $unknown – „Auf Lager: keine Angabe“, „auf Bestellung“: das Wort für sofort steht in einer Aussage, die nichts über den Bestand sagt;
+    // $aside – dazu die Mengen in einer überlesenen Aussage und an einem Wort für Ware, die noch nicht da ist (unknown_qty_word)
+    [, , $unknown, $aside] = $times ? partSearchOverread($text, $hints) : [$text, $text, [], []];
+    // Für das Sofort-Wort zählt auch die Stelle, die eine Regel nur am unveränderten Text findet: beim Überlesen laufen die Regeln
+    // nacheinander, und eine spätere findet ihre Stelle nicht mehr, wenn eine frühere einen Teil davon überschrieben hat („Heute,
+    // wenn verfügbar | Vorbestellung“ – die Vorbestellung nimmt der Bedingung das „verfügbar“, an dem das „heute“ hängt)
+    if (array_filter($times, fn($t) => ($t[2]['days'] ?? 1) === 0)) {
+        foreach ($hints['available_unknown'] ?? [] as $hint) {
+            if (!@preg_match_all('/'.$hint['pattern'].'/iu', $text, $found, PREG_OFFSET_CAPTURE)) continue;
+            foreach (array_slice($found[0], 0, 50) as [$word, $at]) if ($word !== '') $unknown[] = [$at, strlen($word)];
+        }
     }
     if ($unknown) {
         $times = array_values(array_filter($times, fn($t) => ($t[2]['days'] ?? 1) !== 0
             || !array_filter($unknown, fn($u) => $t[0] < $u[0] + $u[1] && $u[0] < $t[0] + $t[1])));
     }
-    if ($deliveryOnly && $availability['available'] === false) {
-        $times = array_values(array_filter($times, function ($t) use ($text, $hints) {
+    // Bei „nicht lieferbar“ und bei unbekannt: ein Wort für das Ende der Lieferung macht aus der Zeitangabe keine Ankunft.
+    // Bei „nicht lieferbar“ zählt außerdem nur eine echte Lieferaussage.
+    if ($deliveryOnly && $availability['available'] !== true) {
+        $strict = $availability['available'] === false;
+        $times = array_values(array_filter($times, function ($t) use ($text, $hints, $strict) {
             $start = partSearchClauseStart($text, $t[0], $hints);
             $end = strlen($text);
             foreach ($hints['clause_end'] ?? [] as $hint) {
@@ -654,10 +844,25 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
             $clause = substr($text, $start, $end - $start);
             // „Lieferung in 3 Tagen nicht möglich“: steht hinter der Zeitangabe im selben Satzteil eine Verneinung, gilt sie nicht
             $after = substr($text, $t[0] + $t[1], max(0, $end - $t[0] - $t[1]));
-            foreach ($hints['when_after_negation'] ?? [] as $hint) if (@preg_match('/'.$hint['pattern'].'/iu', $after)) return false;
+            if ($strict) foreach ($hints['when_after_negation'] ?? [] as $hint) if (@preg_match('/'.$hint['pattern'].'/iu', $after)) return false;
             // „Lieferung eingestellt ab Januar“, „Lieferung nur bis Ende Januar“: ein Wort für das Ende der Lieferung (when_delivery_stop)
             // im selben Satzteil, vor oder hinter der Zeitangabe, macht aus ihr keine Ankunft
-            foreach ($hints['when_delivery_stop'] ?? [] as $hint) if (@preg_match('/'.$hint['pattern'].'/iu', $clause)) return false;
+            $stop = $clause;
+            if (!$strict) {
+                // Bei unbekannter Verfügbarkeit ist die Lieferzeit die Hauptaussage: eine Nebenangabe (when_stop_aside: in Klammern,
+                // hinter einem freistehenden Schrägstrich), in der die Zeitangabe nicht selbst steht, nimmt sie nicht weg –
+                // „Lieferzeit 2-4 Tage (Aktion endet 31.01.)“ behält die 4 Tage, „Lieferung eingestellt (ab Januar)“ bleibt ohne Staffel
+                $at = $t[0] - $start;
+                foreach ($hints['when_stop_aside'] ?? [] as $hint) {
+                    if (!@preg_match_all('/'.$hint['pattern'].'/iu', $clause, $asides, PREG_OFFSET_CAPTURE)) continue;
+                    foreach (array_slice($asides[0], 0, 50) as [$aside, $pos]) {
+                        if ($pos < $at + $t[1] && $at < $pos + strlen($aside)) continue;
+                        $stop = substr_replace($stop, str_repeat(' ', strlen($aside)), $pos, strlen($aside));
+                    }
+                }
+            }
+            foreach ($hints['when_delivery_stop'] ?? [] as $hint) if (@preg_match('/'.$hint['pattern'].'/iu', $stop)) return false;
+            if (!$strict) return true;
             // Ein Lieferwort oder Wiederkehrwort („wieder verfügbar ab“, „Nachschub erwartet am“, „expected back“),
             // das nicht selbst verneint ist: „nicht mehr lieferbar ab 01.01.2027“ ist ein Auslauf, keine Wiederkehr
             foreach (['when_delivery_word', 'when_restock_word'] as $field) {
@@ -684,6 +889,10 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
         }
         return false;
     };
+    // „> 10“, „≥ 10“, „10+“: steht das Zeichen für „mehr“ unmittelbar an der Bestandszahl? Ein „>“ oder „+“ an anderer Stelle im Text
+    // („Lagerbestand: 2 (Preis > 100 EUR)“, „2 Stück verfügbar, 2+1 Aktion“) macht aus zwei Stück nicht „mehr als zwei“
+    $moreAt = fn(int $at, int $length): bool => preg_match('/(?:>|\xE2\x89\xA5)\s*$/', substr($text, max(0, $at - 6), min(6, $at)))
+        || preg_match('/^(?:\+(?!\s*\d)|\s+\+(?!\s*[\d\p{L}(]))/u', mb_strcut($text, $at + $length, 16));
 
     $tiers = [];
     if ($times) {
@@ -703,7 +912,7 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
         $quantities = [];
         // Zahlen, die keine Menge sein können („Art.-Nr. 4711“, „12 V“), sind auch keine Staffelmenge
         $notQuantity = partSearchNumberSpans($text, $hints);
-        $collect = function (string $field, array &$into, array $others) use ($hints, $text, &$times, $notQuantity) {
+        $collect = function (string $field, array &$into, array $others) use ($hints, $text, &$times, $notQuantity, $aside) {
             foreach ($hints[$field] ?? [] as $hint) {
                 if (!@preg_match_all('/'.$hint['pattern'].'/iu', $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) continue;
                 foreach (array_slice($matches, 0, 50) as $m) {
@@ -712,7 +921,13 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
                     if (!isset($m['q']) || $m['q'][1] < 0 || array_filter($times, $taken) || array_filter($others, $taken) || array_filter($into, $taken)
                         || partSearchInSpans($m['q'][1], $notQuantity)) continue;
                     $more = (isset($m['more']) && $m['more'][1] >= 0 && $m['more'][0] !== '') || (isset($m['plus']) && $m['plus'][1] >= 0 && $m['plus'][0] !== '');
-                    $into[] = [$pos, $length, ['qty' => (int)$m['q'][0]] + ($more ? ['more' => true] : [])];
+                    $qty = (int)str_replace('.', '', $m['q'][0]);
+                    // „morgen < 5 Stück“: nur eine Obergrenze – sicher ist ein Stück
+                    if ($qty > 1 && partSearchAtMost($text, $m['q'][1], $hints)) [$qty, $more] = [1, false];
+                    // aside: die Menge steht in einer überlesenen Aussage („Herstellerlager: 12 Stück“, „12 Stück im Zulauf“);
+                    // span: wo sie steht – daran ist nach der Zuordnung zu sehen, welche Menge an einer Staffel gelandet ist
+                    $into[] = [$pos, $length, ['qty' => $qty] + ($more ? ['more' => true] : []) + (array_filter($aside, $taken) ? ['aside' => true] : [])
+                        + ['span' => [$pos, $length]]];
                 }
             }
         };
@@ -723,12 +938,25 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
         // Steht eine Zahl nicht unmittelbar bei einer Zeit, bleibt sie unberücksichtigt (lieber keine Menge als eine falsche).
         // Bei nur einer Zeit gibt es nichts zuzuordnen.
         $separator = '/^[\s,;:·\/–-]*(und|and|dann|then)?[\s,;:·\/–-]*$/iu';
+        // hinter der Zahl darf auch die Zellgrenze einer Tabellenzeile stehen („Sofort: 5 | 3 Tage: 20“) – vor ihr nicht: „… | 1 in stock“
+        // gehört zum Lagerwort dahinter, nicht zur Zeit vor dem Strich
+        $boundary = '/^[\s,;:·•|\/–-]*(und|and|dann|then)?[\s,;:·•|\/–-]*$/iu';
         $prepGap = fn(string $gap) => (bool)array_filter($hints['tier_gap_prep'] ?? [], fn($h) => @preg_match('/'.$h['pattern'].'/iu', $gap));
+        // In welchem Satzteil eine Stelle steht: die Zahl der Satzteil-Enden (clause_end) davor; je Zeichen [Anfang, Ende]
+        $clauseSigns = [];
+        foreach ($hints['clause_end'] ?? [] as $hint) {
+            if (!@preg_match_all('/'.$hint['pattern'].'/iu', $text, $signs, PREG_OFFSET_CAPTURE)) continue;
+            foreach ($signs[0] as [$sign, $offset]) $clauseSigns[] = [$offset, $offset + strlen($sign)];
+        }
+        $clauseOf = fn(int $pos) => count(array_filter($clauseSigns, fn($sign) => $sign[1] <= $pos));
         $bare = [];
         if (!empty($hints['tier_qty_bare']) && count($times) >= 2) {
             $collect('tier_qty_bare', $bare, $quantities);
             $firstNumber = min(array_merge(array_column($bare, 0), array_column($quantities, 0), [PHP_INT_MAX]));
             $numberFirst = $firstNumber < $times[0][0];
+            // hinter „3 Tag“ steht noch das „e“ von „Tage“: die Endung des Zeitworts gehört nicht zum Zwischenraum
+            $behind = fn(array $time, int $qpos) => (bool)preg_match($separator, preg_replace('/^\p{L}{1,8}/u', '', substr($text, $time[0] + $time[1], $qpos - $time[0] - $time[1])));
+            $numbers = [...$bare, ...$quantities];
             foreach ($bare as $candidate) {
                 [$qpos, $qlength] = $candidate;
                 $fits = false;
@@ -742,64 +970,279 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
                 } else {
                     $previous = null;
                     foreach ($times as $time) if ($time[0] + $time[1] <= $qpos) $previous = $time;
-                    // hinter „3 Tag“ steht noch das „e“ von „Tage“: die Endung des Zeitworts gehört nicht zum Zwischenraum
-                    $fits = $previous && preg_match($separator, preg_replace('/^\p{L}{1,8}/u', '', substr($text, $previous[0] + $previous[1], $qpos - $previous[0] - $previous[1])));
+                    $fits = $previous && $behind($previous, $qpos);
                     // und die Zahl steht am Ende oder unmittelbar vor der nächsten Zeit („3 Filialen“ ist keine Menge)
                     if ($fits) {
                         $next = null;
                         foreach ($times as $time) if ($time[0] >= $qpos + $qlength) { $next = $time; break; }
                         $rest = $next ? substr($text, $qpos + $qlength, $next[0] - $qpos - $qlength) : substr($text, $qpos + $qlength);
-                        $fits = (bool)preg_match($separator, $rest);
+                        $fits = (bool)preg_match($boundary, $rest);
+                    }
+                }
+                // Steht die Zahl mit genau einer Zeit allein in ihrem Satzteil, darf sie auch auf der anderen Seite dieser Zeit hängen
+                // („5 auf Lager, in 3 Tagen 20“, „Sofort lieferbar, 20 morgen“) – hinter der Zeit nur am Ende des Satzteils
+                if (!$fits) {
+                    $clause = $clauseOf($qpos);
+                    $own = array_values(array_filter($times, fn($t) => $clauseOf($t[0]) === $clause));
+                    if (count($own) === 1 && count(array_filter($numbers, fn($n) => $clauseOf($n[0]) === $clause)) === 1) {
+                        if ($own[0][0] >= $qpos + $qlength) {
+                            $gap = substr($text, $qpos + $qlength, $own[0][0] - $qpos - $qlength);
+                            $fits = preg_match($separator, $gap) || $prepGap($gap);
+                        } elseif ($own[0][0] + $own[0][1] <= $qpos) {
+                            $end = min([...array_filter(array_column($clauseSigns, 0), fn($at) => $at >= $qpos + $qlength), strlen($text)]);
+                            $fits = $behind($own[0], $qpos) && preg_match($boundary, substr($text, $qpos + $qlength, $end - $qpos - $qlength));
+                        }
                     }
                 }
                 if ($fits) $quantities[] = $candidate;
             }
             usort($quantities, fn($a, $b) => $a[0] <=> $b[0]);
         }
-        // „20 in 14 Tagen“: eine Menge, hinter der eine Zeit mit „in“, „innerhalb“, „within“ folgt, gehört zu dieser Zeit
-        // und nie zu einer früheren
-        $into = [];
-        foreach ($quantities as $qi => [$qpos, $qlength]) {
-            foreach ($times as $i => $time) {
-                if ($time[0] < $qpos + $qlength) continue;
-                if ($prepGap(substr($text, $qpos + $qlength, $time[0] - $qpos - $qlength))) $into[$qi] = $i;
-                break;
+        // Welche Menge zu welcher Zeit gehört: je Zeit die Menge (ohne Menge: leer)
+        $assign = function (array $quantities) use ($times, $text, $separator, $prepGap, $clauseOf): array {
+            // Steht jede Menge mit genau einer Zeit allein in ihrem Satzteil, gehört sie zu dieser Zeit – gleich, ob sie davor oder dahinter
+            // steht („2 Stück sofort, morgen 5 Stück, in 3 Tagen 10 Stück“, „Lieferzeit 3 Tage, 5 Stück auf Lager“). Sonst entscheidet die
+            // Reihenfolge im Text (siehe unten)
+            $inClause = [];
+            foreach ($times as $i => $time) $inClause[$clauseOf($time[0])]['times'][] = $i;
+            foreach ($quantities as $qi => $q) $inClause[$clauseOf($q[0])]['quantities'][] = $qi;
+            // (eine Menge, die nicht beim Händler liegt, zählt nie an „sofort“: steht sie bei einem Sofort-Wort, ist der Satzteil nicht eindeutig)
+            $clear = fn(array $c) => count($c['quantities']) === 1 && count($c['times'] ?? []) === 1
+                && (empty($quantities[$c['quantities'][0]][2]['aside']) || ($times[$c['times'][0]][2]['days'] ?? 1) !== 0);
+            if ($quantities && !array_filter($inClause, fn($c) => isset($c['quantities']) && !$clear($c))) {
+                $found = array_fill_keys(array_keys($times), []);
+                foreach ($inClause as $c) if (isset($c['quantities'])) $found[$c['times'][0]] = $quantities[$c['quantities'][0]][2];
+                return $found;
             }
-        }
-        // Hat die Zeit schon eine eigene Menge hinter sich („für Morgen 0 Stück in 6 Tagen 2 Stück“), bleibt die andere bei ihrer Zeit davor
-        foreach ($into as $qi => $i) {
-            foreach ($quantities as $other => $q) {
-                if ($other !== $qi && $q[0] > $times[$i][0] && $q[0] < ($times[$i + 1][0] ?? PHP_INT_MAX)) unset($into[$qi]);
-            }
-        }
-        // „3 Stück sofort, 10 Stück in 2 Tagen“: die Menge steht vor der Zeit
-        $before = $quantities && $quantities[0][0] < $times[0][0] && count($quantities) >= count($times);
-        $assigned = [];
-        if ($quantities && !$before && $quantities[0][0] < $times[0][0]) {
-            // Weniger Mengen als Zeiten („2 Stück sofort, weitere in 3 Tagen“): eine Menge gehört zu der
-            // Zeit, die unmittelbar hinter ihr steht — nur Trennzeichen dazwischen —, und nur dieser
-            foreach ($quantities as $qi => [$qpos, $qlength, $qty]) {
+            // „20 in 14 Tagen“: eine Menge, hinter der eine Zeit mit „in“, „innerhalb“, „within“ folgt, gehört zu dieser Zeit
+            // und nie zu einer früheren
+            $into = [];
+            foreach ($quantities as $qi => [$qpos, $qlength]) {
+                // „Auf Lager: 5 Stück am 15.01.“: die Menge unmittelbar hinter einem Sofort-Wort ist dessen Menge und bleibt dort
+                $label = null;
+                foreach ($times as $time) if ($time[0] + $time[1] <= $qpos) $label = $time;
+                if ($label && ($label[2]['days'] ?? 1) === 0
+                    && preg_match('/^\s*[:=(\[]?\s*(?:[<>~]|\xE2\x89[\xA4\xA5])?\s*$/', substr($text, $label[0] + $label[1], $qpos - $label[0] - $label[1]))) continue;
                 foreach ($times as $i => $time) {
-                    if ($time[0] >= $qpos + $qlength && (preg_match($separator, substr($text, $qpos + $qlength, $time[0] - $qpos - $qlength)) || ($into[$qi] ?? null) === $i)) {
-                        $assigned[$i] ??= $qty;
+                    if ($time[0] < $qpos + $qlength) continue;
+                    if ($prepGap(substr($text, $qpos + $qlength, $time[0] - $qpos - $qlength))) $into[$qi] = $i;
+                    break;
+                }
+            }
+            // Hat die Zeit schon eine eigene Menge hinter sich („für Morgen 0 Stück in 6 Tagen 2 Stück“), bleibt die andere bei ihrer Zeit davor
+            foreach ($into as $qi => $i) {
+                foreach ($quantities as $other => $q) {
+                    if ($other !== $qi && $q[0] > $times[$i][0] && $q[0] < ($times[$i + 1][0] ?? PHP_INT_MAX)) unset($into[$qi]);
+                }
+            }
+            // „3 Stück sofort, 10 Stück in 2 Tagen“: die Menge steht vor der Zeit
+            $before = $quantities && $quantities[0][0] < $times[0][0] && count($quantities) >= count($times);
+            $assigned = [];
+            if ($quantities && !$before && $quantities[0][0] < $times[0][0]) {
+                // Weniger Mengen als Zeiten („2 Stück sofort, weitere in 3 Tagen“): eine Menge gehört zu der
+                // Zeit, die unmittelbar hinter ihr steht — nur Trennzeichen dazwischen —, und nur dieser
+                foreach ($quantities as $qi => [$qpos, $qlength, $qty]) {
+                    foreach ($times as $i => $time) {
+                        if ($time[0] >= $qpos + $qlength && (preg_match($separator, substr($text, $qpos + $qlength, $time[0] - $qpos - $qlength)) || ($into[$qi] ?? null) === $i)) {
+                            $assigned[$i] ??= $qty;
+                            break;
+                        }
+                    }
+                }
+            }
+            $found = [];
+            // Stellen der Mengen, die schon an einer Zeit hängen – nur wenn die Mengen vor ihrer Zeit stehen
+            $used = [];
+            foreach ($times as $i => $time) {
+                $from = $before ? ($i ? $times[$i - 1][0] : -1) : $time[0];
+                $to   = $before ? $time[0] : ($times[$i + 1][0] ?? PHP_INT_MAX);
+                $near = array_values(array_filter($quantities, fn($q, $qi) => $q[0] > $from && $q[0] < $to && !in_array($q[0], $used, true)
+                    && (!isset($into[$qi]) || $before || $into[$qi] === $i), ARRAY_FILTER_USE_BOTH));
+                // eine Menge „in N Tagen“ am Ende der vorigen Spanne gehört zu dieser Zeit
+                if (!$before) {
+                    $own = array_values(array_filter($quantities, fn($q, $qi) => ($into[$qi] ?? null) === $i, ARRAY_FILTER_USE_BOTH));
+                    if ($own) $near = [$own[0]];
+                }
+                $found[$i] = $assigned ? ($assigned[$i] ?? []) : ($near ? ($before ? end($near)[2] : $near[0][2]) : []);
+                if (!$before) continue;
+                // „5 Stück sofort in 3 Tagen: 20 Stück“, „2 Stück sofort morgen 5 Stück in 3 Tagen 10 Stück“: stehen die Mengen sonst vor ihrer
+                // Zeit und hat eine Zeit keine Menge vor sich, gehört die Menge unmittelbar hinter ihr dazu – sonst reichte die Frist für
+                // jede Menge. Diese Menge ist damit vergeben: die nächste Zeit nimmt sie nicht noch einmal als ihre Menge davor
+                if (!$found[$i]) {
+                    foreach ($quantities as [$qpos, , $qty]) {
+                        if ($qpos < $time[0] + $time[1]) continue;
+                        if ($qpos < ($times[$i + 1][0] ?? PHP_INT_MAX)
+                            && preg_match('/^\p{L}{0,8}\s*[:=(\[]?\s*$/u', substr($text, $time[0] + $time[1], $qpos - $time[0] - $time[1]))) $found[$i] = $qty;
                         break;
                     }
+                }
+                if ($found[$i]) $used[] = $found[$i]['span'][0];
+            }
+            return $found;
+        };
+        // Eine Menge aus einer überlesenen Aussage liegt nicht beim Händler („Herstellerlager: 12 Stück“, „12 Stück im Zulauf“): zugeordnet
+        // wird, als stünde sie nicht da („Herstellerlager: 12 Stück, auf Lager: 5 Stück“ sind 5 Stück sofort). Nur an einer Frist zählt sie,
+        // wenn sie mit allen Mengen zusammen dorthin gehört („Herstellerlager: 12 Stück in 5 Tagen“) – zu „sofort“ gehört sie nie
+        $dealer = array_values(array_filter($quantities, fn($q) => empty($q[2]['aside'])));
+        $withAside = count($dealer) < count($quantities) ? $assign($quantities) : [];
+        $deadline = fn(int $i) => ($times[$i][2]['days'] ?? 1) !== 0;
+        // Eine überlesene Menge, die dabei an einer Frist landet, bleibt bei der Zuordnung der übrigen stehen: nähme man sie heraus,
+        // rückte eine andere Menge an ihre Frist („für Morgen >10 Stück in 6 Tagen 2 Stück Vorbestellung möglich“ behält die >10 Stück
+        // für morgen). Die übrigen überlesenen Mengen fallen weg. Landet danach doch eine an einem Sofort-Wort, gilt die Zuordnung ohne sie
+        $kept = [];
+        foreach ($times as $i => $time) if (!empty($withAside[$i]['aside']) && $deadline($i)) $kept[$withAside[$i]['span'][0]] = true;
+        $mixed = [];
+        if ($kept) {
+            $rest = array_values(array_filter($quantities, fn($q) => empty($q[2]['aside']) || isset($kept[$q[0]])));
+            $mixed = count($rest) === count($quantities) ? $withAside : $assign($rest);
+            if (array_filter(array_keys($times), fn($i) => !empty($mixed[$i]['aside']) && !$deadline($i))) $mixed = [];
+        }
+        if (!$mixed) $dealer = $assign($dealer);
+        $chosen = [];
+        // Stellen der Mengen, die an einer Staffel gelandet sind, je Staffel
+        $placed = [];
+        foreach ($times as $i => $time) {
+            // die überlesene Menge an ihrer Frist; für die übrigen Zeiten die Zuordnung, in der sie stehen geblieben ist
+            $chosen[$i] = !empty($withAside[$i]['aside']) && $deadline($i) ? $withAside[$i]
+                : ($mixed ? (empty($mixed[$i]['aside']) ? $mixed[$i] : []) : $dealer[$i]);
+            if ($chosen[$i]) $placed[$i] = $chosen[$i]['span'];
+            unset($chosen[$i]['aside'], $chosen[$i]['span']);
+        }
+        // Die Bestandszahl des Angebots („Auf Lager: 5“, „5 auf Lager“, „Lagerbestand: 15 – sofort lieferbar“) ist die Menge der
+        // Sofort-Staffel, die noch keine hat – sonst reichte „sofort“ für jede Menge, obwohl der Text fünf Stück nennt. Sie gehört
+        // nicht dazu, wenn sie schon die Menge einer Staffel ist („Auf Lager – heute 3 Stück“ zählt die 3 nicht doppelt) oder im
+        // Satzteil einer Frist steht, ohne unmittelbar am Sofort-Wort zu hängen („Sofort lieferbar, in 5 Tagen noch 20“). Eine
+        // Stückzahl, die an keiner Staffel gelandet ist, gehört dazu („2 Stück vorhanden, sofort lieferbar, weitere in 3 Tagen“)
+        $at = $availability['stock_at'] ?? null;
+        $immediate = array_keys(array_filter($times, fn($t) => ($t[2]['days'] ?? 1) === 0));
+        $open = array_values(array_filter($immediate, fn($i) => !$chosen[$i]));
+        if ($immediate && $at !== null && ($availability['stock'] ?? 0) > 0
+            && !array_filter($placed, fn($q) => $at >= $q[0] && $at < $q[0] + $q[1])) {
+            $length = preg_match('/\G(?:\d{1,3}(?:\.\d{3})+|\d+)/', $text, $n, 0, $at) ? strlen($n[0]) : 1;
+            $target = null;
+            // unmittelbar am Sofort-Wort: „Auf Lager: 5“, „Lagernd (5)“, „5 auf Lager“, „5x sofort“. Hat keine Sofort-Staffel mehr Platz,
+            // ist die Zahl am Sofort-Wort die Obergrenze seiner Staffel: „Auf Lager: 3 … 40 Stk.“ sind 3 Stück, nicht 40
+            foreach ($open ?: array_filter($immediate, fn($i) => ($chosen[$i]['qty'] ?? 0) > $availability['stock']) as $i) {
+                [$from, $size] = [$times[$i][0], $times[$i][1]];
+                if ($at >= $from + $size ? preg_match('/^\s*[:=(\[]?\s*(?:[<>~]|\xE2\x89[\xA4\xA5])?\s*$/', substr($text, $from + $size, $at - $from - $size))
+                                         : ($at + $length <= $from && preg_match('/^\s*(?:[x+]|\xC3\x97)?\s*$/', substr($text, $at + $length, $from - $at - $length)))) {
+                    $target = $i;
+                    break;
+                }
+            }
+            if ($target === null && $open) {
+                $start = partSearchClauseStart($text, $at, $hints);
+                $end = strlen($text);
+                foreach ($hints['clause_end'] ?? [] as $hint) {
+                    if (@preg_match('/'.$hint['pattern'].'/iu', $text, $sign, PREG_OFFSET_CAPTURE, $at + $length)) $end = min($end, $sign[0][1]);
+                }
+                if (!array_filter($times, fn($t) => $t[0] >= $start && $t[0] < $end && ($t[2]['days'] ?? 1) !== 0)) $target = $open[0];
+            }
+            if ($target !== null) {
+                $chosen[$target] = ['qty' => (int)$availability['stock']] + ($moreAt($at, $length) ? ['more' => true] : []);
+                $placed[$target] = [$at, $length];
+            }
+        }
+        // Zwei Sofort-Staffeln, die dieselbe Ware meinen („Auf Lager: 5 Stück, sofort lieferbar“, „2 Stück auf Lager. Sofort lieferbar mit
+        // Expressversand“, „In stock – ships today (5 left)“): die Staffel ohne Menge entfällt – sie reichte sonst für jede Menge, obwohl der
+        // Text eine Stückzahl nennt. Sie bleibt nur, wenn vor ihrem Wort ein eigenes Lager oder weitere Ware genannt ist („Zentrallager:
+        // sofort lieferbar“, „weitere sofort lieferbar“; Feld tier_source). Was hinter ihrem Wort steht (Versandart, Ort derselben Ware,
+        // Verpackung), macht daraus kein zweites Lager. Ohne das Feld (ältere Hinweisdaten) entfällt sie immer
+        $same = [];
+        $now = fn(int $i) => ($times[$i][2]['days'] ?? 1) === 0;
+        $bare = array_filter(array_keys($times), fn($i) => $now($i) && !$chosen[$i]);
+        $counted = array_filter(array_keys($times), fn($i) => $now($i) && ($chosen[$i]['qty'] ?? 0) > 0 && isset($placed[$i]));
+        // wo der Text vor einer Zeitangabe beginnt: am Anfang ihres Satzteils, frühestens hinter der Zeitangabe davor. Ein Sofort-Wort
+        // ohne Menge davor begrenzt ihn nicht: in „Lager Berlin: sofort lieferbar“ ist „Lager“ selbst ein solches Wort
+        $lead = function (int $o) use ($text, $times, $hints, $now, $chosen): int {
+            $start = partSearchClauseStart($text, $times[$o][0], $hints);
+            foreach ($times as $i => $time) {
+                if ($i !== $o && $time[0] + $time[1] <= $times[$o][0] && !($now($i) && !$chosen[$i])) $start = max($start, $time[0] + $time[1]);
+            }
+            return $start;
+        };
+        // der Satzteil einer Zeitangabe ab dem Text vor ihr: [Anfang, Ende]
+        $clauseOfTime = function (int $o) use ($text, $times, $hints, $lead): array {
+            $stop = strlen($text);
+            foreach ($hints['clause_end'] ?? [] as $hint) {
+                if (@preg_match('/'.$hint['pattern'].'/iu', $text, $sign, PREG_OFFSET_CAPTURE, $times[$o][0] + $times[$o][1])) $stop = min($stop, $sign[0][1]);
+            }
+            return [$lead($o), $stop];
+        };
+        // steht am Anfang des Textes ein Wort für Lieferung oder Versand?
+        $routeWord = function (string $in, string $anchor = '') use ($hints): bool {
+            foreach (['when_arrival', 'when_delivery_word', 'when_dispatch'] as $field) {
+                foreach ($hints[$field] ?? [] as $hint) {
+                    if (@preg_match('/'.$anchor.'(?:'.$hint['pattern'].')/iu', $in)) return true;
+                }
+            }
+            return false;
+        };
+        // nennt der Text vor der Zeitangabe ein eigenes Lager oder weitere Ware? $other: oder andere Ware – eine Verneinung davor („nicht
+        // lagernde Artikel: Lieferzeit 5 Tage“) oder eine Wiederkehr in ihrem Satzteil („in 5 Tagen wieder lieferbar“, „Nachschub:
+        // Lieferung in 5 Tagen“)? Ein schwaches Wiederkehrwort unmittelbar vor einem Lieferwort hängt an der Lieferung, nicht an der Ware
+        // („Erwartete Lieferung: 2-3 Tage“, „Expected delivery: 2-3 days“)
+        $named = function (int $o, bool $other = false) use ($text, $times, $hints, $lead, $clauseOfTime, $routeWord): bool {
+            $start = $lead($o);
+            $before = substr($text, $start, $times[$o][0] - $start);
+            foreach ($hints['tier_source'] ?? [] as $hint) {
+                if (@preg_match('/'.$hint['pattern'].'/iu', $before)) return true;
+            }
+            if (!$other) return false;
+            foreach ($hints['negation'] ?? [] as $hint) {
+                if (@preg_match('/'.$hint['pattern'].'/iu', $before)) return true;
+            }
+            [$from, $to] = $clauseOfTime($o);
+            $clause = substr($text, $from, $to - $from);
+            foreach ($hints['when_restock_word'] ?? [] as $hint) {
+                if (!@preg_match_all('/'.$hint['pattern'].'/iu', $clause, $found, PREG_OFFSET_CAPTURE)) continue;
+                foreach (array_slice($found[0], 0, 20) as [$word, $pos]) {
+                    $weak = false;
+                    foreach ($hints['when_restock_weak'] ?? [] as $w) if (@preg_match('/^(?:'.$w['pattern'].')$/iu', $word)) $weak = true;
+                    if (!$weak || !$routeWord(ltrim((string)preg_replace('/^\p{L}+/u', '', substr($clause, $pos + strlen($word))), " :\t"), '^')) return true;
+                }
+            }
+            return false;
+        };
+        foreach ($counted ? $bare : [] as $o) if (!$named($o)) $same[$o] = true;
+        // „2 Stück auf Lager, Lieferzeit 1-2 Tage“, „Nur noch 2 auf Lager – Versand in 24 Stunden“: eine Frist ohne Menge, in deren Satzteil
+        // ein Wort für Lieferung oder Versand steht, nennt den Weg derselben Ware, nicht weitere Ware. Sie gilt deshalb für die Sofort-Staffel
+        // mit Stückzahl (wie ein Liefertext des Portals) – als eigene Staffel reichte sie für jede Menge. Nennt der Text vor ihr ein eigenes
+        // Lager oder weitere Ware („Zentrallager: Lieferung morgen“, „weitere Lieferung in 3 Tagen“) oder ihr Satzteil eine Wiederkehr („in
+        // 5 Tagen wieder lieferbar“), bleibt sie eine eigene Staffel; bei mehreren Fristen zählt die späteste. Eine Frist ohne Menge und
+        // ohne eigenes Lieferwort unmittelbar hinter einer solchen Frist ist eine Spielart derselben Lieferung („Lieferzeit 1-3 Werktage
+        // innerhalb Deutschlands, Ausland 5-7 Werktage“): sie entfällt
+        $route = null;
+        $routes = [];
+        if ($counted) {
+            $distance = fn(array $w) => isset($w['date']) ? (int)$today->diff(new DateTimeImmutable($w['date']))->format('%r%a')
+                                                          : (int)round($w['days'] * (empty($w['workdays']) ? 1 : 1.4));
+            // die Frist davor (in der Reihenfolge des Textes) war der Weg derselben Ware
+            $follows = false;
+            foreach ($times as $i => $time) {
+                if ($now($i)) continue;
+                if ($chosen[$i] || $named($i, true)) {
+                    $follows = false;
+                    continue;
+                }
+                // das Wort für Lieferung oder Versand steht irgendwo zwischen der Zeitangabe davor und dem Ende des Satzteils der Frist
+                // („Lieferung voraussichtlich Di., 29.12.“: das Komma trennt hier nichts)
+                $since = 0;
+                foreach ($times as $j => $other) {
+                    if ($j !== $i && $other[0] + $other[1] <= $time[0] && !($now($j) && !$chosen[$j])) $since = max($since, $other[0] + $other[1]);
+                }
+                if ($routeWord(substr($text, $since, $clauseOfTime($i)[1] - $since))) {
+                    $routes[$i] = $follows = true;
+                    if ($route === null || $distance($time[2]) > $distance($route)) $route = $time[2];
+                } elseif ($follows) {
+                    $routes[$i] = true;
                 }
             }
         }
         foreach ($times as $i => $time) {
-            $from = $before ? ($i ? $times[$i - 1][0] : -1) : $time[0];
-            $to   = $before ? $time[0] : ($times[$i + 1][0] ?? PHP_INT_MAX);
-            $near = array_values(array_filter($quantities, fn($q, $qi) => $q[0] > $from && $q[0] < $to && (!isset($into[$qi]) || $before || $into[$qi] === $i), ARRAY_FILTER_USE_BOTH));
-            // eine Menge „in N Tagen“ am Ende der vorigen Spanne gehört zu dieser Zeit
-            if (!$before) {
-                $own = array_values(array_filter($quantities, fn($q, $qi) => ($into[$qi] ?? null) === $i, ARRAY_FILTER_USE_BOTH));
-                if ($own) $near = [$own[0]];
-            }
-            $qty = $assigned ? ($assigned[$i] ?? []) : ($near ? ($before ? end($near)[2] : $near[0][2]) : []);
             // „0 Stück für Morgen“: dann gibt es für diese Zeit nichts — die Zeit entfällt, die 0 gehört zu keiner anderen
-            if (($qty['qty'] ?? null) === 0) continue;
-            $tiers[] = $time[2] + $qty;
+            if (($chosen[$i]['qty'] ?? null) === 0 || isset($same[$i]) || isset($routes[$i])) continue;
+            $tiers[] = ($route !== null && in_array($i, $counted, true) ? $route : $time[2]) + $chosen[$i];
         }
         // „lieferbar in 3-5 Werktagen“ spricht von der Lieferung: die Frist ist schon die Ankunft
         if ($says('when_arrival', $text)) {
@@ -808,7 +1251,11 @@ function partSearchTiers(array $availability, string $delivery, array $hints, ?D
             }
         }
     } elseif ($availability['available'] === true) {
-        $more = $availability['stock'] !== null && preg_match('/[>≥]|\d\s*\+/u', $text);
+        // „mehr“ gilt nur als Zeichen unmittelbar an der Bestandszahl. Ohne Stelle (der Bestand ist nicht aus diesem Text gelesen) bleibt
+        // nur der Text als Ganzes
+        $at = $availability['stock_at'] ?? null;
+        $more = $availability['stock'] !== null && ($at === null ? preg_match('/[>≥]|\d\s*\+/u', $text)
+            : $moreAt($at, preg_match('/\G(?:\d{1,3}(?:\.\d{3})+|\d+)/', $text, $n, 0, $at) ? strlen($n[0]) : 1));
         $tiers[] = ['days' => 0] + ($availability['stock'] !== null ? ['qty' => (int)$availability['stock']] + ($more ? ['more' => true] : []) : []);
     }
 

@@ -118,7 +118,7 @@ werden, laufen daneben über die Erweiterung (siehe „Suche im eigenen Browser�
 | `backend/webhook/part-search-extension.php` | liefert die signierte Datei und das Aktualisierungs-Manifest aus, ohne Sitzung |
 | `src/features/part-search/` | Oberfläche: `components/` (Suchkarte, Bestellkorb, Dialoge), `composables/usePartSearch.js` (Suche, Erweiterung, `EXTENSION_MIN`) und `usePartSearchBasket.js` (Korb, Sitzung, Rechnung im Browser), `locales/de.json` und `en.json` |
 | `tools/part-search-data-version.php` | stempelt die CSV-Daten, damit geänderte Muster bestehende Datenbanken erreichen |
-| `tools/part-search-hint-patterns.php` | baut die beiden zusammengesetzten Muster (Vorbestellung, Jahreszeit und Werk) aus Wortlisten und trägt sie in die CSV ein |
+| `tools/part-search-hint-patterns.php` | baut die drei zusammengesetzten Muster (Vorbestellung; Jahreszeit, Ereignis und Werk; Bedingung) aus Wortlisten und trägt sie in die CSV ein |
 | `tests/part_search/` | nachgebaute Portale samt nachgebauter KI, Tests (siehe „Test“) |
 
 Tabellen (`backend/upstall/lxcars/company_schema.sql`): `part_search_sources_lxcars`
@@ -297,10 +297,11 @@ Felder, nach Aufgabe:
 | Aufgabe | Felder |
 |---------|--------|
 | Verfügbarkeit | `available_no`, `available_yes`, `available_unknown`, `available_until`, `available_no_softener`, `negation`, `clause_end`, `restriction` |
-| Bestand | `stock_skip` (Stellen, an denen eine Zahl keine Menge ist), `stock_qty` (Menge am Lagerwort, Gruppe `q`) |
+| Bestand | `stock_skip` (Stellen, an denen eine Zahl keine Menge ist), `stock_qty` (Menge am Lagerwort, Gruppe `q`), `qty_at_most` (Obergrenze: „< 5 Stück“), `range_upper` (obere Grenze einer ausgeschriebenen Spanne) |
+| Menge, die kein Bestand ist | `unknown_qty_word` (Wort für Ware, die nicht beim Händler liegt), `unknown_qty_before`, `unknown_qty_after` (die Menge davor und dahinter, Gruppe `q`) |
 | Zeitangaben | `when` (Wörter wie „morgen“, Wert = Tage), `when_span`, `when_hours`, `when_date`, `when_weekday`, `when_week`, `when_month`, `when_month_prep`, `when_quarter`, `when_relative`, `when_from`, `when_skip_before`, `when_skip_after`, `when_hours_skip_before` |
-| Lieferung oder Wiederkehr | `when_dispatch`, `when_arrival`, `when_delivery_word`, `when_restock_word`, `when_restock_weak`, `when_restock_subject`, `when_after_negation`, `when_delivery_stop` |
-| Staffelmengen | `tier_qty`, `tier_qty_bare`, `tier_gap_prep` |
+| Lieferung oder Wiederkehr | `when_dispatch`, `when_arrival`, `when_delivery_word`, `when_restock_word`, `when_restock_weak`, `when_restock_subject`, `when_after_negation`, `when_delivery_stop`, `when_stop_aside` |
+| Staffelmengen | `tier_qty`, `tier_qty_bare`, `tier_gap_prep`, `tier_source` (eigenes Lager oder weitere Ware vor einer Zeitangabe ohne Menge) |
 | Felder erkennen (Einrichten, Rezept) | `login_username`, `login_password`, `number`, `number_label`, `key`, `brand`, `description`, `price`, `list_price`, `price_text`, `currency`, `currency_text`, `shipping`, `availability`, `delivery`, `condition`, `url`, `image` |
 
 **Verfügbarkeit** (`partSearchAvailability`, `partSearchNegation`, `partSearchClauseStart`):
@@ -308,9 +309,12 @@ Felder, nach Aufgabe:
 - Ein Satzteil endet an Punkt, Komma, Semikolon, „!“, „?“, senkrechtem Strich, Gedankenstrich und
   „ - “ (`clause_end`); Abkürzungspunkte („ca.“, „inkl.“, „z. B.“) und Zahlen mit Punkt oder Komma
   beenden ihn nicht.
-- Eine Verneinung (`negation`: nicht, kein, nie, not, no, nich, n’t …) gilt im selben Satzteil bis zu
-  vier Wörter vor dem Wort für lieferbar („Kein Artikel auf Lager“, „nicht bei uns auf Lager“).
-  Ausnahmen: „nicht nur“, „nicht mehr lange“, „not for long“. Ein verneintes Wort für lieferbar
+- Eine Verneinung (`negation`: nicht, kein, nie, not, no, nich, n’t …) gilt im selben Satzteil, wenn sie
+  eines der letzten vier Wörter vor dem Wort für lieferbar ist, also mit höchstens drei Wörtern
+  dazwischen („Kein Artikel auf Lager“, „nicht bei uns auf Lager“).
+  Ausnahmen: „nicht nur“, „nicht mehr lange“, „not for long“ und die Untergrenzen „nicht weniger als“,
+  „not less than“, „not fewer than“, „no less than“, „no fewer than“, „nie mniej niż“ („Nicht weniger als
+  5 Stück auf Lager“ sind mindestens fünf). Ein verneintes Wort für lieferbar
   verneint auch spätere im selben Satzteil. Umgekehrt ist „nicht ausverkauft“ lieferbar.
   Ein negatives Zeichen schlägt ein positives („Auf Lager. Nicht lieferbar“ ist nicht lieferbar);
   sind alle Stellen für lieferbar verneint, ist das Teil nicht lieferbar.
@@ -330,9 +334,18 @@ Felder, nach Aufgabe:
   „nach/auf Vorbestellung“, „pre-order“, „backorder“, „Verfügbar: keine Angabe / k. A. / unbekannt /
   unknown / n/a“ und eine bloße Lieferzeit („Lieferzeit 2-3 Werktage“ sagt nichts über den Bestand;
   die Ankunft kommt trotzdem als Staffel). Auslaufartikel bleibt unbekannt.
+  Steht „auf Bestellung“, „auf Anfrage“, „nach Rücksprache“, „to order“, „on request“, „na zamówienie“ oder
+  „Bestellware“ unmittelbar hinter dem Lieferwort – in Klammern, hinter Doppelpunkt oder Gedankenstrich, hinter
+  Komma oder Schrägstrich nur am Ende des Satzteils –, ist das Ganze eine Aussage und unbekannt: „Verfügbar
+  (auf Bestellung)“, „Lieferbar – auf Anfrage“, „Verfügbar: Bestellware“, „Lieferbar, auf Bestellung“. Ein
+  verneintes, vergangenes oder mit 0 gezähltes Lieferwort bleibt, was es ist („Nicht lieferbar (auf Anfrage)“
+  und „0 verfügbar (auf Bestellung)“ sind nicht lieferbar, „nicht nur auf Anfrage lieferbar“ bleibt unbekannt);
+  steht ein anderes Wort dazwischen oder ein Lager-Wort davor, bleibt es lieferbar („Lieferbar (Preis auf
+  Anfrage)“, „Auf Lager (auf Bestellung weitere)“).
   Eine Vorbestellung zusammen mit einem Wort für lieferbar ist unbekannt, nie sofort, ebenso
-  „lieferbar ab Frühjahr“ und „lieferbar ab Werk“ (siehe unten „Vorbestellung, Jahreszeit und ab
-  Werk“). „Keine Angabe“ verschluckt kein Nein: die
+  „lieferbar ab Frühjahr“, „lieferbar nach Wareneingang“, „lieferbar ab Werk“ und „Benachrichtigen,
+  wenn verfügbar“ (siehe unten „Vorbestellung, Jahreszeit, Werk und Bedingung“). „Keine Angabe“
+  verschluckt kein Nein: die
   Zeile für „keine Angabe / unbekannt“ löscht vor der Beschriftung nur eine geschlossene Liste
   harmloser Wörter („sofort“, „aktuell“, „derzeit“, Artikel, Verhältniswörter) und ein Wort für
   lieferbar mit Verhältniswort, nie ein Wort für „nicht lieferbar“: „Ausverkauft Verfügbar: keine
@@ -351,38 +364,47 @@ Felder, nach Aufgabe:
 - „kann nicht geliefert werden“ ist nicht lieferbar. „Variante B ausverkauft“ oder „nicht verfügbar
   in Rot“ neben „auf Lager“ gelten bewusst als nicht lieferbar (sichere Richtung).
 
-**Vorbestellung, Jahreszeit und „ab Werk“** sind zwei Zeilen des Feldes `available_unknown`, die zu
-lang sind, um sie von Hand zu pflegen: Zeile 121 (Vorbestellung) und Zeile 191 (Jahreszeit, Werk).
+**Vorbestellung, Jahreszeit, Werk und Bedingung** sind drei Regeln des Feldes `available_unknown`, die zu
+lang sind, um sie von Hand zu pflegen: 121 (Vorbestellung), 191 (Jahreszeit, Ereignis, Werk) und 192
+(Bedingung). Die Zahl ist die Spalte `id`, nicht die Zeilennummer der Datei.
 `tools/part-search-hint-patterns.php` baut sie aus Wortlisten (`partSearchHintWords()`). Benannte
 Bausteine stehen nur einmal im Muster (`(?(DEFINE)…)`) und werden mit `(?&name)` aufgerufen;
-ausgeschrieben wäre das Muster zu groß, die Suche würde es nicht übersetzen. **Die beiden Zeilen nie in
+ausgeschrieben wäre das Muster zu groß, die Suche würde es nicht übersetzen. **Diese drei Regeln nie in
 der CSV ändern.** Ein neues Wort kommt in die passende Liste, ein Text mit diesem Wort in
 `tests/part_search/lesarten.php`, dann:
 
 ```bash
-php tools/part-search-hint-patterns.php --write   # trägt beide Muster in die CSV ein
+php tools/part-search-hint-patterns.php --write   # trägt die Muster in die CSV ein
 php tools/part-search-data-version.php            # danach stempeln
 php tools/part-search-hint-patterns.php           # prüft nur: passt die CSV zum Skript? (läuft auch in run.php)
 php tests/part_search/mutation.php                # hat jedes Wort der Listen einen Text, in dem es zählt?
 ```
 
-Zeile 121 liest eine Vorbestellung (Vorbestellung, vorbestellbar, Vorbestellartikel, pre-order,
-back-order, Vormerkung, Vorverkauf, presale, przedsprzedaż; auch „Pre-Order-Artikel“): „Lieferbar auf
-Vorbestellung“ sagt nicht, dass die Ware jetzt da ist. Überlesen werden nur die Wörter für lieferbar
-und für sofort, die zu dieser Aussage gehören, mit einem Etikett davor als Einheit („Lager:
-lieferbar“, „Verfügbarkeit: ja“). Das Vorbestellwort und alle Trennzeichen bleiben stehen; was übrig
-ist, lesen die anderen Regeln wie sonst, und ohne Lieferwort ist das unbekannt. Zur Aussage gehört ein
-Lieferwort,
+`--write` liest jede neue Zeile vor dem Schreiben zurück, einmal so wie das Update (`fgetcsv` mit
+Rückstrich als Fluchtzeichen) und einmal so wie die Tests (ohne Fluchtzeichen). Ergibt eines davon
+andere Spalten, schreibt es nichts und endet mit 1, ebenso bei einer Datei mit Windows-Zeilenenden.
+
+Regel 121 liest eine Vorbestellung (Vorbestellung, vorbestellbar, Vorbestellartikel, pre-order,
+back-order, Vormerkung, Vorverkauf, presale, przedsprzedaż; auch „Pre-Order-Artikel“, „Vor-Bestellung“,
+„Pre order“ und „back order“): „Lieferbar auf Vorbestellung“ sagt nicht, dass die Ware jetzt da ist.
+Überlesen werden nur die Wörter für lieferbar und für sofort, die zu dieser Aussage gehören, mit einem
+Etikett davor als Einheit („Lager: lieferbar“, „Verfügbarkeit: ja“). Das Vorbestellwort und alle
+Trennzeichen bleiben stehen; was übrig ist, lesen die anderen Regeln wie sonst, und ohne Lieferwort ist
+das unbekannt. Zur Aussage gehört ein Lieferwort,
 
 - das vor der Vorbestellung steht: im selben Satzteil mit höchstens acht Wörtern dazwischen und ohne
   Verneinung („Verfügbar nur noch als Vorbestellung“, „Available via pre-order only“), vor einem Strich
-  („Lieferbar – jetzt nur auf Vorbestellung“) oder vor einem Komma, wenn der nächste Satzteil nur die
-  Vorbestellung nennt („Verfügbar, nur Vorbestellung“);
+  („Lieferbar – jetzt nur auf Vorbestellung“) oder vor einem Komma oder Satzende, wenn der nächste
+  Satzteil nur die Vorbestellung nennt („Verfügbar, nur Vorbestellung“, „Lieferbar. Nur auf
+  Vorbestellung.“). Ein Bindewort oder ein Hinweiswort darf ihn einleiten („Lieferbar, aber nur auf
+  Vorbestellung“, „Available, but pre-order only“, „Lieferbar. Hinweis: nur auf Vorbestellung“);
 - das hinter der Vorbestellung im selben Satzteil steht („Vorbestellung ab sofort möglich“, „Pre-order
   available now“);
-- mit dem der Satzteil hinter der Vorbestellung beginnt („Vorbestellung – jetzt lieferbar“, „Pre-order
-  only, available“);
-- das im selben Satzteil auf ein überlesenes folgt („Vorbestellartikel – jetzt sofort lieferbar“).
+- mit dem der Satzteil oder Satz hinter der Vorbestellung beginnt („Vorbestellung – jetzt lieferbar“,
+  „Pre-order only, available“, „Vorbestellung. Lieferbar.“);
+- das im selben Satzteil oder unmittelbar hinter dem Satzende auf ein überlesenes folgt
+  („Vorbestellartikel – jetzt sofort lieferbar“, „Pre-order now. In stock.“). Hinter einem Komma gilt
+  das nicht: „Vorbestellbar ab sofort, lieferbar ab 15.01.2027“ bleibt lieferbar ab dem Datum.
 
 Keine Vorbestellungs-Aussage sind „keine/ohne Vorbestellung“, „kein Vorbestellartikel“, „Not the
 pre-order version“, „Vorbestellung nicht (mehr) nötig/erforderlich“ und „Vorbestellung
@@ -390,17 +412,49 @@ beendet/abgeschlossen/vorbei“: daneben bleibt „lieferbar“ lieferbar. Ebens
 eigenen Aussage im Nachbarsatz („Auf Lager, auch als Vorbestellung“, „Lieferbar, Vorbestellung
 möglich“, „Sofort lieferbar - Zubehör nur auf Vorbestellung“). Ein verneintes Lieferwort bleibt stehen
 (im Muster als `(*SKIP)(*FAIL)` vorangestellt, Reichweite wie `partSearchNegation`: höchstens drei Wörter
-davor im selben Satzteil), ebenso „0 verfügbar“ und „Lieferbar: nein“: „Nicht lieferbar, nur
-Vorbestellung“, „Not available (pre-order)“ und „Lager: 0 – Vorbestellung möglich“ bleiben nicht
-lieferbar. Frist und Datum bleiben als Staffel: „Vorbestellung, lieferbar in 14 Tagen“ und
-„Vorbestellung möglich, Lieferung ab 15.01.2027“ sind unbekannt mit Staffel, „Vorbestellung,
-voraussichtlich lieferbar ab 15.01.2027“ ist lieferbar ab dem Datum.
+zwischen Verneinung und Lieferwort, im selben Satzteil), ebenso „0 verfügbar“, „Lieferbar: nein“ und
+„Verfügbar: keine“: „Nicht lieferbar, nur Vorbestellung“, „Not available (pre-order)“, „Lager: 0 –
+Vorbestellung möglich“ und „Vorbestellung – Verfügbar: keine“ bleiben nicht lieferbar. Frist und Datum
+bleiben als Staffel: „Vorbestellung, lieferbar in 14 Tagen“ und „Vorbestellung möglich, Lieferung ab
+15.01.2027“ sind unbekannt mit Staffel, „Vorbestellung, voraussichtlich lieferbar ab 15.01.2027“ ist
+lieferbar ab dem Datum. Die Frist der Vorbestellung selbst ist keine Ankunft (siehe „Zeitangaben“).
 
-Zeile 191: Eine Jahreszeit ist kein Tag, und „ab Werk“ nennt nur, woher die Ware kommt. „Lieferbar ab
-Frühjahr 2027“, „Ab Sommer wieder lieferbar“, „Available from spring“, „Dostępny od wiosny“,
-„Lieferbar ab Werk“ und „Available ex factory“ sind unbekannt. „Sommerreifen sofort lieferbar“,
-„Lieferbar ab Lager“ und „Sofort lieferbar ab Werk Hamburg“ bleiben lieferbar, „Lieferbar ab März“
-und „ab KW 3“ bleiben ein Datum.
+Regel 191: Eine Jahreszeit oder ein Ereignis ist kein Tag, und „ab Werk“ oder „beim Hersteller“ nennt
+nur, wo die Ware liegt. Unbekannt sind „Lieferbar ab Frühjahr 2027“, „Ab Sommer wieder lieferbar“,
+„Lieferbar ab Spätsommer“, „Lieferbar zur Wintersaison“, „Available from early spring“, „Available next
+year“ und „Dostępny od wiosny“, mit einem Ereignis „Lieferbar nach Weihnachten“, „ab Ostern“, „nach
+Wareneingang“, „nach Inventur“, „nach den Betriebsferien“, „im neuen Jahr“, „nach Erscheinen“ und „ab
+Verkaufsstart“, mit dem Ort „Lieferbar ab Werk“, „Available ex factory“, „Available ex-works“,
+„Verfügbar beim Hersteller“, „Lieferbar ab Herstellerlager“ und „Werk: lieferbar“. Hinter Komma,
+senkrechtem Strich, Klammer oder Schrägstrich zählt die Angabe nur am Ende des Satzteils („Lieferbar,
+ab Werk“ und „Lieferbar (ab Frühjahr)“ sind unbekannt, „Auf Lager, im Sommer geschlossen“ bleibt
+lieferbar).
+
+Ein Wort für sofort unmittelbar vor der Zeitangabe meint ihren Zeitpunkt, nicht jetzt, und wird mit
+überlesen: „Lieferung sofort nach Wareneingang“, „Sofort nach Wareneingang lieferbar“ und „Versand
+sofort nach Erscheinen“ sind unbekannt. Nennt die Zeitangabe einen Beginn (Liste `season_from`: ab,
+nach, zum, zur, from, after, od, po, as of, starting, beginning), gilt das auch mit dem Lieferwort
+dazwischen: „Sofort lieferbar nach Wareneingang“, „Ab Frühjahr sofort lieferbar“. Sonst bleibt ein
+Sofort-Wort stehen: „Im Winter sofort lieferbar“, „Sommerreifen sofort lieferbar“ und „Sofort lieferbar
+ab Werk Hamburg“ sind lieferbar. Lieferbar bleiben auch „Lieferbar ab Lager“, „Lieferbar ab
+Zentrallager“ (das Lager des Händlers), „Available at factory price“ (ein Preis), „Lieferbar nach
+Zahlungseingang“ und „Lieferbar während der Feiertage“ (es wird geliefert); „Lieferbar ab März“ und
+„ab KW 3“ bleiben ein Datum.
+
+Regel 192: Ein Lieferwort hinter einer Bedingung (wenn, sobald, falls, sofern, ob, when, once, if, as
+soon as, gdy, kiedy, jeśli) sagt, was sein wird, nicht was ist. Unbekannt sind „Benachrichtigen, wenn
+verfügbar“, „Notify me when available“, „Versand sobald verfügbar“ und „Wir informieren Sie, sobald der
+Artikel wieder lieferbar ist“ (höchstens fünf Wörter zwischen Bedingung und Lieferwort), ebenso ein
+Lieferwort unmittelbar vor „sobald“, „as soon as“ oder „once“ („Lieferbar, sobald Ware eintrifft“) und
+ein Sofort-Wort bis zu drei Wörter vor der Bedingung („Versand sofort, sobald verfügbar“, „Sofortiger
+Versand, sobald lieferbar“). Was im selben Satzteil oder hinter einem Komma auf ein überlesenes Wort
+folgt, wird mit überlesen („Sobald verfügbar, Versand sofort“); eine Frist bleibt als Staffel („Wenn
+verfügbar, Lieferung in 2 Tagen“ ist unbekannt mit Staffel). Bestellen und Bezahlen sind keine
+Bedingung an den Bestand: „Sofort lieferbar, wenn Sie bis 14 Uhr bestellen“, „Lieferbar, sobald
+bezahlt“ und „Auf Lager – Versand, sobald die Zahlung eingegangen ist“ bleiben lieferbar, ebenso
+„Lieferbar, solange der Vorrat reicht“. Ein verneintes Lieferwort bleibt stehen („Benachrichtigen, wenn
+nicht verfügbar“ ist nicht lieferbar), und eine eigene Aussage im Nachbarsatz gilt weiter („Auf Lager.
+E-Mail-Benachrichtigung, wenn wieder verfügbar“ ist lieferbar).
 
 **Bestand** (`partSearchStockQuantity`, `partSearchNumberSpans`): Eine Zahl ist nur dann Bestand,
 wenn sie eine Menge sein kann. Nie zählen Uhrzeit, Preis, Prozent, Maß („25 mm“), Version,
@@ -412,6 +466,53 @@ gelesen („Auf Lager 1.200 Stück“ ist ein Bestand von 1200). Eine Zahl, an d
 hängen, ist keine Menge („5W30“, „4K“, „3D“, „2024er“, „3er Pack“); Stückwörter an der Zahl („5x“,
 „5Stk“, „10pcs“, „5 Stück“) zählen. Ebenfalls ausgenommen (`stock_skip`) sind Zahlen vor PS, HP,
 ccm, Bewertungen, Rezensionen, Sternen und eine Zahl wie 1.234,50 (Tausenderpunkt mit Dezimalkomma).
+Auch die Zahl an einem Etikett für Verpackung und Bestellmenge ist keine Menge, mit Doppelpunkt, ohne oder in
+Klammern: Mindestmenge, VPE, Inhalt, Lieferumfang, Scope of delivery, Contents, Zawartość („Lieferumfang: 2
+Stück“, „VPE (12 Stück)“, „Auf Lager, VPE [12]“).
+
+**Menge, die kein Bestand ist** (`partSearchOverread`, `partSearchUnknownSpans`): Eine Menge, die an einer
+überlesenen Aussage hängt (`available_unknown`: „auf Bestellung“, „ab Werk“, „Herstellerlager“) oder an einem
+Wort für Ware, die nicht beim Händler liegt (`unknown_qty_word`: im Zulauf, unterwegs, nachbestellt, on
+order, w drodze), ist kein Bestand: „12 Stück im Zulauf“, „12 Stück auf Bestellung“, „Lieferbar ab Werk: 12
+Stück“ und „Herstellerlager: 12 Stück“ sind unbekannt, „Auf Lager: 5 Stück, 12 Stück im Zulauf“ sind 5. Die
+Aussage wird mit Leerzeichen überschrieben, die Menge mit „#“; das Wort für den Zulauf bleibt stehen.
+Verfügbarkeit und Staffeln lesen denselben Durchgang: was die eine überliest, ist auch für die andere keine
+Menge. Die Regeln laufen in der Reihenfolge der CSV, jede sieht den Text ohne die Stellen der Regeln vor ihr.
+
+- Die Menge steht unmittelbar vor der Stelle (`unknown_qty_before`, am Ende verankert) oder unmittelbar
+  dahinter (`unknown_qty_after`, am Anfang verankert: hinter Doppelpunkt, in Klammern oder als nächstes Wort).
+  Gesucht wird nur in den 64 Bytes davor und dahinter und nie über die Nachbarstelle hinaus.
+- Die strenge Regel (195) verlangt, dass die Menge am Textanfang oder hinter einem Trennzeichen beginnt; davor
+  dürfen höchstens zwei Füllwörter stehen („derzeit“, „weitere“, „noch“).
+- Die lockere Regel (198, Wert `alone`) gilt nur, wenn an der Stelle sonst keine Menge hängt, weder davor noch
+  dahinter. Dann dürfen bis zu vier andere Wörter vor der Menge stehen („Zusätzlich 12 Stück im Zulauf“,
+  „Kolejne 20 szt. w drodze“, „Wir haben noch 12 Stück nachbestellt“) – außer einem Lager-, Filial-, Bestands-
+  oder Zeitwort, einer Schwelle („ab“, „Mengen“, „Abnahme“) oder einer Verneinung: dahinter ist die Zahl meist
+  der Bestand dieses Lagers („Filiale Hamburg 5 Stück im Zulauf“ und „Bestand 5 Stück im Zulauf“ bleiben 5).
+  Steht hinter dem Wort eine eigene Menge, gehört die davor nicht dazu („Hamburg 5 Stück Zulauf 10 Stück“ sind
+  5 auf Lager). Hinter einer schließenden Klammer und hinter einer Zahl beginnt die Menge neu („Bestand: 10 5
+  Stk sind im Zulauf“ sind 10).
+- Eine Menge unmittelbar am Lager-Etikett bleibt beim Etikett („In stock: 20 pcs on order“ sind 20).
+
+**Spannen, Ober- und Untergrenzen:**
+
+- Eine Spanne ist eng geschrieben („3-5“, „3–5“) oder mit „bis“, „to“, „do“. Am Bestand zählt die untere Grenze
+  („3-5 Stück auf Lager“ sind 3, in der Staffel ebenso). An Zulauf und Bestellung wird die ganze Spanne
+  überlesen („Zulauf: 3-5 Stück“ ist unbekannt). Ein Gedankenstrich zwischen Ziffern beendet keinen Satzteil.
+  Die obere Grenze einer ausgeschriebenen Spanne (`range_upper`) zählt nicht als Wort: „Keine 10 bis 20 Stück
+  auf Lager“ ist so nah an der Verneinung wie „Keine 10 Stück auf Lager“. Ohne Stückwort ist „3-5“ keine Menge,
+  mit Leerzeichen um den Strich („3 - 5 Stück“) keine Spanne.
+- Obergrenze (`qty_at_most`, `partSearchAtMost`): „< 5 Stück“, „≤ 5“, „weniger als 5 Stück“, „unter 5 Stück“,
+  „less than / fewer than / under / below 5“, „mniej niż / poniżej 5“ und eine Spanne ab 0 („0-5 Stück“, „0 - 5
+  Stück“, „0 bis 5 Stück“; hier auch mit Leerzeichen um den Strich) sagen nur, dass es höchstens so viele sind. Sicher ist ein Stück: der Bestand ist 1, an einer
+  Staffel die Menge 1 – sonst reichte „weniger als 5 Stück“ für vier. Das Muster ist am Ende verankert und
+  wird am Text unmittelbar vor der Zahl geprüft (höchstens 40 Bytes). Keine Obergrenze des Bestands sind
+  „nicht weniger als 5“ (mindestens fünf), „Lieferzeit unter 5 Tagen“ und „Preis < 5 Euro“ (keine Menge) sowie
+  eine Spanne, die nicht bei 0 beginnt („10 - 12 Stück“, „1-5 Stück“).
+- Untergrenze: „>“, „≥“ unmittelbar vor der Zahl oder „+“ unmittelbar dahinter ergeben `more` („> 10 Stück“,
+  „10+“, „Bestand: >10“): die Staffel reicht für jede Menge. An einer Staffelmenge gelten auch die Wörter über,
+  mehr als, more than, over, ponad, powyżej (`tier_qty`). Ein „>“ oder „+“ an anderer Stelle macht aus zwei
+  Stück nicht „mehr als zwei“ („Lagerbestand: 2 (Preis >100 EUR)“, „2 Stück verfügbar, 2+1 Aktion“).
 
 **Zeitangaben** (`partSearchWhen`, `partSearchWhenFields`): Gefunden werden Wörter („morgen“,
 „sofort“, „now“, „od ręki“), Fristen („in 6 Tagen“, „2-3 Werktage“; die längere gilt), Stunden
@@ -434,7 +535,9 @@ nur mit Verhältniswort davor gelesen (`when_month_prep`: „in May“, „from 
 
 Keine Zeitangabe sind Angaben, die etwas anderes meinen (`when_skip_before`, `when_skip_after`:
 „seit 12.12.“, „Stand“, „aktualisiert“, „gültig bis“, „vor 2 Wochen“, „3 days ago“, „zuletzt“,
-„Öffnungszeiten“), Uhrzeiten („bis 14h“, „ab 9 h“, „8–17 h“; eine Spanne bis 24 Stunden ab 7 gilt
+„Öffnungszeiten“), die Frist einer Vorbestellung („Vorbestellung bis 31.01.2027“, „Pre-order deadline
+15.01.2027“, „Przedsprzedaż do 15.01.2027“; „Vorbestellung, Lieferung ab 15.01.2027“ behält das
+Datum), Uhrzeiten („bis 14h“, „ab 9 h“, „8–17 h“; eine Spanne bis 24 Stunden ab 7 gilt
 als Uhrzeit) und Zeiten in einer Aussage, die nichts über den Bestand sagt („Auf Lager: keine Angabe“).
 
 **Staffeln** (`partSearchTiers`, höchstens 8): Jede Zeitangabe ist eine Staffel
@@ -447,12 +550,58 @@ sofort); „3 Filialen“ ist keine Menge. Eine Zahl, vor deren Zeit „in“, �
 steht, geht nie an eine frühere Zeit. Eine Menge 0 streicht die Staffel, zu der sie gehört. Zwei
 Wörter für dieselbe Zeit im selben Satzteil („in stock now“) sind eine Staffel. Im Zweifel bleibt
 die Staffel ohne Menge, und das heißt: sie reicht für jede Menge — die Zuordnung ist deshalb
-absichtlich streng. Fehlt jede Zeitangabe und ist das Teil lieferbar, gilt es sofort; hat der Text
+absichtlich streng. Steht jede Menge mit genau einer Zeit allein in ihrem Satzteil, gehört sie zu dieser
+Zeit, gleich ob sie davor oder dahinter steht („2 Stück sofort, morgen 5 Stück, in 3 Tagen 10 Stück“,
+„morgen 5 Stück, 2 Stück sofort“); sonst entscheidet die Reihenfolge im Text. Die Bestandszahl des
+Angebots (`stock_at`: wo sie im Text steht) ist die Menge der Sofort-Staffel, die noch keine hat, und
+zugleich ihre Obergrenze: „Auf Lager: 3 (Karton mit 40 Stück)“ sind 3, „Bestand: 10 Stück, 3 Stück sofort
+lieferbar“ sind sofort 3. Zwei Sofort-Staffeln, die dieselbe Ware meinen („Auf Lager: 5 Stück, sofort
+lieferbar“), sind eine, und eine Lieferfrist ohne Menge gilt für die Stückzahl daneben (siehe „Dieselbe
+Ware, zweimal genannt“). Eine überlesene Menge (siehe „Menge, die kein Bestand ist“) zählt nie an „sofort“;
+landet sie an einer Frist, gilt sie dort und bleibt bei der Zuordnung der übrigen Mengen stehen („… für
+Morgen >10 Stück in 6 Tagen 2 Stück Vorbestellung möglich“ behält die >10 Stück für morgen, „Herstellerlager:
+12 Stück in 5 Tagen“ sind 12 in 5 Tagen). Fehlt jede Zeitangabe und ist das Teil lieferbar, gilt es sofort; hat der Text
 aber eine Zeitangabe ohne Wort für „sofort“ („Bestand 12, nächste Lieferung 05.01.2027“), gilt der
 Bestand erst zu diesem Datum. Der Liefertext des Portals (`delivery`) nennt die Ankunft beim
 Kunden und ersetzt Staffeln „ab Lager“ (siehe „Lieferzeit“). Enthält der Text ein Wort der
 Lieferung (`when_arrival`: liefer, zustell, deliver, dostaw …), ist die Frist schon die Ankunft
-beim Kunden (`firm`), sonst der Tag, an dem der Lieferant die Ware hat.
+beim Kunden (`firm`), sonst der Tag, an dem der Lieferant die Ware hat. „Lieferant“, „Lieferer“,
+„Lieferumfang“ und „dostawca“ sind kein Wort der Lieferung: „Lieferant: 3 Tage“ ist die Frist des Lieferanten,
+der Weg in die Werkstatt kommt dazu.
+
+**Dieselbe Ware, zweimal genannt:** Nennt der Text eine Stückzahl am Lager und daneben eine Zeitangabe
+ohne Menge, meint die zweite Angabe fast immer dieselbe Ware – als eigene Staffel ohne Menge reichte sie für
+jede Menge.
+
+- Eine **zweite Sofort-Angabe ohne Menge** entfällt: „2 Stück auf Lager. Sofort lieferbar mit Expressversand“,
+  „Auf Lager: 2 Stück. Der Artikel ist sofort lieferbar.“, „In stock: 2 pcs. Ships today.“ sind zwei Stück.
+  Sie bleibt eine eigene Staffel nur, wenn **vor** ihrem Wort ein eigenes Lager oder weitere Ware genannt ist
+  (`tier_source`: Zentrallager, Außenlager, Filiale, Niederlassung, Standort, „Lager Berlin:“, „Lager 2:“,
+  central warehouse, branch, oddział, hurtownia; weitere, mehr, Rest, zusätzlich, außerdem, more, further,
+  additional, remaining, kolejne, więcej, pozostałe …): „Filiale: 2 Stück sofort, Zentrallager: sofort
+  lieferbar“, „2 Stück auf Lager, weitere sofort lieferbar“. Der Text vor dem Wort reicht bis zum Anfang des
+  Satzteils, höchstens bis zur Zeitangabe davor. Was **hinter** dem Wort steht (Versandart, Ort, Verpackung),
+  zählt nicht: „2 Stück auf Lager - sofort lieferbar ab Lager Hamburg“ sind zwei Stück.
+- Eine **Frist ohne Menge**, zu der ein Wort für Lieferung oder Versand gehört (`when_arrival`,
+  `when_delivery_word`, `when_dispatch`), ist der Weg derselben Ware: „Nur noch 2 Stück auf Lager - Lieferzeit
+  1-2 Tage“, „In stock: 2 – ships within 24 hours“, „2 Stück auf Lager, heute bestellt – morgen geliefert“
+  sind zwei Stück in zwei Tagen bzw. morgen – dieselbe Lesart wie mit dem getrennten Liefertext des Portals.
+  Das Wort darf zwischen der Zeitangabe davor und dem Ende des Satzteils der Frist stehen („Lieferung
+  voraussichtlich Di., 19.01.“). Bei mehreren solchen Fristen zählt die späteste („Versand in 24h, Lieferzeit
+  2-3 Tage“ sind drei Tage; Werktage zählen 1,4-fach); eine Frist ohne eigenes Lieferwort unmittelbar dahinter
+  ist eine Spielart derselben Lieferung und entfällt („Lieferzeit 1-3 Werktage innerhalb Deutschlands, Ausland
+  5-7 Werktage“). Die Frist bleibt eine eigene Staffel, wenn vor ihr ein eigenes Lager oder weitere Ware steht
+  (`tier_source`, dazu Nachlieferung, Folgelieferung, Nachbestellung, Bestellware, sonst, ansonsten, größere
+  Mengen, otherwise …: „2 Stück auf Lager, Nachlieferung in 5 Tagen“, „Auf Lager: 2 Stück, Zentrallager: 1-2
+  Tage“), eine Verneinung („was nicht da ist: Lieferung in 5 Tagen“) oder wenn ihr Satzteil eine Wiederkehr
+  nennt (`when_restock_word`: „in 5 Tagen wieder lieferbar“, „Nachschub: Lieferung in 5 Tagen“). Ein
+  schwaches Wiederkehrwort unmittelbar vor dem Lieferwort hängt an der Lieferung, nicht an der Ware
+  („Erwartete Lieferung: 2-3 Tage“, „Expected delivery: 2-3 days“).
+- Beides gilt nur neben einer Sofort-Staffel mit Stückzahl. Ohne Stückzahl („Auf Lager, Lieferzeit 1-2 Tage“,
+  „Auf Lager, sofort lieferbar“) bleibt alles, wie es dasteht; eine Frist mit eigener Menge behält ihre Zeit
+  („2 Stück auf Lager, Lieferzeit 2 Tage, 10 Stück in 5 Tagen“ sind zwei in zwei und zehn in fünf Tagen).
+- Mit älteren Hinweisdaten ohne das Feld `tier_source` (der Code ist neuer als die Datenbank) wird kein
+  eigenes Lager erkannt: die zweite Sofort-Angabe entfällt dann immer – die vorsichtigste Lesart.
 
 **Wiederverfügbarkeit** (`deliveryOnly`): Bei „nicht lieferbar“ zählt eine Zeitangabe nur, wenn im
 selben Satzteil ein Lieferwort (`when_delivery_word`: lieferbar, Lieferung, Versand, verfügbar ab,
@@ -472,12 +621,25 @@ durchgeführt, nur (noch) bis, discontinued, suspended, stopped, stops, ends, ce
 terminated, no longer possible, niemożliw…, wstrzyma…, zakończ…, kończy się, wycofan…, zawieszon…):
 steht eines dieser Wörter im selben Satzteil, vor oder hinter der Zeitangabe, gibt es keine Staffel
 („Lieferung eingestellt ab Januar“ und „Lieferung endet im Januar“ nicht, „Lieferung im Januar“ schon).
-Dazu zählen auch endete, enden, ended, halted, ausgelaufen und canceled. „Läuft … aus“ gilt auch mit
+Dazu zählen auch endete, enden, ended, halted, ausgelaufen und canceled, außerdem „stellt die
+Lieferung/Produktion … ein“, letzte Lieferung, letzter Liefertermin, letztmalig, letztmals, gekündigt,
+gesperrt, „fällt … aus“, last delivery, final shipment, called off, expires, zaprzestano, ustały,
+odwołana, anulowana und koniec dostaw („Nicht lieferbar, letzte Lieferung im Januar“ und „Out of stock,
+last delivery in January“ bleiben nicht lieferbar ohne Staffel). „Läuft … aus“ gilt auch mit
 der Zeitangabe dazwischen („Lieferung läuft zum 31.01.2027 aus“), aber nicht vor „dem“, „der“,
 „einem“ („läuft aus dem Zentrallager“). Keine Stoppwörter sind „storniert werden“ („kann kostenlos
-storniert werden“), „free cancellation“, „cancel anytime“ und „non-stop“.
+storniert werden“), „free cancellation“, „cancel anytime“, „anulowanie bezpłatne“, „non-stop“, „stellt
+sich ein“ und „gesperrt bis“ (danach wird wieder geliefert: „Lieferung gesperrt bis 10.01.2027“ ergibt
+die Staffel).
 Die Liste ist geschlossen: „delivery not available from January“ und ein Stoppwort in einem anderen
-Satzteil („Produktion eingestellt, Lieferung bis KW 3“) lassen die Zeitangabe stehen.
+Satzteil („Produktion eingestellt, Lieferung bis KW 3“, „Nicht lieferbar, letzte Lieferung am 12.12.,
+nächste Lieferung am 15.01.2027“) lassen die Zeitangabe stehen.
+Das Lieferende gilt auch, wenn die Verfügbarkeit unbekannt ist: „Lieferung eingestellt ab Januar“ und
+„Shipping ends in March“ ergeben keine Staffel, „Lieferzeit 3 Tage, Auslaufartikel“ und „Lieferung bis
+31.01.2027“ behalten sie. Eine Nebenangabe (`when_stop_aside`: in Klammern oder hinter einem freistehenden
+Schrägstrich), in der die Zeitangabe nicht selbst steht, nimmt sie dann nicht weg: „Lieferzeit 2-4 Tage
+(Aktion endet 31.01.)“ behält die 4 Tage, „Lieferung eingestellt (ab Januar)“ bleibt ohne Staffel. Nur bei „lieferbar“ bleibt die Zeitangabe stehen („Lieferbar, Lieferung endet
+im Januar“ gilt ab dem 31.01., die späte und damit sichere Seite).
 
 **Eine neue Regel ergänzen:**
 
@@ -489,13 +651,14 @@ Satzteil („Produktion eingestellt, Lieferung bis KW 3“) lassen die Zeitangab
    Muster ist kein Fehler, es trifft nur nichts – die Regel fehlt dann, ohne dass es jemand merkt.
    Dasselbe gilt für ein Muster, das an eine Grenze der Suche stößt (zu groß, zu viele Rückschritte).
    `run.php` prüft deshalb, dass sich jedes Muster übersetzen lässt und dass lange Texte die Muster
-   für `available_unknown` und `when_delivery_stop` nicht an eine Grenze bringen. Die Zeilen 121 und
-   191 werden erzeugt und nicht von Hand geändert (siehe „Vorbestellung, Jahreszeit und ab Werk“).
+   für `available_unknown` und `when_delivery_stop` nicht an eine Grenze bringen. Die Regeln 121, 191
+   und 192 werden erzeugt und nicht von Hand geändert (siehe „Vorbestellung, Jahreszeit, Werk und
+   Bedingung“).
 2. Stempeln: `php tools/part-search-data-version.php`, danach `--check`.
 3. Einen Test in `tests/part_search/run.php` anfügen: die Tabelle der Verfügbarkeitstexte
    (Text, erwartetes `available`) oder die Staffeln und Bestände. Zeitangaben mit Datum prüft der Test an
-   mehreren Stichtagen und leitet die Erwartung aus dem Kalender ab. Texte zu Vorbestellung, Jahreszeit
-   und Werk stehen in `tests/part_search/lesarten.php` (Lesart, Gruppe, Texte).
+   mehreren Stichtagen und leitet die Erwartung aus dem Kalender ab. Texte zu Vorbestellung, Jahreszeit,
+   Werk und Bedingung stehen in `tests/part_search/lesarten.php` (Lesart, Gruppe, Texte).
 4. `run.php` muss vollständig „Alles in Ordnung“ melden, auch der Stempel.
 
 **Alte Hinweisdaten laufen mit neuem Code ohne Warnung.** Zwischen der Auslieferung des Codes und
@@ -1172,7 +1335,7 @@ Bewusste Grenzen, je mit dem Grund. Wer eine davon aufhebt, ändert zugleich den
   12.12.“ am 24.12. ist deshalb vergangen und kein Datum im nächsten Dezember (es zählt nur „lieferbar“, also sofort).
 - Die vorsichtige Lesart wählt bei Wochen, Monaten und Quartalen das Ende des Zeitraums, bei „ab“ den
   Anfang; „ab Ende Januar“ ist der 31., weil „Ende“ vor „ab“ gewinnt, ebenso „Anfang“ (der 10. bzw. der Dienstag) und „Mitte“ (der 20. bzw. der Mittwoch). „von KW 3“ zählt als Freitag, „ab KW 3“ als Montag.
-- „Auf Lager 1.200 Stück“ ergibt als Bestand 1200, in den Staffeln aber die Menge 200 (der Tausenderpunkt trennt dort die Zahl); „Bestand 1234 Tage“ liest 234 Tage.
+- „Bestand 1234 Tage“ liest 234 Tage.
 - „ab dieser Woche“ am Wochenende gilt ab dem Montag der folgenden Woche, die sichere Seite. „Anfang
   dieser Woche“ am Donnerstag meint die folgende Woche, auch wenn die Ware dann schon da sein könnte.
 - Steht „Auf Lager“, „Lieferbar“ oder „Lagernd“ vor einer zweiten Beschriftung mit „keine Angabe“ („Auf
@@ -1185,15 +1348,59 @@ Bewusste Grenzen, je mit dem Grund. Wer eine davon aufhebt, ändert zugleich den
   on pre-order – in stock now“), ist es unbekannt, obwohl die Ware da sein kann. Ebenso „Lieferbar,
   Vorbestellung nur bei größeren Mengen“ und „Available now, pre-order only for future batches“: ob die
   Vorbestellung der ganzen Ware gilt oder nur weiteren Mengen, lässt sich nicht sicher trennen.
-- Überlesen werden nur Wörter, keine Mengen: „Bestand: 5 (Vorbestellung)“ und „5 Stück auf Lager,
-  Vorbestellung möglich“ bleiben lieferbar mit Bestand 5.
+- Eine Menge am Lagerwort bleibt Bestand, auch wenn eine Vorbestellung daneben steht: „Bestand: 5
+  (Vorbestellung)“ und „5 Stück auf Lager, Vorbestellung möglich“ bleiben lieferbar mit Bestand 5.
+- Menge am Zulauf: Ein Lager-, Filial-, Bestands- oder Zeitwort vor der Menge lässt sie Bestand bleiben
+  („Filiale Hamburg 5 Stück im Zulauf“, „Bestand 5 Stück im Zulauf“, „Heute 5 Stück im Zulauf“), weil die
+  Zahl hinter einem solchen Wort meist der Bestand dieses Lagers ist. Schwellen bleiben lieferbar mit der
+  Zahl als Menge („Ab 100 Stück Vorbestellung“ sind 100; „Auf Lager, Mengen über 100 Stück auf
+  Vorbestellung“ gilt sogar als „mehr als 100“).
+- Spannen gelten nur eng geschrieben oder mit „bis“, „to“, „do“, und am Bestand zählt die untere Grenze;
+  „3 - 5 Stück auf Lager“ liest 5, ein nacktes „3-5“ ist unbekannt.
+- Ober- und Untergrenzen: „max. 5 Stück“, „bis zu 5 Stück“ und „höchstens 5 Stück“ zählen als 5 (das kann
+  auch eine Bestellgrenze sein), ebenso „weniger als ca. 5 Stück“. „Mehr als 5 Stück verfügbar“ ohne
+  Lager- oder Zeitwort und „mehr als 5 auf Lager“ ohne Stückwort zählen als 5 ohne „mehr“ („Mehr als 5 Stück
+  auf Lager“ als „mehr als 5“): als Zeichen für „mehr“ gilt an der Bestandszahl nur „>“, „≥“ und „+“. „Nicht
+  unter 5 Stück auf Lager“ gilt wegen der Verneinung als nicht lieferbar (ausgenommen sind nur die Formen mit
+  „weniger als“, „less than“, „fewer than“, „mniej niż“). „> 0 Stück“ gilt als nicht lieferbar, „Bestand: >0“
+  als unbekannt; ein nacktes „>0“ ist lieferbar („mehr als 0“).
+- Mehrere Lager ohne Zeitwort: es zählt die erste Menge („Hauptlager: 2 Stück, Filiale: > 10 Stück“ sind 2,
+  wie „Hauptlager: 2 Stück, Filiale: 20 Stück“).
+- „Lieferbar (auf Anfrage auch größere Mengen)“ und „5 Stück lieferbar (auf Bestellung mehr)“ werden
+  unbekannt, weil die Klammerform als eine Aussage gilt. Umgekehrt bleiben „Lieferbar, auf Anfrage auch
+  größere Mengen“, „Lieferbar. Auf Bestellung.“ und „Sofort verfügbar (auf Bestellung)“ lieferbar.
+- Eine überlesene Menge an einer Frist begrenzt deren Staffel: „morgen lieferbar. Auf Anfrage: 3 Stk.“
+  liest morgen 3 Stück.
+- „Sofort lieferbar, in 5 Tagen noch 20“ zeigt als Bestand 20; die Staffeln (sofort ohne Menge, 5 Tage)
+  stimmen.
 - „Available for pre-order for the next 3 days“ liest die Dauer als Frist (unbekannt, Staffel 3 Tage).
 - Das Vorbestellwort zählt nur am Wortanfang: „Sammelvorbestellung verfügbar“ bleibt lieferbar.
+- Neben einer möglichen Vorbestellung gilt eine eigene Aussage: „Vorbestellung möglich, auf Lager“ und
+  „Vorbestellung möglich. Sofort lieferbar.“ bleiben lieferbar, ebenso „Pre-order now, available“ und
+  „Vorbestellbar ab sofort, lieferbar“ (hinter einem Komma wird nach einem überlesenen Sofort-Wort nicht
+  weitergelesen, damit „Vorbestellbar ab sofort, lieferbar ab 15.01.2027“ das Datum behält).
+- Keine Vorbestellung sind „Vor Bestellung“ in zwei Wörtern (heißt meist „vor der Bestellung“),
+  „Rückstand“ und „przedpremierowe“; „Lieferbar, sofern vorbestellt“ bleibt lieferbar.
+- „Pre-order, ships today“ ist unbekannt mit einer Staffel heute, weil „ships today“ kein Wort für den
+  Bestand ist und stehen bleibt.
+- Jahreszeit und Ereignis brauchen ein Verhältniswort oder ein Jahr: „Lieferbar Frühjahr“ bleibt
+  lieferbar, ebenso ein Ereignis außerhalb der Liste („Lieferbar nach Freigabe“, „nach Serienstart“).
+  „Während“ und „during“ zählen bewusst nicht („Lieferbar während der Feiertage“ heißt, es wird
+  geliefert), der Ort im Satzteil davor auch nicht („Ex-factory, available“).
+- Umgekehrt im Zweifel unbekannt: „Lieferbar, Saison 2026/2027“ (eine Saison mit Jahr gilt als
+  Zeitraum), „Available now in spring colors“ und „Sofort lieferbar ab Weihnachten geschlossen“ ohne
+  Satzzeichen.
+- Bedingung: „solange“ und „while“ zählen bewusst nicht („Lieferbar, solange der Vorrat reicht“), und
+  zwischen Bedingung und Lieferwort stehen höchstens fünf Wörter.
+- Lieferende: „Lieferung pausiert bis 15.01.2027“ und „unterbrochen bis“ hinter „nicht lieferbar“ gelten
+  als Wiederkehr zum Datum. „Auslaufartikel Lieferzeit 3 Tage“ ohne Satzzeichen verliert bei unbekannter
+  Verfügbarkeit die Staffel. „Out of stock, stock arrives 15.01.2027“ ergibt keine Staffel, weil „arrives“
+  kein Wiederkehrwort ist.
 - Texte „Auf Lager, nicht verfügbar in Rot“ und „Variante B ausverkauft“ gelten als nicht lieferbar,
   weil sich nicht erkennen lässt, welche Variante gemeint ist.
 - „ab/bis/um/nach 24 h“ wird als Uhrzeit gelesen, ebenso eine Spanne bis 24 ab 7 („7-12 Std.“).
 - „kein Versand am Wochenende Ware auf Lager“ ohne Komma kann den Bestand verneinen, wenn die
-  Verneinung höchstens vier Wörter davor steht.
+  Verneinung eines der letzten vier Wörter davor ist.
 - Wiederkehr mit „liefer“ im Satz („wieder lieferbar in 2 Wochen“): die Frist gilt dann als Ankunft beim
   Kunden (`firm`), nicht als Termin des Händlers.
 - Kalenderwochen, Monate, Quartale, relative Angaben und Wörter für „sofort“ stehen nur in der CSV;
@@ -1261,6 +1468,10 @@ Bewusste Grenzen, je mit dem Grund. Wer eine davon aufhebt, ändert zugleich den
   Trefferliste), wird deshalb nicht bedient: OSERP legt die Bestellung an, der Warenkorb wird von Hand
   gefüllt. Eine Ausnahme für solche Rahmen hätte auch das Set gedrückt, dessen Inhaltsblock den eigenen
   Knopf enthält und die gesuchte Nummer nur als Bestandteil nennt.
+- Eine Sperre kann eine sonst mehrdeutige Seite eindeutig machen: stehen zwei Knöpfe zur Wahl und liegt
+  einer in einem gesperrten Block (Lieferumfang, Zubehörliste), bleibt der Knopf der Karte übrig und wird
+  gedrückt. Ohne die Sperre hätte die Erweiterung wegen der Mehrdeutigkeit nichts gedrückt. Gedrückt
+  wird auch dann nur ein Warenkorb-Knopf, nie Kasse oder Sofortkauf.
 - Formulare mit nur einem Textfeld und GET gelten als Suche, auch wenn sie etwas anderes sind (polnische
   Sendungsverfolgung, Kupon, Ticket); das ist eine harmlose Anfrage. Platzhalter, die Filter, VIN,
   Kennzeichen oder Datum nennen, sind keine Teilesuche. Pfade und Klassen mit order, cart, kontakt,
@@ -1316,8 +1527,8 @@ php tools/check-api-health.php
 
 | Befehl | Prüft | Umfang und Laufzeit (Größenordnung) |
 |--------|-------|--------------------|
-| `run.php [Portal]` | alle nachgebauten Portale (einrichten, Rezept, suchen, Sitzung abgelaufen, falsches Passwort), Lesen der Texte (Tabelle der Verfügbarkeitstexte, Bestand, Staffeln, Zeitangaben an mehreren Stichtagen, Wiederverfügbarkeit, Beschränkungen; Vorbestellung, Jahreszeit und Werk aus `lesarten.php`), Treffer-Regel, Weiterleitungen (zwei Node-Server, Kopfzeilen am fremden Ursprung), KI gegen die nachgebaute Schnittstelle, alte Hinweisdaten (`hinweise-alt.csv`), Stempel der CSV, erzeugte Muster, Übersetzbarkeit aller Muster | rund 410 Prüfungen, etwa 2 Minuten, „Alles in Ordnung“ |
-| `mutation.php` | hat jedes Wort der Wortlisten aus `tools/part-search-hint-patterns.php` einen Text in `lesarten.php`, in dem es zählt: jedes Wort wird einmal weggelassen, mindestens ein Text muss dann anders gelesen werden; braucht keine Datenbank | rund 260 Wörter gegen rund 490 Texte, etwa 10 Sekunden |
+| `run.php [Portal]` | alle nachgebauten Portale (einrichten, Rezept, suchen, Sitzung abgelaufen, falsches Passwort), Lesen der Texte (Tabelle der Verfügbarkeitstexte, Bestand, Staffeln, Zeitangaben an mehreren Stichtagen, Wiederverfügbarkeit, Lieferende, Beschränkungen; Vorbestellung, Jahreszeit, Werk und Bedingung aus `lesarten.php`), Treffer-Regel, Weiterleitungen (zwei Node-Server, Kopfzeilen am fremden Ursprung), KI gegen die nachgebaute Schnittstelle, alte Hinweisdaten (`hinweise-alt.csv`), Stempel der CSV, erzeugte Muster, Übersetzbarkeit aller Muster | rund 440 Prüfungen, etwa 2 Minuten, „Alles in Ordnung“ |
+| `mutation.php` | hat jedes Wort der Wortlisten aus `tools/part-search-hint-patterns.php` einen Text in `lesarten.php`, in dem es zählt: jedes Wort wird einmal weggelassen, mindestens ein Text muss dann anders gelesen werden; braucht keine Datenbank | rund 410 Wörter in 43 Listen gegen 750 Texte, etwa 20 Sekunden |
 | `pilot.mjs` | `pilot.js` und `cart.js` in Chrome ohne Fenster, kein Netz: was gedrückt wird und was nie (Shopsysteme, Sperrwörter, Etiketten, Zubehör und Sets, Formulare, Sofortkauf-Felder, Menge, `cart_link`, `cart_has`, `oserpCartAdds`, Abbruch, Ausnahme), je Zeile höchstens ein Druck | rund 2000 Fälle, rund 3 Minuten |
 | `erweiterung.mjs` | die Erweiterung in echtem Firefox und Chrome (ohne Fenster): aufzeichnen, im eigenen Browser suchen, Warenkorb füllen, Etikett-Erkennung als Inhaltsskript, danach `run.php` mit den Aufzeichnungen; Version der Manifeste gegen `EXTENSION_MIN` | über 1000 Prüfungen in zwei Browsern, voll rund 25 Minuten (der Teil `etikett` in Firefox rund 8) |
 | `gleich.mjs` | dieselbe Rechnung in Datenbank, PHP und JavaScript: rund 2400 Fälle (0 bis 5 Staffeln, Mengenformen, gesuchte Mengen in Sonderform), Samen 12345; die Datenbank wird nur gelesen (`BEGIN READ ONLY`), Vorgabe `ap_dev`, `GLEICH_JS` für Gegenproben gegen eine andere Fassung der Datei | rund 20000 Vergleiche |

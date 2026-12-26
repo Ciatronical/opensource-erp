@@ -38,6 +38,12 @@ const featuresConfig = [
     { name: 'features_camera', type: 'headline', icon: 'mdi-cctv', label: 'cameraAndSurveillance' },
     { name: 'feature_anpr', type: 'checkbox', icon: 'mdi-car-search', label: 'ConfigView.fields.anpr', tooltip: 'featureAnprDesc' },
     { name: 'feature_nvr', type: 'checkbox', icon: 'mdi-cctv', label: 'ConfigView.fields.nvr', tooltip: 'featureNvrDesc' },
+    // Lichtautomatik der Videoüberwachung. Die Vorgaben stehen genauso in den SQL-Funktionen
+    // camera_light_minutes() und camera_alarm_time(), die der Kameradienst fragt.
+    { name: 'camera_light_active', type: 'checkbox', icon: 'mdi-lightbulb-on-outline', label: 'cameraLightActive', tooltip: 'cameraLightActiveDesc', showIf: d => isOn(d.feature_nvr), keywords: ['licht', 'lichtautomatik', 'bewegungsmelder'] },
+    { name: 'camera_light_minutes', type: 'input', inputType: 'number', size: 5, default: '15', label: 'cameraLightMinutes', tooltip: 'cameraLightMinutesDesc', showIf: d => isOn(d.feature_nvr) && isOn(d.camera_light_active), keywords: ['licht', 'leuchtdauer'] },
+    { name: 'camera_alarm_from', type: 'input', inputType: 'time', size: 10, default: '21:00', label: 'cameraAlarmFrom', tooltip: 'cameraAlarmDesc', showIf: d => isOn(d.feature_nvr) && isOn(d.camera_light_active), keywords: ['alarm', 'alarmzeit', 'einbruch', 'diebstahl'] },
+    { name: 'camera_alarm_to', type: 'input', inputType: 'time', size: 10, default: '05:00', label: 'cameraAlarmTo', tooltip: 'cameraAlarmDesc', showIf: d => isOn(d.feature_nvr) && isOn(d.camera_light_active), keywords: ['alarm', 'alarmzeit', 'einbruch', 'diebstahl'] },
 
     // Nur Systemadministratoren; jede Ausführung landet in sql_tool_log
     { name: 'features_tools', type: 'headline', icon: 'mdi-tools', label: 'toolsFeatures', showIf: (d, store) => store.isAdmin() },

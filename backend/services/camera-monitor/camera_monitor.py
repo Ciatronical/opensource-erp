@@ -103,6 +103,19 @@ DETECT_LABELS = {
 # Wie oft Konfig aus der DB neu geladen wird (Sekunden)
 CONFIG_RELOAD_INTERVAL = 60
 
+# Lichtautomatik (Licht bei erkannter Person, in der Alarmzeit das komplette Licht).
+# Solange eine Person zu sehen ist, meldet die Kamera sie in diesem Abstand; jede Meldung
+# stellt die Zeitschaltung der Lichter neu.
+LIGHT_REPORT_INTERVAL = 30
+# Sitzt jemand still, gibt es keine Bewegung und damit keine Erkennung. Solange das Licht
+# der Kamera brennt, wird deshalb in diesem Abstand auch ohne Bewegung nachgesehen ...
+LIGHT_PROBE_INTERVAL = 60
+# ... aber nur so lange nach der letzten Person MIT Bewegung: ein Mantel über dem Stuhl,
+# den die Erkennung für eine Person hält, darf das Licht nicht den ganzen Tag halten.
+LIGHT_PROBE_MAX_AGE = 3600
+# So lange gilt die Antwort auf „ist gerade Alarmzeit?" für eine Außenkamera
+LIGHT_ALARM_CACHE = 10
+
 # Aufbewahrung von Snapshots und Clips. Die Frist kommt je Mandant aus
 # defaults_oserp (key 'camera_retention_days', Tage; 0 = nie loeschen) und
 # wird unter Videoueberwachung > Einstellungen gepflegt. Der Standardwert gilt
@@ -1066,6 +1079,20 @@ class CameraWorker(threading.Thread):
         self.flash = None              # FlashWatcher je Stream-Verbindung
         self._flash_last_event = 0.0   # time.monotonic() des letzten Lichthupen-Ereignisses
         self._flash_last_error = 0.0
+        # Überwachungszonen grenzen ein, was die Kamera meldet; Alarmbereiche der
+        # Lichtautomatik (purpose = alarm) tun das nicht.
+        self.has_detect_zones = any(
+            z.get('coordinates') and z.get('purpose') != 'alarm' for z in self.zones)
+        # Lichtautomatik: None = aus oder diese Kamera ist nicht beteiligt
+        self.light = self.cam.get('light')
+        self.light_zones = [z for z in self.zones
+                            if z.get('coordinates') and z.get('purpose') == 'alarm']
+        self._light_last_report = 0.0   # time.monotonic() der letzten Meldung
+        self._light_last_person = 0.0   # ... der letzten Person mit Bewegung im Bild
+        self._light_last_probe = 0.0    # ... des letzten Nachsehens ohne Bewegung
+        self._light_alarm = False       # Alarmzeit laut letzter Abfrage
+        self._light_alarm_at = -1e9     # time.monotonic() dieser Abfrage
+        self._light_busy = threading.Lock()
 
     def _needs_flash(self):
         """True, wenn eine aktive Regel für diese Kamera das Label headlight_flash hat."""
@@ -1198,6 +1225,7 @@ class CameraWorker(threading.Thread):
                     recorder.signal_motion_end()
             # Abgelaufene Events beenden
             self._end_stale_events()
+            self._light_probe(frame)
             return
 
         # Objekterkennung (nur wenn Bewegung)
@@ -1214,6 +1242,9 @@ class CameraWorker(threading.Thread):
 
         frame_h, frame_w = frame.shape[:2]
 
+        # Licht zuerst: es soll angehen, bevor Standbild und Aufnahme angelegt sind
+        self._light_person(detections, frame_w, frame_h)
+
         for det in detections:
             label = det['label']
             score = det['score']
@@ -1221,15 +1252,19 @@ class CameraWorker(threading.Thread):
 
             # Zonen pruefen
             matched_zones = []
+            in_detect_zone = False
             for zone in self.zones:
                 if zone.get('coordinates') and detection_in_zone(box, zone['coordinates'], frame_w, frame_h):
                     matched_zones.append(zone['zone_key'])
+                    if zone.get('purpose') != 'alarm':
+                        in_detect_zone = True
 
             # Hat die Kamera gezeichnete Zonen, zaehlt nur, was in einer davon
             # steht — so loesen z. B. die Strasse hinter dem Hof oder geparkte
             # Autos am Rand keine Ereignisse und Aufnahmen aus. Kameras ohne
-            # Zonen ueberwachen weiterhin das ganze Bild.
-            if not matched_zones and any(z.get('coordinates') for z in self.zones):
+            # Zonen ueberwachen weiterhin das ganze Bild. Alarmbereiche der
+            # Lichtautomatik grenzen nichts ein.
+            if not in_detect_zone and self.has_detect_zones:
                 continue
 
             event_key = f"{label}"
@@ -1283,6 +1318,103 @@ class CameraWorker(threading.Thread):
                 self.active_events[event_key] = ev
                 self._insert_event(ev)
                 self._check_rules(ev)
+
+    # --- Lichtautomatik -------------------------------------------------------
+
+    def _light_person(self, detections, frame_w, frame_h, probe=False):
+        """Person im Bild an die Lichtautomatik melden (höchstens alle LIGHT_REPORT_INTERVAL s).
+
+        Eine Kamera, die einen Raum mit Licht sieht, meldet jede Person. Eine Kamera
+        ohne Licht (außen) meldet nur Personen in einem ihrer Alarmbereiche, und nur in
+        der Alarmzeit. Was dann angeht, entscheidet die Datenbank (camera_light_claim).
+        Eine Störung hier darf Aufnahme und Erkennung nie anhalten.
+        """
+        if not self.light:
+            return
+        try:
+            persons = [d for d in detections if d['label'] == 'person']
+            if not persons:
+                return
+            zone_keys = []
+            if not self.light.get('inside'):
+                for zone in self.light_zones:
+                    if any(detection_in_zone(d['box'], zone['coordinates'], frame_w, frame_h) for d in persons):
+                        zone_keys.append(zone['zone_key'])
+                if not zone_keys:
+                    return
+            now = time.monotonic()
+            if not probe:
+                self._light_last_person = now
+            if self._light_last_report and now - self._light_last_report < LIGHT_REPORT_INTERVAL:
+                return
+            if not self.light.get('inside'):
+                # Außenkameras schalten nur in der Alarmzeit. Die Antwort gilt 10 Sekunden,
+                # sonst fragte eine Person im Alarmbereich tagsüber zweimal je Sekunde die DB.
+                if now - self._light_alarm_at > LIGHT_ALARM_CACHE:
+                    self._light_alarm = self._light_alarm_active()
+                    self._light_alarm_at = now
+                if not self._light_alarm:
+                    return
+            self._light_last_report = now
+            event_id = (self.active_events.get('person') or {}).get('event_id', '')
+            threading.Thread(
+                target=self._light_call, args=(zone_keys, probe, event_id), daemon=True
+            ).start()
+        except Exception as e:
+            print(f"[{self.name}] Lichtautomatik: {e}")
+
+    def _light_probe(self, frame):
+        """Ohne Bewegung nachsehen, ob noch jemand im Raum ist (stilles Sitzen am Schreibtisch).
+
+        Nur Kameras, die einen Raum mit Licht sehen, nur solange ihr Licht noch brennen
+        kann, und höchstens LIGHT_PROBE_MAX_AGE nach der letzten Person mit Bewegung.
+        In der Alarmzeit verlängert das Nachsehen nichts (camera_light_claim, p_probe).
+        """
+        if not self.light or not self.light.get('inside'):
+            return
+        now = time.monotonic()
+        if now - self._light_last_probe < LIGHT_PROBE_INTERVAL:
+            return
+        hold = int(self.light.get('minutes') or 15) * 60 + LIGHT_PROBE_INTERVAL
+        if not self._light_last_report or now - self._light_last_report > hold:
+            return
+        if not self._light_last_person or now - self._light_last_person > LIGHT_PROBE_MAX_AGE:
+            return
+        self._light_last_probe = now
+        try:
+            detections = detect_objects(frame, self.cam_min_score)
+            frame_h, frame_w = frame.shape[:2]
+            self._light_person(detections, frame_w, frame_h, probe=True)
+        except Exception as e:
+            print(f"[{self.name}] Lichtautomatik (Nachsehen): {e}")
+
+    def _light_alarm_active(self):
+        """Gilt gerade die Alarmzeit? Bei einer DB-Störung: nein (kein Licht statt Dauerlicht)."""
+        conn = self._db()
+        if not conn:
+            return False
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT camera_alarm_active()")
+                row = cur.fetchone()
+                return bool(row and row[0])
+        except Exception as e:
+            print(f"[{self.name}] Alarmzeit nicht lesbar: {e}")
+            self._db_conn = None
+            return False
+
+    def _light_call(self, zone_keys, probe, event_id):
+        """Lichter über das PHP-CLI schalten (dort liegen Geräteprotokoll und Schaltprotokoll)."""
+        if not self._light_busy.acquire(blocking=False):
+            return   # der vorige Aufruf läuft noch (ein Gerät antwortet nicht)
+        try:
+            run_camera_light(self.conn_params['database'], [
+                f"--camera={self.cam.get('id')}",
+                f"--zones={','.join(zone_keys)}",
+                f"--event={event_id or ''}",
+            ] + (['--probe'] if probe else []))
+        finally:
+            self._light_busy.release()
 
     def _flash_feed(self, frame, ts):
         """Bild an die Lichthupen-Messung geben. Eine Störung hier darf Aufnahme
@@ -1745,8 +1877,11 @@ def load_zones(conn, camera_id):
     """Zonen einer Kamera laden (mit Polygon-Koordinaten falls gesetzt)."""
     with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
         try:
+            # purpose über to_jsonb: die Spalte fehlt, bis das Schema-Update gelaufen ist
             cur.execute(
-                "SELECT id, name, zone_key, color, coordinates FROM camera_zone WHERE camera_id = %s ORDER BY id",
+                "SELECT z.id, z.name, z.zone_key, z.color, z.coordinates, "
+                "COALESCE(to_jsonb(z)->>'purpose', 'detect') AS purpose "
+                "FROM camera_zone z WHERE z.camera_id = %s ORDER BY z.id",
                 (camera_id,)
             )
         except Exception:
@@ -1802,6 +1937,64 @@ def load_rules(conn):
                     rule['action_config'] = {}
             rules.append(rule)
         return rules
+
+
+def load_light(conn):
+    """Lichtautomatik des Mandanten laden.
+
+    None = ausgeschaltet oder das Schema-Update steht noch aus. Sonst die Leuchtdauer,
+    ob gerade die Alarmzeit nach der Uhr gilt, und die Kameras, die einen Raum mit
+    Licht sehen.
+    """
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT to_regprocedure('camera_light_claim(integer,text[],boolean)') IS NOT NULL
+               AND to_regclass('camera_light_camera') IS NOT NULL
+        """)
+        if not cur.fetchone()[0]:
+            return None
+        cur.execute("""
+            SELECT camera_light_enabled(), camera_light_minutes(),
+                   camera_alarm_active() AND camera_alarm_test_until() IS NULL,
+                   COALESCE((SELECT array_agg(DISTINCT lc.camera_id ORDER BY lc.camera_id)
+                               FROM camera_light_camera lc
+                               JOIN camera_device d ON d.id = lc.device_id
+                              WHERE d.kind = 'light' AND d.active), '{}')
+        """)
+        enabled, minutes, alarm, inside = cur.fetchone()
+    if not enabled:
+        return None
+    return {'minutes': int(minutes), 'alarm': bool(alarm), 'inside': list(inside or [])}
+
+
+def run_camera_light(database, args):
+    """backend/cli/camera-light.php aufrufen; seine Meldungen stehen danach im Journal."""
+    import subprocess
+    cmd = ['php', os.path.join(BACKEND_DIR, 'cli', 'camera-light.php'), f"--db={database}"] + args
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        out = (result.stdout or result.stderr or '').strip()
+        if out:
+            print(f"[LICHT] {out}")
+    except Exception as e:
+        print(f"[LICHT] Aufruf fehlgeschlagen: {e}")
+
+
+# Je Mandant: galt beim letzten Durchlauf die Alarmzeit? Beim Wechsel auf „ja" (und beim
+# ersten Durchlauf nach dem Start) wird einmal aufgeräumt; ob das für diese Alarmzeit
+# schon geschehen ist, weiß die Datenbank (camera_light_sweep_claim).
+_light_alarm_seen = {}
+
+
+def light_sweep(client, light):
+    """Zu Beginn der Alarmzeit die Lichter ausschalten lassen, die ohne Zeitschaltung brennen."""
+    alarm = bool(light and light['alarm'])
+    before = _light_alarm_seen.get(client['id'])
+    _light_alarm_seen[client['id']] = alarm
+    if alarm and not before:
+        threading.Thread(
+            target=run_camera_light, args=(client['dbname'], ['--sweep']), daemon=True
+        ).start()
 
 
 # --- Hauptprogramm ------------------------------------------------------------
@@ -2018,6 +2211,8 @@ def collect_company_cameras(client):
             return {}
 
         rules = load_rules(conn)
+        light = load_light(conn)
+        light_sweep(client, light)
         conn_params = {
             'host': client['dbhost'] or 'localhost',
             'port': int(client['dbport'] or 5432),
@@ -2031,6 +2226,11 @@ def collect_company_cameras(client):
             if not cam.get('stream_url'):
                 continue
             zones = load_zones(conn, cam['id'])
+            # Beteiligt ist eine Kamera, die einen Raum mit Licht sieht oder einen Alarmbereich hat
+            inside = bool(light) and cam['id'] in light['inside']
+            cam['light'] = ({'inside': inside, 'minutes': light['minutes']}
+                            if light and (inside or any(z.get('purpose') == 'alarm' and z.get('coordinates') for z in zones))
+                            else None)
             specs[f"{client['id']}:{cam['cam_key']}"] = {
                 'client': client['name'],
                 'camera': cam,
