@@ -35,7 +35,7 @@ SetCompressor /SOLID lzma
 !define PS_ARGS  '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\oserp-wsl.ps1"'
 !define PS_HIDE  '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$INSTDIR\oserp-wsl.ps1"'
 
-Name "${APP}"
+Name "${APP} ${VERSION}"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\${APP}"
 RequestExecutionLevel user
@@ -126,7 +126,7 @@ Section "OpensourceERP" SecMain
   CreateShortcut "$SMSTARTUP\${APP}.lnk"                    "${PS_LNK}" '${PS_HIDE} -Action start' "$INSTDIR\oserp.ico" 0 SW_SHOWMINIMIZED "" "OpensourceERP im Hintergrund starten"
 SectionEnd
 
-Section "PDF-Druck (LaTeX, etwa 1,5 GB)" SecLatex
+Section "PDF-Druck (LaTeX)" SecLatex
   ; Nur eine Auswahl — ausgewertet im Abschnitt "Einrichten"
 SectionEnd
 
@@ -163,7 +163,7 @@ Section "-Einrichten" SecRun
 SectionEnd
 
 LangString DESC_SecMain  ${LANG_GERMAN} "OpensourceERP mit Datenbank und Webserver in einer eigenen WSL-Umgebung."
-LangString DESC_SecLatex ${LANG_GERMAN} "Wird für Angebote, Rechnungen und Briefe als PDF gebraucht. Lässt sich später nachinstallieren."
+LangString DESC_SecLatex ${LANG_GERMAN} "Wird für Angebote, Rechnungen und Briefe als PDF gebraucht (etwa 1,5 GB). Lässt sich später nachinstallieren."
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}  $(DESC_SecMain)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecLatex} $(DESC_SecLatex)

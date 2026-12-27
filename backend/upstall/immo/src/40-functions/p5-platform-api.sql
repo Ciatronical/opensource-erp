@@ -412,7 +412,7 @@ BEGIN
     IF v_col = 'value_numeric' THEN
         v_num := immo_try_numeric(v_val);
         IF v_num IS NULL OR (v_def.data_type_code IN ('integer', 'months', 'days', 'years') AND v_num <> trunc(v_num)) THEN
-            PERFORM immo_raise('setting_value', 'Der Wert hat nicht den vorgesehenen Typ', jsonb_build_object('code', p_code, 'type', v_def.data_type_code, 'value', p_value));
+            PERFORM immo_raise('setting_value', 'Der Wert hat nicht die erwartete Form', jsonb_build_object('code', p_code, 'type', v_def.data_type_code, 'value', p_value));
         END IF;
         v_val := trim_scale(v_num)::text;
     ELSIF v_col = 'value_bool' THEN
@@ -464,7 +464,7 @@ BEGIN
            AND (p_building IS NULL OR EXISTS (SELECT 1 FROM billing_group_members_immo m WHERE m.billing_group_id = s.billing_group_id AND m.building_id = p_building))
          LIMIT 1;
         IF v_locked IS NOT NULL THEN
-            PERFORM immo_raise('setting_retroactive', 'Die Änderung würde eine festgeschriebene Abrechnung berühren', jsonb_build_object('code', p_code, 'settlement_id', v_locked, 'valid_from', v_from));
+            PERFORM immo_raise('setting_retroactive', 'Die Änderung würde eine fertiggestellte Abrechnung berühren', jsonb_build_object('code', p_code, 'settlement_id', v_locked, 'valid_from', v_from));
         END IF;
     END IF;
 
@@ -544,11 +544,11 @@ BEGIN
     IF v_mode.period_code = 'year' THEN v_parts := v_parts || to_char(p_date, 'YYYY');
     ELSIF v_mode.period_code = 'month' THEN v_parts := v_parts || to_char(p_date, 'YYYY-MM'); END IF;
     IF v_mode.per_owner THEN
-        IF p_owner IS NULL THEN PERFORM immo_raise('owner_required', 'Der Nummernkreis zählt je Eigentümer; Eigentümer fehlt', jsonb_build_object('reset_mode_code', p_mode)); END IF;
+        IF p_owner IS NULL THEN PERFORM immo_raise('owner_required', 'Die Nummern werden je Eigentümer vergeben; bitte einen Eigentümer angeben', jsonb_build_object('reset_mode_code', p_mode)); END IF;
         v_parts := v_parts || ('owner:' || p_owner);
     END IF;
     IF v_mode.per_building THEN
-        IF p_building IS NULL THEN PERFORM immo_raise('building_required', 'Der Nummernkreis zählt je Haus; Haus fehlt', jsonb_build_object('reset_mode_code', p_mode)); END IF;
+        IF p_building IS NULL THEN PERFORM immo_raise('building_required', 'Die Nummern werden je Haus vergeben; bitte ein Haus angeben', jsonb_build_object('reset_mode_code', p_mode)); END IF;
         v_parts := v_parts || ('building:' || p_building);
     END IF;
     RETURN array_to_string(v_parts, '|');
@@ -565,12 +565,12 @@ DECLARE
 BEGIN
     IF p_pattern LIKE '%{OWNER}%' THEN
         SELECT COALESCE(NULLIF(btrim(o.code), ''), o.id::text) INTO v_own FROM owners_immo o WHERE o.id = p_owner;
-        IF v_own IS NULL THEN PERFORM immo_raise('owner_required', 'Das Muster verlangt einen Eigentümer', jsonb_build_object('pattern', p_pattern)); END IF;
+        IF v_own IS NULL THEN PERFORM immo_raise('owner_required', 'Für diese Nummernvergabe muss ein Eigentümer angegeben sein', jsonb_build_object('pattern', p_pattern)); END IF;
         v_out := replace(v_out, '{OWNER}', v_own);
     END IF;
     IF p_pattern LIKE '%{BUILDING}%' THEN
         SELECT COALESCE(NULLIF(btrim(b.code), ''), b.id::text) INTO v_bld FROM buildings_immo b WHERE b.id = p_building;
-        IF v_bld IS NULL THEN PERFORM immo_raise('building_required', 'Das Muster verlangt ein Haus', jsonb_build_object('pattern', p_pattern)); END IF;
+        IF v_bld IS NULL THEN PERFORM immo_raise('building_required', 'Für diese Nummernvergabe muss ein Haus angegeben sein', jsonb_build_object('pattern', p_pattern)); END IF;
         v_out := replace(v_out, '{BUILDING}', v_bld);
     END IF;
     v_out := replace(replace(replace(v_out, '{YYYY}', to_char(p_date, 'YYYY')), '{YY}', to_char(p_date, 'YY')), '{MM}', to_char(p_date, 'MM'));
@@ -600,7 +600,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('reset_mode_unknown', 'Unbekannter Rücksetzmodus', jsonb_build_object('reset_mode_code', p_reset_mode)); END IF;
     IF (v_mode.period_code = 'year' AND p_pattern !~ '\{YY(YY)?\}')
        OR (v_mode.period_code = 'month' AND (p_pattern !~ '\{YY(YY)?\}' OR p_pattern !~ '\{MM\}')) THEN
-        PERFORM immo_raise('pattern_invalid', 'Das Muster muss den Zeitraum des Rücksetzmodus enthalten', jsonb_build_object('pattern', p_pattern, 'reset_mode_code', p_reset_mode));
+        PERFORM immo_raise('pattern_invalid', 'Das Muster muss den Zeitraum enthalten, nach dem die Zählung neu beginnt (zum Beispiel das Jahr)', jsonb_build_object('pattern', p_pattern, 'reset_mode_code', p_reset_mode));
     END IF;
 END
 $$;
@@ -697,7 +697,7 @@ BEGIN
         -- schon vergebene Nummern ändern sich nicht: Muster und Rücksetzmodus bleiben nach der ersten Vergabe fest
         SELECT EXISTS (SELECT 1 FROM issued_numbers_immo i WHERE i.range_id = v_old.id) INTO v_used;
         IF v_used AND (v_old.pattern <> p_pattern OR v_old.reset_mode_code <> COALESCE(p_reset_mode, 'yearly')) THEN
-            PERFORM immo_raise('number_range_in_use', 'Der Nummernkreis hat schon Nummern vergeben; Muster und Rücksetzmodus sind fest. Neuen Kreis mit späterem Beginn anlegen.', jsonb_build_object('range_id', v_old.id));
+            PERFORM immo_raise('number_range_in_use', 'Aus diesem Nummernkreis wurden schon Nummern vergeben; er lässt sich nicht mehr ändern. Bitte einen neuen Nummernkreis mit späterem Beginn anlegen.', jsonb_build_object('range_id', v_old.id));
         END IF;
         UPDATE number_ranges_immo SET pattern = p_pattern, reset_mode_code = COALESCE(p_reset_mode, 'yearly'), start_value = COALESCE(p_start_value, 1),
                step = COALESCE(p_step, 1), name = COALESCE(p_name, name), entity_type = COALESCE(p_entity_type, entity_type), active = true WHERE id = v_old.id;
@@ -914,12 +914,12 @@ BEGIN
         PERFORM immo_raise('role_unknown', 'Unbekannte oder nicht vergebbare Rolle', jsonb_build_object('role_code', p_role_code));
     END IF;
     IF num_nonnulls(p_owner, p_plot, p_building) > 1 THEN
-        PERFORM immo_raise('scope', 'Ein Geltungsbereich nennt höchstens Eigentümer, Grundstück oder Haus', jsonb_build_object('employee_id', p_employee));
+        PERFORM immo_raise('scope', 'Eine Berechtigung gilt für höchstens einen Eigentümer, ein Grundstück oder ein Haus', jsonb_build_object('employee_id', p_employee));
     END IF;
     IF p_valid_to IS NOT NULL AND p_valid_to < v_from THEN PERFORM immo_raise('param', 'Das Ende liegt vor dem Beginn'); END IF;
     -- Gegen Aussperren: die erste Zeile gehört dem Anlegenden und ist ein uneingeschränkter Administrator
     IF v_first AND (p_role_code <> 'admin' OR num_nonnulls(p_owner, p_plot, p_building) > 0 OR (v_caller IS NOT NULL AND p_employee <> v_caller)) THEN
-        PERFORM immo_raise('first_scope', 'Die erste Zuordnung muss dem Anlegenden selbst als Administrator ohne Einschränkung zugewiesen werden', jsonb_build_object('employee_id', p_employee));
+        PERFORM immo_raise('first_scope', 'Die erste Berechtigung muss an Sie selbst gehen: als Administrator ohne Einschränkung', jsonb_build_object('employee_id', p_employee));
     END IF;
     IF p_id IS NOT NULL THEN
         SELECT * INTO v_old FROM user_scopes_immo WHERE id = p_id;
@@ -1417,10 +1417,10 @@ BEGIN
     SELECT * INTO v_r FROM compliance_rules_immo WHERE id = v_f.rule_id;
     SELECT * INTO v_sev FROM compliance_severities_immo WHERE code = v_f.severity_code;
     IF v_f.status_code <> 'open' THEN
-        PERFORM immo_raise('not_open', 'Nur offene Befunde sind bestätigbar', jsonb_build_object('finding_id', p_finding_id, 'status_code', v_f.status_code));
+        PERFORM immo_raise('not_open', 'Nur offene Punkte lassen sich bestätigen', jsonb_build_object('finding_id', p_finding_id, 'status_code', v_f.status_code));
     END IF;
     IF NOT (v_sev.requires_confirmation OR (v_sev.blocks_finalize AND COALESCE(v_r.params ->> 'allow_confirm_blocking', '') = 'true')) THEN
-        PERFORM immo_raise('not_confirmable', 'Dieser Befund ist nicht bestätigbar; der Sachverhalt muss behoben werden', jsonb_build_object('finding_id', p_finding_id, 'severity_code', v_f.severity_code));
+        PERFORM immo_raise('not_confirmable', 'Dieser Punkt lässt sich nicht bestätigen; er muss behoben werden', jsonb_build_object('finding_id', p_finding_id, 'severity_code', v_f.severity_code));
     END IF;
     -- Recht: Bezug über Einheit oder Vertrag auf das Haus
     v_bld := COALESCE((SELECT u.building_id FROM units_immo u WHERE u.id = v_f.unit_id),
@@ -2129,7 +2129,7 @@ BEGIN
         SELECT * INTO v_map FROM import_mappings_immo m WHERE m.id = p_mapping_id;
         IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Zuordnung nicht gefunden', jsonb_build_object('mapping_id', p_mapping_id)); END IF;
         IF v_map.target_kind_code <> p_target THEN
-            PERFORM immo_raise('mapping_mismatch', 'Die Zuordnung gehört zu einer anderen Zielart', jsonb_build_object('mapping_id', p_mapping_id, 'target_kind_code', v_map.target_kind_code));
+            PERFORM immo_raise('mapping_mismatch', 'Die Spaltenzuweisung gehört zu einer anderen Art von Import', jsonb_build_object('mapping_id', p_mapping_id, 'target_kind_code', v_map.target_kind_code));
         END IF;
     END IF;
     IF p_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM owners_immo o WHERE o.id = p_owner) THEN PERFORM immo_raise('not_found', 'Eigentümer nicht gefunden', jsonb_build_object('owner_id', p_owner)); END IF;
@@ -2173,12 +2173,12 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('uploaded', 'mapped', 'validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'In diesen Importlauf können keine Zeilen mehr geladen werden', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'In diesen Import können keine Zeilen mehr geladen werden', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     IF p_rows IS NULL OR jsonb_typeof(p_rows) <> 'array' THEN PERFORM immo_raise('param', 'Die Zeilen müssen als Liste von Objekten übergeben werden'); END IF;
     SELECT count(*), COALESCE(max(row_no), 0) INTO v_cur, v_no FROM import_rows_immo WHERE batch_id = p_batch_id;
     IF v_cur + jsonb_array_length(p_rows) > v_max THEN
-        PERFORM immo_raise('import_too_large', 'Der Importlauf überschreitet die zulässige Zeilenzahl', jsonb_build_object('max_rows', v_max, 'rows', v_cur + jsonb_array_length(p_rows)));
+        PERFORM immo_raise('import_too_large', 'Die Datei hat zu viele Zeilen für einen Import', jsonb_build_object('max_rows', v_max, 'rows', v_cur + jsonb_array_length(p_rows)));
     END IF;
     v_map := (SELECT m.mapping -> 'columns' FROM import_mappings_immo m WHERE m.id = v_b.mapping_id);
     v_opts := immo_import_options(p_batch_id);
@@ -2252,7 +2252,7 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('uploaded', 'mapped', 'validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'Dieser Importlauf ist abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Dieser Import ist abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     SELECT k.field_defs -> 'fields', string_to_array(k.key_fields, ',') INTO v_defs, v_keys FROM import_target_kinds_immo k WHERE k.code = v_b.target_kind_code;
     v_defs := COALESCE(v_defs, '[]'::jsonb);
@@ -2332,11 +2332,11 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'Der Importlauf ist nicht geprüft oder schon abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Der Import ist noch nicht geprüft oder schon abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     v_skip := COALESCE((immo_import_options(p_batch_id) ->> 'skip_errors')::boolean, false);
     IF v_b.error_count > 0 AND NOT v_skip THEN
-        PERFORM immo_raise('import_has_errors', 'Der Importlauf hat Fehlerzeilen; beheben oder die Option skip_errors setzen', jsonb_build_object('batch_id', p_batch_id, 'error_count', v_b.error_count));
+        PERFORM immo_raise('import_has_errors', 'Der Import enthält fehlerhafte Zeilen; bitte beheben oder die fehlerhaften Zeilen überspringen', jsonb_build_object('batch_id', p_batch_id, 'error_count', v_b.error_count));
     END IF;
     SELECT k.target_function INTO v_fn FROM import_target_kinds_immo k WHERE k.code = v_b.target_kind_code;
     IF v_fn IS NULL OR v_fn !~ '^immo_[a-z0-9_]+$' OR to_regprocedure(v_fn || '(integer,boolean)') IS NULL THEN
@@ -2375,7 +2375,7 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('applied', 'partially_applied') THEN
-        PERFORM immo_raise('import_status', 'Nur übernommene Importläufe lassen sich zurücknehmen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Nur übernommene Importe lassen sich zurücknehmen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     BEGIN
         v_hook := 'immo_import_rollback_' || v_b.target_kind_code;

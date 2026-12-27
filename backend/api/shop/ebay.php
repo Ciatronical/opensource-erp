@@ -53,8 +53,8 @@ function shopEbayChannelOrNull($db, array $data): ?int {
  * Kanal und Vorschläge zum Einstellen — eine Abfrage
  *
  * Ohne eBay-Kanal kommt board = null: die Ansicht bietet dann an, einen
- * anzulegen. accept_url ist die Adresse, die bei eBay als Rücksprung der
- * Anmeldung einzutragen ist.
+ * anzulegen. accept_url ist die Rücksprungadresse der Anmeldung; leer heißt,
+ * dass die öffentliche Adresse für eBay noch fehlt.
  *
  * @param int $data['channel_id'] Kanal; fehlt = der erste eBay-Kanal
  * @return void board, channels, suggestions, ai_ready, accept_url, carriers
@@ -79,13 +79,12 @@ function getEbayBoard($data) {
         [':kanal' => $kanal ?? 0, ':kanal_board' => $kanal ?? 0, ':kanal_vorschlaege' => $kanal ?? 0, ':kanal_da' => $kanal ?? 0]
     );
 
-    $host = preg_replace('#^https?://#i', '', rtrim((string)($zeile['public_host'] ?? ''), '/'));
     resultInfo(true, '', [
         'board'       => json_decode((string)($zeile['board'] ?? 'null'), true),
         'suggestions' => json_decode((string)($zeile['suggestions'] ?? '[]'), true) ?: [],
         'channels'    => json_decode((string)($zeile['channels'] ?? '[]'), true) ?: [],
         'ai_ready'    => in_array($zeile['ai_ready'] ?? false, [true, 't', 1, '1'], true),
-        'accept_url'  => '' !== $host ? 'https://'.$host.'/webhook/ebay-oauth.php' : '',
+        'accept_url'  => shopEbayAcceptUrl($zeile['public_host'] ?? ''),
         'carriers'    => SHOP_EBAY_CARRIERS,
     ]);
 }
@@ -152,7 +151,7 @@ function getEbayConnectUrl($data) {
  * @param int $data['channel_id'] Kanal
  * @param string $data['code'] Code aus dem Rücksprung von eBay
  * @param string $data['state'] Zustand aus dem Rücksprung
- * @return void account
+ * @return void account, import_since (beim ersten Verbinden gesetzt)
  * @testdata {"channel_id": 2, "code": "v^1.1#i^1#…", "state": "eyJrIjoyfQ.abc"}
  */
 function finishEbayConnect($data) {
@@ -160,7 +159,132 @@ function finishEbayConnect($data) {
     $db = DbhCompany::begin();
     $kanal = shopChannelOfRequest($db, $data, 'ebay');
     $konto = shopEbayExchangeCode($db, $kanal, trim((string)($data['code'] ?? '')), trim((string)($data['state'] ?? '')));
-    resultInfo(true, 'EBAY_CONNECTED', ['account' => $konto]);
+    resultInfo(true, 'EBAY_CONNECTED', [
+        'account'      => $konto,
+        'import_since' => (string)(shopEbayConfig($db, $kanal)['import_since'] ?? ''),
+    ]);
+}
+
+/**
+ * Richtlinien und Lagerorte des eBay-Kontos für die Auswahl in der Kanalkarte
+ *
+ * address ist die Firmenadresse, mit der createEbayLocation einen Lagerort
+ * anlegen würde.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void payment_policies, return_policies, fulfillment_policies, locations (je value, title),
+ *              failed, errors, scope_missing, policies_off, policies_pending, can_opt_in, address
+ * @testdata {"channel_id": 2}
+ */
+function getEbaySellerSetup($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    resultInfo(true, '', shopEbaySellerSetup($db, $kanal) + ['address' => shopEbayCompanyAddress($db)]);
+}
+
+/**
+ * Speichert die Versandrichtlinien eines eBay-Kanals je Versandart (W4)
+ *
+ * Richtlinien gehören zum eBay-Konto, deshalb stehen sie beim Kanal
+ * (settings.fulfillment_policies: Versandart => Richtlinie). Die Liste ersetzt
+ * die gespeicherte; leere Werte und unbekannte Versandarten fallen heraus —
+ * dort gilt die allgemeine Versandrichtlinie des Kanals.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param array $data['policies'] Versandart (id) => Versandrichtlinie, leer = die allgemeine
+ * @return void fulfillment_policies, wie gespeichert
+ * @testdata {"channel_id": 2, "policies": {"1": "6196932000"}}
+ */
+function saveEbayShippingPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $richtlinien = array_filter(is_array($data['policies'] ?? null) ? $data['policies'] : [], 'is_scalar');
+
+    $zeile = $db->getOne(
+        "UPDATE sales_channel_shop c
+            SET settings = COALESCE(c.settings, '{}'::jsonb)
+                           || jsonb_build_object('fulfillment_policies', COALESCE(
+                                  (SELECT jsonb_object_agg(m.id::text, btrim(e.value))
+                                     FROM jsonb_each_text(CAST(:richtlinien AS jsonb)) e
+                                     JOIN shipping_method_shop m ON m.id::text = e.key
+                                    WHERE btrim(e.value) <> ''), '{}'::jsonb)),
+                mtime = now()
+          WHERE c.id = CAST(:kanal AS integer)
+         RETURNING c.settings -> 'fulfillment_policies' AS fulfillment_policies",
+        [':richtlinien' => json_encode($richtlinien, JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE), ':kanal' => $kanal]
+    );
+    resultInfo(true, 'CHANNEL_SETTINGS_SAVED', [
+        'fulfillment_policies' => json_decode((string)($zeile['fulfillment_policies'] ?? '{}'), true) ?: (object)[],
+    ]);
+}
+
+/**
+ * Schaltet das eBay-Konto für Geschäftsrichtlinien frei
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void
+ * @testdata {"channel_id": 2}
+ */
+function optInEbayPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    shopEbayOptInPolicies($db, shopChannelOfRequest($db, $data, 'ebay'));
+    resultInfo(true, 'EBAY_POLICIES_REQUESTED');
+}
+
+/**
+ * Versanddienste und Fristen, die eBay für Standardrichtlinien zulässt
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void services (value, title), handling_days, return_days, currency
+ * @testdata {"channel_id": 2}
+ */
+function getEbayPolicyOptions($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    resultInfo(true, '', shopEbayPolicyOptions($db, shopChannelOfRequest($db, $data, 'ebay')));
+}
+
+/**
+ * Legt Geschäftsrichtlinien im eBay-Konto an: fehlende für Zahlung und
+ * Rücknahme, für den Versand eine allgemeine und je Versandart eine eigene
+ *
+ * Wie beim Lagerort speichert die Kanalkarte die Kennungen selbst. Was eBay
+ * ablehnt, steht in errors — die übrigen Richtlinien sind dann angelegt.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param bool $data['immediate_pay'] Sofortige Bezahlung verlangen
+ * @param int $data['return_days'] Rücknahmefrist in Tagen
+ * @param string $data['return_payer'] Wer zahlt die Rücksendung: BUYER oder SELLER
+ * @param array $data['shipping'] Versandrichtlinien: method_id (Versandart, 0 = allgemein), service
+ *                                (Versanddienst), cost (0 = kostenlos), handling_days (Werktage),
+ *                                local_pickup (Selbstabholung zusätzlich anbieten)
+ * @return void created (Liste aus list, method_id, value, title), errors
+ * @testdata {"channel_id": 2, "immediate_pay": true, "return_days": 30, "return_payer": "BUYER", "shipping": [{"method_id": 0, "service": "DE_DHLPaket", "cost": 5.99, "handling_days": 2, "local_pickup": false}]}
+ */
+function createEbayPolicies($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    resultInfo(true, 'EBAY_POLICIES_CREATED', shopEbayCreatePolicies($db, shopChannelOfRequest($db, $data, 'ebay'), $data));
+}
+
+/**
+ * Legt bei eBay einen Lagerort mit der Firmenadresse an
+ *
+ * Gespeichert wird der Schlüssel nicht hier: die Kanalkarte trägt ihn in ihr
+ * Feld ein und speichert ihn wie jede andere Eingabe.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @return void merchant_location_key
+ * @testdata {"channel_id": 2}
+ */
+function createEbayLocation($data) {
+    permit(['edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $key = shopEbayCreateLocation($db, shopChannelOfRequest($db, $data, 'ebay'));
+    resultInfo(true, 'EBAY_LOCATION_CREATED', ['merchant_location_key' => $key]);
 }
 
 /**
@@ -194,7 +318,8 @@ function decideEbayOrder($data) {
     try {
         $ergebnis = shopEbayInvoiceOrder($db, $id, $kunde > 0 ? $kunde : null, !empty($data['update_address']), shopEbayLogin() ?: 'user');
     } catch (ApiError $e) {
-        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler WHERE id = :id",
+        // Hat ein anderer Lauf sie inzwischen abgerechnet, bleibt sie abgerechnet
+        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler WHERE id = :id AND ar_id IS NULL",
                      [':fehler' => $e->getMessage(), ':id' => $id]);
         throw $e;
     }
@@ -239,7 +364,11 @@ function acceptEbayOrderSuggestions($data) {
                                  in_array($zeile['umgezogen'], [true, 't', 1, '1'], true), $wer);
             $gut++;
         } catch (\Throwable $e) {
-            $db->execute("UPDATE ebay_orders SET error = :fehler WHERE id = :id", [':fehler' => $e->getMessage(), ':id' => (int)$zeile['id']]);
+            // Ein anderer Lauf (Cron) war schneller — die Rechnung gibt es, kein Fehler
+            if ($e instanceof ApiError && 'EBAY_ORDER_INVOICED' === $e->getId()) {
+                continue;
+            }
+            $db->execute("UPDATE ebay_orders SET error = :fehler WHERE id = :id AND ar_id IS NULL", [':fehler' => $e->getMessage(), ':id' => (int)$zeile['id']]);
             $fehler[] = $e->getMessage();
         }
     }
@@ -585,7 +714,9 @@ function shopEbayPageData($db, int $kanal, int $partsId): ?array {
          ), artikel AS (
              SELECT p.id, p.partnumber, p.description, p.notes, p.ean, p.unit, p.onhand, p.weight,
                     (SELECT pg.partsgroup FROM partsgroup pg WHERE pg.id = p.partsgroup_id) AS partsgroup,
-                    pc.title, pc.description AS kanal_text, pc.settings -> 'page' AS seite, COALESCE(pc.active, false) AS im_kanal,
+                    pc.title, pc.description AS kanal_text, COALESCE(pc.active, false) AS im_kanal,
+                    -- nur ein vollständiger Aufbau zählt als gespeicherte Seite
+                    CASE WHEN jsonb_typeof(pc.settings -> 'page') = 'object' THEN pc.settings -> 'page' END AS seite,
                     pe.hugoshop_technical_data AS technik, pe.hugoshop_properties AS eigenschaften
                FROM parts p
                LEFT JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal_zeile AS integer)
@@ -610,7 +741,8 @@ function shopEbayPageData($db, int $kanal, int $partsId): ?array {
                                FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.eigenschaften) = 'array' THEN a.eigenschaften ELSE '[]' END) x) t
          ), merkmale AS (
              SELECT COALESCE(jsonb_agg(jsonb_build_object('name', e.key, 'value', e.value)), '[]'::jsonb) AS aspects
-               FROM angebot g, jsonb_each_text(COALESCE(g.raw -> 'specifics', '{}'::jsonb)) e
+               -- ohne Merkmale steht dort eine leere Liste statt eines Objekts
+               FROM angebot g, jsonb_each_text(CASE WHEN jsonb_typeof(g.raw -> 'specifics') = 'object' THEN g.raw -> 'specifics' ELSE '{}'::jsonb END) e
          )
          SELECT jsonb_build_object(
              'page', COALESCE(a.seite, jsonb_build_object(
@@ -860,6 +992,127 @@ PROMPT;
 }
 
 // ── Auswahlfelder ──
+
+/**
+ * Artikelmerkmale, die eBay in der Kategorie des Artikels verlangt
+ *
+ * Kategorie wie beim Einstellen: die des Artikels, sonst die Vorgabe des
+ * Kanals; ein übernommenes Angebot bringt seine eigene mit. Vorschläge kommen
+ * aus den Herstellern und Modellen des Artikels (makemodel), die Marke ohne
+ * Rechtsform und in der Schreibweise von eBay, wenn eBay sie kennt. Ein Fehler
+ * von eBay steht in error, die Produktseite lässt sich trotzdem bearbeiten.
+ *
+ * @param int $data['parts_id'] Artikel
+ * @param int $data['channel_id'] Kanal
+ * @return void category_id, required (name, free_text, values, suggestions), error
+ * @testdata {"parts_id": 1, "channel_id": 2}
+ */
+function getEbayRequiredAspects($data) {
+    permit(['shop_order', 'shop_part_edit', 'edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $zeile = $db->getOne(
+        "SELECT COALESCE(NULLIF(btrim(pc.settings ->> 'category_id'), ''),
+                         (SELECT NULLIF(l.category_id, '') FROM ebay_listing_shop l
+                           WHERE l.channel_id = c.id AND l.parts_id = p.id AND l.link_source <> 'inventory'
+                           ORDER BY l.status, l.id LIMIT 1),
+                         NULLIF(btrim(c.settings ->> 'default_category_id'), ''), '') AS category_id,
+                (SELECT COALESCE(jsonb_agg(DISTINCT m.marke), '[]'::jsonb)
+                   FROM (SELECT btrim(regexp_replace(v.name,
+                                '[,[:space:]]+(gmbh([[:space:]]*&[[:space:]]*co[.]?[[:space:]]*kg)?|ag|kg|ohg|ug|se|e[.][[:space:]]?k[.]?|s[.][[:space:]]?r[.][[:space:]]?[ol][.]?|a[.][[:space:]]?s[.]?|s[.]?p[.]?a[.]?|b[.]?v[.]?|ltd[.]?|inc[.]?|llc)[[:space:]]*$',
+                                '', 'i')) AS marke
+                           FROM makemodel mm JOIN vendor v ON v.id = mm.make
+                          WHERE mm.parts_id = p.id) m
+                  WHERE m.marke <> '') AS brands,
+                (SELECT COALESCE(jsonb_agg(DISTINCT btrim(mm.model)), '[]'::jsonb)
+                   FROM makemodel mm WHERE mm.parts_id = p.id AND btrim(COALESCE(mm.model, '')) <> '') AS models
+           FROM parts p
+           JOIN sales_channel_shop c ON c.id = CAST(:kanal AS integer)
+           LEFT JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = c.id
+          WHERE p.id = CAST(:parts_id AS integer)",
+        [':kanal' => $kanal, ':parts_id' => (int)($data['parts_id'] ?? 0)]
+    );
+    if (!$zeile) {
+        resultInfo(false, 'PART_NOT_FOUND', null, 'Artikel nicht gefunden');
+        return;
+    }
+
+    $pflicht = [];
+    $fehler  = '';
+    if ('' !== $zeile['category_id']) {
+        try {
+            $pflicht = shopEbayRequiredAspects($db, $kanal, $zeile['category_id']);
+        } catch (ApiError $e) {
+            $fehler = $e->getMessage();
+        }
+    }
+    foreach ($pflicht as &$merkmal) {
+        $name = mb_strtolower($merkmal['name']);
+        $vorschlaege = in_array($name, SHOP_EBAY_BRAND_NAMES, true) ? json_decode((string)$zeile['brands'], true)
+            : (in_array($name, SHOP_EBAY_MPN_NAMES, true) ? json_decode((string)$zeile['models'], true) : []);
+        $bekannt = [];
+        foreach ($merkmal['values'] as $wert) {
+            $bekannt[mb_strtolower($wert)] = $wert;
+        }
+        $vorschlaege = array_map(fn($v) => $bekannt[mb_strtolower($v)] ?? ($merkmal['free_text'] ? mb_substr($v, 0, 65) : ''), $vorschlaege ?: []);
+        $merkmal['suggestions'] = array_values(array_unique(array_filter($vorschlaege, 'strlen')));
+    }
+    unset($merkmal);
+    resultInfo(true, '', ['category_id' => $zeile['category_id'], 'required' => $pflicht, 'error' => $fehler]);
+}
+
+/**
+ * eBay-Kategorien für die Auswahl in Kanalkarte und Artikelkarte
+ *
+ * Zuerst die Kategorien der gelesenen Angebote dieses Kanals, die häufigste
+ * oben; ohne Begriff nur sie. Dazu die Vorschläge von eBay zum Begriff oder
+ * die Kategorie zur Nummer (Taxonomy-API). Ein Fehler von eBay steht in error
+ * und verdeckt die eigenen Kategorien nicht.
+ *
+ * @param int $data['channel_id'] Kanal
+ * @param string $data['q'] Begriff oder Kategorienummer, leer = eigene Kategorien
+ * @return void results (id, name, path, leaf, own), error, no_credentials, sandbox
+ * @testdata {"channel_id": 2, "q": "Wechselrichter"}
+ */
+function searchEbayCategories($data) {
+    permit(['shop_part_edit', 'edit_shop_config'], false);
+    $db = DbhCompany::begin();
+    $kanal = shopChannelOfRequest($db, $data, 'ebay');
+    $q = mb_substr(trim((string)($data['q'] ?? '')), 0, 100);
+
+    // category_name ist der ganze Pfad, mit „:“ getrennt
+    $treffer = [];
+    foreach ($db->getAll(
+        "SELECT l.category_id AS id,
+                regexp_replace(max(l.category_name), '^.*:', '') AS name,
+                replace(COALESCE(substring(max(l.category_name) FROM '^(.*):'), ''), ':', ' › ') AS path
+           FROM ebay_listing_shop l
+          WHERE l.channel_id = CAST(:kanal AS integer) AND l.category_id <> ''
+            AND (CAST(:leer AS text) = '' OR l.category_id = :nummer OR l.category_name ILIKE :teil)
+          GROUP BY l.category_id
+          ORDER BY count(DISTINCT l.item_id) DESC, l.category_id
+          LIMIT 20",
+        [':kanal' => $kanal, ':leer' => $q, ':nummer' => $q, ':teil' => '%'.$q.'%']
+    ) ?: [] as $zeile) {
+        $id = (string)$zeile['id'];
+        $treffer[$id] = ['id' => $id, 'name' => (string)$zeile['name'] ?: $id, 'path' => (string)$zeile['path'],
+                         'leaf' => true, 'own' => true];
+    }
+
+    $antwort = ['error' => '', 'no_credentials' => false,
+                'sandbox' => 'sandbox' === (shopEbayConfig($db, $kanal)['environment'] ?? 'production')];
+    if (mb_strlen($q) >= 3 && !isset($treffer[$q])) {
+        try {
+            foreach (shopEbayCategorySearch($db, $kanal, $q) as $kategorie) {
+                $treffer[$kategorie['id']] ??= $kategorie + ['own' => false];
+            }
+        } catch (ApiError $e) {
+            $antwort['no_credentials'] = 'EBAY_NO_CREDENTIALS' === $e->getId();
+            $antwort['error'] = $e->getMessage();
+        }
+    }
+    resultInfo(true, '', ['results' => array_values($treffer)] + $antwort);
+}
 
 /**
  * Artikel für die Zuordnung eines Angebots: Nummer, EAN oder Bezeichnung

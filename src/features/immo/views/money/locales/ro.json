@@ -7,7 +7,6 @@
             "money_accounts": "/imobiliare/bani/conturi-chiriasi",
             "money_dunning": "/imobiliare/bani/somatii",
             "money_outlook": "/imobiliare/bani/previziune",
-            "money_owner": "/imobiliare/bani/proprietar",
             "money_close": "/imobiliare/bani/inchidere",
             "money_account": "/imobiliare/bani/cont-chirias"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Conturi chiriași",
                 "dunning": "Somații",
                 "outlook": "Previziune",
-                "owner": "Proprietar",
                 "close": "Închidere"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Depus mai mult decât s-a convenit",
                 "overdue_payment": "Rată de garanție restantă",
                 "no_separate_account": "Fără cont de garanție separat"
-            },
-            "owner": {
-                "calc": "Calculează",
-                "calculated": "Decontare calculată.",
-                "closing": "Sold final",
-                "cost": "Costuri",
-                "fee": "Onorariu administrator",
-                "fee_basis": "Bază de calcul",
-                "fee_calc": "Calculează onorariul",
-                "fee_contract": "Contract de administrare",
-                "fee_gross": "Brut",
-                "fee_hint": "Onorariul se stabilește conform contractului de administrare înregistrat.",
-                "fee_net": "Net",
-                "fee_no_rule": "Pentru acest proprietar nu este înregistrată nicio regulă de onorariu.",
-                "fee_rate": "Cotă",
-                "fee_tax": "TVA",
-                "fee_title": "Onorariu administrator",
-                "hint": "Decontarea sintetizează veniturile, costurile și onorariul unei perioade.",
-                "income": "Venituri",
-                "none": "Încă nu există decontare pentru proprietar.",
-                "opening": "Sold inițial",
-                "payout": "Plată",
-                "statement": "Decontare pentru proprietar",
-                "subtitle": "Decontare și onorariu pentru proprietar.",
-                "title": "Decontare pentru proprietar",
-                "set_final": "Finalizează",
-                "set_sent": "Marchează ca trimis",
-                "set_paid": "Marchează ca plătit",
-                "final_title": "Finalizați decontarea?",
-                "final_text": "O decontare finalizată nu se mai modifică (GoBD). Verificați perioada și sumele înainte de a continua."
             },
             "page_of": "{from}–{to} din {total}",
             "picker": {

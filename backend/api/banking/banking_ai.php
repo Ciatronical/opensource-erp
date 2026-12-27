@@ -1,6 +1,8 @@
 <?php
 // backend/api/banking/banking_ai.php
 
+require_once __DIR__.'/../lib/bank_balance.php';
+
 /**
  * KI-basierte 30-Tage-Liquiditätsprognose via Claude API.
  * Das Modell steht in den Firmeneinstellungen unter "KI und Gesundheit".
@@ -28,11 +30,10 @@ function getAILiquidityForecast($data) {
         return;
     }
 
-    // Aktueller Kontostand
+    // Aktueller Kontostand (Startsaldo zum Startdatum, lib/bank_balance.php)
+    $balanceSql = bankBalanceSql();
     $balRow = $db->getOne(<<<SQL
-        SELECT COALESCE(ba.reconciliation_starting_balance, 0)
-               + COALESCE((SELECT SUM(bt.amount) FROM bank_transactions bt WHERE bt.local_bank_account_id = :id), 0)
-               AS balance, ba.name
+        SELECT {$balanceSql} AS balance, ba.name
         FROM bank_accounts ba WHERE ba.id = :id
     SQL, ['id' => $accountId]);
     $balance = round((float)($balRow['balance'] ?? 0), 2);

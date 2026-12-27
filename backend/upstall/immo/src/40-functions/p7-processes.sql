@@ -898,7 +898,7 @@ BEGIN
     UPDATE period_closings_immo SET status_code = 'reopened', reopened_on = CURRENT_DATE, reopen_reason = p_reason, reopened_by = p_employee, updated_at = now()
      WHERE id = p_closing_id AND status_code = 'closed';
     IF NOT FOUND THEN
-        PERFORM immo_raise('period_not_closed', 'Der Periodenabschluss ist nicht festgeschrieben', jsonb_build_object('closing_id', p_closing_id));
+        PERFORM immo_raise('period_not_closed', 'Der Abschluss ist noch nicht fertiggestellt', jsonb_build_object('closing_id', p_closing_id));
     END IF;
 END
 $$;

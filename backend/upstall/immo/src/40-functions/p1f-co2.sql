@@ -956,7 +956,7 @@ BEGIN
     IF (cl.status_code = 'open' AND v_dec IN ('accepted', 'rejected')) OR (cl.status_code = 'accepted' AND v_dec IN ('offset', 'paid')) THEN
         NULL;
     ELSE
-        PERFORM immo_raise('invalid_state', 'Der Stand erlaubt diese Entscheidung nicht', jsonb_build_object('status', cl.status_code, 'decision', v_dec));
+        PERFORM immo_raise('invalid_state', 'Diese Entscheidung ist jetzt nicht mehr möglich', jsonb_build_object('status', cl.status_code, 'decision', v_dec));
     END IF;
     IF v_dec = 'offset' AND v_set IS NULL THEN PERFORM immo_raise('param', 'Für die Verrechnung ist die Abrechnung (settlement_id) nötig', jsonb_build_object('field', 'settlement_id')); END IF;
     UPDATE co2_reimbursement_claims_immo SET status_code = v_dec, decided_on = v_on,

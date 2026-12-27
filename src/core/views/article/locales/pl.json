@@ -24,7 +24,7 @@
             "obsolete": "Nieaktualny / Nie używać",
             "partnumberHint": "Pozostaw puste, aby nadać następny wolny numer",
             "stockable": "Magazynowany",
-            "stockableHint": "Stan magazynowy prowadzony jest tylko dla artykułów magazynowanych",
+            "stockableHint": "Oznacza towar z własnym stanem magazynowym. Włącza się automatycznie przy ruchu magazynowym.",
             "rop": "Stan minimalny",
             "ropHint": "Puste = bez kontroli",
             "defaultWarehouse": "Magazyn domyślny",

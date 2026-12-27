@@ -10,7 +10,7 @@
             <div v-if="!dep" class="immo-dp__empty">
                 <v-icon size="large">mdi-safe-square-outline</v-icon>
                 <p>{{ t('immo.contracts.dep.none') }}</p>
-                <v-btn v-if="can_write" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="open_agree">{{ t('immo.contracts.dep.agree') }}</v-btn>
+                <v-btn v-if="can_write" color="primary" variant="flat" prepend-icon="mdi-plus" @click="open_agree">{{ t('immo.contracts.dep.agree') }}</v-btn>
             </div>
             <template v-else>
                 <div class="immo-dp__cards">
@@ -80,7 +80,7 @@
 
         <v-dialog v-model="agree_open" max-width="640" :fullscreen="display.smAndDown.value" scrollable>
             <v-card>
-                <v-card-title>{{ dep ? t('immo.contracts.dep.edit') : t('immo.contracts.dep.agree') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ dep ? t('immo.contracts.dep.edit') : t('immo.contracts.dep.agree') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="agree_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="agree_error" type="error" variant="tonal" density="compact" class="immo-dp__alert">{{ agree_error }}</v-alert>
                     <v-select v-model="agree.deposit_kind_code" :items="kind_items" :label="t('immo.contracts.dep.kind_agreed')" />
@@ -101,7 +101,7 @@
 
         <v-dialog v-model="book_open" max-width="520" :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ catLabel('deposit_transaction_kinds_immo', book.transaction_kind_code) }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ catLabel('deposit_transaction_kinds_immo', book.transaction_kind_code) }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="book_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="book_error" type="error" variant="tonal" density="compact" class="immo-dp__alert">{{ book_error }}</v-alert>
                     <v-text-field v-model="book.booked_on" type="date" :label="t('immo.contracts.dep.date')" />

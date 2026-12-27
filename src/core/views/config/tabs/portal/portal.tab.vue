@@ -1,6 +1,6 @@
 <!-- src/core/views/config/tabs/portal/portal.tab.vue -->
 <!--
-    Reiter „Kundenportal“ der Firmenkonfiguration (Gruppe Funktionen).
+    Seite „Kundenportal“ der Firmenkonfiguration (Gruppe Module).
     Webseiten des Kundenportals (dev/kundenportal.md): je Webseite in HugoCMS,
     über die Kunden ihr Konto erreichen, eine Karte mit Name, Schalter,
     Kennzahlen und den Einstellungen (website-settings.vue, dort auch „Paket
@@ -11,9 +11,6 @@
 -->
 <template>
     <div>
-        <h3 class="text-h6 mb-1">{{ t('WebsitesView.title') }}</h3>
-        <div class="text-caption text-medium-emphasis mb-4">{{ t('WebsitesView.subtitle') }}</div>
-
         <!-- der Hinweis steht hier in der Verwaltung, nicht im Portal selbst: das sehen die Kunden der Firma -->
         <service-contract-notice feature="portal" />
 

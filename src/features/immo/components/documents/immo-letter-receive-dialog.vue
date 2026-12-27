@@ -9,7 +9,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="640" scrollable :fullscreen="display.smAndDown.value" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.documents.receive.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.documents.receive.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="immo-rc__hint">{{ t('immo.documents.receive.hint') }}</p>
                 <v-row density="compact">
@@ -50,7 +50,7 @@ const { t } = useI18n()
 const display = useDisplay()
 const store = immoStore()
 
-const target_types = ['contract', 'unit', 'building', 'party', 'owner', 'settlement', 'rent_increase']
+const target_types = ['contract', 'unit', 'building', 'party', 'settlement', 'rent_increase']
 const types = ref([])
 const targets = ref([])
 const scan = ref(null)

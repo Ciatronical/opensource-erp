@@ -13,6 +13,7 @@
         "description": "Beskrivelse",
         "qty": "Antal",
         "price": "Pris",
+        "discount": "Rabat",
         "total": "Total",
         "grossTotal": "Totalbeloeb",
         "allDay": "Hele dagen",

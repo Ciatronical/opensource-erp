@@ -1,4 +1,5 @@
 // src/i18n/index.js
+import { watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import routeMessages from 'virtual:oserp-route-messages'
 
@@ -139,6 +140,12 @@ const i18n = createI18n({
     // der Rest kommt über loadLocaleMessages() nach.
     messages: routeMessages,
 })
+
+// <html lang> der gewählten Sprache nachführen. Steht dort eine andere Sprache als
+// die der Oberfläche, bietet der Browser an, die Seite zu übersetzen.
+watch(i18n.global.locale, (locale) => {
+    document.documentElement.lang = locale
+}, { immediate: true })
 
 /**
  * Stellt sicher, dass eine Sprache samt Fallback benutzbar ist

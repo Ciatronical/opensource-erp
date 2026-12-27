@@ -7,7 +7,6 @@
             "money_accounts": "/nekilnojamas-turtas/pinigai/nuomos-saskaitos",
             "money_dunning": "/nekilnojamas-turtas/pinigai/priminimai",
             "money_outlook": "/nekilnojamas-turtas/pinigai/prognoze",
-            "money_owner": "/nekilnojamas-turtas/pinigai/savininkas",
             "money_close": "/nekilnojamas-turtas/pinigai/uzdarymas",
             "money_account": "/nekilnojamas-turtas/pinigai/nuomos-saskaita"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Nuomos sąskaitos",
                 "dunning": "Priminimai",
                 "outlook": "Prognozė",
-                "owner": "Savininkas",
                 "close": "Uždarymas"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Laikoma daugiau nei sutarta",
                 "overdue_payment": "Užstato dalis pradelsta",
                 "no_separate_account": "Nėra atskiros užstato sąskaitos"
-            },
-            "owner": {
-                "calc": "Apskaičiuoti",
-                "calculated": "Atsiskaitymas apskaičiuotas.",
-                "closing": "Galutinis likutis",
-                "cost": "Išlaidos",
-                "fee": "Valdytojo atlygis",
-                "fee_basis": "Skaičiavimo bazė",
-                "fee_calc": "Apskaičiuoti atlygį",
-                "fee_contract": "Valdymo sutartis",
-                "fee_gross": "Bruto",
-                "fee_hint": "Atlygis nustatomas pagal išsaugotą valdymo sutartį.",
-                "fee_net": "Saldo",
-                "fee_no_rule": "Šiam savininkui atlygio taisyklės nėra.",
-                "fee_rate": "Tarifas",
-                "fee_tax": "PVM",
-                "fee_title": "Valdytojo atlygis",
-                "hint": "Atsiskaitymas apibendrina laikotarpio pajamas, išlaidas ir atlygį.",
-                "income": "Pajamos",
-                "none": "Savininko atsiskaitymo dar nėra.",
-                "opening": "Pradinis likutis",
-                "payout": "Išmoka",
-                "statement": "Savininko atsiskaitymas",
-                "subtitle": "Atsiskaitymas ir atlygis savininkui.",
-                "title": "Savininko atsiskaitymas",
-                "set_final": "Užfiksuoti galutinai",
-                "set_sent": "Pažymėti kaip išsiųstą",
-                "set_paid": "Pažymėti kaip išmokėtą",
-                "final_title": "Galutinai užfiksuoti atsiskaitymą?",
-                "final_text": "Galutinai užfiksuotas atsiskaitymas nebekeičiamas (GoBD). Prieš tęsdami patikrinkite laikotarpį ir sumas."
             },
             "page_of": "{from}–{to} iš {total}",
             "picker": {

@@ -12,13 +12,13 @@ export default ({ routePath, guarded }) => [
         ...routePath('immo.routes.meter_point', '/:id(\\d+)'),
         name: 'immo-meter-point',
         component: guarded(() => import('../views/meters/immo.meter-point.vue')),
-        meta: { immo_nav: 'immo-meters' },
+        meta: { immo_nav: 'immo' },
     },
     {
         ...routePath('immo.routes.reading_round', '/:id(\\d+)'),
         name: 'immo-reading-round',
         component: guarded(() => import('../views/meters/immo.reading-round.vue')),
-        meta: { immo_nav: 'immo-meters' },
+        meta: { immo_nav: 'immo' },
     },
 ]
 

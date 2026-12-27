@@ -10,7 +10,7 @@
             <template #actions>
                 <v-btn class="tf-labelled" variant="text" size="small" prepend-icon="mdi-refresh" :loading="loading" @click="load">{{ t('immo.refresh') }}</v-btn>
                 <v-btn class="tf-labelled" variant="tonal" size="small" prepend-icon="mdi-file-import-outline" :to="{ name: 'immo-documents' }" data-test="from-invoice">{{ t('immo.tariff.from_invoice') }}</v-btn>
-                <v-btn v-if="store.can('contract.write')" class="tf-labelled" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" data-test="new-contract" @click="dialog = true">{{ t('immo.tariff.new_contract') }}</v-btn>
+                <v-btn v-if="store.can('contract.write')" class="tf-labelled" color="primary" variant="flat" prepend-icon="mdi-plus" data-test="new-contract" @click="dialog = true">{{ t('immo.tariff.new_contract') }}</v-btn>
             </template>
         </page-header>
 
@@ -52,7 +52,6 @@
                 <p v-if="!shown.length" class="tf-muted">{{ t('immo.tariff.nothing_shown') }}</p>
 
                 <section-card v-for="g in groups" :key="g.key" :title="g.title" icon="mdi-home-city-outline" :data-group="g.key">
-                    <template v-if="g.owner" #actions><span class="tf-muted">{{ g.owner }}</span></template>
                     <ul class="tf-list">
                         <li v-for="c in g.items" :key="c.contract_id">
                             <router-link :to="{ name: 'immo-supply-contract', params: { id: String(c.contract_id) } }" class="tf-row" :class="`tf-row--${c.ampel}`" :data-contract="c.contract_id" :data-ampel="c.ampel">

@@ -9,7 +9,7 @@
         <page-header v-if="!embedded" :title="t('immo.contracts.title')" :subtitle="t('immo.contracts.subtitle')">
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" :loading="loading" @click="load" />
-                <v-btn v-if="store.can('contract.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" :to="{ name: 'immo-contract-new' }">{{ t('immo.contracts.new') }}</v-btn>
+                <v-btn v-if="store.can('contract.write')" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'immo-contract-new' }">{{ t('immo.contracts.new') }}</v-btn>
             </template>
         </page-header>
         <contracts-subnav v-if="!embedded" current="immo-contracts" />
@@ -91,7 +91,7 @@
 <script setup>
 import '../../components/immo-labels.css'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/core/components/layout/page-header.vue'
@@ -109,6 +109,7 @@ const props = defineProps({ scope: { type: Object, default: null }, embedded: { 
 const { t } = useI18n()
 const store = immoStore()
 const router = useRouter()
+const route = useRoute()
 const display = useDisplay()
 
 const TENANT_ROLES = ['tenant', 'co_tenant', 'lessee', 'subtenant', 'occupant']
@@ -124,7 +125,7 @@ const search = ref('')
 const direction = ref('all')
 const types = ref([])
 const statuses = ref(['draft', 'offered', 'active', 'terminated'])
-const building_id = ref(props.scope?.type === 'building' ? Number(props.scope.id) : null)
+const building_id = ref(props.scope?.type === 'building' ? Number(props.scope.id) : (!props.scope && Number(route.query.building)) || null)   // ?building= kommt aus dem Menü des Hauses
 const on_date = ref('')
 const sums = reactive({ income_net: 0, income_total: 0, expense_net: 0, expense_total: 0 })
 

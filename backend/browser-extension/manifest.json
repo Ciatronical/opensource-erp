@@ -1,0 +1,14 @@
+{
+    "manifest_version": 3,
+    "name": "OSERP Teilesuche",
+    "version": "1.6",
+    "description": "Sucht Teile im Lieferantenportal, in dem Sie angemeldet sind, übergibt Preis und Bestand an OpensourceERP und füllt den Warenkorb.",
+    "minimum_chrome_version": "118",
+    "permissions": ["debugger"],
+    "icons": { "128": "icon128.png" },
+    "action": { "default_icon": "icon128.png", "default_title": "OSERP Teilesuche" },
+    "background": { "service_worker": "background.js" },
+    "content_scripts": [
+        { "matches": ["https://example.invalid/*"], "js": ["content.js"], "run_at": "document_start" }
+    ]
+}

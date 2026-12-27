@@ -84,7 +84,12 @@ export const prompt = (text, title = '', placeholder = '', confirmText = 'OK', c
     });
 }
 
-export const question = (text, title = '', confirmText = 'OK', cancelText = 'Abbrechen') => {
+/**
+ * Rückfrage mit Bestätigen und Abbrechen
+ *
+ * @param {boolean} [keepLines] Zeilenwechsel im Text bleiben erhalten (ein Punkt je Zeile); der Text bleibt Text, nie HTML
+ */
+export const question = (text, title = '', confirmText = 'OK', cancelText = 'Abbrechen', keepLines = false) => {
     return Swal.fire({
         icon: 'question',
         title: title,
@@ -95,6 +100,6 @@ export const question = (text, title = '', confirmText = 'OK', cancelText = 'Abb
         confirmButtonText: confirmText,
         cancelButtonText: cancelText,
         buttonsStyling: btnsStyling,
-        customClass: customCss,
+        customClass: keepLines ? { ...customCss, htmlContainer: 'oserp-swal-lines' } : customCss,
     });
 }

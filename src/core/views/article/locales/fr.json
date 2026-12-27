@@ -24,7 +24,7 @@
             "obsolete": "Obsolete / Ne plus utiliser",
             "partnumberHint": "Laisser vide pour attribuer le prochain numéro libre",
             "stockable": "Stockable",
-            "stockableHint": "Le stock n’est suivi que pour les articles stockables",
+            "stockableHint": "Signale les articles ayant leur propre stock. Activé automatiquement lors d’un mouvement de stock.",
             "rop": "Seuil de réapprovisionnement",
             "ropHint": "Vide = pas de surveillance",
             "defaultWarehouse": "Entrepôt par défaut",

@@ -186,5 +186,58 @@
         "cameraRecord": "Start recording",
         "cameraStop": "Stop recording",
         "cameraNoAudio": "No sound – microphone not allowed"
+    },
+    "AbtretungDialog": {
+        "buttonTooltip": "Assignment of claims",
+        "title": "Assignment of claims",
+        "intro": "Customer, vehicle and workshop are filled in automatically. Anything left empty here can be added by hand on the printout.",
+        "fromGutachten": "Prefilled from the imported appraisal – please check briefly.",
+        "list": {
+            "title": "Assignments of claims for this vehicle",
+            "titlePlate": "Assignments of claims for {plate}",
+            "new": "New assignment of claims",
+            "newHint": "Empty form for another accident",
+            "accident": "Accident on {date}",
+            "noAccidentDate": "No date of accident",
+            "created": "created on {date}",
+            "order": "Order {number}",
+            "thisOrder": "this order",
+            "claim": "Claim no. {number}",
+            "delete": "Delete",
+            "deleteConfirm": "Delete?",
+            "yes": "Yes",
+            "no": "No"
+        },
+        "editing": "Details of the selected assignment of claims",
+        "creating": "Details for the new assignment of claims",
+        "notSaved": {
+            "kein_fahrzeug": "There is no vehicle on this order. The form can be created, but the details will not be saved.",
+            "schema_fehlt": "The database update is still pending (log out and in again once). The form can be created, but the details will not be saved yet."
+        },
+        "fields": {
+            "unfalltag": "Date of accident",
+            "unfallort": "Place of accident",
+            "unfallgegner": "Other party",
+            "kennzeichen_gegner": "Other party's licence plate",
+            "versicherung": "Other party's insurer",
+            "versicherungsnummer": "Policy no.",
+            "schadennummer": "Claim no.",
+            "gutachtennummer": "Appraisal no.",
+            "vorsteuerabzug": "Customer is entitled to deduct VAT"
+        },
+        "cancel": "Cancel",
+        "pdf": "PDF",
+        "print": "Print",
+        "printSuccess": "Assignment of claims sent to {name}",
+        "loadError": "The assignments of claims could not be loaded.",
+        "pdfError": "The assignment of claims could not be created.",
+        "printError": "The assignment of claims could not be printed.",
+        "deleteError": "The assignment of claims could not be deleted.",
+        "savedAnyway": "The details have been saved.",
+        "save": "Save",
+        "saved": "Assignment of claims saved",
+        "saveError": "The assignment of claims could not be saved.",
+        "otherCustomerName": "This entry was created for {name}. The form is made out to the customer of this order – please check the details.",
+        "otherCustomer": "This entry was created for another customer. The form is made out to the customer of this order – please check the details."
     }
 }

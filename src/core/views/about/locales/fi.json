@@ -3,6 +3,12 @@
         "title": "Tietoa OSERPista",
         "subtitle": "OpensourceERP – vapaa, avoin ja käytännöstä käytäntöön",
         "version": "Versio {version}",
+        "versionHint": "Jatkuva julkaisu: numero kasvaa jokaisen muutoksen myötä. Sama numero on asennuspakettien nimessä.",
+        "changelog": {
+            "title": "Uutta",
+            "all": "Näytä kaikki {count} versiota",
+            "less": "Näytä vähemmän"
+        },
         "history": {
             "title": "Näin OSERP syntyi",
             "roots": "OSERP ei syntynyt piirustuspöydällä vaan oikeiden yritysten arjessa. Työskentelimme vuosien ajan kivitendon parissa ja kirjoitimme siihen laajennuksia – CRM:n, LxCarsin autokorjaamoille sekä liitännät puhelinjärjestelmiin, sähköpostiin ja WhatsAppiin. Teimme tätä työtä mielellämme, jaoimme sen avoimesti ja helpotimme näin monen käyttäjän arkea – ja tunnemme olevamme osa tätä yhteisöä edelleen.",

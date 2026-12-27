@@ -261,7 +261,8 @@ CREATE TABLE crmti (
 DROP INDEX IF EXISTS crmti_unique_call_id_idx;
 
 -- Kürzt eine Telefonnummer von rechts auf n Stellen
--- (löst die 0049/+49/0-Präfix-Problematik beim Vergleich)
+-- (früher für den Nummernvergleich in SucheNummer; seit dem vollständigen
+-- Vergleich über telnummer_formen dort nicht mehr verwendet)
 CREATE OR REPLACE FUNCTION kuerze(integer, text)
     RETURNS text
     LANGUAGE plpgsql
@@ -278,50 +279,113 @@ AS $function$
     END;
 $function$;
 
+-- Landesvorwahl der Firma ohne + und ohne 00 (z. B. '49'); dieselbe Einstellung
+-- wie beim Abgleich der WhatsApp-Nummern.
+CREATE OR REPLACE FUNCTION telnummer_landesvorwahl()
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT COALESCE(NULLIF(regexp_replace(COALESCE((SELECT value FROM defaults_oserp WHERE key = 'whatsapp_country_code'), ''), '[^0-9]', '', 'g'), ''), '49');
+$function$;
+
+-- Bringt eine Telefonnummer in die internationale Form ohne + und ohne 00
+-- (Landesvorwahl + Nummer ohne führende 0), damit Nummern VOLLSTÄNDIG verglichen
+-- werden können:
+--   +49 3435 804000, 0049 3435 804000, 03435 804000  →  {493435804000}
+-- Steht weder + noch 0 davor, ist nicht erkennbar, ob die Landesvorwahl schon
+-- enthalten ist (WhatsApp liefert 49171…) oder nur die 0 fehlt (3435 804000);
+-- dann gelten beide Lesarten:
+--   3435 804000  →  {3435804000, 493435804000}
+-- Zwei Nummern sind gleich, wenn sich ihre Lesarten überschneiden (Operator &&).
+-- Ohne Ziffern: leeres Array, passt auf nichts.
+CREATE OR REPLACE FUNCTION telnummer_formen(nummer text, landesvorwahl text)
+    RETURNS text[]
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $function$
+    DECLARE
+        d text;
+    BEGIN
+        d := regexp_replace(regexp_replace(btrim(COALESCE(nummer, '')), '^\+', '00'), '[^0-9]', '', 'g');
+        IF d LIKE '00%' THEN
+            d := substr(d, 3);
+            IF d = '' THEN RETURN ARRAY[]::text[]; END IF;
+            RETURN ARRAY[d];
+        ELSIF d LIKE '0%' THEN
+            d := substr(d, 2);
+            IF d = '' THEN RETURN ARRAY[]::text[]; END IF;
+            RETURN ARRAY[landesvorwahl || d];
+        ELSIF d = '' THEN
+            RETURN ARRAY[]::text[];
+        END IF;
+        RETURN ARRAY[d, landesvorwahl || d];
+    END;
+$function$;
+
 -- Sucht zu einer eingehenden/ausgehenden Telefonnummer den passenden Namen.
 -- Durchsucht Kunden, Lieferanten, Kontakte sowie die zusätzlichen Nummern in den
--- JSON-Spalten von customer_ext und vendor_ext.
+-- JSON-Spalten von customer_ext und vendor_ext, in dieser Reihenfolge (rang).
 -- Rueckgabe: record (id, name, typ); typ = C=Kunde, V=Lieferant, K=Kontakt,
 -- Y=nicht numerisch, X=nicht gefunden. id=0 bei Y/X.
+--
+-- Verglichen wird die VOLLSTÄNDIGE Nummer (telnummer_formen). Die frühere Fassung
+-- schnitt die längere Nummer von links auf die Länge der kürzeren ab; dadurch
+-- galt 033435 804000 als Treffer für 03435 804000, und kurze gespeicherte
+-- Nummern passten auf fast jeden Anrufer.
 CREATE OR REPLACE FUNCTION suchenummer(text)
     RETURNS record
     LANGUAGE plpgsql
 AS $function$
     DECLARE
         telnum ALIAS FOR $1;
-        myname text;
         result record;
-        format text;
+        cc text;
+        formen text[];
     BEGIN
-        format := '99999999999999999';
         IF telnum !~ '[0-9]' THEN
             SELECT INTO result 0 AS id, telnum AS name, 'Y'::char AS typ;
             return result;
         END IF;
-        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT id, name, to_number(phone, format)::char(16) AS p, to_number(phone, format)::char(16) AS f, char_length(to_number(phone, format)::char(16)) AS l, char_length(to_number(phone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer WHERE phone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT id, name, to_number(fax, format)::char(16) AS p, to_number(fax, format)::char(16) AS f, char_length(to_number(fax, format)::char(16)) AS l, char_length(to_number(fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer WHERE fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        -- Zusätzliche Telefonnummern aus customer_ext (JSON-Array [{"label":..,"number":..}])
-        SELECT INTO result id, name::text, 'C'::char AS typ FROM (SELECT c.id AS id, c.name AS name, to_number(e.elem->>'number', format)::char(16) AS p, char_length(to_number(e.elem->>'number', format)::char(16)) AS l, char_length(to_number(telnum, format)::char(16)) AS lt FROM customer_ext ce JOIN customer c ON c.id = ce.customer_id CROSS JOIN LATERAL jsonb_array_elements(ce.phone_numbers) AS e(elem) WHERE jsonb_typeof(ce.phone_numbers) = 'array' AND (e.elem->>'number') ~ '[0-9]') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name AS name, 'V'::char AS typ FROM (SELECT id, name, to_number(phone, format)::char(16) AS p, to_number(phone, format)::char(16) AS f, char_length(to_number(phone, format)::char(16)) AS l, char_length(to_number(phone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor WHERE phone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;        SELECT INTO result id, name, 'V'::char AS typ FROM (SELECT id, name, to_number(fax, format)::char(16) AS p, to_number(fax, format)::char(16) AS f, char_length(to_number(fax, format)::char(16)) AS l, char_length(to_number(fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor WHERE fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        -- Zusätzliche Telefonnummern aus vendor_ext (JSON-Array [{"label":..,"number":..}])
-        SELECT INTO result id, name::text, 'V'::char AS typ FROM (SELECT v.id AS id, v.name AS name, to_number(e.elem->>'number', format)::char(16) AS p, char_length(to_number(e.elem->>'number', format)::char(16)) AS l, char_length(to_number(telnum, format)::char(16)) AS lt FROM vendor_ext ve JOIN vendor v ON v.id = ve.vendor_id CROSS JOIN LATERAL jsonb_array_elements(ve.phone_numbers) AS e(elem) WHERE jsonb_typeof(ve.phone_numbers) = 'array' AND (e.elem->>'number') ~ '[0-9]') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_phone1, format)::char(16) AS p, to_number(cp_phone1, format)::char(16) AS f, char_length(to_number(cp_phone1, format)::char(16)) AS l, char_length(to_number(cp_phone1, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_phone1 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_phone2, format)::char(16) AS p, to_number(cp_phone2, format)::char(16) AS f, char_length(to_number(cp_phone2, format)::char(16)) AS l, char_length(to_number(cp_phone2, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_phone2 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_mobile1, format)::char(16) AS p, to_number(cp_mobile1, format)::char(16) AS f, char_length(to_number(cp_mobile1, format)::char(16)) AS l, char_length(to_number(cp_mobile1, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_mobile1 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_mobile2, format)::char(16) AS p, to_number(cp_mobile2, format)::char(16) AS f, char_length(to_number(cp_mobile2, format)::char(16)) AS l, char_length(to_number(cp_mobile2, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_mobile2 !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_privatphone, format)::char(16) AS p, to_number(cp_privatphone, format)::char(16) AS f, char_length(to_number(cp_privatphone, format)::char(16)) AS l, char_length(to_number(cp_privatphone, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_privatphone !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
-        SELECT INTO result id, name, 'K'::char AS typ FROM (SELECT cp_id AS id, (cp_givenname||' '||cp_name)::text AS name, to_number(cp_fax, format)::char(16) AS p, to_number(cp_fax, format)::char(16) AS f, char_length(to_number(cp_fax, format)::char(16)) AS l, char_length(to_number(cp_fax, format)::char(16)) AS l1, char_length(to_number(telnum, format)::char(16)) AS lt FROM contacts WHERE cp_fax !='') AS xyz WHERE kuerze(lt,xyz.p) LIKE kuerze(l,to_number(telnum, format)::char(16))||'%';
-        IF result.name != '' THEN return result; END IF;
+        cc := telnummer_landesvorwahl();
+        formen := telnummer_formen(telnum, cc);
+        SELECT INTO result q.id, q.name, q.typ FROM (
+            SELECT  1 AS rang, id, name::text AS name, 'C'::char AS typ, phone AS nummer FROM customer WHERE phone ~ '[0-9]'
+            UNION ALL
+            SELECT  2, id, name::text, 'C'::char, fax FROM customer WHERE fax ~ '[0-9]'
+            UNION ALL
+            -- Zusätzliche Telefonnummern aus customer_ext (JSON-Array [{"label":..,"number":..}])
+            SELECT  3, c.id, c.name::text, 'C'::char, e.elem->>'number'
+              FROM customer_ext ce JOIN customer c ON c.id = ce.customer_id
+             CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(ce.phone_numbers) = 'array' THEN ce.phone_numbers ELSE '[]'::jsonb END) AS e(elem)
+             WHERE (e.elem->>'number') ~ '[0-9]'
+            UNION ALL
+            SELECT  4, id, name::text, 'V'::char, phone FROM vendor WHERE phone ~ '[0-9]'
+            UNION ALL
+            SELECT  5, id, name::text, 'V'::char, fax FROM vendor WHERE fax ~ '[0-9]'
+            UNION ALL
+            -- Zusätzliche Telefonnummern aus vendor_ext (JSON-Array [{"label":..,"number":..}])
+            SELECT  6, v.id, v.name::text, 'V'::char, e.elem->>'number'
+              FROM vendor_ext ve JOIN vendor v ON v.id = ve.vendor_id
+             CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(ve.phone_numbers) = 'array' THEN ve.phone_numbers ELSE '[]'::jsonb END) AS e(elem)
+             WHERE (e.elem->>'number') ~ '[0-9]'
+            UNION ALL
+            SELECT  7, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_phone1 FROM contacts WHERE cp_phone1 ~ '[0-9]'
+            UNION ALL
+            SELECT  8, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_phone2 FROM contacts WHERE cp_phone2 ~ '[0-9]'
+            UNION ALL
+            SELECT  9, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_mobile1 FROM contacts WHERE cp_mobile1 ~ '[0-9]'
+            UNION ALL
+            SELECT 10, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_mobile2 FROM contacts WHERE cp_mobile2 ~ '[0-9]'
+            UNION ALL
+            SELECT 11, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_privatphone FROM contacts WHERE cp_privatphone ~ '[0-9]'
+            UNION ALL
+            SELECT 12, cp_id, (cp_givenname||' '||cp_name)::text, 'K'::char, cp_fax FROM contacts WHERE cp_fax ~ '[0-9]'
+        ) AS q
+        WHERE q.name <> '' AND telnummer_formen(q.nummer, cc) && formen
+        ORDER BY q.rang, q.id
+        LIMIT 1;
+        IF FOUND THEN return result; END IF;
         SELECT INTO result 0 AS id, telnum AS name, 'X'::char AS typ;
         return result;
     END;
@@ -420,6 +484,424 @@ AS $BODY$
         END IF;
         return p_status;
     END;
+$BODY$;
+
+-- ============================================================================
+-- FEIERTAGE
+-- ============================================================================
+-- Gesetzliche Feiertage je Bundesland, übliche freie Tage zum Zuschalten und
+-- eigene Tage der Firma (Firmenkonfiguration → Telefon → Feiertage). Die
+-- Termine rechnet die Datenbank selbst aus, für jedes Jahr und ohne Netz —
+-- so kann auch die Telefonanlage bei jedem Anruf danach fragen.
+--
+-- Reihenfolge beachten: Dieser Block steht vor der Telefonie, weil deren
+-- Funktionen is_holiday() aufrufen.
+
+CREATE TABLE IF NOT EXISTS holiday_region (
+    code text NOT NULL,
+    name text NOT NULL,
+    CONSTRAINT holiday_region_pkey PRIMARY KEY (code)
+);
+
+COMMENT ON TABLE holiday_region IS 'Bundesländer mit eigenen gesetzlichen Feiertagen';
+COMMENT ON COLUMN holiday_region.code IS 'Kürzel nach ISO 3166-2 ohne Landesteil, etwa BB';
+COMMENT ON COLUMN holiday_region.name IS 'Name, wie ihn zipcode_location_oserp.bundesland führt';
+
+INSERT INTO holiday_region (code, name) VALUES
+    ('BW', 'Baden-Württemberg'), ('BY', 'Bayern'), ('BE', 'Berlin'), ('BB', 'Brandenburg'),
+    ('HB', 'Bremen'), ('HH', 'Hamburg'), ('HE', 'Hessen'), ('MV', 'Mecklenburg-Vorpommern'),
+    ('NI', 'Niedersachsen'), ('NW', 'Nordrhein-Westfalen'), ('RP', 'Rheinland-Pfalz'), ('SL', 'Saarland'),
+    ('SN', 'Sachsen'), ('ST', 'Sachsen-Anhalt'), ('SH', 'Schleswig-Holstein'), ('TH', 'Thüringen')
+ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name;
+
+CREATE TABLE IF NOT EXISTS holiday_rule (
+    id            integer NOT NULL GENERATED ALWAYS AS IDENTITY,
+    key           text,
+    name          text NOT NULL,
+    month         smallint CHECK (month BETWEEN 1 AND 12),
+    day           smallint CHECK (day BETWEEN 1 AND 31),
+    weekday       smallint CHECK (weekday BETWEEN 1 AND 7),
+    easter_offset smallint,
+    only_year     smallint,
+    year_from     smallint,
+    year_until    smallint,
+    regions       text[],
+    legal         boolean NOT NULL DEFAULT true,
+    active        boolean,
+    itime         timestamp without time zone NOT NULL DEFAULT now(),
+    mtime         timestamp without time zone,
+    CONSTRAINT holiday_rule_pkey PRIMARY KEY (id),
+    CONSTRAINT holiday_rule_key_key UNIQUE (key),
+    CONSTRAINT holiday_rule_source_check CHECK (
+        (easter_offset IS NOT NULL AND month IS NULL AND day IS NULL AND weekday IS NULL)
+        OR (easter_offset IS NULL AND month IS NOT NULL AND day IS NOT NULL)),
+    CONSTRAINT holiday_rule_day_in_month_check CHECK (
+        day <= CASE WHEN month = 2 THEN 29 WHEN month IN (4, 6, 9, 11) THEN 30 ELSE 31 END)
+);
+
+COMMENT ON TABLE holiday_rule IS 'Feiertage als Regeln: mitgelieferte (key gesetzt) und eigene Tage der Firma (key leer)';
+COMMENT ON COLUMN holiday_rule.key IS 'Fester Schlüssel einer mitgelieferten Regel; NULL = eigener Tag der Firma';
+COMMENT ON COLUMN holiday_rule.month IS 'Fester Tag: Monat';
+COMMENT ON COLUMN holiday_rule.day IS 'Fester Tag: Tag im Monat';
+COMMENT ON COLUMN holiday_rule.weekday IS 'Zusammen mit month und day: der letzte solche Wochentag (1 = Montag … 7 = Sonntag) am oder vor diesem Datum';
+COMMENT ON COLUMN holiday_rule.easter_offset IS 'Beweglicher Tag: Abstand zum Ostersonntag in Tagen (statt month und day)';
+COMMENT ON COLUMN holiday_rule.only_year IS 'Einmaliger Tag nur in diesem Jahr; NULL = jedes Jahr';
+COMMENT ON COLUMN holiday_rule.year_from IS 'Erstes Jahr, in dem die Regel gilt; NULL = ohne Beginn';
+COMMENT ON COLUMN holiday_rule.year_until IS 'Letztes Jahr, in dem die Regel gilt; NULL = ohne Ende';
+COMMENT ON COLUMN holiday_rule.regions IS 'Kürzel der Bundesländer (holiday_region.code), in denen die Regel gilt; NULL = bundesweit';
+COMMENT ON COLUMN holiday_rule.legal IS 'Gesetzlicher Feiertag im ganzen Land bzw. Bundesland; false = üblicher freier Tag, nur in Teilen des Bundeslands oder eigener Tag';
+COMMENT ON COLUMN holiday_rule.active IS 'Wahl der Firma: zählt der Tag als Feiertag; NULL = Vorgabe (gesetzliche gelten, übrige nicht)';
+
+-- Mitgelieferte Regeln; regions leer = bundesweit. Heiligabend und Silvester
+-- sind keine gesetzlichen Feiertage, zählen aber von Anfang an mit (active),
+-- weil die meisten Betriebe dann geschlossen haben. Die Wahl der Firma (active)
+-- bleibt bei jedem Update stehen; geschrieben wird nur, was sich geändert hat.
+-- Jede Zeile braucht einen eigenen Schlüssel, auch wenn derselbe Tag in zwei
+-- Ländergruppen seit verschiedenen Jahren gilt.
+INSERT INTO holiday_rule (key, name, month, day, weekday, easter_offset, only_year, year_from, regions, legal, active) VALUES
+    ('new_year', 'Neujahr', 1, 1, NULL, NULL, NULL, NULL, NULL, true, NULL),
+    ('epiphany', 'Heilige Drei Könige', 1, 6, NULL, NULL, NULL, NULL, '{BW,BY,ST}', true, NULL),
+    ('womens_day_be', 'Internationaler Frauentag', 3, 8, NULL, NULL, NULL, 2019, '{BE}', true, NULL),
+    ('womens_day_mv', 'Internationaler Frauentag', 3, 8, NULL, NULL, NULL, 2023, '{MV}', true, NULL),
+    ('good_friday', 'Karfreitag', NULL, NULL, NULL, -2, NULL, NULL, NULL, true, NULL),
+    ('easter_sunday', 'Ostersonntag', NULL, NULL, NULL, 0, NULL, NULL, '{BB}', true, NULL),
+    ('easter_monday', 'Ostermontag', NULL, NULL, NULL, 1, NULL, NULL, NULL, true, NULL),
+    ('labour_day', 'Tag der Arbeit', 5, 1, NULL, NULL, NULL, NULL, NULL, true, NULL),
+    ('liberation_day_2025', 'Tag der Befreiung', 5, 8, NULL, NULL, 2025, NULL, '{BE}', true, NULL),
+    ('ascension_day', 'Christi Himmelfahrt', NULL, NULL, NULL, 39, NULL, NULL, NULL, true, NULL),
+    ('whit_sunday', 'Pfingstsonntag', NULL, NULL, NULL, 49, NULL, NULL, '{BB}', true, NULL),
+    ('whit_monday', 'Pfingstmontag', NULL, NULL, NULL, 50, NULL, NULL, NULL, true, NULL),
+    ('corpus_christi', 'Fronleichnam', NULL, NULL, NULL, 60, NULL, NULL, '{BW,BY,HE,NW,RP,SL}', true, NULL),
+    ('uprising_day_2028', 'Jahrestag des Volksaufstands von 1953', 6, 17, NULL, NULL, 2028, NULL, '{BE}', true, NULL),
+    ('assumption_day', 'Mariä Himmelfahrt', 8, 15, NULL, NULL, NULL, NULL, '{SL}', true, NULL),
+    ('world_childrens_day', 'Weltkindertag', 9, 20, NULL, NULL, NULL, 2019, '{TH}', true, NULL),
+    ('german_unity_day', 'Tag der Deutschen Einheit', 10, 3, NULL, NULL, NULL, NULL, NULL, true, NULL),
+    ('reformation_day', 'Reformationstag', 10, 31, NULL, NULL, NULL, NULL, '{BB,MV,SN,ST,TH}', true, NULL),
+    ('reformation_day_north', 'Reformationstag', 10, 31, NULL, NULL, NULL, 2018, '{HB,HH,NI,SH}', true, NULL),
+    ('all_saints_day', 'Allerheiligen', 11, 1, NULL, NULL, NULL, NULL, '{BW,BY,NW,RP,SL}', true, NULL),
+    ('repentance_day', 'Buß- und Bettag', 11, 22, 3, NULL, NULL, NULL, '{SN}', true, NULL),
+    ('christmas_day', '1. Weihnachtstag', 12, 25, NULL, NULL, NULL, NULL, NULL, true, NULL),
+    ('boxing_day', '2. Weihnachtstag', 12, 26, NULL, NULL, NULL, NULL, NULL, true, NULL),
+    ('carnival_monday', 'Rosenmontag', NULL, NULL, NULL, -48, NULL, NULL, NULL, false, NULL),
+    ('shrove_tuesday', 'Faschingsdienstag', NULL, NULL, NULL, -47, NULL, NULL, NULL, false, NULL),
+    ('corpus_christi_local', 'Fronleichnam', NULL, NULL, NULL, 60, NULL, NULL, '{SN,TH}', false, NULL),
+    ('augsburg_peace_festival', 'Augsburger Friedensfest', 8, 8, NULL, NULL, NULL, NULL, '{BY}', false, NULL),
+    ('assumption_day_local', 'Mariä Himmelfahrt', 8, 15, NULL, NULL, NULL, NULL, '{BY}', false, NULL),
+    ('christmas_eve', 'Heiligabend', 12, 24, NULL, NULL, NULL, NULL, NULL, false, true),
+    ('new_years_eve', 'Silvester', 12, 31, NULL, NULL, NULL, NULL, NULL, false, true)
+ON CONFLICT (key) DO UPDATE
+   SET name = EXCLUDED.name, month = EXCLUDED.month, day = EXCLUDED.day, weekday = EXCLUDED.weekday,
+       easter_offset = EXCLUDED.easter_offset, only_year = EXCLUDED.only_year, year_from = EXCLUDED.year_from,
+       regions = EXCLUDED.regions, legal = EXCLUDED.legal, mtime = now()
+ WHERE (holiday_rule.name, holiday_rule.month, holiday_rule.day, holiday_rule.weekday, holiday_rule.easter_offset,
+        holiday_rule.only_year, holiday_rule.year_from, holiday_rule.regions, holiday_rule.legal)
+       IS DISTINCT FROM
+       (EXCLUDED.name, EXCLUDED.month, EXCLUDED.day, EXCLUDED.weekday, EXCLUDED.easter_offset,
+        EXCLUDED.only_year, EXCLUDED.year_from, EXCLUDED.regions, EXCLUDED.legal);
+
+-- Ostersonntag eines Jahres im gregorianischen Kalender (Verfahren nach
+-- Meeus/Jones/Butcher, nur ganzzahlige Rechnung)
+CREATE OR REPLACE FUNCTION easter_sunday(p_year integer)
+    RETURNS date
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $BODY$
+DECLARE
+    a integer := p_year % 19;
+    b integer := p_year / 100;
+    c integer := p_year % 100;
+    d integer := b / 4;
+    e integer := b % 4;
+    f integer := (b + 8) / 25;
+    g integer := (b - f + 1) / 3;
+    h integer := (19 * a + b - d - g + 15) % 30;
+    i integer := c / 4;
+    k integer := c % 4;
+    l integer := (32 + 2 * e + 2 * i - h - k) % 7;
+    m integer := (a + 11 * h + 22 * l) / 451;
+BEGIN
+    RETURN make_date(p_year, (h + l - 7 * m + 114) / 31, (h + l - 7 * m + 114) % 31 + 1);
+END;
+$BODY$;
+
+-- Der Tag, auf den eine Regel in einem Jahr fällt; NULL, wenn sie in dem Jahr
+-- nicht gilt oder es den Tag dort nicht gibt (29. Februar). Wirft nie einen
+-- Fehler: die Telefonanlage fragt bei jedem Anruf danach.
+CREATE OR REPLACE FUNCTION holiday_rule_day(p_rule holiday_rule, p_year integer)
+    RETURNS date
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $BODY$
+DECLARE
+    fixed date;
+BEGIN
+    IF p_year IS NULL OR p_year NOT BETWEEN 1583 AND 9999
+       OR p_rule.only_year <> p_year OR p_year < p_rule.year_from OR p_year > p_rule.year_until THEN
+        RETURN NULL;
+    END IF;
+    IF p_rule.easter_offset IS NOT NULL THEN
+        RETURN easter_sunday(p_year) + p_rule.easter_offset;
+    END IF;
+    IF p_rule.month IS NULL OR p_rule.day IS NULL OR p_rule.month NOT BETWEEN 1 AND 12 OR p_rule.day < 1
+       OR p_rule.day > extract(day FROM make_date(p_year, p_rule.month, 1) + interval '1 month' - interval '1 day') THEN
+        RETURN NULL;
+    END IF;
+    fixed := make_date(p_year, p_rule.month, p_rule.day);
+    IF p_rule.weekday IS NULL THEN
+        RETURN fixed;
+    END IF;
+    RETURN fixed - (extract(isodow FROM fixed)::integer - p_rule.weekday + 7) % 7;
+END;
+$BODY$;
+
+-- Bundesland zu einer Postleitzahl. Liegt sie in mehreren Bundesländern oder
+-- ist sie unbekannt, kommt NULL — raten wäre schlimmer als nachfragen. Der
+-- Vergleich als character(5) nutzt den Index zipcode_location_oserp_plz_idx.
+CREATE OR REPLACE FUNCTION holiday_region_of_zipcode(p_zipcode text)
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT min(r.code)
+      FROM zipcode_location_oserp z
+      JOIN holiday_region r ON r.name = btrim(z.bundesland)
+     WHERE length(btrim(p_zipcode)) = 5
+       AND z.plz = CAST(btrim(p_zipcode) AS character(5))
+    HAVING count(DISTINCT r.code) = 1
+$BODY$;
+
+-- Bundesland der Firma für die Feiertage: die Wahl aus der Firmenkonfiguration
+-- (defaults_oserp.holiday_region: Kürzel oder none = nur eigene Tage), sonst
+-- das Bundesland der Firmenanschrift. NULL = unbekannt, dann gelten nur die
+-- bundesweiten Feiertage. Die Postleitzahl wird über to_jsonb gelesen, damit
+-- die Funktion auch in einer Datenbank ohne diese Spalte angelegt werden kann.
+CREATE OR REPLACE FUNCTION company_holiday_region()
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE(
+        (SELECT c.region
+           FROM (SELECT btrim(value) AS region FROM defaults_oserp WHERE key = 'holiday_region') c
+          WHERE c.region = 'none' OR EXISTS (SELECT 1 FROM holiday_region r WHERE r.code = c.region)),
+        holiday_region_of_zipcode((SELECT to_jsonb(d) ->> 'address_zipcode' FROM defaults d LIMIT 1)))
+$BODY$;
+
+-- Die Feiertage eines Zeitraums: gesetzliche des Bundeslands, zugeschaltete
+-- und eigene Tage. Abgeschaltete Regeln fehlen. p_region: Kürzel, none = nur
+-- eigene Tage, NULL = Bundesland unbekannt (nur bundesweite und eigene Tage).
+-- Das Bundesland steht in einer eigenen Unterabfrage (OFFSET 0), damit es je
+-- Aufruf einmal ermittelt wird und nicht für jede Regel neu.
+CREATE OR REPLACE FUNCTION holidays(
+    p_from   date,
+    p_until  date,
+    p_region text DEFAULT company_holiday_region())
+    RETURNS TABLE (day date, id integer, key text, name text, legal boolean)
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT d.day, r.id, r.key, r.name, r.legal
+      FROM (SELECT p_region AS code OFFSET 0) region
+     CROSS JOIN holiday_rule r
+     CROSS JOIN generate_series(extract(year FROM p_from)::integer, extract(year FROM p_until)::integer) AS y(year)
+     CROSS JOIN LATERAL (SELECT holiday_rule_day(r, y.year) AS day) d
+     WHERE COALESCE(r.active, r.legal)
+       AND (r.key IS NULL
+            OR (region.code IS DISTINCT FROM 'none' AND (r.regions IS NULL OR region.code = ANY (r.regions))))
+       AND d.day BETWEEN p_from AND p_until
+$BODY$;
+
+-- Ist der Tag ein Feiertag der Firma? Fragt die Telefonanlage bei jedem Anruf
+-- (phone_forwarding_current): ein Fehler in den Feiertagen darf deshalb keine
+-- Weiterleitung kippen und zählt als „kein Feiertag".
+CREATE OR REPLACE FUNCTION is_holiday(p_day date)
+    RETURNS boolean
+    LANGUAGE plpgsql
+    STABLE
+AS $BODY$
+BEGIN
+    RETURN EXISTS (SELECT 1 FROM holidays(p_day, p_day));
+EXCEPTION WHEN OTHERS THEN
+    RETURN false;
+END;
+$BODY$;
+
+-- Name des Feiertags an einem Tag; NULL = kein Feiertag
+CREATE OR REPLACE FUNCTION holiday_name(p_day date)
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT string_agg(h.name, ' / ' ORDER BY h.legal DESC, h.name) FROM holidays(p_day, p_day) h
+$BODY$;
+
+-- ============================================================================
+-- TELEFONIE: ZEITGESTEUERTE RUFWEITERLEITUNG
+-- ============================================================================
+-- Regeln aus Firmenkonfiguration → Telefon. Die Telefonanlage fragt bei jedem
+-- eingehenden Anruf über CallLine() ab, was gerade gilt — eine
+-- geänderte Regel wirkt deshalb sofort, ohne die Telefonanlage neu zu laden.
+
+CREATE TABLE phone_forwarding (
+    id            integer NOT NULL GENERATED ALWAYS AS IDENTITY,
+    description   text,
+    line          text,
+    weekdays      integer[] NOT NULL DEFAULT '{1,2,3,4,5,6,7}',
+    holidays      boolean NOT NULL DEFAULT false,
+    time_from     time without time zone,
+    time_to       time without time zone,
+    valid_from    date,
+    valid_until   date,
+    target_number text NOT NULL,
+    mode          text NOT NULL DEFAULT 'immediate' CHECK (mode IN ('immediate', 'parallel', 'no_answer')),
+    delay_seconds integer NOT NULL DEFAULT 20 CHECK (delay_seconds BETWEEN 5 AND 120),
+    active        boolean NOT NULL DEFAULT true,
+    itime         timestamp without time zone NOT NULL DEFAULT now(),
+    mtime         timestamp without time zone,
+    CONSTRAINT phone_forwarding_pkey PRIMARY KEY (id)
+);
+
+COMMENT ON TABLE phone_forwarding IS 'Zeitgesteuerte Rufweiterleitung eingehender Anrufe (Firmenkonfiguration → Telefon)';
+COMMENT ON COLUMN phone_forwarding.description IS 'Frei gewählte Bezeichnung der Regel';
+COMMENT ON COLUMN phone_forwarding.line IS 'Leitung, wie sie die Telefonanlage bei CallIn nennt (crmti_dst); NULL = alle Leitungen';
+COMMENT ON COLUMN phone_forwarding.weekdays IS 'Wochentage nach ISO: 1 = Montag … 7 = Sonntag; bei Regeln über Mitternacht zählt der Tag des Beginns. Leer, wenn die Regel nur an Feiertagen gilt';
+COMMENT ON COLUMN phone_forwarding.holidays IS 'Gilt außerdem an jedem Feiertag (is_holiday), auch wenn dessen Wochentag nicht gewählt ist';
+COMMENT ON COLUMN phone_forwarding.time_from IS 'Beginn; NULL oder gleich time_to = ganztägig';
+COMMENT ON COLUMN phone_forwarding.time_to IS 'Ende (ausschließlich); kleiner als time_from = bis zum nächsten Morgen';
+COMMENT ON COLUMN phone_forwarding.valid_from IS 'Erster Tag (Urlaub, Feiertage); NULL = ohne Beginn';
+COMMENT ON COLUMN phone_forwarding.valid_until IS 'Letzter Tag einschließlich; NULL = ohne Ende';
+COMMENT ON COLUMN phone_forwarding.target_number IS 'Zielrufnummer, wie eingegeben; gewählt werden nur die Ziffern (+ wird 00)';
+COMMENT ON COLUMN phone_forwarding.mode IS 'immediate = nur das Ziel klingelt, parallel = Ziel klingelt mit, no_answer = Ziel erst nach delay_seconds ohne Annahme';
+COMMENT ON COLUMN phone_forwarding.delay_seconds IS 'Sekunden, die bei no_answer zuerst nur die Telefone klingeln';
+
+-- Die Regel, die zu einem Zeitpunkt für eine Leitung gilt (höchstens eine Zeile).
+--
+-- Eine Regel passt, wenn ihr Wochentag gewählt ist ODER sie an Feiertagen gilt
+-- (holidays) und Feiertag ist. Feiertage kommen also hinzu: eine Regel ohne
+-- holidays läuft an einem Feiertag weiter wie an jedem anderen Tag dieses
+-- Wochentags. Bei Regeln über Mitternacht („22 bis 6 Uhr") zählt für Wochentag,
+-- Feiertag und Zeitraum der Tag des Beginns.
+--
+-- Passen mehrere, gewinnt: Regel mit Zeitraum (Urlaub) vor Dauerregel, dann am
+-- Feiertag die Regel mit holidays, dann die Regel für diese Leitung vor der
+-- Regel für alle Leitungen, dann die ältere.
+CREATE OR REPLACE FUNCTION phone_forwarding_current(
+    p_line text,
+    p_at   timestamp without time zone DEFAULT LOCALTIMESTAMP)
+    RETURNS SETOF phone_forwarding
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT f.*
+      FROM phone_forwarding f
+           -- Nach Mitternacht gehört eine Regel „22 bis 6 Uhr" noch zum Vortag
+     CROSS JOIN LATERAL (
+               SELECT CASE WHEN f.time_from > f.time_to AND p_at::time < f.time_to
+                           THEN p_at::date - 1
+                           ELSE p_at::date
+                      END AS day
+           ) d
+     CROSS JOIN LATERAL (
+               SELECT CASE WHEN f.holidays THEN is_holiday(d.day) ELSE false END AS today
+           ) holiday
+     WHERE f.active
+       AND (COALESCE(f.line, '') = '' OR lower(f.line) = lower(p_line))
+       AND (extract(isodow FROM d.day)::integer = ANY (f.weekdays) OR holiday.today)
+       AND (f.valid_from IS NULL OR d.day >= f.valid_from)
+       AND (f.valid_until IS NULL OR d.day <= f.valid_until)
+       AND (f.time_from IS NULL OR f.time_to IS NULL OR f.time_from = f.time_to
+            OR CASE WHEN f.time_from < f.time_to
+                    THEN p_at::time >= f.time_from AND p_at::time < f.time_to
+                    ELSE p_at::time >= f.time_from OR p_at::time < f.time_to
+               END)
+       AND f.target_number ~ '[0-9]'
+     ORDER BY (f.valid_from IS NULL AND f.valid_until IS NULL), NOT holiday.today, (COALESCE(f.line, '') = ''), f.id
+     LIMIT 1
+$BODY$;
+
+-- Einstellungen je Leitung aus Firmenkonfiguration → Telefon. Ohne Zeile oder
+-- mit leerem Feld gilt, was im Wählplan der Telefonanlage steht.
+CREATE TABLE phone_line (
+    line            text NOT NULL,
+    ring_seconds    integer CHECK (ring_seconds BETWEEN 5 AND 300),
+    announcement    text,
+    devices         text[],
+    voicemail       boolean NOT NULL DEFAULT false,
+    voicemail_email text,
+    itime           timestamp without time zone NOT NULL DEFAULT now(),
+    mtime           timestamp without time zone,
+    CONSTRAINT phone_line_pkey PRIMARY KEY (line)
+);
+
+COMMENT ON TABLE phone_line IS 'Einstellungen je Telefonleitung (Firmenkonfiguration → Telefon)';
+COMMENT ON COLUMN phone_line.line IS 'Leitung, wie sie die Telefonanlage bei CallIn nennt (crmti_dst)';
+COMMENT ON COLUMN phone_line.ring_seconds IS 'Klingeldauer in Sekunden; NULL = wie im Wählplan';
+COMMENT ON COLUMN phone_line.announcement IS 'Ansagetext des Anrufbeantworters, {name} = Name des Anrufers; NULL = Ansage aus dem Wählplan';
+COMMENT ON COLUMN phone_line.devices IS 'Telefone, die bei einem Anruf auf dieser Leitung klingeln (Namen der SIP-Zugänge); NULL = wie im Wählplan';
+COMMENT ON COLUMN phone_line.voicemail IS 'Anrufbeantworter der Telefonanlage nimmt den Anruf an, wenn niemand abhebt (Postfach phone_line_mailbox im Abschnitt oserp der voicemail.conf)';
+COMMENT ON COLUMN phone_line.voicemail_email IS 'Adresse, an die der Anrufbeantworter die Nachrichten schickt; steht so auch am Postfach in der Telefonanlage';
+
+-- Name des Postfachs einer Leitung in der Telefonanlage (voicemail.conf,
+-- Abschnitt oserp): der lesbare Name der Leitung und eine Prüfsumme aus
+-- Datenbank und Leitung. So bleibt er eindeutig, auch wenn zwei Leitungen sich
+-- nur in Sonderzeichen unterscheiden oder mehrere Firmen dieselbe Telefonanlage
+-- nutzen. Nur Kleinbuchstaben, Ziffern und Bindestrich, damit er gefahrlos im
+-- Wählplan und in der voicemail.conf stehen kann.
+CREATE OR REPLACE FUNCTION phone_line_mailbox(p_line text)
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE(NULLIF(btrim(left(lower(regexp_replace(btrim(p_line), '[^A-Za-z0-9]+', '-', 'g')), 24), '-'), ''), 'leitung')
+           || '-' || substr(md5(current_database() || '/' || lower(btrim(p_line))), 1, 8)
+$BODY$;
+
+-- Für die Telefonanlage (func_odbc ODBC_CALLLINE): alles, was sie zum Klingeln
+-- einer Leitung wissen muss, in einer Abfrage — immer genau eine Zeile.
+--   target_number, mode, delay_seconds: geltende Weiterleitung, sonst leer.
+--     Die Nummer besteht nur aus Ziffern, damit nichts anderes im Wählbefehl
+--     landen kann.
+--   ring_seconds: Klingeldauer der Leitung, leer = wie im Wählplan.
+--   announcement: fertiger Ansagetext. {name} wird der Name des Anrufers, den
+--     CallIn unter derselben Anruf-ID erkannt hat; bei unbekanntem Anrufer
+--     entfällt der Platzhalter. Anführungszeichen, Klammern aller Art,
+--     Rückstriche, Dollarzeichen und Zeilenumbrüche werden zu Leerzeichen: die
+--     Telefonanlage trennt die Werte und die Parameter des Ansageskripts an
+--     Kommas und zählt dabei Klammern mit — eine einzelne Klammer im Text ließe
+--     sonst die folgenden Werte verschwinden, ein Rückstrich am Ende ebenso.
+--   devices: die Telefone der Leitung als Wählziel (SIP/a&SIP/b), leer = wie
+--     im Wählplan. Nur Namen aus Buchstaben, Ziffern, - und _ kommen durch.
+--   mailbox: Postfach des Anrufbeantworters (phone_line_mailbox@oserp), leer =
+--     ausgeschaltet.
+-- Neue Spalten nur hinten anfügen: die Telefonanlage liest sie der Reihe nach.
+DROP FUNCTION IF EXISTS callline(text, text);
+CREATE OR REPLACE FUNCTION callline(p_line text, p_call_id text)
+    RETURNS TABLE (target_number text, mode text, delay_seconds integer, ring_seconds integer, announcement text, devices text, mailbox text)
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT regexp_replace(replace(f.target_number, '+', '00'), '[^0-9]', '', 'g'),
+           f.mode,
+           f.delay_seconds,
+           l.ring_seconds,
+           NULLIF(btrim(regexp_replace(regexp_replace(
+               translate(replace(l.announcement, '{name}', COALESCE(c.name, '')), E'"()[]{}$\\\r\n\t', '            '),
+               '\s+([.,!?;:])', '\1', 'g'), '\s{2,}', ' ', 'g')), ''),
+           (SELECT string_agg('SIP/' || d.name, '&' ORDER BY d.position)
+              FROM unnest(l.devices) WITH ORDINALITY AS d(name, position)
+             WHERE d.name ~ '^[A-Za-z0-9_-]+$'),
+           CASE WHEN l.voicemail THEN phone_line_mailbox(l.line) || '@oserp' END
+      FROM (SELECT 1) one
+      LEFT JOIN phone_forwarding_current(p_line) f ON true
+      LEFT JOIN phone_line l ON lower(l.line) = lower(p_line)
+      LEFT JOIN LATERAL (
+               SELECT t.crmti_src AS name
+                 FROM crmti t
+                WHERE t.unique_call_id = p_call_id AND t.crmti_direction = 'E' AND t.crmti_caller_id > 0
+                ORDER BY t.crmti_id DESC
+                LIMIT 1
+           ) c ON true
+     LIMIT 1
 $BODY$;
 
 -- ============================================================================
@@ -551,6 +1033,9 @@ CREATE TABLE zipcode_location_oserp
     bundesland text NOT NULL,
     CONSTRAINT zipcode_location_oserp_pkey PRIMARY KEY (id)
 );
+
+-- Suche nach Postleitzahl (Bundesland der Firma für die Feiertage: holiday_region_of_zipcode)
+CREATE INDEX IF NOT EXISTS zipcode_location_oserp_plz_idx ON zipcode_location_oserp (plz);
 
 -- PLZ-Zentroide (Koordinaten) fuer Entfernungsberechnung. Datenquelle: GeoNames
 -- (CC BY 4.0), aggregiert pro PLZ. Wird aus company_data/zipcode_geo_oserp.csv
@@ -1488,8 +1973,8 @@ CREATE TRIGGER trg_crmti_notify
 -- neuen Kunden/Lieferanten korrekt an.
 --
 -- Der Abgleich laeuft als EIN UPDATE ueber die unaufgeloesten Anrufe und
--- vergleicht nur mit den Nummern der NEW-Zeile (gleiche Suffix-Logik wie in
--- SucheNummer). Die fruehere Fassung rief SucheNummer fuer JEDEN offenen Anruf
+-- vergleicht nur mit den Nummern der NEW-Zeile (vollständiger Vergleich wie in
+-- SucheNummer, siehe telnummer_formen). Die fruehere Fassung rief SucheNummer fuer JEDEN offenen Anruf
 -- auf (12 Volltabellen-Scans je Aufruf) — bei ~180 offenen Anrufen rund 5 s
 -- pro Kundenspeicherung. Zusaetzlich feuern die Trigger per WHEN-Klausel nur,
 -- wenn sich phone/fax wirklich aendern: saveCV schreibt per UPSERT immer alle
@@ -1501,13 +1986,15 @@ CREATE OR REPLACE FUNCTION backfill_crmti_caller()
     LANGUAGE plpgsql
 AS $$
 DECLARE
-    fmt   CONSTANT text := '99999999999999999';
     typ   char(1) := CASE WHEN TG_TABLE_NAME = 'vendor' THEN 'V' ELSE 'C' END;
+    cc    text;
     nums  text[]  := ARRAY[]::text[];
     r     record;
 BEGIN
-    IF NEW.phone ~ '[0-9]' THEN nums := nums || to_number(NEW.phone, fmt)::char(16)::text; END IF;
-    IF NEW.fax   ~ '[0-9]' THEN nums := nums || to_number(NEW.fax,   fmt)::char(16)::text; END IF;
+    -- nums: alle Lesarten der Nummern dieser Zeile (siehe telnummer_formen)
+    cc := telnummer_landesvorwahl();
+    IF NEW.phone ~ '[0-9]' THEN nums := nums || telnummer_formen(NEW.phone, cc); END IF;
+    IF NEW.fax   ~ '[0-9]' THEN nums := nums || telnummer_formen(NEW.fax,   cc); END IF;
     IF cardinality(nums) = 0 THEN RETURN NEW; END IF;
 
     FOR r IN
@@ -1516,11 +2003,9 @@ BEGIN
                crmti_caller_typ = typ,
                crmti_src = CASE WHEN c.crmti_direction = 'E' THEN NEW.name ELSE c.crmti_src END,
                crmti_dst = CASE WHEN c.crmti_direction = 'A' THEN NEW.name ELSE c.crmti_dst END
-          FROM unnest(nums) AS n(p)
          WHERE (c.crmti_caller_typ IN ('X', 'Y') OR c.crmti_caller_id = 0 OR c.crmti_caller_id IS NULL)
            AND c.crmti_number ~ '[0-9]'
-           AND kuerze(char_length(to_number(c.crmti_number, fmt)::char(16)), n.p)
-               LIKE kuerze(char_length(n.p), to_number(c.crmti_number, fmt)::char(16)) || '%'
+           AND telnummer_formen(c.crmti_number, cc) && nums
         RETURNING c.crmti_id
     LOOP
         PERFORM pg_notify('crmti_change', json_build_object(
@@ -2333,6 +2818,7 @@ CREATE TABLE camera_zone (
     zone_key TEXT NOT NULL,
     color TEXT DEFAULT '#FF5722',
     coordinates JSONB,
+    purpose TEXT NOT NULL DEFAULT 'detect',
     itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
     mtime TIMESTAMP WITHOUT TIME ZONE,
     CONSTRAINT camera_zone_unique UNIQUE (camera_id, zone_key)
@@ -2342,6 +2828,7 @@ COMMENT ON TABLE camera_zone IS 'Überwachungszonen pro Kamera';
 COMMENT ON COLUMN camera_zone.name IS 'Anzeigename der Zone (z.B. Wareneingang)';
 COMMENT ON COLUMN camera_zone.zone_key IS 'Eindeutiger Schlüssel der Zone (Slug)';
 COMMENT ON COLUMN camera_zone.color IS 'Farbe für UI-Anzeige (Hex)';
+COMMENT ON COLUMN camera_zone.purpose IS 'Verwendung: detect = Überwachungszone (hat eine Kamera solche Zonen, zählen nur Objekte darin), alarm = Alarmbereich der Lichtautomatik (Person darin schaltet in der Alarmzeit das komplette Licht ein; grenzt die Überwachung nicht ein)';
 
 CREATE INDEX idx_camera_zone_camera_id ON camera_zone(camera_id);
 
@@ -2383,6 +2870,43 @@ CREATE INDEX idx_camera_event_started_at ON camera_event(started_at DESC);
 CREATE INDEX idx_camera_event_label ON camera_event(label);
 CREATE INDEX idx_camera_event_acknowledged ON camera_event(acknowledged) WHERE NOT acknowledged;
 
+CREATE TABLE camera_device (
+    id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL,
+    device_type TEXT NOT NULL DEFAULT 'shelly',
+    host TEXT NOT NULL,
+    channel SMALLINT NOT NULL DEFAULT 0,
+    pulse_ms INTEGER NOT NULL DEFAULT 300,
+    active BOOLEAN NOT NULL DEFAULT true,
+    kind TEXT NOT NULL DEFAULT 'pulse',
+    light_until TIMESTAMP WITHOUT TIME ZONE,
+    itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    mtime TIMESTAMP WITHOUT TIME ZONE
+);
+
+COMMENT ON TABLE camera_device IS 'Schaltgeräte (z.B. Shelly am Torantrieb), die eine Kamera-Regel oder ein Benutzer schalten kann';
+COMMENT ON COLUMN camera_device.name IS 'Anzeigename des Geräts (z.B. Tor A)';
+COMMENT ON COLUMN camera_device.device_type IS 'Geräteart: shelly (ab Generation 2, RPC-Schnittstelle), shelly_gen1 (Generation 1)';
+COMMENT ON COLUMN camera_device.host IS 'Adresse des Geräts im lokalen Netz (IP oder Hostname, optional mit Port)';
+COMMENT ON COLUMN camera_device.channel IS 'Schaltkanal am Gerät (0 = erster Ausgang)';
+COMMENT ON COLUMN camera_device.pulse_ms IS 'Impulsdauer in Millisekunden: der Ausgang schaltet ein und fällt danach von selbst ab (0 = dauerhaft einschalten)';
+COMMENT ON COLUMN camera_device.active IS 'Gerät aktiv/inaktiv (inaktive Geräte werden nie geschaltet)';
+COMMENT ON COLUMN camera_device.kind IS 'Art: pulse = Impuls (z.B. Torantrieb, schaltet nur per Regel oder von Hand), light = Licht (schaltet die Lichtautomatik für camera_light_minutes ein)';
+COMMENT ON COLUMN camera_device.light_until IS 'Lichtautomatik: bis zu diesem Zeitpunkt ist das Licht eingeschaltet worden (NULL oder vergangen = die Automatik hält es gerade nicht an)';
+
+CREATE TABLE camera_light_camera (
+    device_id INTEGER NOT NULL REFERENCES camera_device(id) ON DELETE CASCADE,
+    camera_id INTEGER NOT NULL REFERENCES camera(id) ON DELETE CASCADE,
+    itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
+    CONSTRAINT camera_light_camera_pkey PRIMARY KEY (device_id, camera_id)
+);
+
+COMMENT ON TABLE camera_light_camera IS 'Lichtautomatik: welche Kameras den Raum eines Lichts sehen. Erkennt eine dieser Kameras eine Person, geht dieses Licht an (in der Alarmzeit alle Lichter)';
+COMMENT ON COLUMN camera_light_camera.device_id IS 'Licht (camera_device mit kind = light)';
+COMMENT ON COLUMN camera_light_camera.camera_id IS 'Kamera, die den Raum dieses Lichts sieht';
+
+CREATE INDEX idx_camera_light_camera_camera_id ON camera_light_camera(camera_id);
+
 CREATE TABLE camera_rule (
     id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name TEXT NOT NULL,
@@ -2399,6 +2923,9 @@ CREATE TABLE camera_rule (
     cooldown_seconds INTEGER NOT NULL DEFAULT 300,
     last_triggered_at TIMESTAMP WITHOUT TIME ZONE,
     trigger_count INTEGER NOT NULL DEFAULT 0,
+    device_id INTEGER REFERENCES camera_device(id) ON DELETE SET NULL,
+    business_hours BOOLEAN NOT NULL DEFAULT false,
+    debug_until TIMESTAMP WITHOUT TIME ZONE,
     itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW(),
     mtime TIMESTAMP WITHOUT TIME ZONE
 );
@@ -2407,17 +2934,325 @@ COMMENT ON TABLE camera_rule IS 'Alarmregeln: wann und wie bei Kamera-Events rea
 COMMENT ON COLUMN camera_rule.name IS 'Regelname (z.B. Lager nachts - Person)';
 COMMENT ON COLUMN camera_rule.camera_id IS 'Kamera (NULL = alle Kameras)';
 COMMENT ON COLUMN camera_rule.zone_id IS 'Zone (NULL = alle Zonen der Kamera)';
-COMMENT ON COLUMN camera_rule.labels IS 'Erkannte Objekte die triggern (z.B. {person,car})';
+COMMENT ON COLUMN camera_rule.labels IS 'Erkannte Objekte die triggern (z.B. {person,car}); headlight_flash = Fahrzeug gibt zweimal Lichthupe';
 COMMENT ON COLUMN camera_rule.time_from IS 'Zeitfenster Beginn (NULL = immer)';
 COMMENT ON COLUMN camera_rule.time_to IS 'Zeitfenster Ende';
 COMMENT ON COLUMN camera_rule.days_of_week IS 'Wochentage (0=So, 1=Mo, ..., 6=Sa)';
 COMMENT ON COLUMN camera_rule.min_score IS 'Mindest-Erkennungsgenauigkeit';
-COMMENT ON COLUMN camera_rule.action IS 'Aktion: notify, whatsapp, email, log';
+COMMENT ON COLUMN camera_rule.action IS 'Aktion: notify, whatsapp, email, log, switch_device (Schaltgerät aus device_id schalten)';
 COMMENT ON COLUMN camera_rule.action_config IS 'JSON-Konfiguration für die Aktion (z.B. {"phone": "+49...", "message": "..."})';
 COMMENT ON COLUMN camera_rule.active IS 'Regel aktiv/inaktiv';
 COMMENT ON COLUMN camera_rule.cooldown_seconds IS 'Mindestabstand zwischen zwei Auslösungen (Sekunden)';
 COMMENT ON COLUMN camera_rule.last_triggered_at IS 'Letzter Auslösezeitpunkt (für Cooldown)';
 COMMENT ON COLUMN camera_rule.trigger_count IS 'Anzahl der bisherigen Auslösungen';
+COMMENT ON COLUMN camera_rule.device_id IS 'Schaltgerät für die Aktion switch_device (z.B. Torantrieb)';
+COMMENT ON COLUMN camera_rule.business_hours IS 'Statt time_from/time_to gilt die Arbeitszeit der Firma (company_business_hours) an den Tagen aus days_of_week, nicht an Feiertagen (is_holiday)';
+COMMENT ON COLUMN camera_rule.debug_until IS 'Testbetrieb: bis zu diesem Zeitpunkt gilt die Regel immer, Wochentage, Uhrzeiten und Feiertage zählen nicht; NULL = aus';
+
+CREATE TABLE camera_device_log (
+    id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    device_id INTEGER REFERENCES camera_device(id) ON DELETE SET NULL,
+    device_name TEXT NOT NULL,
+    source TEXT NOT NULL,
+    rule_id INTEGER REFERENCES camera_rule(id) ON DELETE SET NULL,
+    event_id TEXT,
+    employee_id INTEGER,
+    success BOOLEAN NOT NULL,
+    message TEXT,
+    itime TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+);
+
+COMMENT ON TABLE camera_device_log IS 'Protokoll: wann welches Schaltgerät wodurch geschaltet wurde (Regel oder Benutzer)';
+COMMENT ON COLUMN camera_device_log.device_name IS 'Name des Geräts zum Zeitpunkt des Schaltens (bleibt lesbar, wenn das Gerät gelöscht wird)';
+COMMENT ON COLUMN camera_device_log.source IS 'Auslöser: rule (Kamera-Regel), manual (Benutzer in der Oberfläche) oder light (Lichtautomatik)';
+COMMENT ON COLUMN camera_device_log.rule_id IS 'Auslösende Regel (nur bei source = rule)';
+COMMENT ON COLUMN camera_device_log.event_id IS 'Kamera-Ereignis, das die Regel oder die Lichtautomatik ausgelöst hat (camera_event.event_id)';
+COMMENT ON COLUMN camera_device_log.employee_id IS 'Benutzer, der von Hand geschaltet hat (nur bei source = manual)';
+COMMENT ON COLUMN camera_device_log.success IS 'Gerät hat den Schaltbefehl angenommen';
+COMMENT ON COLUMN camera_device_log.message IS 'Antwort des Geräts oder Fehlertext';
+
+CREATE INDEX idx_camera_device_log_device_id ON camera_device_log(device_id);
+CREATE INDEX idx_camera_device_log_itime ON camera_device_log(itime DESC);
+
+-- Arbeitszeit der Firma aus der Konfiguration (lxcars_arbeitsbeginn, lxcars_arbeitsende).
+-- Fehlt ein Wert oder ist er keine Uhrzeit, gilt die Vorgabe der Konfiguration: 08:00 bis 17:00.
+CREATE OR REPLACE FUNCTION company_business_hours()
+    RETURNS TABLE (time_from time, time_to time)
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'lxcars_arbeitsbeginn' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '08:00'),
+           COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'lxcars_arbeitsende' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '17:00')
+$BODY$;
+
+-- Warum eine Kamera-Regel zu einem Zeitpunkt nicht gilt; NULL = sie gilt.
+-- weekday = Wochentag nicht gewählt, holiday = Feiertag, business_hours = außerhalb der
+-- Arbeitszeit, time_window = außerhalb der eigenen Uhrzeiten. Im Testbetrieb
+-- (debug_until) gilt die Regel immer. Ein Zeitfenster über Mitternacht (22:00 bis 06:00)
+-- gilt von der ersten Uhrzeit bis Mitternacht und von Mitternacht bis zur zweiten.
+CREATE OR REPLACE FUNCTION camera_rule_block_reason(p_rule camera_rule, p_now timestamp DEFAULT LOCALTIMESTAMP)
+    RETURNS text
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT CASE
+        WHEN p_rule.debug_until > p_now THEN NULL
+        WHEN cardinality(p_rule.days_of_week) > 0
+             AND NOT (EXTRACT(DOW FROM p_now)::int = ANY (p_rule.days_of_week)) THEN 'weekday'
+        WHEN p_rule.business_hours AND is_holiday(p_now::date) THEN 'holiday'
+        WHEN p_rule.business_hours AND NOT w.in_business THEN 'business_hours'
+        WHEN NOT p_rule.business_hours AND p_rule.time_from IS NOT NULL AND p_rule.time_to IS NOT NULL
+             AND NOT CASE WHEN p_rule.time_from <= p_rule.time_to
+                          THEN w.t BETWEEN p_rule.time_from AND p_rule.time_to
+                          ELSE w.t >= p_rule.time_from OR w.t <= p_rule.time_to END THEN 'time_window'
+    END
+    FROM (SELECT t.t, CASE WHEN b.time_from <= b.time_to
+                           THEN t.t BETWEEN b.time_from AND b.time_to
+                           ELSE t.t >= b.time_from OR t.t <= b.time_to END AS in_business
+            FROM (SELECT date_trunc('second', p_now)::time AS t) t
+           CROSS JOIN company_business_hours() b) w
+$BODY$;
+
+-- Eine Regel beanspruchen: prüft, ob sie jetzt gilt und ob ihre Wartezeit abgelaufen ist,
+-- und vermerkt die Auslösung. Rückgabe ok oder der Grund, warum nicht (inactive, cooldown
+-- oder ein Wert aus camera_rule_block_reason). Gilt eine Schaltregel wegen der Zeit nicht,
+-- steht das im Schaltprotokoll: sonst bliebe offen, warum das Tor trotz Lichthupe zu blieb.
+CREATE OR REPLACE FUNCTION camera_rule_claim(p_rule_id integer, p_event_id text DEFAULT NULL)
+    RETURNS text
+    LANGUAGE plpgsql
+AS $BODY$
+DECLARE
+    v_rule camera_rule;
+    v_reason text;
+BEGIN
+    SELECT * INTO v_rule FROM camera_rule WHERE id = p_rule_id FOR UPDATE;
+    IF NOT FOUND OR NOT v_rule.active THEN
+        RETURN 'inactive';
+    END IF;
+
+    v_reason := camera_rule_block_reason(v_rule, LOCALTIMESTAMP);
+    IF v_reason IS NULL
+       AND v_rule.last_triggered_at + v_rule.cooldown_seconds * INTERVAL '1 second' > LOCALTIMESTAMP THEN
+        v_reason := 'cooldown';
+    END IF;
+
+    IF v_reason IS NULL THEN
+        UPDATE camera_rule SET last_triggered_at = LOCALTIMESTAMP, trigger_count = trigger_count + 1
+         WHERE id = p_rule_id;
+        RETURN 'ok';
+    END IF;
+
+    IF v_rule.action = 'switch_device' AND v_reason <> 'cooldown' THEN
+        INSERT INTO camera_device_log (device_id, device_name, source, rule_id, event_id, success, message, itime)
+        SELECT d.id, d.name, 'rule', v_rule.id, p_event_id, false,
+               'Nicht geschaltet: ' || CASE v_reason
+                   WHEN 'weekday' THEN 'an diesem Wochentag gilt die Regel nicht'
+                   WHEN 'holiday' THEN 'Feiertag (' || COALESCE(holiday_name(CURRENT_DATE), '') || ')'
+                   WHEN 'business_hours' THEN 'außerhalb der Arbeitszeit (' || to_char(b.time_from, 'HH24:MI') || ' bis ' || to_char(b.time_to, 'HH24:MI') || ' Uhr)'
+                   ELSE 'außerhalb des Zeitfensters der Regel (' || to_char(v_rule.time_from, 'HH24:MI') || ' bis ' || to_char(v_rule.time_to, 'HH24:MI') || ' Uhr)'
+               END,
+               clock_timestamp()
+          FROM camera_device d
+         CROSS JOIN company_business_hours() b
+         WHERE d.id = v_rule.device_id;
+    END IF;
+    RETURN v_reason;
+END;
+$BODY$;
+
+-- ----------------------------------------------------------------------------
+-- LICHTAUTOMATIK: Licht bei erkannter Person, Alarmzeit
+-- ----------------------------------------------------------------------------
+-- Erkennt eine Kamera eine Person, geht das Licht des Raums für camera_light_minutes
+-- an. In der Alarmzeit gehen alle Lichter an, auch wenn die Person draußen in einem
+-- Alarmbereich (camera_zone.purpose = alarm) steht. Geschaltet wird von
+-- backend/cli/camera-light.php, das der Kamera-Monitor aufruft.
+
+-- Alarmzeit der Firma aus der Konfiguration (camera_alarm_from, camera_alarm_to).
+-- Fehlt ein Wert oder ist er keine Uhrzeit, gilt die Vorgabe 21:00 bis 05:00.
+-- Zwei gleiche Uhrzeiten bedeuten: keine Alarmzeit.
+CREATE OR REPLACE FUNCTION camera_alarm_time()
+    RETURNS TABLE (time_from time, time_to time)
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'camera_alarm_from' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '21:00'),
+           COALESCE((SELECT btrim(value)::time FROM defaults_oserp
+                      WHERE key = 'camera_alarm_to' AND btrim(value) ~ '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'), time '05:00')
+$BODY$;
+
+-- Ende des Alarmzeit-Tests (camera_alarm_test_until); NULL = kein Test oder abgelaufen.
+-- Im Test verhält sich die Lichtautomatik wie in der Alarmzeit.
+CREATE OR REPLACE FUNCTION camera_alarm_test_until(p_now timestamp DEFAULT LOCALTIMESTAMP)
+    RETURNS timestamp
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT t.until
+      FROM (SELECT to_timestamp(btrim(value), 'YYYY-MM-DD HH24:MI:SS')::timestamp AS until
+              FROM defaults_oserp
+             WHERE key = 'camera_alarm_test_until'
+               AND btrim(value) ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$') t
+     WHERE t.until > p_now
+$BODY$;
+
+-- Gilt zu diesem Zeitpunkt die Alarmzeit (nach der Uhr oder weil ein Test läuft)?
+-- Eine Alarmzeit über Mitternacht (21:00 bis 05:00) gilt von der ersten Uhrzeit bis
+-- Mitternacht und von Mitternacht bis zur zweiten.
+CREATE OR REPLACE FUNCTION camera_alarm_active(p_now timestamp DEFAULT LOCALTIMESTAMP)
+    RETURNS boolean
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT camera_alarm_test_until(p_now) IS NOT NULL
+        OR CASE WHEN a.time_from < a.time_to THEN p_now::time >= a.time_from AND p_now::time < a.time_to
+                WHEN a.time_from > a.time_to THEN p_now::time >= a.time_from OR p_now::time < a.time_to
+                ELSE false END
+      FROM camera_alarm_time() a
+$BODY$;
+
+-- Ist die Lichtautomatik eingeschaltet (Konfiguration camera_light_active)? Vorgabe: aus.
+CREATE OR REPLACE FUNCTION camera_light_enabled()
+    RETURNS boolean
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT lower(btrim(value)) IN ('1', 't', 'true') FROM defaults_oserp
+                      WHERE key = 'camera_light_active'), false)
+$BODY$;
+
+-- Leuchtdauer in Minuten nach der letzten erkannten Person (Konfiguration
+-- camera_light_minutes, 1 bis 240); Vorgabe 15.
+CREATE OR REPLACE FUNCTION camera_light_minutes()
+    RETURNS integer
+    LANGUAGE sql
+    STABLE
+AS $BODY$
+    SELECT COALESCE((SELECT btrim(value)::integer FROM defaults_oserp
+                      WHERE key = 'camera_light_minutes' AND btrim(value) ~ '^[0-9]{1,3}$'
+                        AND btrim(value)::integer BETWEEN 1 AND 240), 15)
+$BODY$;
+
+-- Eine Kamera hat eine Person erkannt: welche Lichter gehen jetzt an und wie lange?
+-- Außerhalb der Alarmzeit die Lichter, deren Raum die Kamera sieht (camera_light_camera).
+-- In der Alarmzeit alle Lichter, wenn die Kamera einen Raum mit Licht sieht oder die
+-- Person in einem Alarmbereich der Kamera steht (p_zone_keys). Vermerkt die Leuchtdauer
+-- in camera_device.light_until. announce = das Licht war bisher nicht von der Automatik
+-- eingeschaltet (nur dann gehört der Vorgang ins Schaltprotokoll, sonst wird verlängert).
+-- p_probe = Nachsehen ohne Bewegung im Bild (die Person sitzt still): verlängert nur
+-- außerhalb der Alarmzeit, denn ein Mantel über dem Stuhl darf nachts kein Licht halten.
+CREATE OR REPLACE FUNCTION camera_light_claim(p_camera_id integer, p_zone_keys text[] DEFAULT NULL,
+                                              p_probe boolean DEFAULT false)
+    RETURNS TABLE (device_id integer, device_name text, device_type text, host text, channel smallint,
+                   seconds integer, announce boolean, reason text)
+    LANGUAGE plpgsql
+AS $BODY$
+#variable_conflict use_column
+DECLARE
+    v_alarm boolean;
+    v_inside boolean;
+    v_all boolean;
+    v_seconds integer;
+    v_camera text;
+BEGIN
+    IF NOT camera_light_enabled() THEN
+        RETURN;
+    END IF;
+
+    v_alarm := camera_alarm_active(LOCALTIMESTAMP);
+    IF v_alarm AND p_probe THEN
+        RETURN;
+    END IF;
+
+    v_inside := EXISTS (SELECT 1 FROM camera_light_camera lc
+                          JOIN camera_device d ON d.id = lc.device_id
+                         WHERE lc.camera_id = p_camera_id AND d.kind = 'light' AND d.active);
+    v_all := v_alarm AND (v_inside OR EXISTS (
+                 SELECT 1 FROM camera_zone z
+                  WHERE z.camera_id = p_camera_id AND z.purpose = 'alarm'
+                    AND z.zone_key = ANY (COALESCE(p_zone_keys, '{}'))));
+    IF NOT v_all AND NOT v_inside THEN
+        RETURN;
+    END IF;
+
+    v_seconds := camera_light_minutes() * 60;
+    SELECT c.name INTO v_camera FROM camera c WHERE c.id = p_camera_id;
+
+    RETURN QUERY
+    WITH target AS (
+        SELECT d.id, d.light_until AS lit_before
+          FROM camera_device d
+         WHERE d.kind = 'light' AND d.active
+           AND (v_all OR EXISTS (SELECT 1 FROM camera_light_camera lc
+                                  WHERE lc.device_id = d.id AND lc.camera_id = p_camera_id))
+         ORDER BY d.id
+           FOR UPDATE OF d
+    ), lit AS (
+        UPDATE camera_device d
+           SET light_until = LOCALTIMESTAMP + v_seconds * INTERVAL '1 second'
+          FROM target t
+         WHERE d.id = t.id
+        RETURNING d.id, d.name, d.device_type, d.host, d.channel, t.lit_before
+    )
+    SELECT l.id, l.name, l.device_type, l.host, l.channel, v_seconds,
+           (l.lit_before IS NULL OR l.lit_before <= LOCALTIMESTAMP),
+           CASE WHEN v_all
+                THEN 'Alarmzeit: Person an Kamera „' || COALESCE(v_camera, '?') || '“, komplettes Licht für '
+                ELSE 'Person an Kamera „' || COALESCE(v_camera, '?') || '“, Licht für '
+           END || (v_seconds / 60) || ' Minuten'
+      FROM lit l
+     ORDER BY l.name, l.id;
+END;
+$BODY$;
+
+-- Beginnt gerade eine Alarmzeit, für die noch nicht aufgeräumt wurde? Liefert dann genau
+-- einmal true und vermerkt den Beginn (camera_light_sweep_at). Der Kamera-Monitor schaltet
+-- daraufhin alle Lichter aus, die ohne Zeitschaltung brennen (von Hand eingeschaltet und
+-- vergessen). Ein Alarmzeit-Test löst das nicht aus.
+CREATE OR REPLACE FUNCTION camera_light_sweep_claim()
+    RETURNS boolean
+    LANGUAGE plpgsql
+AS $BODY$
+DECLARE
+    v_from time;
+    v_to time;
+    v_now timestamp := LOCALTIMESTAMP;
+    v_start timestamp;
+    v_done text;
+BEGIN
+    IF NOT camera_light_enabled() THEN
+        RETURN false;
+    END IF;
+    SELECT a.time_from, a.time_to INTO v_from, v_to FROM camera_alarm_time() a;
+    IF v_from = v_to THEN
+        RETURN false;
+    ELSIF v_from < v_to THEN
+        IF v_now::time < v_from OR v_now::time >= v_to THEN
+            RETURN false;
+        END IF;
+        v_start := v_now::date + v_from;
+    ELSIF v_now::time >= v_from THEN
+        v_start := v_now::date + v_from;
+    ELSIF v_now::time < v_to THEN
+        v_start := (v_now::date - 1) + v_from;
+    ELSE
+        RETURN false;
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtext('camera_light_sweep'));
+    SELECT value INTO v_done FROM defaults_oserp WHERE key = 'camera_light_sweep_at';
+    IF v_done IS NOT NULL AND v_done >= to_char(v_start, 'YYYY-MM-DD HH24:MI:SS') THEN
+        RETURN false;
+    END IF;
+    INSERT INTO defaults_oserp (key, value)
+    VALUES ('camera_light_sweep_at', to_char(v_start, 'YYYY-MM-DD HH24:MI:SS'))
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+    RETURN true;
+END;
+$BODY$;
 
 -- Altinstallationen: Frigate wurde durch den eigenen Kamera-Monitor ersetzt.
 -- frigate_name/frigate_zone/frigate_event_id heissen jetzt cam_key/zone_key/event_id.
@@ -3487,7 +4322,7 @@ CREATE TABLE IF NOT EXISTS beleg_quellen (
     type            VARCHAR(20) NOT NULL CHECK (type IN ('imap', 'folder', 'whatsapp', 'portal')),
     name            TEXT NOT NULL,
     active          BOOLEAN DEFAULT TRUE,
-    config          JSONB DEFAULT '{}'::jsonb,    -- imap: host, port, encryption, username, folder, use_company_mailbox; folder: path, move_processed; portal: url, adapter, username
+    config          JSONB DEFAULT '{}'::jsonb,    -- imap: host, port, encryption, username, folder, use_company_mailbox, email + purposes (weitere E-Mail-Adresse der Firma; jede mit eigenen Zugangsdaten steht im E-Mail-Programm, invoices = dazu Rechnungseingang der Belegsuche), smtp_host, smtp_port, smtp_encryption (Postausgang, optional); folder: path, move_processed; portal: url, adapter, username
     secret          TEXT,                         -- verschluesseltes Passwort (AES-256-GCM, lib/secrets.php)
     vendor_id       INTEGER REFERENCES vendor(id), -- Portal: zugehoeriger Lieferant
     last_run_at     TIMESTAMP,
@@ -3865,7 +4700,9 @@ $function$;
 --                der Zuordnung zu diesem Lieferanten, aber nur ein leeres
 --                Feld: eine von Hand gepflegte Nummer bleibt stehen
 --   not_found    true: beim Lieferanten nicht (mehr) gefunden — geprüft,
---                nichts übernommen, steht als unverändert mit Hinweis in der Liste
+--                nichts übernommen, steht als unverändert mit Hinweis in der
+--                Liste. Erst wenn er auch im nächsten vollständigen Lauf fehlt,
+--                gilt er als nicht verfügbar (vendor_part_sync_missing)
 --   available    true/false -> parts_channel_shop.unavailable (alle Kanäle des Artikels)
 --   ext          Objekt mit breadcrumbs, technical_data, properties, downloads,
 --                images, extra -> parts_ext.hugoshop_*
@@ -4218,6 +5055,82 @@ BEGIN
      WHERE id = p_sync_id;
 
     RETURN json_build_object('updated', v_updated, 'unchanged', v_unchanged, 'unknown', v_unknown, 'error', v_error);
+END;
+$function$;
+
+-- Beim Lieferanten fehlende Artikel am Ende eines vollständigen Laufs
+-- (2026-12-16): Wurde ein Artikel in diesem Lauf nicht gefunden und in dem
+-- Lauf davor, der ihn geprüft hat, ebenfalls nicht, gilt er in allen Kanälen
+-- als nicht verfügbar. Findet ihn ein späterer Lauf wieder, setzt
+-- vendor_part_sync_apply() ihn zurück. Ein einzelner Fehlschlag ändert nichts:
+-- er kann an der Suche des Lieferanten liegen. Aus demselben Grund geschieht
+-- nichts, wenn mehr als p_max_percent der geprüften Artikel fehlen.
+-- Nicht im Probelauf und nicht bei begrenzter Artikelzahl.
+--
+-- Rückgabe: missing (in diesem Lauf nicht gefunden), disabled (neu nicht
+-- verfügbar), blocked (zu viele fehlen, nichts geändert)
+CREATE OR REPLACE FUNCTION vendor_part_sync_missing(p_sync_id integer, p_max_percent numeric DEFAULT 10)
+    RETURNS json
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    c_text     CONSTANT text := 'Beim Lieferanten nicht gefunden';   -- wie vendor_part_sync_apply()
+    v_sync     vendor_part_syncs%ROWTYPE;
+    v_missing  integer;
+    v_disabled integer := 0;
+BEGIN
+    SELECT * INTO v_sync FROM vendor_part_syncs WHERE id = p_sync_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Artikelabgleich % gibt es nicht', p_sync_id;
+    END IF;
+
+    SELECT count(DISTINCT parts_id) INTO v_missing
+      FROM vendor_part_sync_items
+     WHERE sync_id = p_sync_id AND message LIKE c_text || '%';
+
+    IF v_sync.dry_run OR COALESCE(v_sync.part_limit, 0) > 0 OR v_missing = 0
+       OR to_regclass('parts_channel_shop') IS NULL THEN
+        RETURN json_build_object('missing', v_missing, 'disabled', 0, 'blocked', false);
+    END IF;
+    IF v_missing * 100 > v_sync.parts_done * p_max_percent THEN
+        RETURN json_build_object('missing', v_missing, 'disabled', 0, 'blocked', true);
+    END IF;
+
+    WITH fehlt AS (
+        SELECT DISTINCT parts_id
+          FROM vendor_part_sync_items
+         WHERE sync_id = p_sync_id AND message LIKE c_text || '%' AND parts_id IS NOT NULL
+    ), vorher AS (
+        -- letztes Ergebnis des Artikels vor diesem Lauf
+        SELECT DISTINCT ON (i.parts_id) i.parts_id, i.message
+          FROM fehlt f
+          JOIN vendor_part_sync_items i ON i.parts_id = f.parts_id AND i.sync_id < p_sync_id
+          JOIN vendor_part_syncs s ON s.id = i.sync_id AND s.vendor_id = v_sync.vendor_id AND NOT s.dry_run
+         ORDER BY i.parts_id, i.id DESC
+    ), gesperrt AS (
+        UPDATE parts_channel_shop pc
+           SET unavailable = true, mtime = now()
+          FROM vorher v
+         WHERE v.message LIKE c_text || '%'
+           AND pc.parts_id = v.parts_id
+           AND NOT COALESCE(pc.unavailable, false)
+        RETURNING pc.parts_id
+    ), vermerkt AS (
+        UPDATE vendor_part_sync_items i
+           SET result  = 'updated',
+               changes = jsonb_build_object('available', jsonb_build_object('old', true, 'new', false)),
+               message = c_text || ' (zweiter Lauf in Folge)'
+         WHERE i.sync_id = p_sync_id
+           AND i.parts_id IN (SELECT parts_id FROM gesperrt)
+        RETURNING i.parts_id
+    )
+    SELECT count(DISTINCT parts_id) INTO v_disabled FROM vermerkt;
+
+    UPDATE vendor_part_syncs
+       SET parts_updated = parts_updated + v_disabled, parts_unchanged = parts_unchanged - v_disabled
+     WHERE id = p_sync_id;
+
+    RETURN json_build_object('missing', v_missing, 'disabled', v_disabled, 'blocked', false);
 END;
 $function$;
 
@@ -6907,12 +7820,15 @@ $function$;
 -- Der Filter merkt sich, was der Benutzer tut (in den Spamordner verschieben,
 -- „Kein Spam“), und beurteilt neue Nachrichten danach:
 --   1. Absender ist Kunde/Lieferant/Ansprechperson oder wurde schon angeschrieben → kein Spam
---   2. Absender wurde vom Benutzer als Spam markiert → Spam
---   2a. Einliefernder Server oder Domain steht auf einer Sperrliste (DNSBL, z. B. Spamhaus) → Spam
---   3. Wortstatistik (naiver Bayes über email_spam_tokens) aus den Entscheidungen
---   4. KI (backend/api/email/spam.php) mit den ähnlichsten Entscheidungen des
+--   2. Letzte Entscheidung des Benutzers zu dieser Adresse → gilt weiter
+--   3. KI (backend/api/email/spam.php) mit den ähnlichsten Entscheidungen des
 --      Benutzers als Beispielen — so wird aus einer verschobenen Nachricht eine Regel
---      für gleichartige Nachrichten
+--      für gleichartige Nachrichten. Wortstatistik (email_spam_tokens), Sperrlisten
+--      (DNSBL, z. B. Spamhaus) und die Echtheitsprüfung des Mailservers sind Hinweise
+--   4. Ohne KI entscheiden Wortstatistik und Sperrlisten allein, mit strengeren Hürden
+-- Gelernt wird nur aus Entscheidungen des Benutzers und bekannten Absendern, nie aus
+-- eigenen Einstufungen und nicht daraus, dass etwas im Spamordner liegt: Dorthin
+-- sortiert auch der Filter des Mailanbieters, und der Filter lernte sonst aus Fehlern.
 -- Gelernt wird aus Inhalt und Absenderadresse. Der Personenname des Absenders
 -- ist bewusst kein Merkmal (email_spam_tokenize nimmt ihn heraus).
 --
@@ -6954,7 +7870,7 @@ COMMENT ON COLUMN email_spam_messages.message_id IS 'Message-ID der Nachricht';
 COMMENT ON COLUMN email_spam_messages.excerpt IS 'Textanfang — Beispiel für die KI und Anzeige im Protokoll';
 COMMENT ON COLUMN email_spam_messages.tokens IS 'Merkmale der Nachricht (email_spam_tokenize) — zum Umlernen und für ähnliche Nachrichten';
 COMMENT ON COLUMN email_spam_messages.verdict IS 'spam | ham';
-COMMENT ON COLUMN email_spam_messages.source IS 'user (Benutzer im Client) | folder (lag im Spamordner) | known (bekannter Absender) | filter (Statistik, Absenderregel) | ai (KI)';
+COMMENT ON COLUMN email_spam_messages.source IS 'user (Benutzer im Client) | folder (Benutzer hat mit einem anderen Mailprogramm verschoben) | known (bekannter Absender) | filter (Statistik, Absenderregel) | ai (KI)';
 COMMENT ON COLUMN email_spam_messages.trained IS 'Ist in email_spam_tokens eingerechnet (user, folder, known)';
 COMMENT ON COLUMN email_spam_messages.score IS 'Sicherheit der Einstufung als Spam, 0–1';
 COMMENT ON COLUMN email_spam_messages.category IS 'Art laut KI (werbung, phishing, bewerbung …)';
@@ -7014,7 +7930,9 @@ AS $function$
 $function$;
 
 -- Wortstatistik: Wahrscheinlichkeit für Spam (Verfahren nach Robinson — je Merkmal
--- eine geglättete Spamquote, die 20 aussagekräftigsten werden verrechnet).
+-- eine geglättete Spamquote, die 20 aussagekräftigsten werden über das geometrische
+-- Mittel verrechnet). Das Produkt der Quoten (naiver Bayes) landete bei wenigen
+-- Beispielen fast immer bei 0 oder 1 und täuschte Sicherheit vor.
 -- NULL, solange weder Spam noch Erwünschtes gelernt wurde.
 CREATE OR REPLACE FUNCTION email_spam_score(p_tokens TEXT[])
     RETURNS NUMERIC
@@ -7037,7 +7955,8 @@ AS $function$
     ),
     top AS (SELECT f FROM p ORDER BY abs(f - 0.5) DESC LIMIT 20)
     SELECT CASE WHEN count(*) = 0 THEN NULL
-                ELSE round((1 / (1 + exp(-sum(ln(f / (1 - f))))))::numeric, 4) END
+                ELSE round(((1 + (exp(avg(ln(f))) - exp(avg(ln(1 - f))))
+                               / (2 - exp(avg(ln(f))) - exp(avg(ln(1 - f))))) / 2)::numeric, 4) END
       FROM top
 $function$;
 
@@ -7045,7 +7964,10 @@ $function$;
 -- Entscheidung braucht, in einem JSON.
 --   existing     frühere Einstufung dieser Nachricht (oder null)
 --   sender_known Absender ist Kunde/Lieferant/Ansprechperson oder wurde angeschrieben
---   sender_spam / sender_ham  Entscheidungen des Benutzers zu dieser Adresse
+--   sender_last  letzte Entscheidung des Benutzers zu dieser Adresse (spam | ham | null);
+--                Zustellberichte (mailer-daemon, postmaster) nicht — die sagen nichts über den Absender
+--   partner_domain  die Domain gehört zu einem Lieferanten (Domains, die sich viele Kunden
+--                und Lieferanten teilen, sind Freemail-Anbieter und zählen nicht)
 --   score        Wortstatistik (null = noch nichts gelernt)
 --   trained_spam / trained_ham  Umfang des Gelernten
 --   examples     die ähnlichsten Entscheidungen des Benutzers (für die KI)
@@ -7066,10 +7988,17 @@ BEGIN
             EXISTS (SELECT 1 FROM cv_ids_by_email(ARRAY[v_from]))
             OR EXISTS (SELECT 1 FROM email_journal j WHERE lower(j.recipients) LIKE '%' || replace(replace(v_from, '%', '\%'), '_', '\_') || '%')
         ),
-        'sender_spam', (SELECT count(*) FROM email_spam_messages m
-                         WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'spam'),
-        'sender_ham', (SELECT count(*) FROM email_spam_messages m
-                        WHERE m.from_address = v_from AND v_from <> '' AND m.source = 'user' AND m.verdict = 'ham'),
+        'sender_last', (SELECT m.verdict FROM email_spam_messages m
+                         WHERE m.from_address = v_from AND v_from <> '' AND v_from !~ '^(mailer-daemon|postmaster)@'
+                           AND (m.source = 'user' OR (m.source = 'folder' AND m.trained AND m.verdict = 'ham'))
+                         ORDER BY m.mtime DESC, m.id DESC LIMIT 1),
+        'partner_domain', position('@' IN v_from) > 0 AND (
+            SELECT count(DISTINCT d.cv_id) <= 3 AND coalesce(bool_or(d.is_vendor), false)
+              FROM (SELECT d.cv_id, d.is_vendor
+                      FROM (SELECT c.id AS cv_id, false AS is_vendor, c.email FROM customer c
+                            UNION ALL SELECT v.id, true, v.email FROM vendor v
+                            UNION ALL SELECT k.cp_cv_id, false, k.cp_email FROM contacts k) d
+                     WHERE lower(d.email) LIKE '%@' || replace(replace(split_part(v_from, '@', 2), '%', '\%'), '_', '\_') || '%') d),
         'score', email_spam_score(v_tokens),
         'trained_spam', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'spam'),
         'trained_ham', (SELECT count(*) FROM email_spam_messages WHERE trained AND verdict = 'ham'),
@@ -7080,7 +8009,8 @@ BEGIN
                        FROM (SELECT m.verdict, m.from_domain, m.subject, m.excerpt, m.mtime,
                                     (SELECT count(*) FROM unnest(m.tokens) x WHERE x = ANY(v_tokens)) AS overlap
                                FROM email_spam_messages m
-                              WHERE m.source IN ('user', 'folder') AND m.tokens && v_tokens
+                              WHERE m.trained AND m.source IN ('user', 'folder') AND m.tokens && v_tokens
+                                AND m.from_address !~ '^(mailer-daemon|postmaster)@'
                                 AND m.message_id IS DISTINCT FROM p_message_id
                               ORDER BY overlap DESC, m.mtime DESC
                               LIMIT 8) s),
@@ -7168,6 +8098,23 @@ BEGIN
 END;
 $function$;
 
+-- Einmalige Korrektur: Früher galt alles, was im Spamordner lag, als Entscheidung des
+-- Benutzers — auch was der Filter des Mailanbieters oder eine Testkopie mit demselben
+-- Postfach dorthin verschoben hatte. Das wird aus dem Gelernten genommen und die
+-- Wortstatistik aus den verbleibenden Entscheidungen neu aufgebaut.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM email_spam_messages WHERE source = 'folder' AND trained AND reason = 'Lag im Spamordner') THEN
+        UPDATE email_spam_messages SET trained = false
+         WHERE source = 'folder' AND trained AND reason = 'Lag im Spamordner';
+        DELETE FROM email_spam_tokens;
+        INSERT INTO email_spam_tokens (token, spam_count, ham_count)
+        SELECT t, count(*) FILTER (WHERE m.verdict = 'spam'), count(*) FILTER (WHERE m.verdict = 'ham')
+          FROM email_spam_messages m CROSS JOIN LATERAL unnest(m.tokens) t
+         WHERE m.trained
+         GROUP BY t;
+    END IF;
+END $$;
+
 -- Übersicht für den Dialog „Spamfilter“ im E-Mail-Client: Schalter, Umfang des
 -- Gelernten und die letzten Einstufungen als Spam.
 CREATE OR REPLACE FUNCTION email_spam_overview()
@@ -7195,5 +8142,1028 @@ AS $function$
                          WHERE m.source IN ('user', 'filter', 'ai') AND (m.verdict = 'spam' OR m.source = 'user')
                          ORDER BY m.mtime DESC
                          LIMIT 60) l)
+    )
+$function$;
+
+-- ============================================================================
+-- E-Mail-Signatur mit Impressum
+-- ============================================================================
+-- Jede ausgehende E-Mail trägt die Pflichtangaben der Firma (§ 35a GmbHG, § 37a HGB).
+-- Vorlage: eigene des Mitarbeiters (employee_config_oserp.email_signature), sonst die
+-- der Firma (defaults_oserp.email_signature), sonst die eingebaute — ohne jede
+-- Einrichtung steht also schon alles darin, was in der Firmenkonfiguration steht.
+-- Platzhalter: {{impressum}} (kompletter Block) oder einzeln {{name}}, {{firma}},
+-- {{strasse}}, {{plz}}, {{ort}}, {{telefon}}, {{email}}, {{website}},
+-- {{geschaeftsfuehrer}}, {{register}}, {{ustid}}.
+-- Werte: defaults (Name, Anschrift, USt-IdNr.) und defaults_oserp (company_phone,
+-- company_homepage, company_ceo, company_register — dieselben Schlüssel wie im
+-- Druckvorlagen-Designer).
+
+-- Platzhalter einsetzen. Eine Zeile, deren Platzhalter alle leer sind, entfällt ganz
+-- (kein „Telefon:“ ohne Nummer). Unbekannte Platzhalter bleiben stehen, damit ein
+-- Tippfehler in der Vorschau auffällt.
+CREATE OR REPLACE FUNCTION email_signature_fill(p_template TEXT, p_values JSONB)
+    RETURNS TEXT
+    LANGUAGE plpgsql
+    IMMUTABLE
+AS $function$
+DECLARE
+    v_piece  TEXT;
+    v_out    TEXT := '';
+    v_key    TEXT;
+    v_value  TEXT;
+    v_known  BOOLEAN;
+    v_filled BOOLEAN;
+    v_gap    BOOLEAN;
+    m        RECORD;
+BEGIN
+    FOREACH v_piece IN ARRAY string_to_array(
+        regexp_replace(p_template, '(<br\s*/?>|</?(?:p|div|li|ul|ol|h[1-6])\M[^>]*>)', E'\x01\\1\x01', 'gi'), E'\x01')
+    LOOP
+        v_known := false; v_filled := false; v_gap := false;
+        FOR m IN SELECT DISTINCT r[1] AS raw, lower(r[2]) AS name
+                   FROM regexp_matches(v_piece, '(\{\{\s*([[:alpha:]_-]+)\s*\}\})', 'g') r
+        LOOP
+            v_key := replace(replace(replace(replace(m.name, 'ä', 'ae'), 'ö', 'oe'), 'ü', 'ue'), 'ß', 'ss');
+            v_key := CASE v_key WHEN 'homepage' THEN 'website' WHEN 'handelsregister' THEN 'register'
+                                WHEN 'inhaber' THEN 'geschaeftsfuehrer' WHEN 'company' THEN 'firma' ELSE v_key END;
+            IF NOT jsonb_exists(p_values, v_key) THEN  -- nicht „?“: das hielte PDO für einen Parameter
+                v_filled := true;
+                CONTINUE;
+            END IF;
+            v_value := coalesce(p_values->>v_key, '');
+            v_known := true;
+            IF v_value = '' THEN v_gap := true; ELSE v_filled := true; END IF;
+            v_piece := replace(v_piece, m.raw, replace(replace(replace(v_value, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'));
+        END LOOP;
+        IF v_known AND NOT v_filled THEN
+            v_piece := E'\x02';
+        ELSIF v_gap THEN
+            v_piece := regexp_replace(v_piece, '^\s*[,·|]+\s*|\s*[,·|]+\s*$', '', 'g');
+        END IF;
+        v_out := v_out || v_piece;
+    END LOOP;
+    -- Entfallene Zeilen samt ihrem Umbruch bzw. leer gewordenem Absatz entfernen
+    v_out := regexp_replace(v_out, E'<(p|div|li)\\M[^>]*>(?:\\s|\x02|<br\\s*/?>)*\x02(?:\\s|\x02|<br\\s*/?>)*</\\1>', '', 'gi');
+    v_out := regexp_replace(v_out, E'\x02\\s*<br\\s*/?>', '', 'gi');
+    v_out := regexp_replace(v_out, E'<br\\s*/?>\\s*\x02', '', 'gi');
+    RETURN regexp_replace(replace(v_out, E'\x02', ''), '<(ul|ol)\M[^>]*>\s*</\1>', '', 'gi');
+END;
+$function$;
+
+-- Signatur eines Mitarbeiters (ohne Angabe: der angemeldete; ist keiner angemeldet,
+-- etwa bei automatischen Rechnungen, nur die Firma).
+-- p_template: diese Vorlage statt der gespeicherten verwenden (Vorschau beim
+-- Bearbeiten); leerer Text = so, als hätte der Mitarbeiter keine eigene.
+-- Rückgabe: {template, html, own, default_template, has_imprint, ceo_label, values, missing[]}
+CREATE OR REPLACE FUNCTION email_signature(p_employee_id INTEGER, p_template TEXT)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+    STABLE
+AS $function$
+DECLARE
+    v_employee_id INTEGER := coalesce(p_employee_id, nullif(current_setting('oserp.employee_id', true), '')::integer);
+    v_default  TEXT := '<p>{{name}}</p><p>{{impressum}}</p>';
+    v_own      TEXT := p_template;
+    v_template TEXT;
+    v_html     TEXT;
+    v_values   JSONB;
+    v_firma    TEXT;
+    v_german   BOOLEAN;
+    v_ceo      TEXT;
+    v_imprint  TEXT;
+BEGIN
+    IF p_template IS NULL THEN
+        SELECT c.value INTO v_own FROM employee_config_oserp c WHERE c.employee_id = v_employee_id AND c.key = 'email_signature';
+    END IF;
+    IF trim(regexp_replace(coalesce(v_own, ''), '<[^>]*>|&nbsp;', '', 'g')) = '' THEN v_own := NULL; END IF;
+    v_template := coalesce(v_own, (SELECT nullif(trim(d.value), '') FROM defaults_oserp d WHERE d.key = 'email_signature'), v_default);
+
+    WITH o AS (
+        SELECT jsonb_object_agg(key, trim(value)) AS j FROM defaults_oserp
+         WHERE key IN ('company_phone', 'company_homepage', 'company_ceo', 'company_register', 'company_email', 'email_address')
+    )
+    SELECT jsonb_build_object(
+               'name', coalesce((SELECT trim(e.name) FROM employee e WHERE e.id = v_employee_id), ''),
+               'firma', coalesce(trim(d.company), ''),
+               'strasse', concat_ws(', ', nullif(trim(d.address_street1), ''), nullif(trim(d.address_street2), '')),
+               'plz', coalesce(trim(d.address_zipcode), ''),
+               'ort', coalesce(trim(d.address_city), ''),
+               'telefon', coalesce(o.j->>'company_phone', ''),
+               'email', coalesce((SELECT nullif(trim(c.value), '') FROM employee_config_oserp c
+                                   WHERE c.employee_id = v_employee_id AND c.key = 'email_address'),
+                                 nullif(o.j->>'email_address', ''), o.j->>'company_email', ''),
+               'website', coalesce(o.j->>'company_homepage', ''),
+               'geschaeftsfuehrer', coalesce(o.j->>'company_ceo', ''),
+               'register', coalesce(o.j->>'company_register', ''),
+               'ustid', coalesce(trim(d.co_ustid), '')),
+           coalesce(trim(d.address_country), '') ~* '^(|d|de|deu|germany|deutschland|a|at|aut|austria|österreich|ch|che|switzerland|schweiz)$'
+      INTO v_values, v_german
+      FROM (SELECT 1) one LEFT JOIN defaults d ON true CROSS JOIN o
+     LIMIT 1;
+
+    v_firma := v_values->>'firma';
+    v_ceo := CASE WHEN v_firma ~* '\m(gmbh|mbh|ug)\M' THEN CASE WHEN v_german THEN 'Geschäftsführer' ELSE 'Managing director' END
+                  WHEN v_firma ~ '\m(AG|SE|eG)\M' THEN CASE WHEN v_german THEN 'Vorstand' ELSE 'Executive board' END
+                  ELSE CASE WHEN v_german THEN 'Inhaber' ELSE 'Owner' END END;
+    v_imprint := '<strong>{{firma}}</strong><br>{{strasse}}, {{plz}} {{ort}}<br>'
+        || CASE WHEN v_german THEN 'Telefon' ELSE 'Phone' END || ': {{telefon}}<br>'
+        || CASE WHEN v_german THEN 'E-Mail' ELSE 'Email' END || ': {{email}}<br>{{website}}<br>'
+        || v_ceo || ': {{geschaeftsfuehrer}}<br>{{register}}<br>'
+        || CASE WHEN v_german THEN 'USt-IdNr.' ELSE 'VAT ID' END || ': {{ustid}}';
+    v_html := email_signature_fill(regexp_replace(v_template, '\{\{\s*(impressum|imprint)\s*\}\}', v_imprint, 'gi'), v_values);
+
+    RETURN jsonb_build_object(
+        'template', v_template,
+        'html', v_html,
+        'own', v_own IS NOT NULL,
+        'default_template', v_default,
+        'has_imprint', v_template ~* '\{\{\s*(impressum|imprint)\s*\}\}'
+                       OR (v_firma <> '' AND position(replace(v_firma, '&', '&amp;') IN v_html) > 0
+                           AND position(v_values->>'ort' IN v_html) > 0),
+        'ceo_label', v_ceo,
+        'values', v_values,
+        -- Was im Impressum noch fehlt; das Handelsregister nur bei eingetragenen Rechtsformen
+        'missing', (SELECT coalesce(jsonb_agg(k.key ORDER BY k.ord), '[]'::jsonb)
+                      FROM (VALUES (1, 'firma'), (2, 'strasse'), (3, 'ort'), (4, 'telefon'), (5, 'geschaeftsfuehrer'), (6, 'register'), (7, 'ustid')) AS k(ord, key)
+                     WHERE v_values->>k.key = ''
+                       AND (k.key <> 'register' OR v_firma ~* '\m(gmbh|mbh|ug|kg|ohg)\M' OR v_firma ~ '\m(AG|SE|eG)\M' OR v_firma ~* 'e\. ?k(fm|fr)?\M'))
+    );
+END;
+$function$;
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- TSE — technische Sicherheitseinrichtung (§ 146a AO, Kassensicherungsverordnung)
+-- ════════════════════════════════════════════════════════════════════════════
+--
+-- Das Kassenbuch bucht an mehreren Stellen Bargeld (Kassenansicht, Barzahlung an
+-- der Rechnung, Faktura-Editor, Bankabstimmung). Statt jede Stelle einzeln an
+-- die TSE zu hängen, gleicht tse_pending() das Hauptbuch mit den bereits
+-- abgesicherten Vorgängen ab: Jede Bewegung auf einem abgesicherten Kassenkonto,
+-- die noch keine Aufzeichnung hat, wird signiert; jede Aufzeichnung, deren
+-- Bewegung verschwunden ist (gelöscht, geändert), bekommt einen signierten
+-- Stornobeleg. Damit ist auch eine Buchungsstelle erfasst, die es heute noch
+-- nicht gibt.
+--
+-- Die Signatur selbst kommt von einem austauschbaren Treiber
+-- (backend/api/lib/tse/drivers). Hier liegen nur Daten und Regeln.
+
+-- Umsatzsteuer-Schlüssel der DSFinV-K. slot ist die Stelle des Betrags in den
+-- Vorgangsdaten „Kassenbeleg-V1" (Brutto je Steuersatz, fünf Stellen).
+CREATE TABLE IF NOT EXISTS tse_vat_keys (
+    ust_schluessel  INTEGER PRIMARY KEY,
+    rate            NUMERIC(6,4),               -- NULL = kein Steuersatz
+    slot            SMALLINT NOT NULL CHECK (slot BETWEEN 1 AND 5),
+    description     TEXT NOT NULL
+);
+
+COMMENT ON TABLE tse_vat_keys IS 'Umsatzsteuer-Schlüssel der DSFinV-K mit Steuersatz und Stelle in den TSE-Vorgangsdaten';
+
+INSERT INTO tse_vat_keys (ust_schluessel, rate, slot, description) VALUES
+    (1, 0.19,  1, 'Regelsteuersatz'),
+    (2, 0.07,  2, 'Ermäßigter Steuersatz'),
+    (3, 0.078, 3, 'Durchschnittsatz (§ 24 Abs. 1 Nr. 3 UStG) übrige Fälle'),
+    (4, 0.055, 4, 'Durchschnittsatz (§ 24 Abs. 1 Nr. 1 UStG)'),
+    (5, NULL,  5, 'Nicht Steuerbar'),
+    (6, NULL,  5, 'Umsatzsteuerfrei'),
+    (7, NULL,  5, 'UmsatzsteuerNichtErmittelbar')
+ON CONFLICT (ust_schluessel) DO UPDATE
+    SET rate = EXCLUDED.rate, slot = EXCLUDED.slot, description = EXCLUDED.description;
+
+-- Die TSE. Es ist immer höchstens eine aktiv; eine abgelöste bleibt stehen,
+-- weil ihre Signaturen weiter prüfbar sein müssen.
+CREATE TABLE IF NOT EXISTS tse_devices (
+    id                  INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    driver              VARCHAR(40) NOT NULL,       -- Treiber (Dateiname unter lib/tse/drivers)
+    name                VARCHAR(100),
+    serial_number       TEXT,                       -- Seriennummer der TSE (Hex)
+    public_key          TEXT,                       -- Base64
+    signature_algorithm VARCHAR(60),
+    time_format         VARCHAR(40),
+    certificate         TEXT,
+    config              JSONB NOT NULL DEFAULT '{}'::jsonb,  -- Einstellungen des Treibers
+    state               JSONB NOT NULL DEFAULT '{}'::jsonb,  -- Zustand des Treibers (nie an die Oberfläche)
+    active              BOOLEAN NOT NULL DEFAULT false,
+    activated_at        TIMESTAMPTZ,
+    deactivated_at      TIMESTAMPTZ,
+    itime               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE tse_devices IS 'Technische Sicherheitseinrichtungen (TSE) der Firma; höchstens eine ist aktiv';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tse_devices_active ON tse_devices (active) WHERE active;
+
+-- Welche Kassenkonten abgesichert sind. kasse_id ist die Kassen-Seriennummer
+-- (ClientID der TSE, Z_KASSE_ID der DSFinV-K) und ändert sich nie mehr.
+CREATE TABLE IF NOT EXISTS tse_registers (
+    chart_id    INTEGER PRIMARY KEY,
+    kasse_id    VARCHAR(50) NOT NULL UNIQUE,
+    itime       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE tse_registers IS 'Kassenkonten (chart.id), deren Bewegungen von der TSE abgesichert werden';
+
+-- Jeder abgesicherte Vorgang. Nur anhängen: Änderungen und Löschungen
+-- verhindert ein Trigger.
+CREATE TABLE IF NOT EXISTS tse_transactions (
+    id                  INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    device_id           INTEGER REFERENCES tse_devices(id),   -- NULL nur beim Vorbestand
+    chart_id            INTEGER NOT NULL,                     -- Kassenkonto
+    trans_id            INTEGER NOT NULL,                     -- gl.id, ar.id oder ap.id
+    transdate           DATE NOT NULL,
+    beleg               TEXT NOT NULL DEFAULT '',             -- Belegnummer des Kassenbuchs
+    amount              NUMERIC(15,2) NOT NULL,               -- Sicht der Kasse: + Einnahme, − Ausgabe
+    seq                 INTEGER NOT NULL DEFAULT 1,           -- unterscheidet gleichlautende Bewegungen
+    kind                VARCHAR(12) NOT NULL CHECK (kind IN ('beleg', 'storno', 'vorbestand')),
+    storno_of           INTEGER REFERENCES tse_transactions(id),
+    bon_nr              INTEGER,                              -- fortlaufend je Kasse
+    description         TEXT,
+    partner             TEXT,
+    lines               JSONB NOT NULL DEFAULT '[]'::jsonb,   -- [{gv_typ, ust_schluessel, brutto, netto, ust, text}]
+    process_type        VARCHAR(40),
+    process_data        TEXT,
+    status              VARCHAR(12) NOT NULL CHECK (status IN ('signed', 'failed', 'legacy')),
+    transaction_number  BIGINT,
+    signature_counter   BIGINT,
+    started_at          TIMESTAMPTZ,
+    finished_at         TIMESTAMPTZ,
+    signature           TEXT,
+    error               TEXT,                                 -- Grund, wenn die TSE nicht signiert hat
+    employee_id         INTEGER,
+    itime               TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE tse_transactions IS 'Von der TSE abgesicherte Kassenvorgänge (nur anhängen, nie ändern)';
+COMMENT ON COLUMN tse_transactions.kind IS 'beleg = Kassenbewegung, storno = Gegenbeleg zu einer entfallenen Bewegung, vorbestand = Bewegung aus der Zeit vor der TSE';
+COMMENT ON COLUMN tse_transactions.status IS 'signed = von der TSE signiert, failed = TSE ausgefallen, legacy = Vorbestand ohne Signatur';
+
+CREATE INDEX IF NOT EXISTS idx_tse_transactions_leg ON tse_transactions (chart_id, trans_id);
+CREATE INDEX IF NOT EXISTS idx_tse_transactions_storno_of ON tse_transactions (storno_of);
+
+-- Tagesabschluss (Z-Bericht). Umfasst alle Vorgänge der Kasse zwischen
+-- first_transaction_id und last_transaction_id.
+CREATE TABLE IF NOT EXISTS tse_closings (
+    id                    INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chart_id              INTEGER NOT NULL,
+    z_nr                  INTEGER NOT NULL,                   -- fortlaufend je Kasse
+    closed_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    booking_day           DATE NOT NULL DEFAULT current_date,
+    first_transaction_id  INTEGER,
+    last_transaction_id   INTEGER,
+    expected_balance      NUMERIC(15,2) NOT NULL,             -- Bestand laut Kassenbuch
+    counted_balance       NUMERIC(15,2),                      -- Bestand laut Zählung
+    counts                JSONB NOT NULL DEFAULT '[]'::jsonb, -- Zählprotokoll [{value, count}]
+    summary               JSONB NOT NULL DEFAULT '{}'::jsonb,
+    note                  TEXT,
+    employee_id           INTEGER,
+    UNIQUE (chart_id, z_nr)
+);
+
+COMMENT ON TABLE tse_closings IS 'Tagesabschlüsse der Kasse (Z-Berichte) mit Zählprotokoll';
+
+-- Ereignisse der TSE: Inbetriebnahme, Ablösung, Beginn und Ende eines Ausfalls.
+CREATE TABLE IF NOT EXISTS tse_events (
+    id          INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    device_id   INTEGER REFERENCES tse_devices(id),
+    event       VARCHAR(20) NOT NULL
+                CHECK (event IN ('aktiviert', 'deaktiviert', 'ausfall_beginn', 'ausfall_ende')),
+    detail      TEXT,
+    employee_id INTEGER,
+    itime       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE tse_events IS 'Protokoll der TSE: Inbetriebnahme, Ablösung und Ausfallzeiten mit Grund';
+
+CREATE OR REPLACE FUNCTION tse_append_only() RETURNS trigger
+    LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RAISE EXCEPTION 'Aufzeichnungen der TSE (%) dürfen nicht geändert oder gelöscht werden', TG_TABLE_NAME;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS tse_transactions_append_only ON tse_transactions;
+CREATE TRIGGER tse_transactions_append_only BEFORE UPDATE OR DELETE ON tse_transactions
+    FOR EACH ROW EXECUTE FUNCTION tse_append_only();
+DROP TRIGGER IF EXISTS tse_closings_append_only ON tse_closings;
+CREATE TRIGGER tse_closings_append_only BEFORE UPDATE OR DELETE ON tse_closings
+    FOR EACH ROW EXECUTE FUNCTION tse_append_only();
+DROP TRIGGER IF EXISTS tse_events_append_only ON tse_events;
+CREATE TRIGGER tse_events_append_only BEFORE UPDATE OR DELETE ON tse_events
+    FOR EACH ROW EXECUTE FUNCTION tse_append_only();
+
+-- Bewegungen auf abgesicherten Kassenkonten, wie sie im Hauptbuch stehen.
+-- Saldenvorträge und Abschlussbuchungen sind keine Kassenvorgänge. Der
+-- Faktura-Editor löscht Zahlungen beim Speichern und schreibt sie neu, die
+-- acc_trans_id taugt deshalb nicht als Schlüssel — eine Bewegung erkennt man an
+-- Konto, Beleg, Datum, Belegnummer und Betrag; seq trennt echte Doppelte.
+CREATE OR REPLACE VIEW tse_cash_legs AS
+    SELECT at.acc_trans_id,
+           at.chart_id,
+           at.trans_id,
+           at.transdate,
+           coalesce(trim(at.source), '') AS beleg,
+           (-at.amount)::numeric(15,2) AS amount,
+           row_number() OVER (PARTITION BY at.chart_id, at.trans_id, at.transdate,
+                                           coalesce(trim(at.source), ''), at.amount
+                              ORDER BY at.acc_trans_id)::int AS seq
+      FROM acc_trans at
+      JOIN tse_registers r ON r.chart_id = at.chart_id
+     WHERE at.amount <> 0
+       AND at.ob_transaction IS NOT TRUE
+       AND at.cb_transaction IS NOT TRUE;
+
+-- Aufzeichnungen, deren Bewegung noch gilt (nicht storniert).
+CREATE OR REPLACE VIEW tse_valid_transactions AS
+    SELECT t.*
+      FROM tse_transactions t
+     WHERE t.kind IN ('beleg', 'vorbestand')
+       AND NOT EXISTS (SELECT 1 FROM tse_transactions s WHERE s.storno_of = t.id);
+
+-- Vorgangsdaten „Kassenbeleg-V1": Beleg^<Brutto je Steuersatz>^<Zahlungen>
+CREATE OR REPLACE FUNCTION tse_process_data(p_lines JSONB, p_amount NUMERIC)
+    RETURNS TEXT
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT 'Beleg^'
+           || (SELECT string_agg(to_char(coalesce(b.brutto, 0), 'FM9999999990.00'), '_' ORDER BY s.slot)
+                 FROM generate_series(1, 5) AS s(slot)
+                 LEFT JOIN (SELECT k.slot, sum((l->>'brutto')::numeric) AS brutto
+                              FROM jsonb_array_elements(p_lines) l
+                              JOIN tse_vat_keys k ON k.ust_schluessel = (l->>'ust_schluessel')::int
+                             GROUP BY k.slot) b ON b.slot = s.slot)
+           || '^' || to_char(p_amount, 'FM9999999990.00') || ':Bar'
+$function$;
+
+-- Geschäftsvorfälle einer Kassenbewegung für die DSFinV-K.
+--   Rechnung bar bezahlt        → Forderungsaufloesung (die Umsatzsteuer steht in der Rechnung)
+--   Eingangsrechnung bar bezahlt → Auszahlung
+--   Bareinnahme mit Steuer      → Umsatz, je Steuersatz eine Zeile
+--   Bank/Geldtransit            → Geldtransit, Privatkonten → Privateinlage/-entnahme
+-- Geht die Aufteilung nicht auf, bleibt eine Zeile über den ganzen Betrag.
+CREATE OR REPLACE FUNCTION tse_leg_lines(p_chart_id INTEGER, p_trans_id INTEGER, p_amount NUMERIC)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    WITH beleg AS (
+        SELECT (SELECT 'Rechnung ' || invnumber FROM ar WHERE id = p_trans_id) AS ar_text,
+               (SELECT 'Eingangsrechnung ' || invnumber FROM ap WHERE id = p_trans_id) AS ap_text,
+               (SELECT description FROM gl WHERE id = p_trans_id) AS gl_text,
+               (SELECT count(*) FROM acc_trans a JOIN tse_registers r ON r.chart_id = a.chart_id
+                 WHERE a.trans_id = p_trans_id) AS kassenbeine
+    ),
+    gegen AS (
+        SELECT coalesce(tx.rate, 0) AS rate,
+               coalesce(sum(a.amount) FILTER (WHERE a.chart_id IS DISTINCT FROM tx.chart_id), 0) AS netto,
+               coalesce(sum(a.amount) FILTER (WHERE a.chart_id = tx.chart_id), 0) AS ust,
+               -- Geldkonten und das Geldtransitkonto, wie sie auch die Kassenansicht
+               -- als Transfer-Gegenkonten anbietet (getCashCounterCharts)
+               coalesce(bool_or(c.link ~ '(AR_paid|AP_paid)' OR c.description ILIKE '%geldtransit%')
+                        FILTER (WHERE a.chart_id IS DISTINCT FROM tx.chart_id), false) AS geldkonto,
+               max(c.category) FILTER (WHERE a.chart_id IS DISTINCT FROM tx.chart_id) AS category
+          FROM acc_trans a
+          JOIN chart c ON c.id = a.chart_id
+          LEFT JOIN tax tx ON tx.id = a.tax_id AND a.tax_id <> 0
+         WHERE a.trans_id = p_trans_id
+           AND a.chart_id <> p_chart_id
+         GROUP BY a.tax_id, tx.rate
+    ),
+    zeilen AS (
+        SELECT CASE WHEN p_amount < 0 THEN
+                        CASE WHEN g.geldkonto THEN 'Geldtransit'
+                             WHEN g.category = 'Q' THEN 'Privatentnahme'
+                             ELSE 'Auszahlung' END
+                    WHEN g.rate > 0 THEN 'Umsatz'
+                    WHEN g.geldkonto THEN 'Geldtransit'
+                    WHEN g.category = 'Q' THEN 'Privateinlage'
+                    WHEN g.category = 'I' THEN 'Umsatz'
+                    ELSE 'Einzahlung' END AS gv_typ,
+               CASE WHEN p_amount < 0 THEN 5
+                    WHEN g.rate > 0 THEN coalesce((SELECT k.ust_schluessel FROM tse_vat_keys k WHERE k.rate = g.rate), 7)
+                    WHEN g.category = 'I' AND NOT g.geldkonto THEN 6
+                    ELSE 5 END AS ust_schluessel,
+               (g.netto + g.ust)::numeric(15,2) AS brutto,
+               CASE WHEN p_amount < 0 THEN g.netto + g.ust ELSE g.netto END::numeric(15,2) AS netto,
+               CASE WHEN p_amount < 0 THEN 0 ELSE g.ust END::numeric(15,2) AS ust
+          FROM gegen g
+    ),
+    verdichtet AS (
+        SELECT gv_typ, ust_schluessel, sum(brutto) AS brutto, sum(netto) AS netto, sum(ust) AS ust
+          FROM zeilen
+         GROUP BY gv_typ, ust_schluessel
+    )
+    SELECT CASE
+        WHEN b.ar_text IS NOT NULL THEN jsonb_build_array(jsonb_build_object(
+            'gv_typ', 'Forderungsaufloesung', 'ust_schluessel', 5,
+            'brutto', p_amount, 'netto', p_amount, 'ust', 0, 'text', b.ar_text))
+        WHEN b.ap_text IS NOT NULL THEN jsonb_build_array(jsonb_build_object(
+            'gv_typ', 'Auszahlung', 'ust_schluessel', 5,
+            'brutto', p_amount, 'netto', p_amount, 'ust', 0, 'text', b.ap_text))
+        WHEN b.kassenbeine > 1 THEN jsonb_build_array(jsonb_build_object(
+            'gv_typ', 'Geldtransit', 'ust_schluessel', 5,
+            'brutto', p_amount, 'netto', p_amount, 'ust', 0, 'text', coalesce(b.gl_text, '')))
+        WHEN (SELECT sum(brutto) FROM verdichtet) = p_amount THEN
+            (SELECT jsonb_agg(jsonb_build_object(
+                        'gv_typ', v.gv_typ, 'ust_schluessel', v.ust_schluessel,
+                        'brutto', v.brutto, 'netto', v.netto, 'ust', v.ust, 'text', coalesce(b.gl_text, ''))
+                    ORDER BY v.ust_schluessel, v.gv_typ)
+               FROM verdichtet v)
+        ELSE jsonb_build_array(jsonb_build_object(
+            'gv_typ', CASE WHEN p_amount < 0 THEN 'Auszahlung' ELSE 'Einzahlung' END, 'ust_schluessel', 5,
+            'brutto', p_amount, 'netto', p_amount, 'ust', 0, 'text', coalesce(b.gl_text, '')))
+        END
+      FROM beleg b
+$function$;
+
+-- Was die TSE noch absichern muss: zuerst Stornobelege für entfallene
+-- Bewegungen, dann die neuen Bewegungen in der Reihenfolge ihrer Buchung.
+-- Ohne aktive TSE ist die Liste leer.
+CREATE OR REPLACE FUNCTION tse_pending()
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    WITH device AS (
+        SELECT id FROM tse_devices WHERE active
+    ),
+    entfallen AS (
+        SELECT v.*
+          FROM tse_valid_transactions v
+         WHERE EXISTS (SELECT 1 FROM tse_registers r WHERE r.chart_id = v.chart_id)
+           AND NOT EXISTS (SELECT 1 FROM tse_cash_legs l
+                            WHERE l.chart_id = v.chart_id AND l.trans_id = v.trans_id
+                              AND l.transdate = v.transdate AND l.beleg = v.beleg
+                              AND l.amount = v.amount AND l.seq = v.seq)
+    ),
+    neu AS (
+        SELECT l.*
+          FROM tse_cash_legs l
+         WHERE NOT EXISTS (SELECT 1 FROM tse_valid_transactions v
+                            WHERE v.chart_id = l.chart_id AND v.trans_id = l.trans_id
+                              AND v.transdate = l.transdate AND v.beleg = l.beleg
+                              AND v.amount = l.amount AND v.seq = l.seq)
+    ),
+    stornos AS (
+        SELECT 0 AS gruppe, e.id AS reihenfolge,
+               jsonb_build_object(
+                   'kind', 'storno', 'storno_of', e.id,
+                   'chart_id', e.chart_id, 'trans_id', e.trans_id, 'transdate', e.transdate,
+                   'beleg', e.beleg, 'amount', -e.amount, 'seq', e.seq,
+                   'description', e.description, 'partner', e.partner,
+                   'lines', n.lines,
+                   'process_type', 'Kassenbeleg-V1',
+                   'process_data', tse_process_data(n.lines, -e.amount)) AS eintrag
+          FROM entfallen e
+          CROSS JOIN LATERAL (
+              SELECT coalesce(jsonb_agg(l || jsonb_build_object(
+                         'brutto', -(l->>'brutto')::numeric,
+                         'netto',  -(l->>'netto')::numeric,
+                         'ust',    -(l->>'ust')::numeric)), '[]'::jsonb) AS lines
+                FROM jsonb_array_elements(
+                         CASE WHEN jsonb_array_length(e.lines) > 0 THEN e.lines
+                              ELSE jsonb_build_array(jsonb_build_object(
+                                       'gv_typ', CASE WHEN e.amount < 0 THEN 'Auszahlung' ELSE 'Einzahlung' END,
+                                       'ust_schluessel', 5, 'brutto', e.amount, 'netto', e.amount,
+                                       'ust', 0, 'text', coalesce(e.description, '')))
+                         END) l
+          ) n
+    ),
+    belege AS (
+        SELECT 1 AS gruppe, n.acc_trans_id AS reihenfolge,
+               jsonb_build_object(
+                   'kind', 'beleg', 'storno_of', NULL,
+                   'chart_id', n.chart_id, 'trans_id', n.trans_id, 'transdate', n.transdate,
+                   'beleg', n.beleg, 'amount', n.amount, 'seq', n.seq,
+                   'description', coalesce(
+                       (SELECT 'Rechnung ' || invnumber FROM ar WHERE id = n.trans_id),
+                       (SELECT 'Eingangsrechnung ' || invnumber FROM ap WHERE id = n.trans_id),
+                       (SELECT description FROM gl WHERE id = n.trans_id)),
+                   'partner', coalesce(
+                       (SELECT c.name FROM ar JOIN customer c ON c.id = ar.customer_id WHERE ar.id = n.trans_id),
+                       (SELECT v.name FROM ap JOIN vendor v ON v.id = ap.vendor_id WHERE ap.id = n.trans_id)),
+                   'lines', z.lines,
+                   'process_type', 'Kassenbeleg-V1',
+                   'process_data', tse_process_data(z.lines, n.amount)) AS eintrag
+          FROM neu n
+          CROSS JOIN LATERAL (SELECT tse_leg_lines(n.chart_id, n.trans_id, n.amount) AS lines) z
+    )
+    SELECT coalesce(jsonb_agg(p.eintrag || jsonb_build_object(
+                        'device_id', d.id,
+                        'kasse_id', (SELECT r.kasse_id FROM tse_registers r
+                                      WHERE r.chart_id = (p.eintrag->>'chart_id')::int))
+                    ORDER BY p.gruppe, p.reihenfolge), '[]'::jsonb)
+      FROM device d
+      CROSS JOIN (SELECT * FROM stornos UNION ALL SELECT * FROM belege) p
+$function$;
+
+-- Ergebnis einer Signatur festhalten. Schlägt die TSE fehl, wird der Vorgang
+-- trotzdem aufgezeichnet (status = failed) und der Ausfall protokolliert; die
+-- erste gelungene Signatur danach beendet ihn.
+CREATE OR REPLACE FUNCTION tse_record(p JSONB)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_id         INTEGER;
+    v_device_id  INTEGER := (p->>'device_id')::int;
+    v_status     TEXT    := p->>'status';
+    v_offen      BOOLEAN;
+BEGIN
+    INSERT INTO tse_transactions (
+        device_id, chart_id, trans_id, transdate, beleg, amount, seq, kind, storno_of, bon_nr,
+        description, partner, lines, process_type, process_data, status,
+        transaction_number, signature_counter, started_at, finished_at, signature, error, employee_id)
+    VALUES (
+        v_device_id, (p->>'chart_id')::int, (p->>'trans_id')::int, (p->>'transdate')::date,
+        coalesce(p->>'beleg', ''), (p->>'amount')::numeric, coalesce((p->>'seq')::int, 1),
+        p->>'kind', (p->>'storno_of')::int,
+        (SELECT coalesce(max(bon_nr), 0) + 1 FROM tse_transactions WHERE chart_id = (p->>'chart_id')::int),
+        p->>'description', p->>'partner', coalesce(p->'lines', '[]'::jsonb),
+        p->>'process_type', p->>'process_data', v_status,
+        (p->>'transaction_number')::bigint, (p->>'signature_counter')::bigint,
+        (p->>'started_at')::timestamptz, (p->>'finished_at')::timestamptz,
+        p->>'signature', p->>'error', (p->>'employee_id')::int)
+    RETURNING id INTO v_id;
+
+    SELECT e.event = 'ausfall_beginn' INTO v_offen
+      FROM tse_events e
+     WHERE e.device_id = v_device_id AND e.event IN ('ausfall_beginn', 'ausfall_ende')
+     ORDER BY e.id DESC LIMIT 1;
+    v_offen := coalesce(v_offen, false);
+
+    IF v_status = 'failed' AND NOT v_offen THEN
+        INSERT INTO tse_events (device_id, event, detail, employee_id)
+        VALUES (v_device_id, 'ausfall_beginn', p->>'error', (p->>'employee_id')::int);
+    ELSIF v_status = 'signed' AND v_offen THEN
+        INSERT INTO tse_events (device_id, event, employee_id)
+        VALUES (v_device_id, 'ausfall_ende', (p->>'employee_id')::int);
+    END IF;
+
+    RETURN jsonb_build_object('id', v_id, 'status', v_status);
+END;
+$function$;
+
+-- TSE in Betrieb nehmen. Löst eine bisherige ab, legt die abgesicherten
+-- Kassenkonten fest und übernimmt alle bestehenden Bewegungen als Vorbestand —
+-- sie stammen aus der Zeit vor der TSE und werden nicht nachsigniert.
+CREATE OR REPLACE FUNCTION tse_activate(p JSONB)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_id          INTEGER;
+    v_employee_id INTEGER := (p->>'employee_id')::int;
+BEGIN
+    INSERT INTO tse_events (device_id, event, employee_id)
+    SELECT id, 'deaktiviert', v_employee_id FROM tse_devices WHERE active;
+    UPDATE tse_devices SET active = false, deactivated_at = now() WHERE active;
+
+    INSERT INTO tse_devices (driver, name, serial_number, public_key, signature_algorithm, time_format,
+                             certificate, config, state, active, activated_at)
+    VALUES (p->>'driver', p->>'name', p->>'serial_number', p->>'public_key', p->>'signature_algorithm',
+            p->>'time_format', p->>'certificate', coalesce(p->'config', '{}'::jsonb),
+            coalesce(p->'state', '{}'::jsonb), true, now())
+    RETURNING id INTO v_id;
+
+    INSERT INTO tse_registers (chart_id, kasse_id)
+    SELECT c.id, 'OSERP-' || c.accno
+      FROM chart c
+     WHERE c.id IN (SELECT value::int FROM jsonb_array_elements_text(coalesce(p->'chart_ids', '[]'::jsonb)))
+    ON CONFLICT (chart_id) DO NOTHING;
+
+    INSERT INTO tse_transactions (chart_id, trans_id, transdate, beleg, amount, seq, kind, status, employee_id)
+    SELECT l.chart_id, l.trans_id, l.transdate, l.beleg, l.amount, l.seq, 'vorbestand', 'legacy', v_employee_id
+      FROM tse_cash_legs l
+     WHERE NOT EXISTS (SELECT 1 FROM tse_valid_transactions v
+                        WHERE v.chart_id = l.chart_id AND v.trans_id = l.trans_id
+                          AND v.transdate = l.transdate AND v.beleg = l.beleg
+                          AND v.amount = l.amount AND v.seq = l.seq);
+
+    INSERT INTO tse_events (device_id, event, detail, employee_id)
+    VALUES (v_id, 'aktiviert', p->>'name', v_employee_id);
+
+    RETURN jsonb_build_object('id', v_id);
+END;
+$function$;
+
+-- TSE außer Betrieb nehmen. Aufzeichnungen und abgesicherte Konten bleiben.
+CREATE OR REPLACE FUNCTION tse_deactivate(p_employee_id INTEGER)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_count INTEGER;
+BEGIN
+    INSERT INTO tse_events (device_id, event, employee_id)
+    SELECT id, 'deaktiviert', p_employee_id FROM tse_devices WHERE active;
+    UPDATE tse_devices SET active = false, deactivated_at = now() WHERE active;
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    RETURN jsonb_build_object('deactivated', v_count);
+END;
+$function$;
+
+-- Bestand eines Kassenkontos laut Hauptbuch (ab dem letzten Saldenvortrag).
+CREATE OR REPLACE FUNCTION tse_cash_balance(p_chart_id INTEGER)
+    RETURNS NUMERIC
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT coalesce(-sum(a.amount), 0)::numeric(15,2)
+      FROM acc_trans a
+     WHERE a.chart_id = p_chart_id
+       AND a.transdate >= (SELECT coalesce(max(o.transdate), '-infinity'::date)
+                             FROM acc_trans o
+                            WHERE o.chart_id = p_chart_id AND o.ob_transaction IS TRUE)
+$function$;
+
+-- Stand der TSE für die Kassenansicht.
+CREATE OR REPLACE FUNCTION tse_overview(p_chart_id INTEGER)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    WITH device AS (
+        SELECT * FROM tse_devices WHERE active
+    ),
+    letzter_abschluss AS (
+        SELECT * FROM tse_closings WHERE chart_id = p_chart_id ORDER BY z_nr DESC LIMIT 1
+    ),
+    offen AS (
+        SELECT t.*
+          FROM tse_transactions t
+         WHERE t.chart_id = p_chart_id AND t.kind <> 'vorbestand'
+           -- größte erfasste Nummer über alle Abschlüsse: ein Abschluss ohne Vorgänge hat keine
+           AND t.id > coalesce((SELECT max(last_transaction_id) FROM tse_closings WHERE chart_id = p_chart_id), 0)
+    )
+    SELECT jsonb_build_object(
+        'device', (SELECT jsonb_build_object(
+                       'id', d.id, 'driver', d.driver, 'name', d.name,
+                       'serial_number', d.serial_number, 'signature_algorithm', d.signature_algorithm,
+                       'activated_at', d.activated_at,
+                       'simulate_outage', coalesce((d.config->>'simulate_outage')::boolean, false))
+                     FROM device d),
+        'secured', EXISTS (SELECT 1 FROM device) AND EXISTS (SELECT 1 FROM tse_registers WHERE chart_id = p_chart_id),
+        'kasse_id', (SELECT kasse_id FROM tse_registers WHERE chart_id = p_chart_id),
+        'registers', (SELECT coalesce(jsonb_agg(r.chart_id), '[]'::jsonb) FROM tse_registers r),
+        'outage', (SELECT CASE WHEN e.event = 'ausfall_beginn'
+                               THEN jsonb_build_object('since', e.itime, 'detail', e.detail) END
+                     FROM tse_events e
+                    WHERE e.device_id = (SELECT id FROM device) AND e.event IN ('ausfall_beginn', 'ausfall_ende')
+                    ORDER BY e.id DESC LIMIT 1),
+        'counts', (SELECT jsonb_build_object(
+                       'signed', count(*) FILTER (WHERE status = 'signed'),
+                       'failed', count(*) FILTER (WHERE status = 'failed'),
+                       'legacy', count(*) FILTER (WHERE status = 'legacy'))
+                     FROM tse_transactions WHERE chart_id = p_chart_id),
+        'open', (SELECT jsonb_build_object(
+                     'count', count(*),
+                     'since', min(itime),
+                     'income', coalesce(sum(amount) FILTER (WHERE amount > 0), 0),
+                     'expense', coalesce(-sum(amount) FILTER (WHERE amount < 0), 0),
+                     'failed', count(*) FILTER (WHERE status = 'failed'))
+                   FROM offen),
+        'last_closing', (SELECT jsonb_build_object('id', id, 'z_nr', z_nr, 'closed_at', closed_at)
+                           FROM letzter_abschluss),
+        'balance', tse_cash_balance(p_chart_id),
+        'events', (SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.id DESC), '[]'::jsonb)
+                     FROM (SELECT e.id, e.event, e.detail, e.itime, emp.name AS employee
+                             FROM tse_events e
+                             LEFT JOIN employee emp ON emp.id = e.employee_id
+                            ORDER BY e.id DESC LIMIT 20) x)
+    )
+$function$;
+
+-- Signaturstand je Kassenbuchzeile (für die Kennzeichnung in der Liste).
+CREATE OR REPLACE FUNCTION tse_signatures(p_chart_id INTEGER, p_from DATE, p_to DATE)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+               'id', v.id, 'trans_id', v.trans_id, 'beleg', v.beleg, 'amount', v.amount,
+               'transdate', v.transdate, 'status', v.status, 'bon_nr', v.bon_nr)
+           ORDER BY v.id), '[]'::jsonb)
+      FROM tse_valid_transactions v
+     WHERE v.chart_id = p_chart_id
+       AND (p_from IS NULL OR v.transdate >= p_from)
+       AND (p_to IS NULL OR v.transdate <= p_to)
+$function$;
+
+-- Alles für den gedruckten Kassenbeleg samt QR-Code-Inhalt
+-- (V0;Kasse;Vorgangsart;Vorgangsdaten;Transaktion;Signaturzähler;Start;Ende;
+--  Algorithmus;Zeitformat;Signatur;Schlüssel).
+CREATE OR REPLACE FUNCTION tse_receipt(p_id INTEGER)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT to_jsonb(t) - 'device_id' || jsonb_build_object(
+        'kasse_id', r.kasse_id,
+        'chart_accno', c.accno,
+        'chart_description', c.description,
+        'company', (SELECT company FROM defaults LIMIT 1),
+        'address', (SELECT concat_ws(E'\n', nullif(trim(address_street1), ''), nullif(trim(address_street2), ''),
+                                     nullif(trim(concat_ws(' ', address_zipcode, address_city)), ''))
+                      FROM defaults LIMIT 1),
+        'tax_number', (SELECT taxnumber FROM defaults LIMIT 1),
+        'vat_id', (SELECT co_ustid FROM defaults LIMIT 1),
+        'employee', (SELECT name FROM employee WHERE id = t.employee_id),
+        'serial_number', d.serial_number,
+        'signature_algorithm', d.signature_algorithm,
+        'time_format', d.time_format,
+        'public_key', d.public_key,
+        'driver', d.driver,
+        'storno_beleg', (SELECT o.bon_nr FROM tse_transactions o WHERE o.id = t.storno_of),
+        'vat', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                           'ust_schluessel', k.ust_schluessel, 'rate', k.rate, 'description', k.description,
+                           'brutto', x.brutto, 'netto', x.netto, 'ust', x.ust) ORDER BY k.ust_schluessel), '[]'::jsonb)
+                  FROM (SELECT (l->>'ust_schluessel')::int AS ust_schluessel,
+                               sum((l->>'brutto')::numeric) AS brutto,
+                               sum((l->>'netto')::numeric) AS netto,
+                               sum((l->>'ust')::numeric) AS ust
+                          FROM jsonb_array_elements(t.lines) l GROUP BY 1) x
+                  JOIN tse_vat_keys k ON k.ust_schluessel = x.ust_schluessel),
+        'qr', CASE WHEN t.status = 'signed' THEN concat_ws(';',
+                  'V0', r.kasse_id, t.process_type, t.process_data,
+                  t.transaction_number::text, t.signature_counter::text,
+                  to_char(t.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                  to_char(t.finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                  d.signature_algorithm, d.time_format, t.signature, d.public_key) END)
+      FROM tse_transactions t
+      JOIN chart c ON c.id = t.chart_id
+      LEFT JOIN tse_registers r ON r.chart_id = t.chart_id
+      LEFT JOIN tse_devices d ON d.id = t.device_id
+     WHERE t.id = p_id
+$function$;
+
+-- Bericht eines Tagesabschlusses (Liste, Druck, DSFinV-K).
+CREATE OR REPLACE FUNCTION tse_closing_report(p_id INTEGER)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT to_jsonb(z) || jsonb_build_object(
+        'kasse_id', r.kasse_id,
+        'chart_accno', c.accno,
+        'chart_description', c.description,
+        'company', (SELECT company FROM defaults LIMIT 1),
+        'employee', (SELECT name FROM employee WHERE id = z.employee_id),
+        'difference', z.counted_balance - z.expected_balance,
+        'transactions', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                                    'id', t.id, 'bon_nr', t.bon_nr, 'kind', t.kind, 'status', t.status,
+                                    'transdate', t.transdate, 'beleg', t.beleg, 'amount', t.amount,
+                                    'description', t.description, 'partner', t.partner,
+                                    'transaction_number', t.transaction_number) ORDER BY t.id), '[]'::jsonb)
+                           FROM tse_transactions t
+                          WHERE t.chart_id = z.chart_id AND t.kind <> 'vorbestand'
+                            AND t.id BETWEEN z.first_transaction_id AND z.last_transaction_id))
+      FROM tse_closings z
+      JOIN chart c ON c.id = z.chart_id
+      LEFT JOIN tse_registers r ON r.chart_id = z.chart_id
+     WHERE z.id = p_id
+$function$;
+
+-- Tagesabschluss: fasst alle Vorgänge seit dem letzten Abschluss zusammen und
+-- hält Soll-Bestand, gezählten Bestand und Zählprotokoll fest.
+CREATE OR REPLACE FUNCTION tse_close_day(p JSONB)
+    RETURNS JSONB
+    LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_chart_id INTEGER := (p->>'chart_id')::int;
+    v_last     INTEGER;
+    v_id       INTEGER;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM tse_registers WHERE chart_id = v_chart_id) THEN
+        RAISE EXCEPTION 'Diese Kasse ist nicht durch eine TSE abgesichert';
+    END IF;
+
+    -- Abschlüsse einer Kasse nacheinander, nie zwei gleichzeitig
+    PERFORM pg_advisory_xact_lock(hashtext('tse_closing'), v_chart_id);
+
+    SELECT coalesce(max(last_transaction_id), 0) INTO v_last FROM tse_closings WHERE chart_id = v_chart_id;
+
+    INSERT INTO tse_closings (chart_id, z_nr, first_transaction_id, last_transaction_id,
+                              expected_balance, counted_balance, counts, summary, note, employee_id)
+    SELECT v_chart_id,
+           (SELECT coalesce(max(z_nr), 0) + 1 FROM tse_closings WHERE chart_id = v_chart_id),
+           min(t.id), max(t.id),
+           tse_cash_balance(v_chart_id),
+           (p->>'counted_balance')::numeric,
+           coalesce(p->'counts', '[]'::jsonb),
+           jsonb_build_object(
+               'count', count(t.id),
+               'failed', count(t.id) FILTER (WHERE t.status = 'failed'),
+               'stornos', count(t.id) FILTER (WHERE t.kind = 'storno'),
+               'income', coalesce(sum(t.amount) FILTER (WHERE t.amount > 0), 0),
+               'expense', coalesce(-sum(t.amount) FILTER (WHERE t.amount < 0), 0),
+               'total', coalesce(sum(t.amount), 0),
+               'businesscases', (
+                   SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g.gv_typ, g.ust_schluessel), '[]'::jsonb)
+                     FROM (SELECT l->>'gv_typ' AS gv_typ, (l->>'ust_schluessel')::int AS ust_schluessel,
+                                  sum((l->>'brutto')::numeric) AS brutto,
+                                  sum((l->>'netto')::numeric) AS netto,
+                                  sum((l->>'ust')::numeric) AS ust
+                             FROM tse_transactions x, jsonb_array_elements(x.lines) l
+                            WHERE x.chart_id = v_chart_id AND x.kind <> 'vorbestand' AND x.id > v_last
+                            GROUP BY 1, 2) g)),
+           nullif(trim(p->>'note'), ''),
+           (p->>'employee_id')::int
+      FROM tse_transactions t
+     WHERE t.chart_id = v_chart_id AND t.kind <> 'vorbestand' AND t.id > v_last
+    RETURNING id INTO v_id;
+
+    RETURN tse_closing_report(v_id);
+END;
+$function$;
+
+-- Liste der Tagesabschlüsse einer Kasse, jüngster zuerst.
+CREATE OR REPLACE FUNCTION tse_closings_list(p_chart_id INTEGER)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+               'id', z.id, 'z_nr', z.z_nr, 'closed_at', z.closed_at, 'booking_day', z.booking_day,
+               'expected_balance', z.expected_balance, 'counted_balance', z.counted_balance,
+               'difference', z.counted_balance - z.expected_balance,
+               'count', (z.summary->>'count')::int, 'failed', (z.summary->>'failed')::int,
+               'income', (z.summary->>'income')::numeric, 'expense', (z.summary->>'expense')::numeric,
+               'employee', emp.name, 'note', z.note)
+           ORDER BY z.z_nr DESC), '[]'::jsonb)
+      FROM tse_closings z
+      LEFT JOIN employee emp ON emp.id = z.employee_id
+     WHERE z.chart_id = p_chart_id
+$function$;
+
+-- DSFinV-K: Inhalt aller Dateien für die Abschlüsse eines Zeitraums, als ein
+-- Objekt {Dateiname: [Zeilen]}. Spaltenreihenfolge, Zahlenformat und die
+-- index.xml kommen aus der Strukturbeschreibung (backend/api/lib/tse/dsfinvk).
+-- Dateien, für die das Kassenbuch nichts aufzeichnet (Agenturen, Terminals,
+-- Preisfindung, Zusatzinfos, Abrechnungskreise), bleiben leer.
+CREATE OR REPLACE FUNCTION tse_dsfinvk(p_chart_id INTEGER, p_from DATE, p_to DATE, p_version TEXT)
+    RETURNS JSONB
+    LANGUAGE sql
+    STABLE
+AS $function$
+    WITH firma AS (
+        SELECT d.company AS name,
+               d.address_street1 AS strasse, d.address_zipcode AS plz, d.address_city AS ort,
+               d.taxnumber AS stnr, d.co_ustid AS ustid
+          FROM defaults d LIMIT 1
+    ),
+    z AS (
+        SELECT c.*, r.kasse_id,
+               to_char(c.closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS erstellung
+          FROM tse_closings c
+          JOIN tse_registers r ON r.chart_id = c.chart_id
+         WHERE (p_chart_id IS NULL OR c.chart_id = p_chart_id)
+           AND (p_from IS NULL OR c.booking_day >= p_from)
+           AND (p_to IS NULL OR c.booking_day <= p_to)
+    ),
+    bon AS (
+        SELECT z.kasse_id, z.erstellung, z.z_nr, t.*,
+               coalesce(t.started_at, t.itime) AS beginn,
+               coalesce(t.finished_at, t.itime) AS ende
+          FROM z
+          JOIN tse_transactions t ON t.chart_id = z.chart_id AND t.kind <> 'vorbestand'
+                                 AND t.id BETWEEN z.first_transaction_id AND z.last_transaction_id
+    ),
+    pos AS (
+        SELECT b.kasse_id, b.erstellung, b.z_nr, b.id, l.ordinality AS pos_zeile, l.value AS l
+          FROM bon b, jsonb_array_elements(b.lines) WITH ORDINALITY l
+    )
+    SELECT jsonb_build_object(
+        'cashpointclosing.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'Z_BUCHUNGSTAG', to_char(z.booking_day, 'YYYY-MM-DD'), 'TAXONOMIE_VERSION', '2.4',
+                'Z_START_ID', z.first_transaction_id::text, 'Z_ENDE_ID', z.last_transaction_id::text,
+                'NAME', f.name, 'STRASSE', f.strasse, 'PLZ', f.plz, 'ORT', f.ort, 'LAND', 'DEU',
+                'STNR', f.stnr, 'USTID', f.ustid,
+                'Z_SE_ZAHLUNGEN', (z.summary->>'total')::numeric,
+                'Z_SE_BARZAHLUNGEN', (z.summary->>'total')::numeric) ORDER BY z.kasse_id, z.z_nr), '[]'::jsonb)
+            FROM z CROSS JOIN firma f),
+        'location.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'LOC_NAME', f.name, 'LOC_STRASSE', f.strasse, 'LOC_PLZ', f.plz, 'LOC_ORT', f.ort,
+                'LOC_LAND', 'DEU', 'LOC_USTID', f.ustid) ORDER BY z.kasse_id, z.z_nr), '[]'::jsonb)
+            FROM z CROSS JOIN firma f),
+        'cashregister.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'KASSE_BRAND', 'OpensourceERP', 'KASSE_MODELL', 'Kassenbuch', 'KASSE_SERIENNR', z.kasse_id,
+                'KASSE_SW_BRAND', 'OpensourceERP', 'KASSE_SW_VERSION', p_version,
+                'KASSE_BASISWAEH_CODE', 'EUR', 'KEINE_UST_ZUORDNUNG', '') ORDER BY z.kasse_id, z.z_nr), '[]'::jsonb)
+            FROM z),
+        'slaves.csv', '[]'::jsonb,
+        'pa.csv', '[]'::jsonb,
+        'tse.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', x.kasse_id, 'Z_ERSTELLUNG', x.erstellung, 'Z_NR', x.z_nr,
+                'TSE_ID', d.id, 'TSE_SERIAL', d.serial_number, 'TSE_SIG_ALGO', d.signature_algorithm,
+                'TSE_ZEITFORMAT', d.time_format, 'TSE_PD_ENCODING', 'UTF-8', 'TSE_PUBLIC_KEY', d.public_key,
+                'TSE_ZERTIFIKAT_I', left(coalesce(d.certificate, ''), 1000),
+                'TSE_ZERTIFIKAT_II', substring(coalesce(d.certificate, '') from 1001 for 1000))
+                ORDER BY x.kasse_id, x.z_nr, d.id), '[]'::jsonb)
+            FROM (SELECT DISTINCT kasse_id, erstellung, z_nr, device_id FROM bon WHERE device_id IS NOT NULL) x
+            JOIN tse_devices d ON d.id = x.device_id),
+        'vat.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'UST_SCHLUESSEL', k.ust_schluessel, 'UST_SATZ', coalesce(k.rate, 0) * 100,
+                'UST_BESCHR', k.description) ORDER BY z.kasse_id, z.z_nr, k.ust_schluessel), '[]'::jsonb)
+            FROM z CROSS JOIN tse_vat_keys k),
+        'businesscases.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'GV_TYP', g->>'gv_typ', 'GV_NAME', '', 'AGENTUR_ID', 0,
+                'UST_SCHLUESSEL', (g->>'ust_schluessel')::int,
+                'Z_UMS_BRUTTO', (g->>'brutto')::numeric, 'Z_UMS_NETTO', (g->>'netto')::numeric,
+                'Z_UST', (g->>'ust')::numeric) ORDER BY z.kasse_id, z.z_nr, g->>'gv_typ'), '[]'::jsonb)
+            FROM z, jsonb_array_elements(z.summary->'businesscases') g),
+        'payment.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'ZAHLART_TYP', 'Bar', 'ZAHLART_NAME', '',
+                'Z_ZAHLART_BETRAG', (z.summary->>'total')::numeric) ORDER BY z.kasse_id, z.z_nr), '[]'::jsonb)
+            FROM z),
+        'cash_per_currency.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', z.kasse_id, 'Z_ERSTELLUNG', z.erstellung, 'Z_NR', z.z_nr,
+                'ZAHLART_WAEH', 'EUR',
+                'ZAHLART_BETRAG_WAEH', (z.summary->>'total')::numeric) ORDER BY z.kasse_id, z.z_nr), '[]'::jsonb)
+            FROM z),
+        'transactions.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', b.kasse_id, 'Z_ERSTELLUNG', b.erstellung, 'Z_NR', b.z_nr,
+                'BON_ID', b.id::text, 'BON_NR', b.bon_nr, 'BON_TYP', 'Beleg', 'BON_NAME', '',
+                'TERMINAL_ID', b.kasse_id, 'BON_STORNO', CASE WHEN b.kind = 'storno' THEN '1' ELSE '0' END,
+                'BON_START', to_char(b.beginn AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                'BON_ENDE', to_char(b.ende AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                'BEDIENER_ID', coalesce(b.employee_id::text, ''), 'BEDIENER_NAME', coalesce(emp.name, ''),
+                'UMS_BRUTTO', b.amount, 'KUNDE_NAME', left(coalesce(b.partner, ''), 50), 'KUNDE_ID', '',
+                'KUNDE_TYP', '', 'KUNDE_STRASSE', '', 'KUNDE_PLZ', '', 'KUNDE_ORT', '', 'KUNDE_LAND', '',
+                'KUNDE_USTID', '', 'BON_NOTIZ', left(coalesce(b.description, ''), 255))
+                ORDER BY b.kasse_id, b.z_nr, b.id), '[]'::jsonb)
+            FROM bon b LEFT JOIN employee emp ON emp.id = b.employee_id),
+        'datapayment.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', b.kasse_id, 'Z_ERSTELLUNG', b.erstellung, 'Z_NR', b.z_nr, 'BON_ID', b.id::text,
+                'ZAHLART_TYP', 'Bar', 'ZAHLART_NAME', '', 'ZAHLWAEH_CODE', 'EUR',
+                'ZAHLWAEH_BETRAG', b.amount, 'BASISWAEH_BETRAG', b.amount)
+                ORDER BY b.kasse_id, b.z_nr, b.id), '[]'::jsonb)
+            FROM bon b),
+        'lines.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', p.kasse_id, 'Z_ERSTELLUNG', p.erstellung, 'Z_NR', p.z_nr, 'BON_ID', p.id::text,
+                'POS_ZEILE', p.pos_zeile::text, 'GUTSCHEIN_NR', '', 'ARTIKELTEXT', left(coalesce(p.l->>'text', ''), 255),
+                'POS_TERMINAL_ID', p.kasse_id, 'GV_TYP', p.l->>'gv_typ', 'GV_NAME', '', 'INHAUS', '0',
+                'P_STORNO', '0', 'AGENTUR_ID', 0, 'ART_NR', '', 'GTIN', '', 'WARENGR_ID', '', 'WARENGR', '',
+                'MENGE', 1, 'FAKTOR', 1, 'EINHEIT', '', 'STK_BR', (p.l->>'brutto')::numeric)
+                ORDER BY p.kasse_id, p.z_nr, p.id, p.pos_zeile), '[]'::jsonb)
+            FROM pos p),
+        'itemamounts.csv', '[]'::jsonb,
+        'subitems.csv', '[]'::jsonb,
+        'transactions_tse.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', b.kasse_id, 'Z_ERSTELLUNG', b.erstellung, 'Z_NR', b.z_nr, 'BON_ID', b.id::text,
+                'TSE_ID', b.device_id, 'TSE_TANR', b.transaction_number,
+                'TSE_TA_START', to_char(b.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                'TSE_TA_ENDE', to_char(b.finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                'TSE_TA_VORGANGSART', b.process_type, 'TSE_TA_SIGZ', b.signature_counter,
+                'TSE_TA_SIG', b.signature, 'TSE_TA_FEHLER', left(coalesce(b.error, ''), 200),
+                'TSE_VORGANGSDATEN', b.process_data)
+                ORDER BY b.kasse_id, b.z_nr, b.id), '[]'::jsonb)
+            FROM bon b),
+        'transactions_vat.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', x.kasse_id, 'Z_ERSTELLUNG', x.erstellung, 'Z_NR', x.z_nr, 'BON_ID', x.id::text,
+                'UST_SCHLUESSEL', x.ust_schluessel, 'BON_BRUTTO', x.brutto, 'BON_NETTO', x.netto, 'BON_UST', x.ust)
+                ORDER BY x.kasse_id, x.z_nr, x.id, x.ust_schluessel), '[]'::jsonb)
+            FROM (SELECT p.kasse_id, p.erstellung, p.z_nr, p.id, (p.l->>'ust_schluessel')::int AS ust_schluessel,
+                         sum((p.l->>'brutto')::numeric) AS brutto, sum((p.l->>'netto')::numeric) AS netto,
+                         sum((p.l->>'ust')::numeric) AS ust
+                    FROM pos p GROUP BY 1, 2, 3, 4, 5) x),
+        'lines_vat.csv', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'Z_KASSE_ID', p.kasse_id, 'Z_ERSTELLUNG', p.erstellung, 'Z_NR', p.z_nr, 'BON_ID', p.id::text,
+                'POS_ZEILE', p.pos_zeile::text, 'UST_SCHLUESSEL', (p.l->>'ust_schluessel')::int,
+                'POS_BRUTTO', (p.l->>'brutto')::numeric, 'POS_NETTO', (p.l->>'netto')::numeric,
+                'POS_UST', (p.l->>'ust')::numeric)
+                ORDER BY p.kasse_id, p.z_nr, p.id, p.pos_zeile), '[]'::jsonb)
+            FROM pos p),
+        'allocation_groups.csv', '[]'::jsonb,
+        'references.csv', (SELECT coalesce(jsonb_agg(x.zeile ORDER BY x.kasse_id, x.z_nr, x.id), '[]'::jsonb)
+            FROM (
+                -- Stornobeleg verweist auf den ursprünglichen Beleg
+                SELECT b.kasse_id, b.z_nr, b.id, jsonb_build_object(
+                        'Z_KASSE_ID', b.kasse_id, 'Z_ERSTELLUNG', b.erstellung, 'Z_NR', b.z_nr, 'BON_ID', b.id::text,
+                        'POS_ZEILE', '', 'REF_TYP', 'Transaktion', 'REF_NAME', '',
+                        'REF_DATUM', to_char(o.itime AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                        'REF_Z_KASSE_ID', b.kasse_id, 'REF_Z_NR', oz.z_nr, 'REF_BON_ID', o.id::text) AS zeile
+                  FROM bon b
+                  JOIN tse_transactions o ON o.id = b.storno_of AND o.kind <> 'vorbestand'
+                  LEFT JOIN tse_closings oz ON oz.chart_id = o.chart_id
+                                           AND o.id BETWEEN oz.first_transaction_id AND oz.last_transaction_id
+                UNION ALL
+                -- Barzahlung verweist auf die Rechnung aus der Faktura
+                SELECT b.kasse_id, b.z_nr, b.id, jsonb_build_object(
+                        'Z_KASSE_ID', b.kasse_id, 'Z_ERSTELLUNG', b.erstellung, 'Z_NR', b.z_nr, 'BON_ID', b.id::text,
+                        'POS_ZEILE', '', 'REF_TYP', 'ExterneRechnung', 'REF_NAME', ar.invnumber,
+                        'REF_DATUM', to_char(ar.transdate, 'YYYY-MM-DD"T"00:00:00"Z"'),
+                        'REF_Z_KASSE_ID', '', 'REF_Z_NR', NULL, 'REF_BON_ID', '') AS zeile
+                  FROM bon b
+                  JOIN ar ON ar.id = b.trans_id
+            ) x)
     )
 $function$;

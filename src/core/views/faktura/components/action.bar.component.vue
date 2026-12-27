@@ -373,6 +373,21 @@
                     </template>
                 </v-tooltip>
 
+                <!-- Abtretungserklärung (nur bei Aufträgen mit LxCars) – Unfallschaden, erst am gespeicherten Auftrag -->
+                <v-tooltip v-if="canCreateAbtretung" location="bottom" :text="t('AbtretungDialog.buttonTooltip')">
+                    <template #activator="{ props: tip }">
+                        <v-btn
+                            v-bind="tip"
+                            variant="tonal"
+                            color="teal"
+                            icon="mdi-file-sign"
+                            size="small"
+                            :disabled="!hasCustomer || !historyEnabled"
+                            @click="$emit('abtretung')"
+                        />
+                    </template>
+                </v-tooltip>
+
                 <v-tooltip v-if="showSpecialButton" location="bottom" :text="t('SpecialDialog.buttonTooltip')">
                     <template #activator="{ props: tip }">
                         <v-btn
@@ -551,6 +566,10 @@ export default defineComponent({
             type: Boolean,
             default: false
         },
+        showAbtretungButton: {
+            type: Boolean,
+            default: false
+        },
         showVehicleButton: {
             type: Boolean,
             default: false
@@ -645,6 +664,7 @@ export default defineComponent({
         'open-vehicle',
         'import-silverdat',
         'import-gutachten',
+        'abtretung',
         'weroni-review',
         'open-special',
         'create-dhl-label',
@@ -703,6 +723,9 @@ export default defineComponent({
         // (das Fahrzeug entsteht aus dem Gutachten)
         const canImportGutachten = computed(() => props.fakturaType === 'order' && props.showGutachtenButton)
 
+        // Abtretungserklärung - bei Aufträgen mit LxCars
+        const canCreateAbtretung = computed(() => props.fakturaType === 'order' && props.showAbtretungButton)
+
         // Wiedervorlagen: Fälligkeit gegen das lokale Datum (YYYY-MM-DD lässt sich als Text vergleichen)
         const todayIso = () => {
             const d = new Date()
@@ -755,6 +778,7 @@ export default defineComponent({
             canExportXInvoice,
             canImportSilverDAT,
             canImportGutachten,
+            canCreateAbtretung,
             mergeProps,
             followUpDue,
             followUpColor,

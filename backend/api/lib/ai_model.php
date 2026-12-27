@@ -59,6 +59,8 @@ function aiAssistants() {
         'ebay'             => ['key' => 'ebay_ai_model',             'default' => 'claude-sonnet-5'],
 
         // Hintergrundverarbeitung ohne Prompt — nur Mandanteneinstellung
+        // Online-Teilesuche: letzte Stufe, sucht Teil und Vergleichsnummern im Web — Sonnet
+        'part_search'      => ['key' => 'part_search_ai_model',      'default' => 'claude-sonnet-5'],
         'accounting'       => ['key' => 'accounting_ai_model',       'default' => 'claude-opus-5'],
         'business_card'    => ['key' => 'business_card_ai_model',    'default' => 'claude-haiku-4-5'],
         'phone_search'     => ['key' => 'phone_search_ai_model',     'default' => 'claude-sonnet-5'],

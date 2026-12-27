@@ -18,16 +18,11 @@ const remember = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ at: 
 
 // key -> Aktion + Nutzlast; owner_id (gewählter Eigentümer) wirkt nur dort, wo die Antwort ihn kennt
 const calls = (owner_id) => [
-    { key: 'today', fn: 'immo_process_today', payload: {} },
-    { key: 'reminders', fn: 'immoRemindersList', payload: {} },
+    { key: 'next', fn: 'immo_api_visual_next', payload: {} },
     { key: 'clarifications', fn: 'immoClarificationsList', payload: {} },
-    { key: 'dunning', fn: 'immo_api_dunning_proposals', payload: {} },
-    { key: 'inbox', fn: 'immo_api_payment_inbox', payload: {} },
-    { key: 'extractions', fn: 'entityList', payload: { entity: 'ai_extractions_immo', filter: { status_code: ['proposed', 'in_review'] }, limit: 1 } },
     { key: 'potential', fn: 'getRentPotential', payload: {} },
     { key: 'open_items', fn: 'immo_api_open_items', payload: {} },
     { key: 'radar', fn: 'getImmoLoanFixRadar', payload: {} },
-    { key: 'tariff', fn: 'getTariffOverview', payload: {} },
     ...(owner_id ? [{ key: 'kpis', fn: 'getImmoKpis', payload: { entity_type: 'owner', entity_id: Number(owner_id) } }] : []),
 ]
 

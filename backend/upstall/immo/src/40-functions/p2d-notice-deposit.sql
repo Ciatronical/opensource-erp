@@ -355,7 +355,7 @@ BEGIN
     c := immo_p2_contract(t.contract_id);
     v_gate := immo_compliance_gate('termination', p_termination);
     IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-        PERFORM immo_raise('compliance_blocked', 'Offene sperrende Befunde verhindern das Anwenden der Kündigung', jsonb_build_object('blocking', v_gate -> 'blocking'));
+        PERFORM immo_raise('compliance_blocked', 'Die Kündigung kann noch nicht übernommen werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen', jsonb_build_object('blocking', v_gate -> 'blocking'));
     END IF;
     PERFORM set_config('oserp.allow_locked_write', 'on', true);
     UPDATE contracts_immo SET valid_to = t.end_date, status_code = CASE WHEN t.end_date < CURRENT_DATE THEN 'ended' ELSE 'terminated' END WHERE id = t.contract_id;
@@ -505,10 +505,10 @@ CREATE OR REPLACE FUNCTION immo_guard_deposit_transaction() RETURNS trigger LANG
 BEGIN
     IF current_setting('oserp.allow_locked_write', true) = 'on' THEN RETURN COALESCE(NEW, OLD); END IF;
     IF TG_OP = 'DELETE' THEN
-        PERFORM immo_raise('deposit_transaction_immutable', 'Kautionsbuchungen werden nicht gelöscht; korrigiert wird mit einer Gegenbuchung', jsonb_build_object('transaction_id', OLD.id));
+        PERFORM immo_raise('deposit_transaction_immutable', 'Bewegungen auf der Kaution lassen sich nicht löschen; bitte die Korrektur als neue Bewegung erfassen', jsonb_build_object('transaction_id', OLD.id));
     END IF;
     IF (to_jsonb(NEW) - 'note' - 'document_id' - 'extra' - 'updated_at' - 'updated_by') IS DISTINCT FROM (to_jsonb(OLD) - 'note' - 'document_id' - 'extra' - 'updated_at' - 'updated_by') THEN
-        PERFORM immo_raise('deposit_transaction_immutable', 'Kautionsbuchungen sind unveränderlich; korrigiert wird mit einer Gegenbuchung', jsonb_build_object('transaction_id', OLD.id));
+        PERFORM immo_raise('deposit_transaction_immutable', 'Bewegungen auf der Kaution lassen sich nicht nachträglich ändern; bitte die Korrektur als neue Bewegung erfassen', jsonb_build_object('transaction_id', OLD.id));
     END IF;
     RETURN NEW;
 END

@@ -13,6 +13,7 @@
         "description": "Apraksts",
         "qty": "Daudzums",
         "price": "Cena",
+        "discount": "Atlaide",
         "total": "Kopā",
         "grossTotal": "Kopsumma",
         "allDay": "Visa diena",

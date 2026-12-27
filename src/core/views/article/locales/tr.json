@@ -24,7 +24,7 @@
             "obsolete": "Eski / Kullanilmasin",
             "partnumberHint": "Sonraki boş numaranın atanması için boş bırakın",
             "stockable": "Stoklanabilir",
-            "stockableHint": "Stok yalnızca stoklanabilir ürünler için takip edilir",
+            "stockableHint": "Kendi stoku olan ürünleri işaretler. Stok hareketi yapıldığında otomatik olarak açılır.",
             "rop": "Yeniden sipariş noktası",
             "ropHint": "Boş = takip yok",
             "defaultWarehouse": "Varsayılan depo",

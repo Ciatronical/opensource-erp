@@ -7,7 +7,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="520" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ title }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ title }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p v-if="text" class="immo-bill-rd__text">{{ text }}</p>
                 <slot name="fields" />

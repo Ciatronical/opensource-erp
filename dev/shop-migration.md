@@ -202,9 +202,8 @@ Mandant.
 
 ### Einstellungen-Tab
 
-`src/core/views/config/tabs/shop-defaults.tab.vue` samt Felddefinition in
-`shopDefaultsConfig.js`, eingehängt in `client-defaults.view.vue` unter
-„Erweiterungen" — sichtbar nur bei aktiver Erweiterung
+Felddefinition in `src/core/views/config/tabs/shopDefaultsConfig.js`, Seite „Shop"
+in `configCatalog.js` unter „Module" — sichtbar nur bei aktiver Erweiterung
 (`store.isExtensionEnabled('shop')`), analog zu LxCars. 28 Felder in acht
 Abschnitten. Gespeichert wird über den vorhandenen Weg `saveCrmDefaults`; ein
 eigenes Backend braucht der Tab nicht.

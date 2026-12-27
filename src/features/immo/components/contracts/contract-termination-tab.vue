@@ -33,7 +33,7 @@
                 <v-alert v-for="(h, hi) in (result.hints || [])" :key="hi" type="info" variant="tonal" density="compact" class="immo-tm__alert">{{ hint_text(h) }}</v-alert>
             </div>
             <template #actions>
-                <v-btn v-if="can_term" size="small" color="primary" variant="flat" prepend-icon="mdi-plus" @click="open_new">{{ t('immo.contracts.term.new') }}</v-btn>
+                <v-btn v-if="can_term" color="primary" variant="flat" prepend-icon="mdi-plus" @click="open_new">{{ t('immo.contracts.term.new') }}</v-btn>
             </template>
         </section-card>
 
@@ -54,7 +54,7 @@
                     <div class="immo-tm__actions">
                         <v-btn v-if="can_term && r.values.status_code !== 'effective' && r.values.status_code !== 'void'" size="small" variant="tonal" prepend-icon="mdi-pencil-outline" @click="edit(r)">{{ t('immo.contracts.term.edit') }}</v-btn>
                         <v-btn size="small" variant="tonal" prepend-icon="mdi-scale-balance" @click="check_id = r.key; check_open = true">{{ t('immo.contracts.akte.check') }}</v-btn>
-                        <v-btn v-if="can_term && !r.values.applied_at && r.values.end_date && r.values.status_code !== 'void'" size="small" color="primary" variant="flat" prepend-icon="mdi-check" :loading="busy === r.key" @click="apply(r)">{{ t('immo.contracts.term.apply') }}</v-btn>
+                        <v-btn v-if="can_term && !r.values.applied_at && r.values.end_date && r.values.status_code !== 'void'" color="primary" variant="flat" prepend-icon="mdi-check" :loading="busy === r.key" @click="apply(r)">{{ t('immo.contracts.term.apply') }}</v-btn>
                         <v-btn v-if="r.values.applied_at" size="small" variant="tonal" prepend-icon="mdi-playlist-play" :loading="busy === 'p' + r.key" @click="start_followup">{{ t('immo.contracts.term.followup') }}</v-btn>
                         <v-btn size="small" variant="text" prepend-icon="mdi-handshake-outline" @click="more_id = r.key; more_open = true">{{ t('immo.contracts.term.more') }}</v-btn>
                     </div>
@@ -63,29 +63,36 @@
             <v-alert v-if="apply_msg" type="success" variant="tonal" density="compact" class="immo-tm__alert">{{ apply_msg }}</v-alert>
         </section-card>
 
-        <v-dialog v-model="form_open" max-width="760" :fullscreen="display.smAndDown.value" scrollable>
+        <v-dialog v-model="form_open" max-width="680" :fullscreen="display.smAndDown.value" scrollable>
             <v-card>
-                <v-card-title>{{ form.id ? t('immo.contracts.term.edit') : t('immo.contracts.term.new') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ form.id ? t('immo.contracts.term.edit') : t('immo.contracts.term.new') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="form_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="form_error" type="error" variant="tonal" density="compact" class="immo-tm__alert">{{ form_error }}</v-alert>
+                    <p class="immo-tm__lead">{{ t('immo.contracts.term.form_lead') }}</p>
                     <v-row density="compact">
                         <v-col cols="12" sm="6"><v-select v-model="form.side_code" :items="side_items" :label="t('immo.contracts.term.side')" :error-messages="ferr.side_code" /></v-col>
-                        <v-col cols="12" sm="6"><v-select v-model="form.termination_kind_code" :items="kind_items" :label="t('immo.contracts.term.kind')" /></v-col>
-                        <v-col cols="12"><v-select v-model="form.contract_party_id" :items="party_items" :label="t('immo.contracts.term.party')" clearable /></v-col>
-                        <v-col cols="12"><v-select v-model="form.reason_code" :items="reason_items" :label="t('immo.contracts.term.reason_code')" clearable /></v-col>
-                        <v-col cols="12"><v-textarea v-model="form.reason_text" rows="2" auto-grow :label="t('immo.contracts.term.reason_text')" /></v-col>
-                        <v-col cols="12" sm="6"><v-text-field v-model="form.declared_on" type="date" :label="t('immo.contracts.term.declared')" /></v-col>
-                        <v-col cols="12" sm="6"><v-text-field v-model="form.dispatched_on" type="date" :label="t('immo.contracts.term.dispatched')" /></v-col>
                         <v-col cols="12" sm="6"><v-text-field v-model="form.received_on" type="date" :label="t('immo.contracts.term.receipt')" :hint="t('immo.contracts.term.receipt_hint')" persistent-hint /></v-col>
-                        <v-col cols="12" sm="6"><v-text-field v-model="form.requested_end" type="date" :label="t('immo.contracts.term.wish')" clearable /></v-col>
-                        <v-col cols="12"><v-text-field v-model="form.delivery_note" :label="t('immo.contracts.term.delivery')" /></v-col>
+                        <v-col cols="12" sm="6"><v-select v-model="form.termination_kind_code" :items="kind_items" :label="t('immo.contracts.term.kind')" /></v-col>
+                        <v-col cols="12" sm="6"><v-text-field v-model="form.requested_end" type="date" :label="t('immo.contracts.term.wish')" :hint="t('immo.contracts.term.wish_hint')" persistent-hint clearable /></v-col>
+                        <v-col v-if="form.side_code === 'lessor'" cols="12"><v-textarea v-model="form.reason_text" rows="2" auto-grow :label="t('immo.contracts.term.reason_text')" :hint="t('immo.contracts.term.reason_hint')" persistent-hint /></v-col>
                         <v-col v-if="form.side_code === 'lessor'" cols="12"><v-switch v-model="form.objection_notice_given" color="primary" :label="t('immo.contracts.term.objection_notice')" :hint="t('immo.contracts.term.objection_hint')" persistent-hint /></v-col>
                     </v-row>
+                    <details class="immo-tm__more" :open="!!(form.contract_party_id || form.reason_code || form.dispatched_on || form.delivery_note)">
+                        <summary>{{ t('immo.form.advanced') }}</summary>
+                        <v-row density="compact">
+                            <v-col cols="12"><v-select v-model="form.contract_party_id" :items="party_items" :label="t('immo.contracts.term.party')" clearable /></v-col>
+                            <v-col cols="12"><v-select v-model="form.reason_code" :items="reason_items" :label="t('immo.contracts.term.reason_code')" clearable /></v-col>
+                            <v-col v-if="form.side_code !== 'lessor'" cols="12"><v-textarea v-model="form.reason_text" rows="2" auto-grow :label="t('immo.contracts.term.reason_text')" /></v-col>
+                            <v-col cols="12" sm="6"><v-text-field v-model="form.declared_on" type="date" :label="t('immo.contracts.term.declared')" /></v-col>
+                            <v-col cols="12" sm="6"><v-text-field v-model="form.dispatched_on" type="date" :label="t('immo.contracts.term.dispatched')" /></v-col>
+                            <v-col cols="12"><v-text-field v-model="form.delivery_note" :label="t('immo.contracts.term.delivery')" /></v-col>
+                        </v-row>
+                    </details>
                     <v-alert v-if="saved_calc" type="info" variant="tonal" density="compact" class="immo-tm__alert">
                         {{ t('immo.contracts.term.saved_end', { date: formatDate(saved_calc.earliest_end || saved_calc.end_date) }) }}
                     </v-alert>
                 </v-card-text>
-                <v-card-actions><v-spacer /><v-btn variant="text" @click="form_open = false">{{ t('immo.close') }}</v-btn><v-btn color="primary" variant="flat" :loading="saving" @click="save">{{ t('immo.save') }}</v-btn></v-card-actions>
+                <v-card-actions class="immo-tm__actions"><v-spacer /><v-btn variant="text" size="large" @click="form_open = false">{{ t('immo.cancel') }}</v-btn><v-btn color="primary" variant="flat" size="large" :loading="saving" @click="save">{{ t('immo.save') }}</v-btn></v-card-actions>
             </v-card>
         </v-dialog>
 
@@ -226,4 +233,8 @@ onMounted(() => { recalc(); load() })
 .immo-tm__item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oserp-gap-sm); }
 .immo-tm__actions { display: flex; flex-wrap: wrap; gap: var(--oserp-gap-sm); margin-top: var(--oserp-gap-sm); }
 @media (max-width: 600px) { .immo-tm__kv { grid-template-columns: 1fr; } }
+.immo-tm__lead { margin: 0 0 var(--oserp-gap); font-size: 1.05rem; }
+.immo-tm__more { margin-top: var(--oserp-gap); }
+.immo-tm__more summary { cursor: pointer; min-height: 40px; color: var(--oserp-primary); font-weight: 600; }
+.immo-tm__actions { padding: var(--oserp-gap) var(--oserp-gap-lg) var(--oserp-gap-lg); }
 </style>

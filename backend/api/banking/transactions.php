@@ -1,6 +1,8 @@
 <?php
 // backend/api/banking/transactions.php
 
+require_once __DIR__.'/../lib/bank_balance.php';
+
 /**
  * Wandelt ein Suchwort in eine SQL-Bedingung auf bt.amount, sofern es wie ein
  * Betrag aussieht. Liefert NULL, wenn das Wort kein Betrag ist (dann greift die
@@ -309,19 +311,18 @@ HAY;
 
     $transactions = json_decode($result['transactions'] ?? '[]', true) ?: [];
 
-    // Kontostand zum Ende des gefilterten Zeitraums (Anfangssaldo + alle Umsätze
-    // bis dahin) — damit die Kachel beim Blättern durch die Monate den Stand
-    // dieses Monats zeigt und nicht immer den heutigen.
+    // Kontostand zum Ende des gefilterten Zeitraums — damit die Kachel beim
+    // Blättern durch die Monate den Stand dieses Monats zeigt und nicht immer
+    // den heutigen. Der Startsaldo gilt zum Startdatum, auch für Monate davor
+    // (lib/bank_balance.php).
+    $balanceSql = bankBalanceSql(':bal_to');
     $balance = $db->getOne(
-        "SELECT COALESCE(ba.reconciliation_starting_balance, 0)
-                + COALESCE((SELECT SUM(bt.amount) FROM bank_transactions bt
-                            WHERE bt.local_bank_account_id = ba.id
-                              AND (:bal_to::date IS NULL OR bt.transdate <= :bal_to2::date)), 0) AS balance_to,
+        "SELECT {$balanceSql} AS balance_to,
                 (SELECT MAX(bt.transdate) FROM bank_transactions bt
                   WHERE bt.local_bank_account_id = ba.id
                     AND (:bal_to3::date IS NULL OR bt.transdate <= :bal_to4::date)) AS balance_date
          FROM bank_accounts ba WHERE ba.id = :acc",
-        ['bal_to' => $toDate ?: null, 'bal_to2' => $toDate ?: null, 'bal_to3' => $toDate ?: null, 'bal_to4' => $toDate ?: null, 'acc' => $bankAccountId]
+        ['bal_to' => $toDate ?: null, 'bal_to3' => $toDate ?: null, 'bal_to4' => $toDate ?: null, 'acc' => $bankAccountId]
     );
 
     resultInfo(true, '', [
@@ -433,13 +434,15 @@ function getBankAccountStats($data) {
         return;
     }
 
+    // Kontostand über alle Umsätze, Startsaldo zum Startdatum (lib/bank_balance.php)
+    $balanceSql = bankBalanceSql();
+
     $result = $db->getOne(<<<SQL
         SELECT
             ba.name,
             ba.iban,
             ba.bank,
-            COALESCE(ba.reconciliation_starting_balance, 0)
-                + COALESCE(SUM(bt.amount), 0) as balance,
+            {$balanceSql} as balance,
             COUNT(bt.id)::INTEGER as total_transactions,
             COUNT(bt.id) FILTER (WHERE COALESCE(bte.match_status, 'unmatched') = 'unmatched')::INTEGER as unmatched,
             COUNT(bt.id) FILTER (WHERE COALESCE(bte.match_status, 'unmatched') = 'matched')::INTEGER as matched,
@@ -453,7 +456,7 @@ function getBankAccountStats($data) {
         LEFT JOIN bank_transactions bt ON bt.local_bank_account_id = ba.id
         LEFT JOIN bank_transactions_ext bte ON bte.bank_transaction_id = bt.id
         WHERE ba.id = :bank_account_id
-        GROUP BY ba.id, ba.name, ba.iban, ba.bank, ba.reconciliation_starting_balance
+        GROUP BY ba.id, ba.name, ba.iban, ba.bank, ba.reconciliation_starting_balance, ba.reconciliation_starting_date
     SQL, ['bank_account_id' => $bankAccountId]);
 
     if (!$result) {

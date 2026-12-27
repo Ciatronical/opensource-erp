@@ -86,6 +86,19 @@
                     <div v-if="item.sync_error" class="text-caption text-error">{{ item.sync_error }}</div>
                 </div>
             </template>
+            <!-- Kopf wie von Vuetify, dazu das Symbol mit der Erklärung der zweiten Zahl -->
+            <template #header.quantity="{ column, getSortIcon }">
+                <div class="v-data-table-header__content">
+                    <span>{{ column.title }}</span>
+                    <v-menu location="top" max-width="320">
+                        <template #activator="{ props: erklaerung }">
+                            <v-icon v-bind="erklaerung" size="small" class="mx-1" :title="t('ShopView.ebay.listings.quantityHint')" @click.stop>mdi-information-outline</v-icon>
+                        </template>
+                        <v-card class="pa-3 text-body-2">{{ t('ShopView.ebay.listings.quantityHint') }}</v-card>
+                    </v-menu>
+                    <v-icon class="v-data-table-header__sort-icon" :icon="getSortIcon(column)" />
+                </div>
+            </template>
             <template #item.quantity="{ item }">
                 <div class="text-no-wrap">
                     <span :class="{ 'text-error font-weight-medium': item.oversell }">{{ item.quantity }}</span>

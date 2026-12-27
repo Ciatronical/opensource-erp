@@ -157,7 +157,7 @@ BEGIN
 
     IF jsonb_array_length(v_items) = 0 THEN
         SELECT MIN(i.valid_from) INTO v_next FROM contract_items_immo i WHERE i.contract_id = p_contract AND i.valid_from > v_date;
-        PERFORM immo_raise('no_item_on_date', 'Am Stichtag gilt keine Vertragsposition', jsonb_build_object('contract_id', p_contract, 'date', v_date, 'next_valid_from', v_next));
+        PERFORM immo_raise('no_item_on_date', 'Am Stichtag ist im Vertrag kein Betrag vereinbart', jsonb_build_object('contract_id', p_contract, 'date', v_date, 'next_valid_from', v_next));
     END IF;
 
     SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id', i.id, 'item_type_code', i.item_type_code, 'position_no', i.position_no, 'amount', i.amount,
@@ -476,7 +476,7 @@ DECLARE
     v_hint   jsonb := '[]'::jsonb;
 BEGIN
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     SELECT * INTO v_b FROM buildings_immo WHERE id = v_u.building_id;
     v_chain := immo_region_chain(COALESCE(v_b.municipality_code, 'DE'));
     v_area := COALESCE(immo_metric_value('living_area', v_as_of, p_unit), immo_metric_value('living_area_contract', v_as_of, p_unit));
@@ -526,7 +526,7 @@ DECLARE
     v_year_tol integer := COALESCE(immo_setting('rent_comparables_year_tolerance')::integer, 15);
 BEGIN
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     SELECT * INTO v_b FROM buildings_immo WHERE id = v_u.building_id;
     v_area := COALESCE(immo_metric_value('living_area', CURRENT_DATE, p_unit), immo_metric_value('living_area_contract', CURRENT_DATE, p_unit));
     v_years := immo_p4_preq('rent.comparative_rent_years', CURRENT_DATE, NULL, COALESCE(v_b.municipality_code, 'DE'));

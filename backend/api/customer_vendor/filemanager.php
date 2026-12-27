@@ -72,10 +72,10 @@ function fmGetDirConfig() {
             []
         );
         foreach ($rows as $r) {
-            if ($r['key'] === 'dir_mode' && $r['value'] !== '') {
+            if ($r['key'] === 'dir_mode' && (string)$r['value'] !== '') {
                 $config['mode'] = intval($r['value'], 8);
             }
-            if ($r['key'] === 'dir_group' && $r['value'] !== '') {
+            if ($r['key'] === 'dir_group' && (string)$r['value'] !== '') {
                 $config['group'] = $r['value'];
             }
         }
@@ -111,6 +111,58 @@ function fmGetBasePath($src) {
  */
 function fmSanitizeName($name) {
     return preg_replace('/[^a-zA-Z0-9äöüÄÖÜß\-]/u', '_', $name);
+}
+
+/**
+ * Dateiname eines Uploads dateisystemsicher machen.
+ *
+ * Umlaute und andere Buchstaben bleiben erhalten (Unicode-Modus) — vorher wurde
+ * aus „Übersicht.pdf" ein „__bersicht.pdf". Ist der Name kein gültiges UTF-8,
+ * greift die alte ASCII-Regel.
+ */
+function fmSafeUploadName($name) {
+    $name = basename(str_replace('\\', '/', (string) $name));
+    $safe = preg_replace('/[^\w.\-\s()]/u', '_', $name);
+    if ($safe === null) {
+        $safe = preg_replace('/[^\w.\-\s]/', '_', $name);
+    }
+    $safe = trim($safe);
+    // Keine versteckten Dateien und kein leerer Name
+    $safe = ltrim($safe, '.');
+    return $safe !== '' ? $safe : 'Datei';
+}
+
+/**
+ * Freien Dateinamen im Zielordner finden und belegen:
+ * „Name.ext" → „Name (2).ext" → „Name (3).ext" …
+ *
+ * Der Name wird sofort als leere Datei angelegt (ein einziger Schritt: gibt es
+ * ihn schon, schlägt das Anlegen fehl). So bekommen zwei gleichzeitige Uploads
+ * derselben Datei nie denselben Namen und überschreiben sich nicht. Der
+ * Aufrufer schreibt seinen Inhalt über die leere Datei — und löscht sie, wenn
+ * das misslingt.
+ */
+function fmUniqueName($dir, $filename) {
+    $base = pathinfo($filename, PATHINFO_FILENAME);
+    $ext = pathinfo($filename, PATHINFO_EXTENSION);
+    $extSuffix = $ext !== '' ? '.' . $ext : '';
+    $candidate = $filename;
+    for ($num = 2; $num < 10000; $num++) {
+        $path = $dir . '/' . $candidate;
+        // Eine Verknüpfung gilt immer als belegt: zeigt sie ins Leere, würde das
+        // Anlegen ihr folgen und die Datei an ihrem Ziel erzeugen.
+        if (!is_link($path)) {
+            $handle = @fopen($path, 'x');
+            if ($handle !== false) {
+                fclose($handle);
+                return $candidate;
+            }
+            // Frei, aber nicht anlegbar (Schreibrechte): den Fehler meldet der Aufrufer beim Schreiben
+            if (!file_exists($path)) return $candidate;
+        }
+        $candidate = $base . ' (' . $num . ')' . $extSuffix;
+    }
+    return $candidate;
 }
 
 /**
@@ -216,9 +268,15 @@ function vfSanitizePath($path) {
     if (is_array($path)) {
         $path = $path['path'] ?? '';
     }
+    $path = str_replace("\0", '', (string) $path);
     $path = preg_replace('#^[a-zA-Z]+://#', '', $path);
-    $path = str_replace(['..', "\0"], '', $path);
-    return trim($path, '/');
+    // Segmentweise prüfen statt Zeichenfolgen zu löschen: aus "x/.\0./y" wurde
+    // sonst nach dem Löschen wieder "x/../y". Punkte im Namen ("a..b.pdf") bleiben.
+    $segments = array_filter(
+        explode('/', $path),
+        fn($segment) => $segment !== '' && $segment !== '.' && $segment !== '..'
+    );
+    return implode('/', $segments);
 }
 
 /**
@@ -238,12 +296,23 @@ function vfGetAbsPath($rootDir, $relativePath) {
  * Zugriff pruefen (innerhalb Root-Dir oder data-Dir fuer Symlinks)
  */
 function vfValidateAccess($rootDir, $absPath) {
-    $resolvedRoot = realpath($rootDir);
-    $resolvedPath = realpath($absPath);
-    if ($resolvedPath === false) return true; // existiert noch nicht
-    if ($resolvedRoot === false) return false;
-    $resolvedData = realpath(fmDataDir());
-    return strpos($resolvedPath, $resolvedRoot) === 0 || strpos($resolvedPath, $resolvedData) === 0;
+    // Existiert das Ziel noch nicht (neue Datei, neuer Ordner), zählt der
+    // nächste vorhandene Elternordner — auch er darf nicht nach außen führen.
+    $probe = (string) $absPath;
+    while (($resolvedPath = realpath($probe)) === false) {
+        // Verknüpfung ins Leere mitten im Pfad: wohin sie führt, lässt sich nicht
+        // prüfen. (Das Ziel selbst darf eine sein — sie zu löschen ist erlaubt;
+        // die schreibenden Funktionen weisen sie eigens ab.)
+        if ($probe !== (string) $absPath && is_link($probe)) return false;
+        $parent = dirname($probe);
+        if ($parent === $probe) return false;
+        $probe = $parent;
+    }
+    // Mit abschließendem Schrägstrich vergleichen: sonst gälte "data/firma_alt"
+    // als Teil von "data/firma".
+    $inside = fn($base) => $base !== false
+        && ($resolvedPath === $base || strncmp($resolvedPath, $base . '/', strlen($base) + 1) === 0);
+    return $inside(realpath($rootDir)) || $inside(realpath(fmDataDir()));
 }
 
 /**
@@ -371,6 +440,7 @@ function vfIndex($data) {
  * @param int $data['cv_id'] Kunden-/Lieferanten-ID
  * @param string $data['src'] 'C' oder 'V'
  * @param string $data['path'] Zielverzeichnis
+ * @param string $data['unique'] '1' = vorhandene Datei nie überschreiben, stattdessen „Name (2).ext" vergeben (Einfügen/Hineinziehen)
  * @testdata {"action": "vfUpload", "cv_id": 1121, "src": "C"}
  */
 function vfUpload($data) {
@@ -382,13 +452,14 @@ function vfUpload($data) {
     $uploadPath = vfSanitizePath($data['path'] ?? '');
     $targetDir = vfGetAbsPath($rootDir, $uploadPath);
 
-    if (!is_dir($targetDir)) {
-        fmMkdir($targetDir);
-    }
-
+    // Erst prüfen, dann anlegen: sonst entstünde der Ordner auch dort, wohin
+    // eine Verknüpfung im Kundenordner nach außen zeigt.
     if (!vfValidateAccess($rootDir, $targetDir)) {
         resultInfo(false, 'Access denied');
         return;
+    }
+    if (!is_dir($targetDir)) {
+        fmMkdir($targetDir);
     }
 
     if (empty($_FILES['file'])) {
@@ -421,11 +492,18 @@ function vfUpload($data) {
         return;
     }
 
-    $filename = basename($file['name']);
-    $filename = preg_replace('/[^\w.\-\s]/', '_', $filename);
+    $filename = fmSafeUploadName($file['name']);
+    $unique = !empty($data['unique']);
+    if ($unique) {
+        $filename = fmUniqueName($targetDir, $filename);
+    }
     $destination = $targetDir . '/' . $filename;
 
     if (!move_uploaded_file($file['tmp_name'], $destination)) {
+        // Den von fmUniqueName belegten leeren Namen wieder freigeben
+        if ($unique && is_file($destination) && filesize($destination) === 0) {
+            @unlink($destination);
+        }
         resultInfo(false, 'Datei konnte nicht gespeichert werden');
         return;
     }
@@ -521,7 +599,7 @@ function vfRename($data) {
     $parentDir = dirname($oldPath);
     $newPath = $parentDir . '/' . $newName;
 
-    if (!vfValidateAccess($rootDir, $oldPath) || is_link($oldPath)) {
+    if (!vfValidateAccess($rootDir, $oldPath) || is_link($oldPath) || !vfValidateAccess($rootDir, $newPath)) {
         resultInfo(false, 'Cannot rename this item');
         return;
     }
@@ -570,7 +648,12 @@ function vfCreateFolder($data) {
     $parentDir = vfGetAbsPath($rootDir, $path);
     $newDir = $parentDir . '/' . $safeName;
 
-    if (is_dir($newDir)) {
+    if (!vfValidateAccess($rootDir, $newDir)) {
+        resultInfo(false, 'Access denied');
+        return;
+    }
+
+    if (file_exists($newDir) || is_link($newDir)) {
         resultInfo(false, 'Folder already exists');
         return;
     }
@@ -612,7 +695,12 @@ function vfCreateFile($data) {
     $parentDir = vfGetAbsPath($rootDir, $path);
     $newFile = $parentDir . '/' . $safeName;
 
-    if (file_exists($newFile)) {
+    if (!vfValidateAccess($rootDir, $newFile)) {
+        resultInfo(false, 'Access denied');
+        return;
+    }
+
+    if (file_exists($newFile) || is_link($newFile)) {
         resultInfo(false, 'File already exists');
         return;
     }
@@ -781,6 +869,10 @@ function vfMove($data) {
     $path = vfSanitizePath($data['path'] ?? '');
     $destDir = vfGetAbsPath($rootDir, $destination);
 
+    if (!vfValidateAccess($rootDir, $destDir)) {
+        resultInfo(false, 'Access denied');
+        return;
+    }
     if (!is_dir($destDir)) {
         fmMkdir($destDir);
     }
@@ -826,6 +918,10 @@ function vfCopy($data) {
     $path = vfSanitizePath($data['path'] ?? '');
     $destDir = vfGetAbsPath($rootDir, $destination);
 
+    if (!vfValidateAccess($rootDir, $destDir)) {
+        resultInfo(false, 'Access denied');
+        return;
+    }
     if (!is_dir($destDir)) {
         fmMkdir($destDir);
     }
@@ -836,7 +932,7 @@ function vfCopy($data) {
         if (!vfValidateAccess($rootDir, $absSrc)) continue;
 
         $destPath = $destDir . '/' . basename($absSrc);
-        if (is_file($absSrc) && !file_exists($destPath)) {
+        if (is_file($absSrc) && !file_exists($destPath) && !is_link($destPath)) {
             copy($absSrc, $destPath);
         }
     }
@@ -925,7 +1021,7 @@ function vfDuplicate($data) {
         : $base . ' (Kopie ' . $num . ')' . $extSuffix;
     $newPath = $dir . '/' . $newName;
 
-    while (file_exists($newPath)) {
+    while (file_exists($newPath) || is_link($newPath)) {
         $num++;
         $newName = $base . ' (Kopie ' . $num . ')' . $extSuffix;
         $newPath = $dir . '/' . $newName;

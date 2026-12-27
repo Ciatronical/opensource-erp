@@ -398,6 +398,10 @@
     "CarScanView": {
         "title": "Create vehicle from scan",
         "anprPlateHint": "Recognised licence plate {plate} – used if the scan contains no licence plate.",
+        "contactHint": {
+            "email": "Scan from an email sent by {email} – the address is entered for the owner if none is stored yet.",
+            "whatsapp": "Scan from WhatsApp sent by {phone} – the number is entered for the owner; if another one is already stored, it is added as an additional number."
+        },
         "scanList": {
             "title": "Recent registration document scans",
             "loading": "Loading scans...",

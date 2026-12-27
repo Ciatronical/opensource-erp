@@ -24,7 +24,7 @@
             "obsolete": "Obsoleto / Non utilizzare",
             "partnumberHint": "Lasciare vuoto per assegnare il prossimo numero libero",
             "stockable": "A magazzino",
-            "stockableHint": "La giacenza viene gestita solo per gli articoli a magazzino",
+            "stockableHint": "Contrassegna la merce con giacenza propria. Si attiva automaticamente con un movimento di magazzino.",
             "rop": "Scorta minima",
             "ropHint": "Vuoto = nessun controllo",
             "defaultWarehouse": "Magazzino predefinito",

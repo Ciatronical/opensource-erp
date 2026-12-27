@@ -350,12 +350,21 @@
                                     @click="openChartBookingDialog(item)"
                                 />
                                 <v-btn
-                                    v-if="item.match_status === 'unmatched' && item.amount < 0"
+                                    v-if="item.match_status === 'unmatched'"
+                                    icon="mdi-call-split"
+                                    size="x-small"
+                                    variant="text"
+                                    color="primary"
+                                    :title="t('BankingView.splitBooking.title')"
+                                    @click="openSplitDialog(item)"
+                                />
+                                <v-btn
+                                    v-if="item.match_status === 'unmatched'"
                                     icon="mdi-file-document-plus"
                                     size="x-small"
                                     variant="text"
                                     color="primary"
-                                    :title="t('BankingView.reconciliation.createApTitle')"
+                                    :title="t(item.amount < 0 ? 'BankingView.reconciliation.createApTitle' : 'BankingView.reconciliation.createCreditTitle')"
                                     @click="openApDialog(item)"
                                 />
                                 <v-btn
@@ -407,6 +416,16 @@
                     @settlement="onSettlementFromBooking"
                     @create-ap="onCreateApFromBooking"
                     @book-chart="openChartBookingDialog"
+                    @split="openSplitDialog"
+                />
+
+                <!-- Umsatz auf mehrere Rechnungen aufteilen (Kreditkarte, Sammellastschrift, Gebühr) -->
+                <SplitBookingDialog
+                    v-model="showSplitDialog"
+                    :transaction="splitTransaction"
+                    :docs="splitDocs"
+                    @done="onBookingDone"
+                    @documents="onDocumentsChanged"
                 />
 
                 <!-- Umsatz ohne Beleg auf ein Konto buchen (Umbuchung, Lohn, Finanzamt …) -->
@@ -470,9 +489,9 @@
                 <!-- Ausgehende Zahlung → Eingangsrechnung anlegen + bezahlen -->
                 <v-dialog v-model="showApDialog" max-width="780">
                     <v-card v-if="apSource" rounded="lg">
-                        <v-card-title class="text-body-1 font-weight-semibold">{{ apEdit ? t('BankingView.reconciliation.editApTitle') : t('BankingView.reconciliation.createApTitle') }}</v-card-title>
+                        <v-card-title class="text-body-1 font-weight-semibold">{{ apTitle }}</v-card-title>
                         <v-card-subtitle>
-                            {{ formatCurrency(Math.abs(apSource.amount)) }} · {{ apSource.remote_name || '—' }} · {{ formatDateShort(apSource.transdate) }}
+                            {{ formatCurrency(apTotal) }} · {{ apSource.remote_name || '—' }} · {{ formatDateShort(apSource.transdate) }}
                         </v-card-subtitle>
                         <v-card-text>
                             <v-autocomplete
@@ -496,7 +515,7 @@
                             </div>
                             <split-lines
                                 v-model="apForm.lines"
-                                :total="Math.abs(Number(apSource.amount)) || 0"
+                                :total="apTotal"
                                 :search-accounts="searchAccountsForSplit"
                                 :account-title="a => a ? `${a.accno} ${a.description}` : ''"
                                 :account-label="t('BankingView.reconciliation.expenseAccount') + ' *'"
@@ -530,7 +549,7 @@
                                         : t('BankingView.reconciliation.documentsAttached', { count: apDocCount })) }}
                             </v-alert>
                             <v-alert type="info" variant="tonal" density="compact" class="mt-3">
-                                {{ apEdit ? t('BankingView.reconciliation.editApHint') : t('BankingView.reconciliation.createApHint') }}
+                                {{ apHint }}
                             </v-alert>
                         </v-card-text>
                         <v-card-actions>
@@ -1007,12 +1026,12 @@
                                         <span class="text-truncate">{{ bt.remote_name || bt.purpose }}</span>
                                         <v-spacer />
                                         <v-btn
-                                            v-if="bt.match_status === 'unmatched' && bt.amount < 0"
+                                            v-if="bt.match_status === 'unmatched'"
                                             icon="mdi-file-document-plus"
                                             size="x-small"
                                             variant="text"
                                             color="primary"
-                                            :title="t('BankingView.reconciliation.createApTitle')"
+                                            :title="t(bt.amount < 0 ? 'BankingView.reconciliation.createApTitle' : 'BankingView.reconciliation.createCreditTitle')"
                                             @click.stop="openApDialog(bt)"
                                         />
                                         <span class="text-caption text-disabled text-no-wrap">{{ formatDateShort(bt.transdate) }}</span>
@@ -1581,6 +1600,7 @@ import BookingDialog from '../components/booking-dialog.component.vue'
 import TransactionDocuments from '../components/transaction-documents.component.vue'
 import SettlementDialog from '../components/settlement-dialog.component.vue'
 import ChartBookingDialog from '../components/chart-booking-dialog.component.vue'
+import SplitBookingDialog from '../components/split-booking-dialog.component.vue'
 import BookingDetailDialog from '../components/booking-detail-dialog.component.vue'
 import PeriodPicker from '../components/kasse.period-picker.component.vue'
 import SplitLines from '../components/split-lines.component.vue'
@@ -2549,7 +2569,19 @@ function onCreateApFromBooking(item, contact = null) {
     openApDialog(item, contact)
 }
 
-// ── Ausgehende Zahlung → Eingangsrechnung anlegen + sofort bezahlen ──────────
+// ── Umsatz auf mehrere Rechnungen aufteilen ──────────────────────────────────
+const showSplitDialog  = ref(false)
+const splitTransaction = ref(null)
+const splitDocs        = ref([])
+
+function openSplitDialog(item, docs = []) {
+    splitTransaction.value = item
+    splitDocs.value = docs
+    showSplitDialog.value = true
+}
+
+// ── Zahlung → Eingangsrechnung (Geldausgang) bzw. Lieferantengutschrift
+//    (Geldeingang) anlegen + sofort als bezahlt buchen ────────────────────────
 const showApDialog     = ref(false)
 const apSource         = ref(null)
 const apSaving         = ref(false)
@@ -2574,7 +2606,14 @@ const apTaxRateOptions = [
 ]
 // Aufteilung prüfbar: null = in Ordnung, sonst Fehlerschlüssel (BankingView.split.*)
 const apLinesProblem = computed(() =>
-    apSource.value ? linesError(Math.abs(Number(apSource.value.amount)) || 0, apForm.value.lines) : 'errorNoLines')
+    apSource.value ? linesError(apTotal.value, apForm.value.lines) : 'errorNoLines')
+// Zu verteilender Betrag: der Umsatz, beim Bearbeiten die Rechnung selbst — bei
+// einem aufgeteilten Umsatz ist sie nur ein Teil davon.
+const apTotal  = computed(() => Math.abs(Number(apEdit.value ? apEdit.value.amount : apSource.value?.amount)) || 0)
+// Geldeingang vom Lieferanten = Gutschrift
+const apCredit = computed(() => Number(apSource.value?.amount) > 0)
+const apTitle  = computed(() => t('BankingView.reconciliation.' + (apEdit.value ? 'editApTitle' : apCredit.value ? 'createCreditTitle' : 'createApTitle')))
+const apHint   = computed(() => t('BankingView.reconciliation.' + (apEdit.value ? 'editApHint' : apCredit.value ? 'createCreditHint' : 'createApHint')))
 
 // Woher der vorbelegte Lieferant stammt (iban | rule | history_iban |
 // history_name | name) — als Hinweis unter dem Feld, damit nachvollziehbar ist,
@@ -2602,7 +2641,7 @@ async function openApDialog(bt, contact = null, booking = null) {
 
     // Bearbeiten: alles aus der gebuchten Rechnung vorbelegen, keine Erkennung
     if (booking) {
-        apEdit.value = { ap_id: booking.head.id }
+        apEdit.value = { ap_id: booking.head.id, amount: booking.head.amount }
         apVendorSelected.value = { id: booking.head.partner_id, name: booking.head.partner_name, vendornumber: '' }
         apVendorOptions.value = [apVendorSelected.value]
         apVendorSuggestedId.value = booking.head.partner_id
@@ -2618,9 +2657,9 @@ async function openApDialog(bt, contact = null, booking = null) {
     // Lieferant vorbelegen: aus dem Buchungsdialog mitgegeben oder jetzt
     // ermitteln (Direktaufruf aus der Umsatzliste). Bisher blieb das Feld
     // immer leer, obwohl derselbe Empfänger längst bekannt war.
-    if (!contact) {
+    if (contact?.type !== 'vendor') {
         apVendorSuggesting.value = true
-        try { contact = await matching.suggestTransactionContact(bt.id) }
+        try { contact = await matching.suggestTransactionContact(bt.id, 'vendor') }
         catch (e) { contact = null }
         finally { apVendorSuggesting.value = false }
     }

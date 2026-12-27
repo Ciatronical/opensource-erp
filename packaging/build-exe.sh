@@ -60,8 +60,7 @@ sed 's/\r$//; s/$/\r/' "$REPO/LICENSE" > "$STAGE/LICENSE.txt"
 sed 's/\r$//' "$WIN/oserp-wsl-setup.sh" > "$STAGE/oserp-wsl-setup.sh"
 
 mkdir -p "$OUT"
-# + ist in Dateinamen unter Windows erlaubt, aber unüblich
-EXE="$OUT/OpensourceERP-Setup-WSL-${VERSION//+/-}.exe"
+EXE="$OUT/OpensourceERP-Setup-WSL-${VERSION}.exe"
 makensis -V2 -INPUTCHARSET UTF8 \
     -DVERSION="$VERSION" -DSTAGE="$STAGE" -DOUTFILE="$EXE" \
     "$WIN/oserp.nsi"

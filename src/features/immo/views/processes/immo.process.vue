@@ -107,7 +107,7 @@
 
         <v-dialog v-model="cancel_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.process.cancel.title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.process.cancel.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="cancel_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-proc__hint">{{ t('immo.process.cancel.text') }}</p>
                     <v-textarea v-model="cancel_reason" :label="t('immo.process.reason')" rows="3" auto-grow autofocus :error-messages="cancel_error" />

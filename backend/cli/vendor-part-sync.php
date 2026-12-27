@@ -60,7 +60,9 @@
  *       Artikel erscheint mit diesem Text als Fehlerzeile; alles andere
  *       (Verfügbarkeit, Artikelangaben) wird übernommen.
  *       "not_found": true meldet einen Artikel, den es beim Lieferanten nicht
- *       (mehr) gibt: er gilt als geprüft, übernommen wird nichts.
+ *       (mehr) gibt: er gilt als geprüft, übernommen wird nichts. Fehlt er
+ *       auch im nächsten vollständigen Lauf, wird er in den Verkaufskanälen
+ *       nicht verfügbar (vendor_part_sync_missing).
  *   {"type": "progress", "total": 1200, "message": "Seite 3 von 40"}
  *       Erwartete Gesamtzahl und/oder Meldung für die Oberfläche.
  *       "resting_until": "2026-11-28T06:00:00.000Z" meldet eine Ruhephase
@@ -449,6 +451,17 @@ try {
     } else {
         $schreiben();
         if (0 === $rueckgabe) {
+            $fehlt = json_decode((string)($db->getOne(
+                "SELECT vendor_part_sync_missing(CAST(:id AS integer)) AS bilanz",
+                [':id' => $syncId]
+            )['bilanz'] ?? ''), true) ?: [];
+            if (!empty($fehlt['missing'])) {
+                $notieren(!empty($fehlt['blocked'])
+                    ? sprintf('[warn] %d Artikel beim Lieferanten nicht gefunden — auffällig viele, Verfügbarkeit nicht geändert.', $fehlt['missing'])
+                    : sprintf('[info] %d Artikel beim Lieferanten nicht gefunden, davon %d zum zweiten Mal in Folge und jetzt nicht verfügbar.',
+                        $fehlt['missing'], $fehlt['disabled']));
+                $schreiben();
+            }
             vpsFinish($db, $syncId, 'done', null);
         } else {
             vpsFinish($db, $syncId, 'error', 'Das Abrufprogramm endete mit Rückgabewert '.$rueckgabe.'.');

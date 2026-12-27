@@ -7,7 +7,6 @@
             "money_accounts": "/imoveis/dinheiro/contas-de-arrendamento",
             "money_dunning": "/imoveis/dinheiro/cobrancas",
             "money_outlook": "/imoveis/dinheiro/previsao",
-            "money_owner": "/imoveis/dinheiro/proprietario",
             "money_close": "/imoveis/dinheiro/fecho",
             "money_account": "/imoveis/dinheiro/conta-de-arrendamento"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Contas de arrendamento",
                 "dunning": "Cobranças",
                 "outlook": "Previsão",
-                "owner": "Proprietário",
                 "close": "Fecho"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Depositado mais do que o acordado",
                 "overdue_payment": "Prestação da caução em atraso",
                 "no_separate_account": "Sem conta de caução separada"
-            },
-            "owner": {
-                "calc": "Calcular",
-                "calculated": "Prestação de contas calculada.",
-                "closing": "Saldo final",
-                "cost": "Custos",
-                "fee": "Honorários de administração",
-                "fee_basis": "Base de cálculo",
-                "fee_calc": "Calcular honorários",
-                "fee_contract": "Contrato de administração",
-                "fee_gross": "Bruto",
-                "fee_hint": "Os honorários seguem o contrato de administração registado.",
-                "fee_net": "Líquido",
-                "fee_no_rule": "Para este proprietário não há regra de honorários registada.",
-                "fee_rate": "Taxa",
-                "fee_tax": "IVA",
-                "fee_title": "Honorários de administração",
-                "hint": "A prestação de contas resume receitas, custos e honorários de um período.",
-                "income": "Receitas",
-                "none": "Ainda nenhuma prestação de contas do proprietário.",
-                "opening": "Saldo inicial",
-                "payout": "Pagamento",
-                "statement": "Prestação de contas do proprietário",
-                "subtitle": "Prestação de contas e honorários para o proprietário.",
-                "title": "Prestação de contas do proprietário",
-                "set_final": "Fechar definitivamente",
-                "set_sent": "Marcar como enviado",
-                "set_paid": "Marcar como pago",
-                "final_title": "Fechar definitivamente a prestação de contas?",
-                "final_text": "Uma prestação de contas fechada definitivamente já não é alterada (GoBD). Verifique o período e os montantes antes de continuar."
             },
             "page_of": "{from}–{to} de {total}",
             "picker": {

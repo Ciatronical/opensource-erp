@@ -1,0 +1,108 @@
+\input{inheaders.tex}
+
+% Abtretungserklärung von Schadenersatzansprüchen (LxCars, Knopf im Auftrag).
+%
+% Mitgelieferte Vorlage: Briefkopf, Logo und Firmenangaben (\firma, \inhaber,
+% \strasse, \ort, \telefon) kommen aus dem Druckvorlagensatz der Firma. Wer
+% Wortlaut oder Aufbau ändern will, legt eine Kopie dieser Datei als
+% abtretungserklaerung.tex in den eigenen Vorlagensatz — die hat Vorrang.
+
+% Variablen, die in settings verwendet werden
+\newcommand{\lxlangcode} {<%language_code%>}
+\newcommand{\lxmedia} {<%media%>}
+\newcommand{\lxcurrency} {<%currency%>}
+\newcommand{\kivicompany} {<%employee_company%>}
+
+\input{insettings.tex}
+
+% Firmenangaben, die nicht jeder Vorlagensatz kennt
+\providecommand{\inhaber}{}
+\providecommand{\telefon}{}
+\providecommand{\mobil}{}
+
+% Formularfeld: kleine Beschriftung, darunter der Wert. Bleibt der Wert leer,
+% ist das Feld hoch genug, um von Hand hineinzuschreiben.
+\newcommand{\feld}[2]{%
+  \parbox[t]{\linewidth}{%
+    \rule{0pt}{3.2mm}{\scriptsize\color{black!60}#1}\\[0.2mm]%
+    #2\rule[-2mm]{0pt}{6.4mm}}}
+
+% Ankreuzkästchen, #1 = Kreuz oder leer
+\newcommand{\kasten}[1]{\raisebox{0.3mm}{\fbox{\parbox[c][1.8mm][c]{1.8mm}{\centering\scriptsize\textbf{#1}}}}}
+
+% Zwischenüberschrift über einem Formularblock
+\newcommand{\block}[1]{\vspace{4mm}\textbf{#1}\par\vspace{1mm}}
+
+\begin{document}
+\ourfont
+\setlength{\tabcolsep}{2mm}
+\renewcommand{\arraystretch}{1}
+
+% --- Titel ---
+{\LARGE\textbf{Abtretungserklärung}}\hfill
+{\small Auftrag <%ordnumber%>}\par
+\vspace{0.5mm}
+{\large von Schadenersatzansprüchen aus Unfall}\par
+
+% --- Geschädigter ---
+\block{zwischen dem Geschädigten}
+\noindent
+\begin{tabularx}{\textwidth}{|X|X|}
+  \hline
+  \feld{Vorname, Name}{<%name%>} & \feld{Telefon}{<%customer_phone%>} \\ \hline
+  \feld{Straße und Hausnummer}{<%street%>} & \feld{PLZ, Ort}{<%zipcode%> <%city%>} \\ \hline
+\end{tabularx}
+
+% --- Werkstatt ---
+\block{und der Reparaturwerkstatt}
+\noindent
+\begin{tabularx}{\textwidth}{|X|X|}
+  \hline
+  \feld{Firma}{\firma} & \feld{Vertreten durch}{\inhaber} \\ \hline
+  \feld{Anschrift}{\strasse, \ort} & \feld{Telefon}{\telefon} \\ \hline
+\end{tabularx}
+
+% --- Schadenfall ---
+\block{zum Schadenfall}
+\noindent
+\begin{tabularx}{\textwidth}{|X|X|}
+  \hline
+  \feld{Unfalltag}{<%unfalltag%>} & \feld{Unfallort}{<%unfallort%>} \\ \hline
+  \feld{Unfallgegner}{<%unfallgegner%>} & \feld{Kennzeichen des Unfallgegners}{<%kennzeichen_gegner%>} \\ \hline
+  \feld{Versicherung des Unfallgegners}{<%versicherung%>} & \feld{Versicherungsnr.}{<%versicherungsnummer%>} \\ \hline
+  \feld{Schadennr.}{<%schadennummer%>} & \feld{Gutachtennr.}{<%gutachtennummer%>} \\ \hline
+  \feld{Fahrzeug des Geschädigten}{<%fahrzeugtyp%><%if kennzeichen%><%if fahrzeugtyp%>, <%end%><%kennzeichen%><%end%>} &
+  \feld{USt.-abzugsberechtigt}{<%if vorsteuerabzug%>\kasten{X}<%else%>\kasten{}<%end%>~ja\hspace{8mm}<%if vorsteuerabzug%>\kasten{}<%else%>\kasten{X}<%end%>~nein} \\ \hline
+\end{tabularx}
+
+\vspace{6mm}
+
+% --- Erklärung ---
+Aus dem obigen Schadensfall stehen mir Schadenersatzansprüche gegen den Schädiger zu. Zur
+Beweissicherung sowie zur Feststellung meiner Schadenersatzansprüche habe ich mein Fahrzeug
+der oben genannten Reparaturwerkstatt zur Begutachtung der Unfallschäden übergeben.
+
+\vspace{3mm}
+
+Bis zur Höhe der Gutachtergebühren aus diesem Vertrag, gemäß der dem Gutachten beigefügten
+Rechnung, trete ich unwiderruflich an erster Stelle meine Schadenersatzansprüche aus dem
+obigen Unfallereignis der oben genannten Reparaturwerkstatt ab. Bei Zahlungsverzögerung durch
+die regulierende Versicherung aus Gründen, die sich aus unklarer Rechtslage ergeben, verliert
+diese Abtretungserklärung nach einem Zeitraum von 3 Monaten ihre Gültigkeit.
+
+\vspace{3mm}
+
+Ich verpflichte mich, selbst für die Geltendmachung meiner Schadenersatzansprüche Sorge zu
+tragen. Es ist mir bekannt, dass ich zur vollständigen Bezahlung der Gebühren verpflichtet
+bin, wenn die Versicherung infolge mangelnder Haftung keine oder nur teilweise Zahlung leistet.
+
+% --- Unterschrift ---
+\vspace{16mm}
+\noindent
+\begin{tabularx}{\textwidth}{@{}X@{\hspace{12mm}}X@{}}
+  <%if ort%><%ort%>, <%end%><%datum%> & \\[-0.5mm]
+  \hrulefill & \hrulefill \\[-0.5mm]
+  {\scriptsize Ort, Datum} & {\scriptsize Unterschrift des Geschädigten}
+\end{tabularx}
+
+\end{document}

@@ -19,7 +19,7 @@
         <div v-else-if="rec" class="immo-rd__stack">
             <v-alert :type="next.type" variant="tonal" density="compact" class="immo-rd__next" :icon="next.icon">
                 <strong>{{ t('immo.contracts.akte.next') }}</strong> {{ next.text }}
-                <template v-if="next.action" #append><v-btn size="small" variant="flat" color="primary" :loading="busy === next.action" @click="do_action(next.action)">{{ t(`immo.contracts.rd.act_${next.action}`) }}</v-btn></template>
+                <template v-if="next.action" #append><v-btn variant="flat" color="primary" :loading="busy === next.action" @click="do_action(next.action)">{{ t(`immo.contracts.rd.act_${next.action}`) }}</v-btn></template>
             </v-alert>
             <v-alert v-if="action_error" type="error" variant="tonal" density="compact" class="immo-rd__next">{{ action_error }}</v-alert>
 
@@ -78,7 +78,7 @@
 
         <v-dialog v-model="consent_open" max-width="520" :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.contracts.rd.record') }} · {{ consent.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.contracts.rd.record') }} · {{ consent.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="consent_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert v-if="consent_error" type="error" variant="tonal" density="compact" class="immo-rd__gap">{{ consent_error }}</v-alert>
                     <v-radio-group v-model="consent.status_code" :label="t('immo.contracts.rd.status')">
@@ -98,7 +98,7 @@
 
         <v-dialog v-model="withdraw_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.contracts.rd.withdraw') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.contracts.rd.withdraw') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="withdraw_open = false" /></v-card-title>
                 <v-card-text><p class="immo-rd__hint">{{ t('immo.contracts.rd.withdraw_hint') }}</p><v-text-field v-model="withdraw_reason" :label="t('immo.contracts.rd.withdraw_reason')" autofocus /></v-card-text>
                 <v-card-actions><v-spacer /><v-btn variant="text" @click="withdraw_open = false">{{ t('immo.cancel') }}</v-btn><v-btn color="error" variant="flat" :loading="busy === 'withdraw'" @click="do_action('withdraw')">{{ t('immo.contracts.rd.withdraw') }}</v-btn></v-card-actions>
             </v-card>

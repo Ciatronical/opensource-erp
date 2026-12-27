@@ -13,7 +13,7 @@
 <template>
     <NavbarView />
     <v-container class="mail-page" fluid>
-        <v-alert v-if="configError" type="warning" variant="tonal" density="compact">
+        <v-alert v-if="configError && accounts.length < 2" type="warning" variant="tonal" density="compact">
             {{ t('EmailView.noConfig') }}
         </v-alert>
 
@@ -24,7 +24,31 @@
                     {{ t('EmailView.compose.new') }}
                 </v-btn>
 
+                <!-- Postfächer: das eigene und die weiteren E-Mail-Adressen der Firma -->
+                <nav v-if="accounts.length > 1" class="mail__taglist mail__taglist--accounts">
+                    <div class="mail__taghead mail__taghead--plain">
+                        <span>{{ t('EmailView.accounts.title') }}</span>
+                    </div>
+                    <button
+                        v-for="account in accounts"
+                        :key="account.id"
+                        type="button"
+                        class="mail-folder"
+                        :class="{ 'mail-folder--active': account.id === currentAccount }"
+                        :title="account.address"
+                        @click="selectAccount(account.id)"
+                    >
+                        <v-icon size="small">{{ ACCOUNT_ICONS[account.kind] || ACCOUNT_ICONS.extra }}</v-icon>
+                        <span class="mail-folder__name">{{ accountLabel(account) }}</span>
+                        <span v-if="accountUnseen(account)" class="mail-folder__count">{{ accountUnseen(account) }}</span>
+                    </button>
+                </nav>
+
                 <nav class="mail__folderlist">
+                    <!-- Bei mehreren Postfächern: Überschrift, damit klar ist, dass die Ordner zum gewählten Postfach gehören -->
+                    <div v-if="accounts.length > 1" class="mail__taghead mail__taghead--plain">
+                        <span>{{ t('EmailView.folders') }}</span>
+                    </div>
                     <button
                         v-for="folder in sortedFolders"
                         :key="folder.name"
@@ -402,6 +426,22 @@
                                 >
                                     {{ att.filename }}
                                     <span class="mail__size">{{ formatSize(att.size) }}</span>
+                                    <!-- Mit LxCars: Bild oder PDF an den Fahrzeugscheinscanner geben, danach geht es zum Anlegen -->
+                                    <template v-if="scanOffered && canScan(att)" #append>
+                                        <v-btn
+                                            class="mail__scan"
+                                            icon
+                                            size="x-small"
+                                            variant="text"
+                                            color="primary"
+                                            :title="t('EmailView.scan.button')"
+                                            :aria-label="t('EmailView.scan.button')"
+                                            :loading="!!scanning[scanKey(att)]"
+                                            @click.stop="scan(att, scanSender)"
+                                        >
+                                            <v-icon size="18">mdi-card-search-outline</v-icon>
+                                        </v-btn>
+                                    </template>
                                 </v-chip>
                             </div>
                             <div class="mail__paper">
@@ -419,10 +459,10 @@
             </section>
         </div>
 
-        <EmailComposeDialog v-model="showCompose" :initial="composeInitial" @sent="onSent" />
-        <EmailSpamDialog v-model="showSpam" :junk-folder="junkFolder" @changed="refresh()" />
+        <EmailComposeDialog v-model="showCompose" :initial="composeInitial" :account-id="currentAccount" @sent="onSent" />
+        <EmailSpamDialog v-model="showSpam" :junk-folder="junkFolder" :account-id="currentAccount" @changed="refresh()" />
         <EmailTagsDialog v-model="showTags" :tags="tags" @saved="tags = $event" />
-        <EmailRulesDialog v-model="showRules" :folders="ruleFolders" :tags="ruleTags" :seed="ruleSeed" @changed="refresh()" />
+        <EmailRulesDialog v-model="showRules" :folders="ruleFolders" :tags="ruleTags" :seed="ruleSeed" :account-id="currentAccount" @changed="refresh()" />
 
         <!-- Schlagwörter setzen: ein Menü für Zeile, Lesebereich und Auswahl -->
         <v-menu v-model="tagMenu.show" :target="tagMenu.target" :close-on-content-click="false" location="bottom start">
@@ -480,6 +520,7 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } 
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useEmailScan } from '@/core/composables/useEmailScan.js'
 import { useDisplay } from 'vuetify'
 import { entityRoute } from '@/core/constants/routes.js'
 import * as toast from '@/core/utils/toasts.js'
@@ -493,6 +534,7 @@ import EmailRulesDialog from './components/email-rules.dialog.vue'
 const PAGE_SIZE = 50
 const REFRESH_MS = 90000
 const REMOTE_KEY = 'oserp-email-remote-images'
+const ACCOUNT_KEY = 'oserp-email-account'
 const ROLE_ORDER = ['inbox', 'drafts', 'sent', 'archive', 'junk', 'trash']
 const ROLE_ICONS = {
     inbox: 'mdi-inbox', drafts: 'mdi-file-edit-outline', sent: 'mdi-send-outline',
@@ -523,6 +565,12 @@ const router = useRouter()
 const { mdAndDown: mobile } = useDisplay()
 
 // ---------- Zustand ----------
+// Postfächer: [{id, address, name}] — id 0 ist das eigene, die anderen sind weitere
+// E-Mail-Adressen der Firma (Firmenkonfiguration → E-Mail). Alles Weitere (Ordner,
+// Liste, Lesebereich) gehört immer zum gewählten Postfach.
+const accounts = ref([])
+const currentAccount = ref(0)
+const accountCounts = reactive({})   // ungelesen im Posteingang der nicht gewählten Postfächer
 const folders = ref([])
 const currentFolder = ref('INBOX')
 const emails = ref([])
@@ -584,8 +632,9 @@ function folderLabel(folder) {
 }
 const folderIcon = (folder) => ROLE_ICONS[folder.role] || 'mdi-folder-outline'
 
-async function api(payload) {
-    const resp = await axios.post('/api/email/', payload)
+/** Aufruf des E-Mail-Moduls für das gewählte Postfach (oder ausdrücklich ein anderes) */
+async function api(payload, account = currentAccount.value) {
+    const resp = await axios.post('/api/email/', { ...payload, account_id: account })
     if (!resp.data.success) {
         const err = new Error(resp.data.text || t('EmailView.unknownError'))
         err.code = resp.data.text
@@ -595,11 +644,56 @@ async function api(payload) {
 }
 
 async function loadFolders() {
+    const account = currentAccount.value
     try {
-        folders.value = (await api({ action: 'getEmailFolders' })).folders
+        const list = (await api({ action: 'getEmailFolders' })).folders
+        if (account === currentAccount.value) folders.value = list
     } catch (err) {
-        if (err.code === 'EMAIL_NOT_CONFIGURED') configError.value = true
+        if (account === currentAccount.value && err.code === 'EMAIL_NOT_CONFIGURED') configError.value = true
     }
+}
+
+// ---------- Postfächer ----------
+/** Arten von Postfächern: own = das eigene des Mitarbeiters, company = Hauptpostfach der Firma, extra = weitere Adresse */
+const ACCOUNT_ICONS = { own: 'mdi-account-circle-outline', company: 'mdi-domain', extra: 'mdi-email-multiple-outline' }
+
+/**
+ * Name eines Postfachs in der Liste: die Bezeichnung aus der Konfiguration, sonst die
+ * Adresse. Nur das eigene Postfach des Mitarbeiters (Benutzereinstellungen) heißt „Mein Postfach".
+ */
+const accountLabel = (account) => account.kind === 'own'
+    ? t('EmailView.accounts.own')
+    : (account.name || account.address || t('EmailView.accounts.main'))
+
+/** Ungelesen im Posteingang: beim gewählten Postfach aus der Ordnerliste, sonst aus dem Zähler */
+const accountUnseen = (account) => account.id === currentAccount.value
+    ? (folders.value.find(f => f.role === 'inbox')?.unseen || 0)
+    : (accountCounts[account.id] || 0)
+
+async function loadAccounts() {
+    try {
+        accounts.value = (await api({ action: 'getEmailAccounts' }, 0)).accounts || []
+    } catch {
+        accounts.value = []   // ohne Liste bleibt es beim Standardpostfach
+    }
+}
+
+async function loadAccountCounts() {
+    const ids = accounts.value.map(a => a.id).filter(id => id !== currentAccount.value)
+    if (!ids.length) return
+    try {
+        Object.assign(accountCounts, (await api({ action: 'getEmailAccountCounts', account_ids: ids }, 0)).counts)
+    } catch { /* Zähler sind Beiwerk */ }
+}
+
+function selectAccount(id) {
+    if (id !== currentAccount.value) {
+        currentAccount.value = id
+        try { localStorage.setItem(ACCOUNT_KEY, String(id)) } catch { /* ohne Merken */ }
+        configError.value = false
+        folders.value = []
+    }
+    selectFolder('INBOX')
 }
 
 // ---------- Liste ----------
@@ -641,8 +735,10 @@ async function loadEmails({ append = false, silent = false } = {}) {
         }
     } catch (err) {
         if (token !== loadToken) return
-        if (err.code === 'EMAIL_NOT_CONFIGURED') configError.value = true
-        else if (!silent) error.value = err.message
+        if (err.code === 'EMAIL_NOT_CONFIGURED') {
+            configError.value = true
+            error.value = t('EmailView.noConfig')
+        } else if (!silent) error.value = err.message
     } finally {
         if (token === loadToken) {
             loading.value = false
@@ -657,6 +753,7 @@ function reload() {
 }
 
 async function refresh({ silent = false } = {}) {
+    loadAccountCounts()
     await Promise.all([loadEmails({ silent }), loadFolders()])
     if (currentFolder.value === 'INBOX') runSpamCheck()
 }
@@ -760,9 +857,10 @@ function openRules(email = null) {
 async function runSpamCheck() {
     if (spamBusy.value) return
     spamBusy.value = true
+    const account = currentAccount.value
     try {
         const data = await api({ action: 'checkSpam' })
-        if (data.moved?.length) {
+        if (data.moved?.length && account === currentAccount.value) {
             if (currentFolder.value === 'INBOX') removeRows(data.moved.map(m => m.uid))
             loadFolders()
             Object.assign(undoBar, {
@@ -780,12 +878,16 @@ async function runSpamCheck() {
 }
 
 // ---------- Lesen ----------
+const bodyKey = (uid) => currentAccount.value + '|' + currentFolder.value + '|' + uid
+
 async function openEmail(email) {
     selected.value = email
     pane.value = 'reader'
     bodyError.value = ''
     showRemote.value = remoteAllowedFor(email.from)
-    const key = currentFolder.value + '|' + email.uid
+    const account = currentAccount.value
+    const key = bodyKey(email.uid)
+    const current = () => account === currentAccount.value && selected.value?.uid === email.uid
     if (bodyCache.has(key)) {
         body.value = bodyCache.get(key)
         loadingBody.value = false
@@ -802,11 +904,11 @@ async function openEmail(email) {
         const data = await api({ action: 'getEmail', uid: email.uid, folder: currentFolder.value })
         bodyCache.set(key, data)
         if (bodyCache.size > 40) bodyCache.delete(bodyCache.keys().next().value)
-        if (selected.value?.uid === email.uid) body.value = data
+        if (current()) body.value = data
     } catch (err) {
-        if (selected.value?.uid === email.uid) bodyError.value = err.message
+        if (current()) bodyError.value = err.message
     } finally {
-        if (selected.value?.uid === email.uid) loadingBody.value = false
+        if (current()) loadingBody.value = false
     }
 }
 
@@ -921,7 +1023,7 @@ function removeRows(uids) {
     const before = emails.value.length
     emails.value = emails.value.filter(e => !gone.has(e.uid))
     total.value = Math.max(0, total.value - (before - emails.value.length))
-    uids.forEach(uid => { selection.delete(uid); bodyCache.delete(currentFolder.value + '|' + uid) })
+    uids.forEach(uid => { selection.delete(uid); bodyCache.delete(bodyKey(uid)) })
 }
 
 /** Gelesen/ungelesen umschalten; eine gerade geöffnete Nachricht wird dabei geschlossen, sonst wäre sie sofort wieder gelesen. */
@@ -940,6 +1042,7 @@ async function act(op, list = null, target = '', tag = '') {
     if (!rows.length) return
     const uids = rows.map(e => e.uid)
     const folder = currentFolder.value
+    const account = currentAccount.value
     const moving = ['move', 'archive', 'trash', 'spam', 'ham'].includes(op)
 
     if (op === 'seen' || op === 'unseen') {
@@ -961,9 +1064,9 @@ async function act(op, list = null, target = '', tag = '') {
     if (!list) selection.clear()
 
     try {
-        const result = await api({ action: 'emailAction', op, folder, uids, target, tag })
+        const result = await api({ action: 'emailAction', op, folder, uids, target, tag }, account)
         if (!moving) return
-        loadFolders()
+        if (account === currentAccount.value) loadFolders()
         const count = rows.length
         const text = result.deleted
             ? t('EmailView.done.deleted', { count }, count)
@@ -972,7 +1075,7 @@ async function act(op, list = null, target = '', tag = '') {
             show: true,
             text,
             details: false,
-            undo: result.deleted || !result.target ? null : { op, folder, result },
+            undo: result.deleted || !result.target ? null : { op, folder, result, account },
         })
     } catch (err) {
         toast.error(err.message)
@@ -985,7 +1088,7 @@ async function runUndo() {
     undoBar.show = false
     undoBar.undo = null
     if (!undo) return
-    const { op, folder, result } = undo
+    const { op, folder, result, account } = undo
     const newUids = Object.values(result.uid_map || {})
     // Zurück aus dem Zielordner; Spam/Kein Spam wird dabei wieder umgelernt
     const payload = {
@@ -996,7 +1099,7 @@ async function runUndo() {
         ...(newUids.length ? { uids: newUids } : { message_ids: result.message_ids }),
     }
     try {
-        await api(payload)
+        await api(payload, account)   // im Postfach der Aktion, auch wenn inzwischen ein anderes gewählt ist
         toast.success(t('EmailView.undone'))
     } catch (err) {
         toast.error(err.message)
@@ -1128,6 +1231,17 @@ function fileIcon(att) {
     return 'mdi-file-outline'
 }
 
+// Fahrzeugscheinscanner (nur mit LxCars) — nicht für selbst geschriebene Post:
+// Gesendetes und Entwürfe enthalten Rechnungen und Angebote, keinen Fahrzeugschein
+const { scanning, scanKey, canScan, scan } = useEmailScan()
+const scanOffered = computed(() => !['sent', 'drafts'].includes(folders.value.find(f => f.name === currentFolder.value)?.role))
+/** Absender der geöffneten Nachricht für die Halterdaten — nicht, wenn sie von einer eigenen Adresse kommt (intern weitergeleitet) */
+const scanSender = computed(() => {
+    const email = String(selected.value?.from || '').trim().toLowerCase()
+    if (!email || accounts.value.some(account => (account.address || '').toLowerCase() === email)) return null
+    return { email, name: selected.value.from_name || '' }
+})
+
 function download(att) {
     const blob = new Blob([Uint8Array.from(atob(att.content_base64), c => c.charCodeAt(0))], { type: att.content_type || 'application/octet-stream' })
     const url = URL.createObjectURL(blob)
@@ -1193,6 +1307,15 @@ function onVisible() {
 
 watch(mobile, () => nextTick(fitHeight))
 
+// Sprung aus der Infoleiste, während das E-Mail-Programm schon offen ist: Postfach wechseln
+watch(() => route.query.account, (value) => {
+    if (value === undefined || route.name !== 'emails') return
+    const wanted = Number(value)
+    if (accounts.value.some(a => a.id === wanted) && wanted !== currentAccount.value) selectAccount(wanted)
+    const { account, ...rest } = route.query
+    router.replace({ query: rest })
+})
+
 onMounted(async () => {
     window.addEventListener('keydown', onKey)
     window.addEventListener('resize', fitHeight)
@@ -1201,11 +1324,21 @@ onMounted(async () => {
         if (document.visibilityState === 'visible' && !searchText.value && !filter.value && !tagFilter.value) refresh({ silent: true })
     }, REFRESH_MS)
 
+    // Postfach: aus dem Link (Firmenkonfiguration → Weitere E-Mail-Adressen), sonst das zuletzt gewählte
+    await loadAccounts()
+    let wanted = Number(route.query.account)
+    if (route.query.account === undefined) {
+        try { wanted = Number(localStorage.getItem(ACCOUNT_KEY)) } catch { wanted = 0 }
+    }
+    if (wanted && accounts.value.some(a => a.id === wanted)) currentAccount.value = wanted
+
     // Empfänger aus Query vorbelegen (E-Mail-Link aus dem Kundenstamm, Modus "interner E-Mail-Client")
     if (route.query.to) {
         composeInitial.value = { to: String(route.query.to).split(/[;,]/).map(s => s.trim()).filter(Boolean) }
         showCompose.value = true
-        const { to, ...rest } = route.query
+    }
+    if (route.query.to || route.query.account !== undefined) {
+        const { to, account, ...rest } = route.query
         router.replace({ query: rest })
     }
 
@@ -1283,6 +1416,18 @@ onBeforeUnmount(() => {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+}
+
+/* Postfächer: Trennlinie zu den Ordnern des gewählten Postfachs darunter */
+.mail__taglist--accounts {
+    padding-bottom: var(--oserp-gap-sm);
+    border-bottom: 1px solid var(--oserp-border);
+}
+
+/* Überschrift ohne Knopf daneben: gleiche Höhe wie die mit Zahnrad */
+.mail__taghead--plain {
+    padding-top: var(--oserp-gap-xs);
+    padding-bottom: var(--oserp-gap-xs);
 }
 
 .mail__tags {
@@ -1635,6 +1780,12 @@ onBeforeUnmount(() => {
     display: flex;
     flex-wrap: wrap;
     gap: var(--oserp-gap-xs);
+}
+
+/* Scan-Knopf am Anhang: sitzt am rechten Rand der Pille */
+.mail__scan {
+    margin-left: var(--oserp-gap-xs);
+    margin-right: calc(-1 * var(--oserp-gap-sm));
 }
 
 .mail__paper {

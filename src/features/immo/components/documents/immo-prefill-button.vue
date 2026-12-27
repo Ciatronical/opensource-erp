@@ -15,7 +15,7 @@
         <v-btn size="small" variant="tonal" prepend-icon="mdi-file-search-outline" data-test="prefill-open" @click="open = true">{{ t('immo.documents.prefill.button') }}</v-btn>
         <v-dialog v-model="open" max-width="760" scrollable :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.documents.prefill.title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.documents.prefill.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="open = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-pf__hint">{{ t('immo.documents.prefill.hint') }}</p>
                     <v-autocomplete v-model="picked" v-model:search="search" :items="hits" item-title="label" item-value="key" return-object no-filter clearable :label="t('immo.documents.prefill.document')" :no-data-text="t('immo.documents.link.no_hits')" data-test="prefill-doc" @update:model-value="run" />

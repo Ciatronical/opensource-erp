@@ -13,6 +13,7 @@
         "description": "Опис",
         "qty": "Кількість",
         "price": "Ціна",
+        "discount": "Знижка",
         "total": "Разом",
         "grossTotal": "Загальна сума",
         "allDay": "Весь день",

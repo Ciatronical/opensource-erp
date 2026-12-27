@@ -277,7 +277,7 @@ BEGIN
     SELECT * INTO g FROM billing_groups_immo WHERE id = s.billing_group_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Abrechnungskreis nicht gefunden', jsonb_build_object('billing_group_id', s.billing_group_id)); END IF;
     IF g.valid_from > s.period_to OR (g.valid_to IS NOT NULL AND g.valid_to < s.period_from) THEN
-        PERFORM immo_raise('no_period', 'Der Abrechnungskreis gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
+        PERFORM immo_raise('no_period', 'Die gemeinsame Abrechnung dieser Häuser gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
     END IF;
     v_profile := COALESCE(NULLIF(btrim(s.calc_profile_code), ''), 'legal');
     v_months := immo_p1_legal_num('immo.556.settlement_deadline_months', s.period_to, s.owner_id);
@@ -357,7 +357,7 @@ BEGIN
         END IF;
         v_name := CASE WHEN r.party_id IS NOT NULL THEN immo_party_name(r.party_id, r.use_from) END;
         SELECT c.contract_no INTO v_cno FROM contracts_immo c WHERE c.id = r.contract_id;
-        SELECT COALESCE(u.unit_no || ' ', '') || u.name INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
+        SELECT COALESCE(immo_short_unit(u.id), COALESCE(u.unit_no || ' ', '') || u.name) INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
         IF v_t IS NULL THEN
             INSERT INTO settlement_tenants_immo (settlement_id, unit_id, contract_id, party_id, recipient_kind_code, use_from, use_to, use_days, period_days,
                     recipient_name, unit_label, contract_no)
@@ -1330,7 +1330,7 @@ BEGIN
                         'basis_amount', v_wamt, 'raw_amount', v_wamt, 'explanation', 'Keine Verteilregel, Vermieter trägt', 'key_label', 'ohne Regel')), 2, v_wamt, false);
                     v_a := v_b + 1; CONTINUE;
                 END IF;
-                PERFORM immo_raise('no_rule', 'Für die Kostenart ist keine Verteilregel hinterlegt und die Voreinstellung der Kostenart reicht nicht aus',
+                PERFORM immo_raise('no_rule', 'Für diese Kostenart ist noch nicht festgelegt, wie sie auf die Wohnungen verteilt wird',
                     jsonb_build_object('cost_type', p_cost_type, 'settlement_id', p_sid));
             END IF;
             PERFORM immo_p1_finding_add(p_sid, 'distribute', CASE WHEN ct.default_key_type_code IS NULL THEN 'KEY-LEGAL-DEFAULT-AREA' ELSE 'KEY-FROM-COST-TYPE-DEFAULT' END,

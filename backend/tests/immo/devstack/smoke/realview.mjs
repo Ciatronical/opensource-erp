@@ -185,7 +185,6 @@ const PAGES = [
     ['geld', 'mahnwesen', R('immo-money-dunning')],
     ['geld', 'gewinn', R('immo-money')],
     ['geld', 'ausblick', R('immo-money-outlook')],
-    ['geld', 'eigentuemerkonto', R('immo-money-owner')],
     ['geld', 'abschluss', R('immo-money-close')],
     ['abrechnung', 'abrechnung', R('immo-billing')],
     ['abrechnung', 'abrechnung-entwurf', D.settle_draft && R('immo-settlement', { id: D.settle_draft }), 'steps'],

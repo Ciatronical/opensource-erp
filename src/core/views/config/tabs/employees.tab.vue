@@ -126,14 +126,6 @@ import * as toasts from '@/core/utils/toasts.js';
 
 const { t } = useI18n();
 
-// searchQuery = globale Suche aus der Sidebar; wirkt hier zusätzlich zur lokalen Suche.
-const props = defineProps({
-    searchQuery: {
-        type: String,
-        default: ''
-    }
-});
-
 const employees = ref([]);
 const loading = ref(true);
 const savingId = ref(null);
@@ -177,7 +169,7 @@ const filteredEmployees = computed(() => {
 // Beim Filterwechsel die "Nachzügler" räumen — dann greift der Filter sauber.
 watch(statusFilter, () => recentlyToggled.value.clear());
 
-const effectiveSearch = computed(() => (localSearch.value || props.searchQuery || '').trim());
+const effectiveSearch = computed(() => (localSearch.value || '').trim());
 
 async function loadEmployees() {
     loading.value = true;

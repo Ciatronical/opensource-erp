@@ -395,78 +395,13 @@
             </v-col>
         </v-row>
 
-        <!-- Allgemeine Einstellungen (aus Config-Datei) -->
-        <template v-for="field in anprConfig" :key="field.name">
-            <v-row v-if="field.type === 'headline'" class="mt-6 mb-2">
-                <v-col cols="12">
-                    <h3 class="text-h6 text-primary">{{ t(field.label) }}</h3>
-                    <v-divider class="mt-2" />
-                </v-col>
-            </v-row>
-
-            <v-row v-else-if="field.type === 'checkbox'" class="my-4" :data-field-name="field.name">
-                <v-col cols="12" md="6">
-                    <v-checkbox v-model="crmDefaults[field.name]" :label="t(field.label)" hide-details="auto" density="compact">
-                        <template v-if="field.tooltip" #append>
-                            <v-tooltip location="top">
-                                <template #activator="{ props }">
-                                    <v-icon v-bind="props" size="small" color="grey">mdi-information-outline</v-icon>
-                                </template>
-                                {{ t(field.tooltip) }}
-                            </v-tooltip>
-                        </template>
-                    </v-checkbox>
-                </v-col>
-            </v-row>
-
-            <v-row v-else-if="field.type === 'input'" class="my-4" :data-field-name="field.name">
-                <v-col cols="12" md="6">
-                    <v-text-field
-                        v-model="crmDefaults[field.name]"
-                        :label="t(field.label)"
-                        :type="field.inputType || 'text'"
-                        :style="field.fieldstyle"
-                        hide-details="auto" density="compact" variant="outlined"
-                    >
-                        <template v-if="field.tooltip" #append-inner>
-                            <v-tooltip location="top">
-                                <template #activator="{ props }">
-                                    <v-icon v-bind="props" size="small" color="grey">mdi-information-outline</v-icon>
-                                </template>
-                                {{ t(field.tooltip) }}
-                            </v-tooltip>
-                        </template>
-                    </v-text-field>
-                </v-col>
-            </v-row>
-
-            <v-row v-else-if="field.type === 'textarea'" class="my-4" :data-field-name="field.name">
-                <v-col cols="12" md="6">
-                    <v-textarea
-                        v-model="crmDefaults[field.name]"
-                        :label="t(field.label)"
-                        :rows="field.rows || 3"
-                        :style="field.fieldstyle"
-                        hide-details="auto" density="compact" variant="outlined"
-                        :hint="field.tooltip ? t(field.tooltip) : undefined"
-                        persistent-hint
-                    />
-                </v-col>
-            </v-row>
-        </template>
+        <!-- Allgemeine Einstellungen (anprDefaultsConfig.js) -->
+        <config-sections :sections="anprSections" :defaults="{}" :crm-defaults="crmDefaults" />
 
         <!-- ================================================================ -->
         <!-- KAMERAS -->
         <!-- ================================================================ -->
-        <v-row class="mt-8 mb-2">
-            <v-col cols="12">
-                <h3 class="text-h6 text-primary">
-                    <v-icon start>mdi-cctv</v-icon>
-                    {{ t('anpr.cameras') }}
-                </h3>
-                <v-divider class="mt-2" />
-            </v-col>
-        </v-row>
+        <h2 class="anpr-heading"><v-icon size="small" color="primary">mdi-cctv</v-icon>{{ t('anpr.cameras') }}</h2>
 
         <v-row>
             <v-col cols="12">
@@ -767,15 +702,7 @@
         <!-- ================================================================ -->
         <!-- AKTOREN -->
         <!-- ================================================================ -->
-        <v-row class="mt-8 mb-2">
-            <v-col cols="12">
-                <h3 class="text-h6 text-primary">
-                    <v-icon start>mdi-gate</v-icon>
-                    {{ t('anpr.actuators') }}
-                </h3>
-                <v-divider class="mt-2" />
-            </v-col>
-        </v-row>
+        <h2 class="anpr-heading"><v-icon size="small" color="primary">mdi-gate</v-icon>{{ t('anpr.actuators') }}</h2>
 
         <v-row>
             <v-col cols="12">
@@ -880,15 +807,7 @@
         <!-- ================================================================ -->
         <!-- VIDEO-TEST -->
         <!-- ================================================================ -->
-        <v-row class="mt-8 mb-2">
-            <v-col cols="12">
-                <h3 class="text-h6 text-primary">
-                    <v-icon start>mdi-test-tube</v-icon>
-                    {{ t('anpr.testMode') }}
-                </h3>
-                <v-divider class="mt-2" />
-            </v-col>
-        </v-row>
+        <h2 class="anpr-heading"><v-icon size="small" color="primary">mdi-test-tube</v-icon>{{ t('anpr.testMode') }}</h2>
 
         <v-row>
             <v-col cols="12" md="8">
@@ -953,15 +872,7 @@
         <!-- ================================================================ -->
         <!-- ERKENNUNGS-HISTORIE -->
         <!-- ================================================================ -->
-        <v-row class="mt-8 mb-2">
-            <v-col cols="12">
-                <h3 class="text-h6 text-primary">
-                    <v-icon start>mdi-history</v-icon>
-                    {{ t('anpr.detectionHistory') }}
-                </h3>
-                <v-divider class="mt-2" />
-            </v-col>
-        </v-row>
+        <h2 class="anpr-heading"><v-icon size="small" color="primary">mdi-history</v-icon>{{ t('anpr.detectionHistory') }}</h2>
 
         <v-row>
             <v-col cols="12">
@@ -1137,16 +1048,8 @@
     <!-- ================================================================ -->
     <!-- NEAR-MISS DEBUG-SNAPSHOTS -->
     <!-- ================================================================ -->
-    <template v-if="crmDefaults['anpr_debug_snapshots'] == true || crmDefaults['anpr_debug_snapshots'] === '1' || crmDefaults['anpr_debug_snapshots'] === 't'">
-        <v-row class="mt-8 mb-2">
-            <v-col cols="12">
-                <h3 class="text-h6 text-primary">
-                    <v-icon start>mdi-image-search-outline</v-icon>
-                    {{ t('anpr.nearMissTitle') }}
-                </h3>
-                <v-divider class="mt-2" />
-            </v-col>
-        </v-row>
+    <template v-if="isOn(crmDefaults.anpr_debug_snapshots)">
+        <h2 class="anpr-heading"><v-icon size="small" color="primary">mdi-image-search-outline</v-icon>{{ t('anpr.nearMissTitle') }}</h2>
         <v-row>
             <v-col cols="12">
                 <div class="d-flex align-center ga-2 mb-3 flex-wrap">
@@ -1419,11 +1322,14 @@ sudo apt-get install -y libedgetpu1-std</pre>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick, inject } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import PasswordField from '@/core/components/password-field.vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import * as toasts from '@/core/utils/toasts.js'
+import ConfigSections from '../components/config-sections.vue'
+import { buildSections, isOn } from '../configSections.js'
+import anprDefaultsConfig from './anprDefaultsConfig.js'
 
 const { t, te } = useI18n()
 
@@ -1431,31 +1337,9 @@ const props = defineProps({
     crmDefaults: { type: Object, required: true }
 })
 
-// --- Config-Felder ---
-const anprConfig = ref([])
+const anprSections = buildSections(anprDefaultsConfig, 'defaults_oserp')
 
-/**
- * Normalisieren, ohne dass die Elternansicht daraus eine Nutzeränderung macht
- *
- * Fallback für den Fall, dass der Tab außerhalb der Firmenkonfiguration
- * eingebunden wird: dann läuft fn einfach ungeschützt.
- */
-const ohneSpeichern = inject('ohneSpeichern', fn => fn())
-
-onMounted(async () => {
-    const config = await import('./anprDefaultsConfig.js')
-    anprConfig.value = config.default || []
-
-    // Checkboxen normalisieren
-    ohneSpeichern(() => {
-        anprConfig.value.forEach(field => {
-            if (field.type === 'checkbox') {
-                const v = props.crmDefaults[field.name]
-                props.crmDefaults[field.name] = v === true || v === 'true' || v === 't' || v === '1' || v === 1
-            }
-        })
-    })
-
+onMounted(() => {
     checkServiceStatus()
     loadHardwareInfo()
     loadCameras()
@@ -2194,5 +2078,14 @@ function onStreamDialogChange(open) {
     white-space: pre-wrap;
     word-break: break-all;
     user-select: all;
+}
+
+.anpr-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-sm);
+    margin: var(--oserp-gap-xl) 0 var(--oserp-gap);
+    font-size: var(--oserp-section-title-size);
+    font-weight: var(--oserp-section-title-weight);
 }
 </style>

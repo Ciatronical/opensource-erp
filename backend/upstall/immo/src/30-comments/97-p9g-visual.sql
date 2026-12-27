@@ -1,0 +1,16 @@
+COMMENT ON TABLE building_profiles_immo IS 'Immo Gebäude: Steckbrief eines Hauses. Freie Beschreibung des Vermieters, daraus (von Hand oder per KI) die Angaben zum Haus und der Vorschlag, wie die Nebenkosten verteilt werden';
+COMMENT ON COLUMN building_profiles_immo.building_id IS 'Haus';
+COMMENT ON COLUMN building_profiles_immo.description IS 'Freie Beschreibung des Hauses in eigenen Worten (Versicherer, Schornsteinfeger, Heizung, Besonderheiten)';
+COMMENT ON COLUMN building_profiles_immo.summary IS 'Kurzfassung der Beschreibung aus der Auswertung';
+COMMENT ON COLUMN building_profiles_immo.facts IS 'Angaben zum Haus als Liste [{label, value, source: ai | manual}]';
+COMMENT ON COLUMN building_profiles_immo.alloc_proposal IS 'Vorschlag zur Verteilung der Nebenkosten als Liste [{cost_type_code, cost_name, key, text, reason}]; ändert die Verteilregeln nicht';
+COMMENT ON COLUMN building_profiles_immo.open_questions IS 'Rückfragen der Auswertung als Liste von Texten';
+COMMENT ON COLUMN building_profiles_immo.analysed_at IS 'Zeitpunkt der letzten Auswertung';
+COMMENT ON COLUMN building_profiles_immo.analysed_hash IS 'Prüfsumme der ausgewerteten Beschreibung; weicht sie ab, ist die Auswertung veraltet';
+COMMENT ON COLUMN building_profiles_immo.ai_job_id IS 'Letzter KI-Auftrag der Auswertung';
+COMMENT ON COLUMN building_profiles_immo.note IS 'Freie Notiz';
+COMMENT ON COLUMN building_profiles_immo.extra IS 'Kundenerweiterungen als JSON';
+COMMENT ON COLUMN building_profiles_immo.created_at IS 'Angelegt am';
+COMMENT ON COLUMN building_profiles_immo.created_by IS 'Angelegt von';
+COMMENT ON COLUMN building_profiles_immo.updated_at IS 'Zuletzt geändert am';
+COMMENT ON COLUMN building_profiles_immo.updated_by IS 'Zuletzt geändert von';

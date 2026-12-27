@@ -49,10 +49,10 @@ oserp_stage_source() {
               | tar --null -T - -c --ignore-failed-read 2>/dev/null | tar -x -C "$src"
           echo "Arbeitskopie, alle nicht ignorierten Dateien"
       fi )
-    local pkg rolling
-    pkg="$(node -p "require('$src/package.json').version")"
-    rolling="$(node -p "require('$src/version.json').version")"
-    VERSION="${pkg}+r${rolling}"
+    # Die Version ist allein die fortlaufende Zahl aus version.json (125, 126, …) —
+    # dieselbe, die die Über-Seite zeigt und die als Git-Tag am Commit hängt.
+    VERSION="$(node -p "require('$src/version.json').version")"
+    [[ "$VERSION" =~ ^[0-9]+$ ]] || die "version.json enthält keine Versionsnummer"
     echo "Version $VERSION"
 }
 

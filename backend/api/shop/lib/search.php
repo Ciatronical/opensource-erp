@@ -78,7 +78,10 @@ function shopSearch($db, int $kanal, string $begriffe, int $limit = 5, int $offs
                     psh.hugoshop_search @@ a.q_alle AS alle
                FROM anfrage a
                JOIN parts_ext psh ON psh.hugoshop_search @@ a.q
+               -- Veraltete Artikel mit Nachfolger leiten nur weiter: der
+               -- Nachfolger steht selbst in den Treffern
                JOIN parts p ON p.id = psh.parts_id
+                           AND NOT (COALESCE(p.obsolete, false) AND psh.successor_parts_id IS NOT NULL)
                JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = a.kanal AND pc.active
                -- Kategorie aus dem Sortiment (dev/shop-sortiment.md)
                LEFT JOIN category_shop cs ON cs.id = psh.hugoshop_category_id

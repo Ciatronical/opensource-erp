@@ -30,7 +30,7 @@
         </v-table>
         <v-dialog v-model="dlg" max-width="480">
             <v-card>
-                <v-card-title>{{ current?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ current?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dlg = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="value" :label="t('immo.settings.value') + (current?.unit ? ' (' + current.unit + ')' : '')" :error-messages="errors.value" />
                     <v-text-field v-model="valid_from" type="date" :label="t('immo.settings.valid_from')" />

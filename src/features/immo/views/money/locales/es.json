@@ -7,7 +7,6 @@
             "money_accounts": "/inmuebles/dinero/cuentas-de-alquiler",
             "money_dunning": "/inmuebles/dinero/reclamaciones",
             "money_outlook": "/inmuebles/dinero/prevision",
-            "money_owner": "/inmuebles/dinero/propietario",
             "money_close": "/inmuebles/dinero/cierre",
             "money_account": "/inmuebles/dinero/cuenta-de-alquiler"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Cuentas de alquiler",
                 "dunning": "Reclamaciones",
                 "outlook": "Previsión",
-                "owner": "Propietario",
                 "close": "Cierre"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Depositado más de lo acordado",
                 "overdue_payment": "Cuota de la fianza vencida",
                 "no_separate_account": "Sin cuenta de fianzas separada"
-            },
-            "owner": {
-                "calc": "Calcular",
-                "calculated": "Liquidación calculada.",
-                "closing": "Saldo final",
-                "cost": "Costes",
-                "fee": "Honorarios de administración",
-                "fee_basis": "Base de cálculo",
-                "fee_calc": "Calcular honorarios",
-                "fee_contract": "Contrato de administración",
-                "fee_gross": "Bruto",
-                "fee_hint": "Los honorarios se rigen por el contrato de administración registrado.",
-                "fee_net": "Neto",
-                "fee_no_rule": "Para este propietario no hay ninguna regla de honorarios registrada.",
-                "fee_rate": "Tipo",
-                "fee_tax": "IVA",
-                "fee_title": "Honorarios de administración",
-                "hint": "La liquidación resume ingresos, costes y honorarios de un período.",
-                "income": "Ingresos",
-                "none": "Aún no hay liquidación del propietario.",
-                "opening": "Saldo inicial",
-                "payout": "Pago al propietario",
-                "statement": "Liquidación del propietario",
-                "subtitle": "Liquidación y honorarios para el propietario.",
-                "title": "Liquidación del propietario",
-                "set_final": "Cerrar definitivamente",
-                "set_sent": "Marcar como enviada",
-                "set_paid": "Marcar como pagada",
-                "final_title": "¿Cerrar definitivamente la liquidación?",
-                "final_text": "Una liquidación cerrada definitivamente ya no se modifica (GoBD). Revise el período y los importes antes de continuar."
             },
             "page_of": "{from}–{to} de {total}",
             "picker": {

@@ -49,7 +49,10 @@ export const immoStore = defineStore('immoStore', () => {
     const meta_cache = ref({})            // entity -> { version, meta, options, access }
     const meta_pending = {}
     const profit_badge = ref({ state: 'idle', data: null })   // idle | loading | ready | empty | error
-    const owner_id = ref(Number(localStorage.getItem('immo.owner_id')) || null)   // gewählter Eigentümer (Gewinn-Anzeige)
+    // Die Firma ist der einzige Vermieter: die Oberfläche kennt keine Eigentümerwahl. Intern hängen die Geldflüsse an einem
+    // Eigentümer-Datensatz; den liefert der Server mit den Boot-Daten (company_owner_id), hier steht er nur zum Durchreichen.
+    const owner_id = ref(null)
+    const house_cache = ref({})          // Haus-ID → zuletzt geladene Kartendaten (damit das Haus beim Öffnen sofort groß erscheint)
 
     // ───────── Aufruf ─────────
 
@@ -154,6 +157,11 @@ export const immoStore = defineStore('immoStore', () => {
         boot_error.value = null
         try {
             boot.value = await immoCall('boot', { with_entities: true, slim: true })
+            owner_id.value = Number(boot.value?.company_owner_id) || null
+            if (!owner_id.value) {
+                try { owner_id.value = Number((await immoCall('immo_api_company_owner_ensure', {})).owner_id) || null } catch { /* ohne Schreibrecht bleibt es leer */ }
+            }
+            loadProfitBadge(true)
         } catch (e) {
             boot_error.value = e
             throw e
@@ -187,6 +195,17 @@ export const immoStore = defineStore('immoStore', () => {
     const areas = computed(() => boot.value?.areas || [])
     const entities = computed(() => boot.value?.entities || [])
     const catalogs = computed(() => boot.value?.catalogs || {})
+
+    /**
+     * Stößt einen eingereihten KI-Auftrag sofort an (sonst wartet er auf den nächsten Lauf des Hintergrunddiensts)
+     * @param {number} job_id Auftrag aus der Warteschlange
+     * @return {Promise<Object>} { started, reason }
+     */
+    async function immoAiRun(job_id) {
+        const response = await axios.post('/api/immo/', { action: 'immoAiRun', job_id })
+        if (!response.data?.success) throw toError(response.data)
+        return response.data.payload?.results ?? {}
+    }
 
     /** Darf der Benutzer die Aktion (z. B. 'masterdata.write')? */
     function can(action) {
@@ -241,7 +260,6 @@ export const immoStore = defineStore('immoStore', () => {
      */
     function setOwner(id) {
         owner_id.value = id ? Number(id) : null
-        try { id ? localStorage.setItem('immo.owner_id', String(id)) : localStorage.removeItem('immo.owner_id') } catch { /* ignorieren */ }
         return loadProfitBadge(true)
     }
 
@@ -269,9 +287,9 @@ export const immoStore = defineStore('immoStore', () => {
     }
 
     return {
-        boot, booting, boot_error, meta_cache, profit_badge, owner_id,
+        boot, booting, boot_error, meta_cache, profit_badge, owner_id, house_cache,
         actions, settings, counters, areas, entities, catalogs,
-        immoCall, immoBatch, errorText, showError, fieldErrors,
+        immoCall, immoBatch, immoAiRun, errorText, showError, fieldErrors,
         loadBoot, refreshCounters, can, entityInfo, childEntities, catalogOptions,
         metaEntity, loadProfitBadge, setOwner,
     }

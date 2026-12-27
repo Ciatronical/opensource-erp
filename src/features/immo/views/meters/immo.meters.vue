@@ -90,7 +90,7 @@ async function loadBuildings() {
     buildings_loading.value = true
     try {
         const res = await store.immoCall('entityList', { entity: 'buildings_immo', limit: 300, columns: ['name', 'street', 'city'], sort: [{ column: 'name', dir: 'asc' }] })
-        buildings.value = (res.rows || []).map(r => ({ value: r.key, title: r.values.name || r.label }))
+        buildings.value = (res.rows || []).map(r => ({ value: r.key, title: r.label || r.values.name }))
         if (!building_id.value && buildings.value.length >= 1) building_id.value = buildings.value[0].value
     } catch { buildings.value = [] } finally { buildings_loading.value = false }
 }

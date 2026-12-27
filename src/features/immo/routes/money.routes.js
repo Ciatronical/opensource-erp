@@ -1,5 +1,5 @@
 // src/features/immo/routes/money.routes.js
-// Bereich Geld: Gewinn-Cockpit, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen, Vorschau, Eigentümer, Abschluss.
+// Bereich Geld: Gewinn-Cockpit, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen, Vorschau, Abschluss.
 // Alle Routen sind flach; meta.immo_nav hält den Modulreiter „Geld“ aktiv.
 export default ({ routePath, guarded }) => [
     {
@@ -44,12 +44,6 @@ export default ({ routePath, guarded }) => [
         meta: { immo_nav: 'immo-money' },
     },
     {
-        ...routePath('immo.routes.money_owner'),
-        name: 'immo-money-owner',
-        component: guarded(() => import('../views/money/immo.money-owner.vue')),
-        meta: { immo_nav: 'immo-money' },
-    },
-    {
         ...routePath('immo.routes.money_close'),
         name: 'immo-money-close',
         component: guarded(() => import('../views/money/immo.money-close.vue')),
@@ -64,6 +58,5 @@ export const nav = [
     { name: 'immo-money', title: 'immo.money.tab.profit', icon: 'mdi-chart-waterfall', sort: 44, group: 'money' },
     { name: 'immo-money-charges', title: 'immo.money.tab.charges', icon: 'mdi-calendar-month-outline', sort: 45, group: 'money' },
     { name: 'immo-money-outlook', title: 'immo.money.tab.outlook', icon: 'mdi-chart-timeline-variant', sort: 46, group: 'money' },
-    { name: 'immo-money-owner', title: 'immo.money.tab.owner', icon: 'mdi-account-cash-outline', sort: 47, group: 'money' },
     { name: 'immo-money-close', title: 'immo.money.tab.close', icon: 'mdi-lock-clock', sort: 48, group: 'money' },
 ]

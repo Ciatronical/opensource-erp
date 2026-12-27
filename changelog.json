@@ -1,0 +1,182 @@
+[
+    {
+        "version": 149,
+        "date": "2026-12-27",
+        "changes": [
+            "Installation als Paket: DEB für Debian, Ubuntu und Linux Mint, Setup-Programme für Windows 10 und 11 (nativ und über WSL2), getestet auf Debian 12/13, Ubuntu 24.04 und Windows 11",
+            "Versionsnummer groß unter „Über OSERP“, auf der Anmeldeseite und im Systemmenü",
+            "Änderungsprotokoll „Was ist neu“ unter „Über OSERP“",
+            "Anmeldung und weitere Texte: „Firma“ statt „Mandant“",
+            "Browser bietet keine Übersetzung der Seite mehr an"
+        ]
+    },
+    {
+        "version": 148,
+        "date": "2026-12-26",
+        "changes": [
+            "NVR erkennt gewisse Scenarien"
+        ]
+    },
+    {
+        "version": 147,
+        "date": "2026-12-26",
+        "changes": [
+            "README: Download der Pakete (Windows-Installer, DEB) über die Release-Seite"
+        ]
+    },
+    {
+        "version": 146,
+        "date": "2026-12-25",
+        "changes": [
+            "Banking: FinTS-Fehler behoben (Abrufzeitraum bleibt über alle TAN-Schritte gleich, Abruf per CAMT, keine doppelten oder fehlenden Umsätze, Anfangssaldo gilt ab seinem Stichtag), TSE im Kassenbuch",
+            "Kamera: Tor per Lichthupe mit Arbeitszeit, Feiertagen und Testbetrieb",
+            "Telefon: Weiterleitung, Feiertage, SIP-Leitungen",
+            "E-Mail: mehrere Postfächer",
+            "Teilesuche: Bestellkorb, Erweiterung für Firefox",
+            "Immo: Eigentümerabrechnung entfernt, Texte vereinfacht"
+        ]
+    },
+    {
+        "version": 145,
+        "date": "2026-12-18",
+        "changes": [
+            "eBay-Produktseite gefixt"
+        ]
+    },
+    {
+        "version": 144,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Produktseite bleibt beim Speichern der Shop-Karte erhalten, Spalte „eBay / OSERP“ mit Erklärung, Knöpfe besser erkennbar",
+            "Artikel: Hinweis zu „Lagerfähig“ richtiggestellt"
+        ]
+    },
+    {
+        "version": 143,
+        "date": "2026-12-17",
+        "changes": [
+            "Firmenkonfiguration: Neu gestaltet mit Suche und Druckerauswahl, geleerte Felder werden gelöscht"
+        ]
+    },
+    {
+        "version": 142,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Artikel einzeln veröffentlichen, Versanddienste gruppiert, Selbstabholung in Standardrichtlinien, Bestelllinks für die Sandbox, Auswahllisten wieder scrollbar"
+        ]
+    },
+    {
+        "version": 141,
+        "date": "2026-12-17",
+        "changes": [
+            "E-Mail: Spamfilter entschärft, Signatur mit Impressum",
+            "Bankumsätze aufteilen, Online-Teilesuche"
+        ]
+    },
+    {
+        "version": 140,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Angebote aus OSERP einstellen korrigiert, Angebotsliste sofort aktuell, Gewichtseinheit je Preisstufe"
+        ]
+    },
+    {
+        "version": 139,
+        "date": "2026-12-17",
+        "changes": [
+            "Doku: eBay-Kanal ergänzt (Rabatte, Varianten, Lose, Grundpreis, Lieferbedingungen)"
+        ]
+    },
+    {
+        "version": 138,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: Keine doppelten eBay-Angebote bei nicht zugeordneten bestehenden Angeboten"
+        ]
+    },
+    {
+        "version": 137,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: Optionale Felder in den Kanaleinstellungen kennzeichnen"
+        ]
+    },
+    {
+        "version": 136,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Geschäftsrichtlinien anlegen, Mitarbeiter je Kanal auswählen"
+        ]
+    },
+    {
+        "version": 135,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop-Übersicht: Hinweis auf fehlende Standard-Kategorie nur, wenn angebotene Artikel ohne eigene Kategorie existieren"
+        ]
+    },
+    {
+        "version": 134,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Kategoriesuche und „Mit eBay verbinden“ in der Kanalkarte"
+        ]
+    },
+    {
+        "version": 133,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Abrechnung korrigiert, Cron für alle Mandanten, Cron und eBay-Board"
+        ]
+    },
+    {
+        "version": 132,
+        "date": "2026-12-17",
+        "changes": [
+            "Shop: eBay-Kanal einfacher einrichten, Versandrichtlinien je Kanal, Kanalkarte und eBay-Board verbessert, Versandrichtlinie je Versandart"
+        ]
+    },
+    {
+        "version": 131,
+        "date": "2026-12-16",
+        "changes": [
+            "Shop: Nachfolgeartikel und beim Lieferanten fehlende Artikel"
+        ]
+    },
+    {
+        "version": 130,
+        "date": "2026-12-16",
+        "changes": [
+            "Fahrzeugscheinscanner gefixt (Zulassungsdatum)"
+        ]
+    },
+    {
+        "version": 129,
+        "date": "2026-12-16",
+        "changes": [
+            "Shop: Umbenannte Produktseiten bleiben und verweisen per canonical"
+        ]
+    },
+    {
+        "version": 128,
+        "date": "2026-12-16",
+        "changes": [
+            "Kleinigkeiten gefixt",
+            "version.json-Konflikte vermeiden"
+        ]
+    },
+    {
+        "version": 126,
+        "date": "2026-12-15",
+        "changes": [
+            "Erweiterung: Immoabrechnung, Abtretungserklärung, etc"
+        ]
+    },
+    {
+        "version": 125,
+        "date": "2026-12-11",
+        "changes": [
+            "Versionsnummer hunzugefügt"
+        ]
+    }
+]

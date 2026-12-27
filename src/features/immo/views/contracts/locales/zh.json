@@ -324,14 +324,7 @@
         "total_incl": "{amount}(含物业费)"
       },
       "tab": {
-        "clarifications": "待澄清事项",
-        "compliance": "合规检查",
-        "deadlines": "期限",
         "deposit": "押金",
-        "documents": "文件",
-        "history": "历史",
-        "increases": "租金上调",
-        "letters": "函件",
         "overview": "概览",
         "payments": "租金账户",
         "rent": "租金",

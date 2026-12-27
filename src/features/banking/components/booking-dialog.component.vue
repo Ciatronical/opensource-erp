@@ -99,9 +99,22 @@
                                 <v-icon start>mdi-check-all</v-icon>
                                 {{ t('BankingView.booking.actionBookSelection', { count: selected.length }) }}
                             </v-btn>
-                            <div v-if="!selectionBalanced" class="text-caption text-medium-emphasis mt-2">
-                                {{ t('BankingView.booking.selectionHint') }}
-                            </div>
+                            <template v-if="!selectionBalanced">
+                                <div class="text-caption text-medium-emphasis mt-2">
+                                    {{ t('BankingView.booking.selectionHint') }}
+                                </div>
+                                <!-- Rest ohne vorhandenen Beleg: Gebühr abziehen oder weitere Rechnungen anlegen -->
+                                <v-btn
+                                    color="primary"
+                                    variant="elevated"
+                                    block
+                                    class="mt-2"
+                                    prepend-icon="mdi-call-split"
+                                    @click="splitBooking"
+                                >
+                                    {{ t('BankingView.splitBooking.actionRest') }}
+                                </v-btn>
+                            </template>
                         </v-card-text>
                     </v-card>
                 </template>
@@ -473,7 +486,16 @@
                     {{ t('BankingView.booking.actionBookChart') }}
                 </v-btn>
                 <v-btn
-                    v-if="isOutgoing"
+                    prepend-icon="mdi-call-split"
+                    color="primary"
+                    variant="tonal"
+                    size="small"
+                    @click="splitBooking"
+                >
+                    {{ t('BankingView.splitBooking.action') }}
+                </v-btn>
+                <!-- Geldeingang: Rückzahlung eines Lieferanten = Gutschrift -->
+                <v-btn
                     prepend-icon="mdi-file-document-plus"
                     color="primary"
                     variant="tonal"
@@ -483,7 +505,7 @@
                     {{ createApLabel }}
                 </v-btn>
                 <v-btn
-                    v-else
+                    v-if="!isOutgoing"
                     prepend-icon="mdi-credit-card-sync-outline"
                     color="primary"
                     variant="tonal"
@@ -520,7 +542,7 @@ const props = defineProps({
     accountId: { type: Number, required: true }
 })
 
-const emit = defineEmits(['update:modelValue', 'done', 'ignore', 'settlement', 'createAp', 'bookChart', 'documents'])
+const emit = defineEmits(['update:modelValue', 'done', 'ignore', 'settlement', 'createAp', 'bookChart', 'split', 'documents'])
 
 const { t } = useI18n()
 const matching = useMatching()
@@ -552,11 +574,12 @@ const show = computed({
 const isOutgoing = computed(() => parseFloat(props.transaction.amount) < 0)
 
 // „Eingangsrechnung für XYZ anlegen", sobald der Lieferant erkannt ist
-const createApLabel = computed(() =>
-    contact.value?.type === 'vendor'
+const createApLabel = computed(() => {
+    if (!isOutgoing.value) return t('BankingView.reconciliation.createCreditTitle')
+    return contact.value?.type === 'vendor'
         ? t('BankingView.booking.actionCreateApFor', { name: contact.value.name })
         : t('BankingView.booking.actionCreateAp')
-)
+})
 
 const contactTitle = computed(() => {
     if (!contact.value) return ''
@@ -837,6 +860,12 @@ function createAp() {
 // öffnet den Dialog „Auf Konto buchen" mit demselben Umsatz.
 function bookChart() {
     emit('bookChart', props.transaction)
+    show.value = false
+}
+
+// Auf mehrere Rechnungen aufteilen: schon ausgewählte Belege gehen mit
+function splitBooking() {
+    emit('split', props.transaction, [...selected.value])
     show.value = false
 }
 

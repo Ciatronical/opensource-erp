@@ -324,14 +324,7 @@
         "total_incl": "{amount} включая коммунальные платежи"
       },
       "tab": {
-        "clarifications": "Вопросы для уточнения",
-        "compliance": "Правовая проверка",
-        "deadlines": "Сроки",
         "deposit": "Залог",
-        "documents": "Документы",
-        "history": "История",
-        "increases": "Повышение арендной платы",
-        "letters": "Письма",
         "overview": "Обзор",
         "payments": "Арендный счёт",
         "rent": "Аренда",

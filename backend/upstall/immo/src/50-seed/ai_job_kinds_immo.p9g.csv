@@ -1,0 +1,2 @@
+code,name,sort,is_system,default_assistant,uses_document,is_background
+building_profile,Haus-Steckbrief aus Beschreibung,100,true,immo_advice,false,true

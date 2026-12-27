@@ -1,7 +1,7 @@
 <!-- src/features/immo/components/money/money-tabs.vue -->
 <!--
     Unterreiter des Bereichs "Geld": Gewinn, Bank-Eingang, Sollstellung, Mietkonten, Mahnwesen,
-    Vorschau und Kontrolle, Eigentümerabrechnung, Periodenabschluss. Jede Ansicht bindet ihn unter dem Seitenkopf ein.
+    Vorschau und Kontrolle, Periodenabschluss. Jede Ansicht bindet ihn unter dem Seitenkopf ein.
 -->
 <template>
     <!-- Unterpunkte stehen jetzt im Modulrahmen (immo.layout.vue, Gruppe "Geld"); die Zeile hier bleibt aus, damit nichts doppelt erscheint -->
@@ -36,7 +36,6 @@ const base = [
     { key: 'accounts', name: 'immo-money-accounts', icon: 'mdi-book-account-outline' },
     { key: 'dunning', name: 'immo-money-dunning', icon: 'mdi-email-alert-outline' },
     { key: 'outlook', name: 'immo-money-outlook', icon: 'mdi-chart-timeline-variant' },
-    { key: 'owner', name: 'immo-money-owner', icon: 'mdi-account-cash-outline' },
     { key: 'close', name: 'immo-money-close', icon: 'mdi-lock-clock' },
 ]
 const tabs = computed(() => base.map(b => ({ ...b, count: props.counts[b.key] || 0 })))

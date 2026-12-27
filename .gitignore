@@ -126,3 +126,6 @@ backend/services/camera-monitor/kernel.errors.txt
 
 # Gebaute Pakete (packaging/build-deb.sh, packaging/build-exe.sh)
 packaging/out/
+
+# Zugangsdaten für packaging/release.sh
+packaging/release.conf

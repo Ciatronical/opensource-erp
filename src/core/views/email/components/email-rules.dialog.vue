@@ -169,6 +169,7 @@ const props = defineProps({
     folders: { type: Array, default: () => [] },    // [{name, label}]
     tags: { type: Array, default: () => [] },       // [{key, label, color}]
     seed: { type: Object, default: null },          // neue Regel vorbelegen: {name, conditions}
+    accountId: { type: Number, default: 0 },        // gewähltes Postfach (0 = das eigene): darauf wirkt „Jetzt anwenden"
 })
 const emit = defineEmits(['update:modelValue', 'changed'])
 
@@ -306,7 +307,7 @@ async function run() {
     if (!await save()) return
     running.value = true
     try {
-        const result = await api({ action: 'applyEmailRules' })
+        const result = await api({ action: 'applyEmailRules', account_id: props.accountId })
         const count = result.applied.length
         if (result.errors.length) toast.error(result.errors.join('\n'))
         if (count) toast.success(t('EmailView.rules.runDone', { count }, count))

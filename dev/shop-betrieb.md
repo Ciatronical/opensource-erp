@@ -108,8 +108,15 @@ Webseite (`dev/shop-medienbibliothek.md`).
 ```
 php tools/shop-publish.php [--client=<id>] [--db=<name>] [--limit=500]
                            [--no-build] [--quiet] [--reconcile-payments]
+php tools/shop-publish.php --all-clients [weitere Optionen]
 php tools/shop-publish.php --list-clients
 ```
+
+`--all-clients` führt den Lauf nacheinander für jeden Mandanten mit aktiver
+Shop-Erweiterung aus, je Mandant in einem eigenen Prozess. Übersprungen werden
+Mandanten mit `background_services_disabled = 1` (Test-Datenbank) oder
+`shop_job_autorun = 0` in `defaults_oserp`; für sie bleibt ein Eintrag mit
+`--client=<id>` möglich. Nicht zusammen mit `--client`, `--db`, `--ids`, `--auto`.
 
 Ein Lauf tut der Reihe nach:
 
@@ -156,12 +163,17 @@ Je Mandant läuft nur einer. Zwei Sperren sichern das:
 
 Ein zweiter Lauf endet damit ohne Fehler, nachdem er das gemeldet hat. Der
 Rückgabewert ist 1, sobald ein Auftrag
-fehlgeschlagen ist — so meldet sich der Cron. Beispiel:
+fehlgeschlagen ist — so meldet sich der Cron. Lässt sich die Sperrdatei nicht schreiben, ist das ein
+Fehler (Fehlerausgabe, Protokoll, Rückgabewert 1) und kein laufender Lauf.
+
+Die Cron-Einträge legt `install/install.sh --only cron` in `/etc/cron.d/oserp` an:
 
 ```
-*/5 * * * *  php /pfad/tools/shop-publish.php --client=1 --quiet
-17 * * * *   php /pfad/tools/shop-publish.php --client=1 --quiet --reconcile-payments
+*/5 * * * * www-data cd /pfad && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1
+17 * * * * www-data cd /pfad && php tools/shop-publish.php --all-clients --quiet --reconcile-payments >> backend/log/shop-publish.log 2>&1
 ```
+
+Von Hand ebenso als Webserver-Benutzer starten (`sudo -u www-data php …`).
 
 ## Aufträge
 
@@ -193,7 +205,43 @@ Artikel etwas ändert, das auf seiner Seite steht (Trigger,
 dev/shop-verkaufskanaele.md V22) — abschaltbar je HugoShop mit dem
 Kanalschalter `auto_publish`. Bekommt die Seite dabei einen neuen Dateinamen
 (neue Produktseiten-Kennung oder Artikelnummer), trägt der Auftrag den alten
-in `param`, und der Lauf entfernt die Seite unter dem alten Namen.
+in `param`.
+
+**Seiten unter früherem Namen** (2026-12-16). Korrigierte Seiten werden im Shop
+nie gelöscht, sondern nur aus Sitemap und Verlinkung genommen. Nach einer
+Umbenennung bleibt die alte Seite deshalb stehen: Der Lauf schreibt sie als
+Abbild der neuen mit `canonical: <neue Adresse>` und
+`build: {list: never, render: always}` — Hugo rendert sie, führt sie aber
+weder in Sitemap noch Kategorien oder Übersichten. Text und Preis folgen der
+neuen Seite, nach einer weiteren Umbenennung auch der Verweis
+(`shopChannelHugoshopOldPages`). Zugeordnet wird über `oserp_parts_id`, das
+jede Produktseite seit 2026-12-16 im Front Matter trägt; älteren Seiten trägt
+es der Auftrag der Umbenennung nach. War „Automatisch veröffentlichen“ bei der
+Umbenennung aus und die Seite älter, fehlt die Zuordnung, und sie gilt als
+verwaist.
+
+Voraussetzung in der Webseite: `head.html` gibt `.Params.canonical` aus, sonst
+verweist die alte Seite auf sich selbst. Das Theme inter-data kann es; eigene
+`layouts/partials/head.html` brauchen
+`{{ .Params.canonical | default .Permalink }}`.
+
+**Nachfolgeartikel** (2026-12-16). Ersetzt ein Lieferant einen Artikel durch
+einen anderen, trägt die Artikelmaske am alten den Nachfolger ein
+(`parts_ext.successor_parts_id`). Ist der alte Artikel veraltet und liegt die
+Seite des Nachfolgers vor, schreibt der Lauf die alte Seite als Weiterleitung
+(`shopChannelHugoshopForwardPages`, Layout `oserp-weiterleitung` im
+Webseiten-Paket). Sie fehlt dann in Sitemap, Kategorien und Shop-Suche; auch
+frühere Namen der Seite leiten weiter. Ist der Nachfolger selbst veraltet, gilt
+dessen Nachfolger (`shop_part_successor`). Fällt das Ziel weg, entsteht wieder
+die gewöhnliche Seite mit „nicht verfügbar“. Die Vorlage bekommt
+`artikel.predecessors` (Artikelnummern) für „Nachfolger von …“.
+
+**Beim Lieferanten fehlende Artikel** (2026-12-16). Findet der Artikelabgleich
+einen Artikel in zwei Läufen nacheinander nicht, wird er am Ende des
+vollständigen Laufs nicht verfügbar (`vendor_part_sync_missing`). Fehlen mehr
+als 10 % der geprüften Artikel, ändert er nichts und meldet es im Protokoll.
+Führt der Lieferant den Artikel unter einer anderen Nummer, gehört sie als
+Lieferanten-Artikelnummer an den Artikel — sonst sperrt ihn der Abgleich.
 
 > **Überholt (2026-11-12):** Wird der Artikel im Shop angeboten, ist
 > „Produktseite“ Pflichtfeld, und die Artikelnummer wird für den Namen nicht
@@ -274,7 +322,8 @@ sie entstehen; niemand muss dafür in die Auftragsliste.
   wirkt nach außen und kann Geld kosten. Sie bleiben beim Cron und bei „Jetzt
   ausführen“.
 - Abschalten je Firma: `shop_job_autorun = 0` in `defaults_oserp` (Vorgabe 1,
-  noch ohne Feld in der Firmenkonfiguration). **Für die Kopie einer
+  noch ohne Feld in der Firmenkonfiguration). Auch
+  `--all-clients` überspringt die Firma dann. **Für die Kopie einer
   Firmen-Datenbank zum Testen abschalten** — sie veröffentlicht sonst auf
   dieselbe Webseite wie das Original.
 - Voraussetzungen wie bei „Jetzt ausführen“ (unten). Der Cron bleibt für den
@@ -613,7 +662,7 @@ abzulegen.
 | Seiten entstehen nicht | Ausgabe des Laufs lesen; „Inhaltsdateien von HugoCMS nicht angenommen“: eine Freigabe hat sich während des Laufs geändert — der nächste Lauf legt die Dateien an den neuen Ort |
 | Aufträge „ausgesetzt“ (gelbes Zeichen) | Shop-Schlüssel, Adresse oder Schlüssel von HugoCMS fehlen — Kanalkarte; oder HugoCMS ist nicht erreichbar, die Shop-Erweiterung dort ausgeschaltet oder eine Freigabe unbrauchbar — Ausgabe des Laufs, „Verbindung prüfen und Freigaben abrufen“ |
 | Kategorieseite zeigt nur die alphabetische Liste | Der Vorlagensatz erwartet die Kategorieübersicht an einem anderen Ort, als HugoCMS freigibt — Warnung im Lauf; in HugoCMS die Freigabe „Kategorieübersicht“ anpassen |
-| Zweite Produktseite unter dem früheren Namen eines Artikels | Seit 16.10.2026 entfernt der Lauf solche Seiten selbst: Nach den Aufträgen löscht er je HugoShop jede Produktseite in der Bereitstellung (`backend/tmp/shop-publish-<datenbank>-<kanal>-staging/`), die zu keinem angebotenen Artikel gehört — Ausgabe „Verwaiste Produktseiten entfernt“; HugoCMS löscht sie danach, weil sie in seiner vorigen Lieferung stand (`shopChannelHugoshopRemoveOrphans`). Vorher blieb sie liegen, wenn beim Umbenennen „Automatisch veröffentlichen“ aus war. Nur von Hand in HugoCMS zu löschen ist eine Seite, die OSERP nie geliefert hat (Altbestand der Bridge) |
+| Zweite Produktseite unter dem früheren Namen eines Artikels | Gewollt, seit 16.12.2026: Sie verweist über `canonical` auf die neue Seite und fehlt in Sitemap und Kategorien (siehe „Seiten unter früherem Namen“). Aus der Bereitstellung (`backend/tmp/shop-publish-<datenbank>-w<webseite>-staging/`) entfernt der Lauf nur Seiten, die zu keinem angebotenen oder zu keinem bekannten Artikel gehören — Ausgabe „Verwaiste Produktseiten entfernt“ |
 | Weiterleiter erreicht HugoCMS statt OpensourceERP | „Adresse des Shop-Zugangs von OpensourceERP“ steht auf `…/cms-api/` — Kanalkarte, „Verbindung prüfen“ |
 | Weiterleiter 404, obwohl signiert übertragen | Der Webserver liefert unter der Basisadresse nicht das `public/` dieser Webseite aus, oder die Basisadresse stimmt nicht |
 | „Ein Lauf ist noch unterwegs" | Sperrdatei in `backend/tmp/` — ein vorheriger Lauf hängt |

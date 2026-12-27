@@ -631,6 +631,10 @@ function suggestExpenseAccount($data) {
  * Die Bruttobeträge der Positionen müssen zusammen den Umsatzbetrag ergeben.
  * Gebucht wird eine Eingangsrechnung mit mehreren Beinen wie in kivitendo.
  *
+ * Geldeingang: Der Lieferant zahlt Geld zurück — angelegt wird eine Gutschrift
+ * (Eingangsrechnung mit negativem Betrag), Aufwand und Vorsteuer werden
+ * entsprechend gemindert. Die Positionen kommen auch dann positiv an.
+ *
  * @param int    $data['bank_transaction_id'] Bankumsatz (Pflicht)
  * @param int    $data['bank_account_id']     Bankkonto (optional; sonst aus dem Umsatz)
  * @param int    $data['vendor_id']           Lieferant (Pflicht)
@@ -707,11 +711,26 @@ function createApFromBankTransaction($data) {
         }
     }
 
+    // Geldeingang = Gutschrift des Lieferanten: alle Positionen negativ
+    if (floatval($bt['amount']) > 0) {
+        foreach ($lines as $i => $l) $lines[$i]['gross'] = -$l['gross'];
+    }
+
     $invnumber = trim($data['invnumber'] ?? '') ?: ('BANK-' . $btId);
     $notes     = trim($data['notes'] ?? '') ?: trim(($bt['remote_name'] ?? '') . ' · ' . ($bt['purpose'] ?? ''), ' ·');
+    if ($conflict = _bt_apInvnumberConflict($db, $invnumber)) { resultInfo(false, 'INVNUMBER_EXISTS', $conflict); return; }
 
+    // Rechnung und Zahlung in EINER Transaktion: Scheitert die Zahlung, bleibt
+    // keine unbezahlte Rechnung zurück; außerdem ist die Belegnummer gegen
+    // gleichzeitige Buchungen gesperrt.
+    $db->beginTransaction();
     // 1) echte Eingangsrechnung anlegen (ein Bein je Position, wie kivitendo)
     try {
+        if (!_bt_lockUnbooked($db, $btId)) {
+            $db->rollBack();
+            resultInfo(false, 'ALREADY_BOOKED', 'Umsatz ist bereits gebucht');
+            return;
+        }
         $apId = _iv_postAp($db, [
             'vendor_id' => $vendorId,
             'invnumber' => $invnumber,
@@ -719,17 +738,15 @@ function createApFromBankTransaction($data) {
             'duedate'   => $bt['transdate'],
             'notes'     => $notes ?: null,
             'lines'     => $lines,
+            'employee_id' => mitarbeiterId($data),
         ]);
+
+        // 2) sofort mit diesem Bankumsatz als bezahlt verbuchen (gleiche Logik wie Bankabstimmung)
+        $res = _bookBankPaymentAgainstInvoice($db, $bt, 'ap', intval($apId), $bankAccount);
     } catch (ApiError $e) {
+        $db->rollBack();
         resultInfo(false, $e->getMessage());
         return;
-    }
-
-    // 2) sofort mit diesem Bankumsatz als bezahlt verbuchen (gleiche Logik wie Bankabstimmung).
-    //    In einer Transaktion, damit die Belegnummer gegen gleichzeitige Buchungen gesperrt ist.
-    $db->beginTransaction();
-    try {
-        $res = _bookBankPaymentAgainstInvoice($db, $bt, 'ap', intval($apId), $bankAccount);
     } catch (\Throwable $e) {
         $db->rollBack();
         throw $e;
@@ -744,62 +761,13 @@ function createApFromBankTransaction($data) {
     $uploads = is_array($data['documents'] ?? null) ? $data['documents'] : [];
     if (!empty($data['document']['file_base64'])) $uploads[] = $data['document'];
 
-    $documentIds = [];
-    $docWarnings = [];
-    if (intval($data['document_id'] ?? 0) > 0) $documentIds[] = intval($data['document_id']);
-    foreach ($uploads as $up) {
-        if (empty($up['file_base64'])) continue;
-        $stored = storeAccountingDocument(
-            $db,
-            $up['filename']  ?? 'beleg.pdf',
-            $up['mime_type'] ?? 'application/octet-stream',
-            $up['file_base64'],
-            $vendorId,
-            mitarbeiterId($data)
-        );
-        if ($stored['ok']) {
-            $documentIds[] = $stored['document_id'];
-        } else {
-            // Die Buchung steht bereits — ein Beleg-Fehler darf sie nicht kippen.
-            $docWarnings[] = ($up['filename'] ?? '?') . ': ' . $stored['error'];
-            writeLog("createApFromBankTransaction: Beleg zu ap #{$apId} nicht gespeichert — " . $stored['error'], true, DLOG_ERR);
-        }
-    }
-    foreach ($documentIds as $documentId) {
-        $db->execute(
-            "UPDATE accounting_documents
-                SET ap_id = :ap_id, vendor_id = COALESCE(vendor_id, :vendor_id),
-                    status = 'booked', mtime = now()
-              WHERE id = :id",
-            ['ap_id' => $apId, 'vendor_id' => $vendorId, 'id' => $documentId]
-        );
-    }
-    $docWarning = $docWarnings ? implode('; ', $docWarnings) : null;
+    $docs = _bt_attachApDocuments($db, $btId, $apId, $vendorId, $uploads, mitarbeiterId($data), intval($data['document_id'] ?? 0));
+    $documentIds = $docs['document_ids'];
+    $docWarning  = $docs['warning'];
 
     // 4) Aufwandskonto für diesen Lieferanten merken, damit der Dialog es beim
-    //    nächsten Mal vorbelegt (siehe suggestExpenseAccount). Bei einer
-    //    Splitbuchung zählt das Konto der größten Position.
-    usort($lines, fn($a, $b) => $b['gross'] <=> $a['gross']);
-    $accno = intval($lines[0]['expense_chart_id'] ?? 0) > 0
-        ? $db->getOne("SELECT accno FROM chart WHERE id = :id", ['id' => intval($lines[0]['expense_chart_id'])])
-        : $db->getOne("SELECT accno FROM chart WHERE accno = :a", ['a' => trim($lines[0]['debit_account'] ?? '')]);
-    if ($accno) {
-        $db->execute(<<<SQL
-            INSERT INTO accounting_account_rules
-                (vendor_id, debit_account, credit_account, priority, active, hit_count)
-            SELECT :vendor_id, :debit, :credit, 100, true, 0
-            WHERE NOT EXISTS (
-                SELECT 1 FROM accounting_account_rules
-                WHERE vendor_id = :vendor_id AND match_pattern IS NULL
-            )
-        SQL, ['vendor_id' => $vendorId, 'debit' => $accno['accno'], 'credit' => '1800']);
-
-        $db->execute(<<<SQL
-            UPDATE accounting_account_rules
-               SET debit_account = :debit, hit_count = hit_count + 1, active = true, mtime = now()
-             WHERE vendor_id = :vendor_id AND match_pattern IS NULL
-        SQL, ['vendor_id' => $vendorId, 'debit' => $accno['accno']]);
-    }
+    //    nächsten Mal vorbelegt (siehe suggestExpenseAccount).
+    _bt_learnExpenseAccount($db, $vendorId, $lines);
 
     resultInfo(true, 'Eingangsrechnung angelegt und bezahlt', [
         'ap_id'        => $apId,
@@ -809,6 +777,124 @@ function createApFromBankTransaction($data) {
         'document_ids' => $documentIds,
         'doc_warning'  => $docWarning,
     ]);
+}
+
+/**
+ * Bankumsatz sperren und prüfen, dass er noch nicht gebucht ist. Nur innerhalb
+ * einer Transaktion sinnvoll: verhindert, dass ein Doppelklick oder ein zweiter
+ * Benutzer denselben Umsatz gleichzeitig bucht.
+ *
+ * @return bool true = frei, false = schon gebucht
+ */
+function _bt_lockUnbooked($db, $btId) {
+    $db->getOne("SELECT id FROM bank_transactions WHERE id = :id FOR UPDATE", ['id' => $btId]);
+    $row = $db->getOne("SELECT match_status FROM bank_transactions_ext WHERE bank_transaction_id = :id", ['id' => $btId]);
+    return ($row['match_status'] ?? 'unmatched') !== 'booked';
+}
+
+/**
+ * Gibt es diese Eingangsrechnungsnummer schon? ap.invnumber ist über alle
+ * Lieferanten eindeutig. Die Meldung nennt die vorhandene Rechnung, damit sie
+ * zugeordnet statt doppelt angelegt wird — typisch nach „Buchung rückgängig
+ * machen": Die Rechnung bleibt bestehen, nur die Zahlung ist wieder weg.
+ *
+ * @param int $ownId eigene ap.id (beim Ändern), zählt nicht als Konflikt
+ * @return string|null Meldung oder null
+ */
+function _bt_apInvnumberConflict($db, $invnumber, $ownId = 0) {
+    $row = $db->getOne(<<<SQL
+        SELECT ap.invnumber, ap.amount, round((ap.amount - COALESCE(ap.paid, 0))::numeric, 2) AS open_amount, v.name
+        FROM ap LEFT JOIN vendor v ON v.id = ap.vendor_id
+        WHERE lower(ap.invnumber) = lower(:inv) AND ap.id <> :own
+        LIMIT 1
+    SQL, ['inv' => $invnumber, 'own' => $ownId]);
+    if (!$row) return null;
+    $text = sprintf('Die Rechnungsnummer %s gibt es schon (%s, %s €). ',
+        $row['invnumber'], $row['name'] ?: 'ohne Lieferant', number_format(floatval($row['amount']), 2, ',', '.'));
+    return $text . (abs(floatval($row['open_amount'])) > 0.005
+        ? 'Sie ist noch offen — bitte diese Rechnung zuordnen statt eine neue anzulegen.'
+        : 'Bitte eine andere Rechnungsnummer eingeben.');
+}
+
+/**
+ * Hochgeladene Belege an eine Eingangsrechnung hängen. Die Buchung steht da
+ * bereits — ein Beleg-Fehler kippt sie nicht, er kommt als Warnung zurück.
+ * Gehört dieselbe Datei schon zu einer anderen Rechnung (eine Kartenabrechnung
+ * für mehrere Rechnungen), bleibt sie dort und hängt zusätzlich am Umsatz.
+ *
+ * @param array $uploads    [{filename, mime_type, file_base64}, ...]
+ * @param int   $documentId bereits hochgeladener Beleg (optional)
+ * @return array {document_ids: int[], warning: string|null}
+ */
+function _bt_attachApDocuments($db, $btId, $apId, $vendorId, array $uploads, $employeeId = null, $documentId = 0) {
+    $ids = $documentId > 0 ? [$documentId] : [];
+    $warnings = [];
+    foreach ($uploads as $up) {
+        if (empty($up['file_base64'])) continue;
+        $stored = storeAccountingDocument(
+            $db,
+            $up['filename']  ?? 'beleg.pdf',
+            $up['mime_type'] ?? 'application/octet-stream',
+            $up['file_base64'],
+            $vendorId,
+            $employeeId
+        );
+        if ($stored['ok']) {
+            $ids[] = $stored['document_id'];
+        } else {
+            $warnings[] = ($up['filename'] ?? '?') . ': ' . $stored['error'];
+            writeLog("_bt_attachApDocuments: Beleg zu ap #{$apId} nicht gespeichert — " . $stored['error'], true, DLOG_ERR);
+        }
+    }
+    foreach ($ids as $id) {
+        $linked = $db->getOne(
+            "UPDATE accounting_documents
+                SET ap_id = :ap_id, vendor_id = COALESCE(vendor_id, :vendor_id),
+                    status = 'booked', mtime = now()
+              WHERE id = :id AND (ap_id IS NULL OR ap_id = :ap_id2)
+              RETURNING id",
+            ['ap_id' => $apId, 'ap_id2' => $apId, 'vendor_id' => $vendorId, 'id' => $id]
+        );
+        if (!$linked) {
+            $db->execute(
+                "INSERT INTO bank_transaction_documents (bank_transaction_id, document_id)
+                 VALUES (:bt, :doc) ON CONFLICT (bank_transaction_id, document_id) DO NOTHING",
+                ['bt' => $btId, 'doc' => $id]
+            );
+        }
+    }
+    return ['document_ids' => $ids, 'warning' => $warnings ? implode('; ', $warnings) : null];
+}
+
+/**
+ * Aufwandskonto für einen Lieferanten merken (accounting_account_rules), damit
+ * suggestExpenseAccount es beim nächsten Mal vorbelegt. Bei mehreren Positionen
+ * zählt das Konto der größten.
+ *
+ * @param array $lines [{expense_chart_id|debit_account, gross}]
+ */
+function _bt_learnExpenseAccount($db, $vendorId, array $lines) {
+    usort($lines, fn($a, $b) => abs($b['gross']) <=> abs($a['gross']));
+    $accno = intval($lines[0]['expense_chart_id'] ?? 0) > 0
+        ? $db->getOne("SELECT accno FROM chart WHERE id = :id", ['id' => intval($lines[0]['expense_chart_id'])])
+        : $db->getOne("SELECT accno FROM chart WHERE accno = :a", ['a' => trim($lines[0]['debit_account'] ?? '')]);
+    if (!$accno) return;
+
+    $db->execute(<<<SQL
+        INSERT INTO accounting_account_rules
+            (vendor_id, debit_account, credit_account, priority, active, hit_count)
+        SELECT :vendor_id, :debit, :credit, 100, true, 0
+        WHERE NOT EXISTS (
+            SELECT 1 FROM accounting_account_rules
+            WHERE vendor_id = :vendor_id AND match_pattern IS NULL
+        )
+    SQL, ['vendor_id' => $vendorId, 'debit' => $accno['accno'], 'credit' => '1800']);
+
+    $db->execute(<<<SQL
+        UPDATE accounting_account_rules
+           SET debit_account = :debit, hit_count = hit_count + 1, active = true, mtime = now()
+         WHERE vendor_id = :vendor_id AND match_pattern IS NULL
+    SQL, ['vendor_id' => $vendorId, 'debit' => $accno['accno']]);
 }
 
 /**
@@ -1203,13 +1289,15 @@ function saveMatchingRule($data) {
  *
  * @param ApiDatabase $db
  * @param int         $btId Bankumsatz
+ * @param bool        $vendorOnly auch bei Geldeingang einen Lieferanten suchen
+ *                                (Rückzahlung/Gutschrift des Lieferanten)
  * @return array|null {type: vendor|customer, id, name, number, iban, source, hits}
  */
-function _bt_contactSuggestion($db, $btId) {
+function _bt_contactSuggestion($db, $btId, $vendorOnly = false) {
     $bt = $db->getOne("SELECT amount FROM bank_transactions WHERE id = :id", ['id' => $btId]);
     if (!$bt) return null;
 
-    $isIncoming = floatval($bt['amount']) > 0;
+    $isIncoming = floatval($bt['amount']) > 0 && !$vendorOnly;
     $T    = $isIncoming ? 'ar' : 'ap';
     $C    = $isIncoming ? 'customer' : 'vendor';
     $CID  = $isIncoming ? 'customer_id' : 'vendor_id';
@@ -1297,8 +1385,9 @@ function _bt_contactSuggestion($db, $btId) {
  * Lieferant bzw. Kunde zu einem Bankumsatz vorschlagen (für den Dialog
  * „Als Eingangsrechnung buchen", der direkt aus der Umsatzliste geöffnet wird).
  *
- * @param int $data['transaction_id'] Bankumsatz-ID
- * @testdata {"transaction_id": 1}
+ * @param int    $data['transaction_id'] Bankumsatz-ID
+ * @param string $data['type']           'vendor' = nur Lieferanten (auch bei Geldeingang), optional
+ * @testdata {"transaction_id": 1, "type": "vendor"}
  */
 function suggestTransactionContact($data) {
     $db = DbhCompany::begin();
@@ -1309,7 +1398,7 @@ function suggestTransactionContact($data) {
         return;
     }
 
-    resultInfo(true, '', ['contact' => _bt_contactSuggestion($db, $btId)]);
+    resultInfo(true, '', ['contact' => _bt_contactSuggestion($db, $btId, ($data['type'] ?? '') === 'vendor')]);
 }
 
 /**
@@ -1317,7 +1406,9 @@ function suggestTransactionContact($data) {
  *
  * Geldeingang → offene Ausgangsrechnungen (ar/customer), Geldausgang → offene
  * Eingangsrechnungen (ap/vendor); Gutschriften (negativer Betrag) sind dabei,
- * weil sie in Sammelabbuchungen mit verrechnet werden. Strategien absteigend
+ * weil sie in Sammelabbuchungen mit verrechnet werden. Dazu kommen Gutschriften
+ * der Gegenseite, die genau andersherum fließen: Rückzahlung eines Lieferanten
+ * (Geldeingang) und Erstattung an einen Kunden (Geldausgang). Strategien absteigend
  * nach Konfidenz, je Beleg nur der beste Treffer. Zusätzlich zwei
  * Sammel-Vorschläge: (a) mehrere Belegnummern im Verwendungszweck, deren
  * Summe den Umsatz ergibt; (b) sonst eine eindeutige Teilsumme aus den offenen
@@ -1358,7 +1449,10 @@ function getMatchCandidatesForTransaction($data) {
     $nameMatch  = "bt.remote_name IS NOT NULL AND length(trim(bt.remote_name)) >= 3 AND length(c.name) >= 4
                    AND (c.name ILIKE '%' || trim(bt.remote_name) || '%' OR trim(bt.remote_name) ILIKE '%' || c.name || '%')";
 
-    $result = $db->getOne(<<<SQL
+    // Eine Abfrage je Belegart. $sign/$extra nur für die Gegenseite: dort zählen
+    // ausschließlich Gutschriften, ihr offener Betrag ist negativ.
+    $loadCandidates = function ($T, $C, $CID, $sign, $extra) use ($db, $btId, $invnrRegex, $nameMatch) {
+        $result = $db->getOne(<<<SQL
         WITH bt AS (
             SELECT id, abs(amount) AS abs_amount, transdate, remote_account_number AS remote_iban, remote_name, purpose, end_to_end_id
             FROM bank_transactions
@@ -1373,6 +1467,7 @@ function getMatchCandidatesForTransaction($data) {
             WHERE abs(d.amount - d.paid) > 0.01
               AND d.storno IS NOT TRUE
               AND d.transdate <= bt.transdate
+              {$extra}
         )
         SELECT json_agg(row_to_json(top) ORDER BY top.confidence DESC, top.transdate DESC) AS candidates
         FROM (
@@ -1428,7 +1523,7 @@ function getMatchCandidatesForTransaction($data) {
                     FROM bt
                     JOIN {$C} c ON c.iban = bt.remote_iban AND bt.remote_iban IS NOT NULL
                     JOIN offen d ON d.contact_id = c.id
-                        AND abs(d.open_amount - bt.abs_amount) < 0.01
+                        AND abs({$sign}d.open_amount - bt.abs_amount) < 0.01
 
                     UNION ALL
 
@@ -1447,7 +1542,7 @@ function getMatchCandidatesForTransaction($data) {
                     FROM bt
                     JOIN {$C} c ON {$nameMatch}
                     JOIN offen d ON d.contact_id = c.id
-                        AND abs(d.open_amount - bt.abs_amount) < 0.01
+                        AND abs({$sign}d.open_amount - bt.abs_amount) < 0.01
 
                     UNION ALL
 
@@ -1473,8 +1568,18 @@ function getMatchCandidatesForTransaction($data) {
             LIMIT 25
         ) top
     SQL, ['bt_id' => $btId]);
+        return json_decode($result['candidates'] ?? '[]', true) ?: [];
+    };
 
-    $candidates = json_decode($result['candidates'] ?? '[]', true) ?: [];
+    $candidates = $loadCandidates($T, $C, $CID, '', '');
+    $refunds    = $isIncoming
+        ? $loadCandidates('ap', 'vendor', 'vendor_id', '-', 'AND d.amount < 0')
+        : $loadCandidates('ar', 'customer', 'customer_id', '-', 'AND d.amount < 0');
+    if ($refunds) {
+        $candidates = array_merge($candidates, $refunds);
+        usort($candidates, fn($a, $b) => floatval($b['confidence']) <=> floatval($a['confidence']));
+        $candidates = array_slice($candidates, 0, 25);
+    }
 
     // ── Sammelzahlung (a): mehrere Belegnummern im Zweck, Summe = Umsatz ────
     // Gutschriften zaehlen negativ; die Summe der offenen Betraege muss dem

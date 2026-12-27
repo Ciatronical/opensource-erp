@@ -1,0 +1,13 @@
+# Einstellungen für packaging/release.sh — kopieren nach packaging/release.conf (nicht versioniert).
+
+# GitHub-Repository der Releases
+GH_REPO="Ciatronical/opensource-erp"
+
+# Rechner, auf dem "gh" angemeldet ist (SSH-Ziel). Leer, wenn gh auf diesem Rechner läuft.
+GH_SSH=""
+
+# Webserver der Seite opensourceerp.dev: SSH-Aufruf ohne "ssh", Quellordner der Hugo-Seite
+# und Baubefehl (wird im Quellordner ausgeführt).
+SITE_SSH="-p 22 benutzer@webserver.example.org"
+SITE_DIR="/pfad/zur/seite"
+SITE_BUILD="hugo --cleanDestinationDir"

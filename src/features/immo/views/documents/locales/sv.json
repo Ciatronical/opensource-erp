@@ -76,7 +76,6 @@
                 "legal_ref": "Rättslig grund",
                 "needs_review": "Denna text är ett utkast och bör juridiskt granskas innan den används i produktionen.",
                 "read": "Jag har läst texten och är bemyndigad att tillåta överföringen.",
-                "tenant_wide": "Bidrag för hela kunden (inte bara den utvalda ägaren)",
                 "accept": "Ge samtycke",
                 "accepted": "Samtycke givits.",
                 "agreement_hint": "Ange det avtal om databehandling (artikel 28 i GDPR) som du har ingått med leverantören.",

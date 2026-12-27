@@ -17,7 +17,7 @@
 #    packaging/build-deb.sh --keep          # Bauverzeichnis stehen lassen
 #
 #  Braucht: git, node >= 20 mit npm, dpkg-deb, php + composer (außer mit --vendor).
-#  Versionsnummer: <version aus package.json>+r<Zahl aus version.json>, z. B. 4.0.0+r125.
+#  Versionsnummer: die fortlaufende Zahl aus version.json, z. B. 148.
 #  Maintainer-Angabe: OSERP_MAINTAINER="Name <mail@example.org>" packaging/build-deb.sh
 # =============================================================================
 set -Eeuo pipefail

@@ -140,7 +140,7 @@ class EInvoiceBuilder {
 
         $builder->setDocumentSellerAddress(
             $company['address_street1'] ?? '',
-            $company['address_street2'] ?? null,
+            $this->textOrNull($company['address_street2'] ?? null),
             null,
             $company['address_zipcode'] ?? '',
             $company['address_city'] ?? '',
@@ -187,10 +187,12 @@ class EInvoiceBuilder {
             $builder->addDocumentBuyerVATRegistrationNumber($customer['ustid']);
         }
 
+        // Adresszusätze: BT-51 (LineTwo) und BT-163 (LineThree). Leere oder nur aus
+        // Leerzeichen bestehende Werte entfallen, sonst entstünde ein leeres Element.
         $builder->setDocumentBuyerAddress(
             $customer['street'] ?? '',
-            $customer['department_1'] ?? null,
-            null,
+            $this->textOrNull($customer['department_1'] ?? null),
+            $this->textOrNull($customer['department_2'] ?? null),
             $customer['zipcode'] ?? '',
             $customer['city'] ?? '',
             $this->toCountryCode($customer['country'] ?? '')
@@ -294,6 +296,11 @@ class EInvoiceBuilder {
             case 'invoice_storno': return ZugferdInvoiceType::CORRECTION;   // 384
             default:               return ZugferdInvoiceType::INVOICE;      // 380
         }
+    }
+
+    private function textOrNull($value): ?string {
+        $text = trim((string) ($value ?? ''));
+        return $text !== '' ? $text : null;
     }
 
     private function toDate(?string $isoDate): DateTime {

@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS parts_ext
     hugoshop_search         tsvector,
     content_qty             numeric(15,5),
     content_unit            varchar(20),
+    successor_parts_id      integer,
     CONSTRAINT parts_ext_parts_id_key UNIQUE (parts_id),
     CONSTRAINT parts_ext_parts_id_fk FOREIGN KEY (parts_id)
         REFERENCES parts (id) ON UPDATE NO ACTION ON DELETE CASCADE
@@ -133,6 +134,17 @@ COMMENT ON COLUMN parts_ext.hugoshop_search         IS 'Suchindex der Shop-Suche
 -- Nachgetragen: in bestehenden Datenbanken gibt es die Tabelle schon.
 ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_qty  numeric(15,5);
 ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS content_unit varchar(20);
+ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS successor_parts_id integer;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE conrelid = 'parts_ext'::regclass AND conname = 'parts_ext_successor_fk') THEN
+        ALTER TABLE parts_ext
+            ADD CONSTRAINT parts_ext_successor_fk FOREIGN KEY (successor_parts_id)
+            REFERENCES parts (id) ON DELETE SET NULL;
+    END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS parts_ext_successor_idx ON parts_ext (successor_parts_id) WHERE successor_parts_id IS NOT NULL;
+COMMENT ON COLUMN parts_ext.successor_parts_id      IS 'Nachfolgeartikel (parts.id): Ist dieser Artikel veraltet, leitet seine Produktseite auf die des Nachfolgers weiter (shop_part_successor)';
 COMMENT ON COLUMN parts_ext.content_qty             IS 'Gebindeware: Inhalt eines Stücks in content_unit (Rolle mit 9 m = 9); NULL = kein Gebinde. Daraus entstehen der Grundpreis im Shop und die Umrechnung im Lieferantenabgleich';
 COMMENT ON COLUMN parts_ext.content_unit            IS 'Gebindeware: Einheit des Inhalts (units.name, etwa m, m², kg); nur zusammen mit content_qty';
 
@@ -680,6 +692,31 @@ CREATE OR REPLACE FUNCTION shop_part_available(p_parts_id integer, p_channel_id 
      WHERE p.id = p_parts_id
 $$;
 
+-- Der Artikel, auf den die Produktseite eines veralteten Artikels in diesem
+-- HugoShop weiterleitet (2026-12-16): der Nachfolger, ist er selbst veraltet,
+-- dessen Nachfolger und so fort. NULL, wenn der Artikel nicht veraltet ist,
+-- keinen Nachfolger hat oder die Kette bei keinem angebotenen Artikel endet
+-- (auch bei einem Ringschluss).
+CREATE OR REPLACE FUNCTION shop_part_successor(p_parts_id integer, p_channel_id integer) RETURNS integer
+    LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE kette AS (
+        SELECT pe.successor_parts_id AS id, ARRAY[pe.parts_id] AS weg
+          FROM parts_ext pe
+          JOIN parts p ON p.id = pe.parts_id AND p.obsolete
+         WHERE pe.parts_id = p_parts_id AND pe.successor_parts_id IS NOT NULL
+        UNION ALL
+        SELECT pe.successor_parts_id, k.weg || k.id
+          FROM kette k
+          JOIN parts p ON p.id = k.id AND p.obsolete
+          JOIN parts_ext pe ON pe.parts_id = k.id AND pe.successor_parts_id IS NOT NULL
+         WHERE NOT k.id = ANY (k.weg)
+    )
+    SELECT k.id
+      FROM kette k
+      JOIN parts p ON p.id = k.id AND NOT COALESCE(p.obsolete, false)
+      JOIN parts_channel_shop pc ON pc.parts_id = k.id AND pc.channel_id = p_channel_id AND pc.active
+$$;
+
 -- Auftrag in die Warteschlange (batchjob_hugoshop), sofern nicht schon ein
 -- gleicher offen ist. Gleiche Aufträge verschiedener Kanäle sind keine
 -- Doppel. Liefert die Auftragsnummer, 0 wenn schon offen oder den Kanal nicht
@@ -764,11 +801,10 @@ $$;
 -- HugoShop, in dem er angeboten wird und der automatisch neu veröffentlicht
 -- (shop_auto_publish). Ändert sich dabei der Dateiname (neue
 -- Produktseiten-Kennung, neue Artikelnummer ohne Kennung), steht der alte im
--- param des Auftrags: der Lauf entfernt die Seite unter dem alten Namen,
--- sonst bliebe sie verwaist mit altem Preis online. Ein eigener remove_part
--- ginge nicht — shop_queue_job hebt Aufträge der Gegenrichtung für dieselbe
--- Artikelnummer auf. Gilt nur der erste alte Name: Zwischennamen vor dem
--- nächsten Lauf gab es auf der Webseite nie.
+-- param des Auftrags: der Lauf lässt die Seite unter dem alten Namen stehen
+-- und auf die neue verweisen (shopChannelHugoshopOldPages). Gilt nur der
+-- erste alte Name: Zwischennamen vor dem nächsten Lauf gab es auf der
+-- Webseite nie.
 CREATE OR REPLACE FUNCTION shop_queue_page_rewrite(p_parts_id integer, p_partnumber text, p_old_file text)
     RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
@@ -855,9 +891,11 @@ $$ LANGUAGE plpgsql;
 -- Änderung an den Shop-Angaben eines Artikels (parts_ext: Bilder, Kategorie,
 -- Navigationspfad, technische Daten, Eigenschaften, Downloads, Kennung der
 -- Produktseite): sie stehen nur auf den Seiten der HugoShops. Seite neu, nur
--- bei shop_auto_publish; eine neue Kennung entfernt die Seite unter dem
--- alten Namen (shop_queue_page_rewrite). Eine neue Zeile löst nichts aus —
--- veröffentlicht wird ein Artikel zum ersten Mal vom Benutzer.
+-- bei shop_auto_publish; bei einer neuen Kennung verweist die Seite unter dem
+-- alten Namen auf die neue (shop_queue_page_rewrite). Ein neuer oder
+-- entfallener Nachfolgeartikel betrifft auch dessen Seite: sie nennt ihre
+-- Vorgänger. Eine neue Zeile löst nichts aus — veröffentlicht wird ein
+-- Artikel zum ersten Mal vom Benutzer.
 CREATE OR REPLACE FUNCTION parts_ext_shop_auto_publish() RETURNS trigger AS $$
 DECLARE
     nummer text;
@@ -874,6 +912,11 @@ BEGIN
     alt := shop_page_file_name(OLD.hugoshop_hyperlink, nummer);
     neu := shop_page_file_name(NEW.hugoshop_hyperlink, nummer);
     PERFORM shop_queue_page_rewrite(NEW.parts_id, nummer, CASE WHEN alt IS DISTINCT FROM neu THEN alt END);
+    IF OLD.successor_parts_id IS DISTINCT FROM NEW.successor_parts_id THEN
+        PERFORM shop_queue_page_rewrite(p.id, p.partnumber, NULL)
+           FROM parts p
+          WHERE p.id IN (OLD.successor_parts_id, NEW.successor_parts_id);
+    END IF;
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
@@ -1084,7 +1127,8 @@ DO $$ BEGIN
               OR OLD.hugoshop_downloads IS DISTINCT FROM NEW.hugoshop_downloads
               OR OLD.hugoshop_extra IS DISTINCT FROM NEW.hugoshop_extra
               OR OLD.content_qty IS DISTINCT FROM NEW.content_qty
-              OR OLD.content_unit IS DISTINCT FROM NEW.content_unit)
+              OR OLD.content_unit IS DISTINCT FROM NEW.content_unit
+              OR OLD.successor_parts_id IS DISTINCT FROM NEW.successor_parts_id)
         EXECUTE FUNCTION parts_ext_shop_auto_publish();
 END $$;
 
@@ -1469,7 +1513,6 @@ CREATE TABLE IF NOT EXISTS shipping_method_shop
     max_height                 numeric(15,5),
     max_size                   numeric(15,5),
     free_shipping_applies      boolean NOT NULL DEFAULT true,
-    ebay_fulfillment_policy_id text,
     active                     boolean NOT NULL DEFAULT true,
     itime                      timestamp without time zone DEFAULT now(),
     mtime                      timestamp without time zone
@@ -1496,7 +1539,27 @@ COMMENT ON COLUMN shipping_method_shop.max_width  IS 'Breite (mittlere Seite) de
 COMMENT ON COLUMN shipping_method_shop.max_height IS 'Höhe (kürzeste Seite) des größten Artikels in cm, NULL = ohne Grenze — etwa Warensendung, Brief';
 COMMENT ON COLUMN shipping_method_shop.max_size   IS 'Größe nach Hermes: längste + kürzeste Seite in cm, NULL = ohne Grenze';
 COMMENT ON COLUMN shipping_method_shop.free_shipping_applies IS 'Freigrenze des Kanals gilt für diese Versandart (W6)';
-COMMENT ON COLUMN shipping_method_shop.ebay_fulfillment_policy_id IS 'eBay-Versandrichtlinie für Angebote mit dieser Versandart, NULL = die allgemeine';
+
+-- Versandrichtlinie je Versandart (W4): seit 2026-12-17 je eBay-Kanal in
+-- sales_channel_shop.settings.fulfillment_policies (Versandart => Richtlinie).
+-- Richtlinien gehören zum eBay-Konto, eine Kennung an der Versandart passte
+-- nur zu einem Kanal. Vorhandene galten für alle eBay-Kanäle und werden
+-- einmalig in jeden übernommen, die Spalte danach entfernt.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'shipping_method_shop' AND column_name = 'ebay_fulfillment_policy_id') THEN
+        UPDATE sales_channel_shop c
+           SET settings = COALESCE(c.settings, '{}'::jsonb)
+                          || jsonb_build_object('fulfillment_policies',
+                                 alt.richtlinien || COALESCE(c.settings -> 'fulfillment_policies', '{}'::jsonb))
+          FROM (SELECT jsonb_object_agg(m.id::text, btrim(m.ebay_fulfillment_policy_id)) AS richtlinien
+                  FROM shipping_method_shop m
+                 WHERE btrim(m.ebay_fulfillment_policy_id) <> '') alt
+         WHERE c.type = 'ebay' AND alt.richtlinien IS NOT NULL;
+        ALTER TABLE shipping_method_shop DROP COLUMN ebay_fulfillment_policy_id;
+    END IF;
+END $$;
 
 -- Versandwahl in der Kasse (dev/shop-versand.md, 2026-10-30): ein Hinweis
 -- für den Kunden an der Versandart (Lieferzeit, Abholort, Bedingungen) und
@@ -3476,7 +3539,7 @@ DELETE FROM defaults_oserp WHERE key IN ('shop_sites_dir', 'shop_publish_command
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_retention_days', '30') ON CONFLICT (key) DO NOTHING;
 -- shop_job_autorun: Neue Auftraege arbeitet das ERP von selbst ab, sobald sie
 -- entstehen (backend/api/shop/lib/autorun.php). 0 schaltet das ab; dann
--- bleibt es bei Cron und „Jetzt ausführen“.
+-- bleibt es bei „Jetzt ausführen“ und einem Cron mit --client=<id>.
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_job_autorun', '1') ON CONFLICT (key) DO NOTHING;
 -- Groesse der Vorschaubilder (laengste Seite in Pixeln), fuer alle HugoShops
 INSERT INTO defaults_oserp (key, value) VALUES ('shop_thumbnail_size', '200') ON CONFLICT (key) DO NOTHING;
@@ -5009,6 +5072,14 @@ $$;
 -- Variante), sonst der Sammelartikel des Kanals. Stück = Menge × Los: bei
 -- übernommenen Angeboten das Los des Angebots, bei eingestellten die
 -- Mindestabnahme des Artikels (W10).
+--
+-- Eine Variante gilt nur, wenn sie dieselbe ist: gleiche SKU, sonst gleiche
+-- Merkmale (variationAspects gegen variation_text, Reihenfolge egal). Ist sie
+-- nicht zu erkennen, bleibt die Position ohne Angebot — eine andere Variante
+-- desselben Angebots wäre der falsche Artikel.
+--
+-- total ist der Betrag nach Rabatt: discountedLineItemCost liefert eBay nur
+-- bei rabattierten Positionen, lineItemCost ist der Betrag davor.
 CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb) RETURNS jsonb
     LANGUAGE sql STABLE AS $$
     WITH kanal AS (
@@ -5018,14 +5089,25 @@ CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb)
         SELECT l.ord, l.e,
                btrim(COALESCE(l.e ->> 'sku', '')) AS sku,
                btrim(COALESCE(l.e ->> 'legacyItemId', '')) AS item_id,
-               btrim(COALESCE(l.e ->> 'legacyVariationId', '')) AS variante
+               -- ohne Varianten lässt eBay die Kennung weg oder meldet 0
+               btrim(COALESCE(l.e ->> 'legacyVariationId', '')) NOT IN ('', '0') AS ist_variante,
+               -- beide Seiten gleich zerlegt und sortiert, siehe variation_text
+               (SELECT array_agg(t ORDER BY t)
+                  FROM regexp_split_to_table(
+                           (SELECT string_agg(lower((a ->> 'name') || ': ' || (a ->> 'value')), ', ')
+                              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(l.e -> 'variationAspects') = 'array'
+                                                             THEN l.e -> 'variationAspects' ELSE '[]'::jsonb END) a), ', ') t) AS merkmale
           FROM jsonb_array_elements(COALESCE(p_order -> 'lineItems', '[]'::jsonb)) WITH ORDINALITY l(e, ord)
     ), zuordnung AS (
         SELECT p.*,
                (SELECT x.id FROM parts x WHERE p.sku <> '' AND x.partnumber = p.sku AND NOT COALESCE(x.obsolete, false) LIMIT 1) AS per_sku,
                (SELECT li FROM ebay_listing_shop li
                  WHERE li.channel_id = p_channel_id AND li.item_id = p.item_id AND li.parts_id IS NOT NULL
-                 ORDER BY (li.variation_sku = p.sku) DESC, li.variation_sku = '' DESC LIMIT 1) AS angebot
+                   AND CASE WHEN li.variation_sku = '' THEN NOT p.ist_variante
+                            ELSE li.variation_sku = p.sku
+                                 OR p.merkmale = (SELECT array_agg(t ORDER BY t)
+                                                    FROM regexp_split_to_table(lower(li.variation_text), ', ') t) END
+                 ORDER BY (li.variation_sku = p.sku) DESC, (li.status = 'active') DESC, li.id LIMIT 1) AS angebot
           FROM pos p
     ), ergebnis AS (
         SELECT z.*,
@@ -5046,7 +5128,8 @@ CREATE OR REPLACE FUNCTION ebay_order_items(p_channel_id integer, p_order jsonb)
                'item_id',      e.item_id,
                'quantity',     GREATEST(COALESCE((e.e ->> 'quantity')::int, 1), 1),
                'pieces',       GREATEST(COALESCE((e.e ->> 'quantity')::int, 1), 1) * e.los,
-               'total',        COALESCE((e.e -> 'lineItemCost' ->> 'value')::numeric, 0),
+               'total',        COALESCE((e.e -> 'discountedLineItemCost' ->> 'value')::numeric,
+                                        (e.e -> 'lineItemCost' ->> 'value')::numeric, 0),
                'parts_id',     e.parts_id,
                'source',       e.quelle,
                'partnumber',   p.partnumber,
@@ -5076,7 +5159,13 @@ $$;
 --
 -- action = invoice: der Aufrufer legt die Rechnung an (customer_id leer =
 -- neuer Kunde) — Rechnungen schreibt PHP (createFakturaCore).
-CREATE OR REPLACE FUNCTION ebay_order_upsert(p_channel_id integer, p_order jsonb) RETURNS jsonb
+--
+-- p_timezone: Zeitzone von OSERP. import_since steht in Ortszeit (so trägt es
+-- der Benutzer ein), die Bestellzeit von eBay wird in UTC festgehalten —
+-- verglichen wird in UTC. Die Zeitzone der Datenbank taugt dafür nicht, sie
+-- kann von der in OSERP eingestellten abweichen.
+DROP FUNCTION IF EXISTS ebay_order_upsert(integer, jsonb);
+CREATE OR REPLACE FUNCTION ebay_order_upsert(p_channel_id integer, p_order jsonb, p_timezone text) RETURNS jsonb
     LANGUAGE plpgsql AS $$
 DECLARE
     v_kanal     sales_channel_shop;
@@ -5094,7 +5183,7 @@ DECLARE
 BEGIN
     v_neu := NOT EXISTS (SELECT 1 FROM ebay_orders WHERE ebay_order_id = p_order ->> 'orderId');
     SELECT * INTO v_kanal FROM sales_channel_shop WHERE id = p_channel_id;
-    v_ab := NULLIF(btrim(v_kanal.settings ->> 'import_since'), '')::timestamp;
+    v_ab := NULLIF(btrim(v_kanal.settings ->> 'import_since'), '')::timestamp AT TIME ZONE p_timezone AT TIME ZONE 'UTC';
     v_auto := COALESCE(lower(btrim(v_kanal.settings ->> 'auto_invoice')), '1') IN ('1', 't', 'true', 'on');
 
     INSERT INTO ebay_orders (ebay_order_id, buyer_username, order_status, total, raw, channel_id, state,

@@ -324,14 +324,7 @@
         "total_incl": "{amount} su eksploatacinėmis išlaidomis"
       },
       "tab": {
-        "clarifications": "Aiškintini atvejai",
-        "compliance": "Teisinė patikra",
-        "deadlines": "Terminai",
         "deposit": "Užstatas",
-        "documents": "Dokumentai",
-        "history": "Istorija",
-        "increases": "Nuomos didinimas",
-        "letters": "Raštai",
         "overview": "Apžvalga",
         "payments": "Nuomos sąskaita",
         "rent": "Nuoma",

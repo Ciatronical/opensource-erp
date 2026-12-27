@@ -10,6 +10,19 @@ Drei Wege, OpensourceERP ohne Quelltext und ohne Build zu installieren:
 
 Beide landen in `packaging/out/` (nicht versioniert).
 
+## Veröffentlichen
+
+```bash
+packaging/release.sh        # baut alle Pakete aus HEAD, GitHub-Release, Website
+```
+
+Voraussetzung: committet und gepusht, der Git-Tag der Version hängt an HEAD
+(macht `tools/fix-ws.sh`). Das Release heißt wie die Versionsnummer, sein Text
+kommt aus `changelog.json`. Die Website bekommt `data/oserp_release.json`
+(Dateien, Größen, Prüfsummen) und `data/oserp_changelog.json` und wird neu
+gebaut — dort stehen sie unter `/download/` und `/versionen/`. Zugänge stehen in
+`packaging/release.conf` (Vorlage: `release.conf.example`).
+
 ## DEB
 
 ```bash
@@ -19,9 +32,12 @@ sudo apt install ./packaging/out/opensource-erp_latest_all.deb
 ```
 
 Braucht auf dem Baurechner: git, Node ≥ 20 mit npm, php, composer, dpkg-deb.
-Die Version setzt sich aus `package.json` und `version.json` zusammen
-(`4.0.0+r125`); die fortlaufende Zahl steigt mit jedem Push, damit ist jedes
-neue Paket ein Update.
+Die Version ist allein die fortlaufende Zahl aus `version.json` (125, 126, …,
+148) — dieselbe, die die Über-Seite zeigt und die als Git-Tag am Commit hängt
+(`tools/version-tag.sh`). Sie steigt mit jedem Push, damit ist jedes neue Paket
+ein Update. Die Zahl steht im Dateinamen aller Pakete
+(`opensource-erp_148_all.deb`, `OpensourceERP-Setup-148.exe`) und im Titel der
+Windows-Installer.
 
 Das Paket enthält `dist/`, `backend/` samt `vendor/` und
 `backend/sse/node_modules/` sowie die PHP-Werkzeuge aus `tools/` und

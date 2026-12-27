@@ -138,4 +138,4 @@ editierbar, werden aber noch nicht im Code zur Nummernvergabe verwendet.
 | `backend/api/customer_vendor/call_transcription.php` | Aufträge aus WhatsApp-Transkription |
 | `backend/api/parts/parts.php` | Artikel- und Dienstleistungsnummern |
 | `backend/api/oserp_config/defaults.php` | Konfiguration speichern (GREATEST-Schutz) |
-| `src/core/views/config/tabs/ranges.of.numbers.tab.vue` | UI für Nummernkreis-Konfiguration |
+| `src/core/views/config/tabs/companyDefaultsConfig.js` (Seite „Nummernkreise“) | UI für Nummernkreis-Konfiguration |

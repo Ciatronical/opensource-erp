@@ -54,7 +54,7 @@
                 <v-btn class="u4-labelled" size="small" variant="text" prepend-icon="mdi-plus" @click="add_offer">{{ t('immo.finance.term.add_offer') }}</v-btn>
                 <v-text-field v-model="switch_on" type="date" density="compact" hide-details :label="t('immo.finance.term.switch_on')" class="u4-term__date" />
                 <v-spacer />
-                <v-btn color="primary" variant="flat" size="small" :disabled="!offers.length" :loading="comparing" @click="compare">{{ t('immo.finance.term.run') }}</v-btn>
+                <v-btn color="primary" variant="flat" :disabled="!offers.length" :loading="comparing" @click="compare">{{ t('immo.finance.term.run') }}</v-btn>
             </div>
             <v-alert v-if="compare_error" type="error" variant="tonal" density="compact">{{ store.errorText(compare_error) }}</v-alert>
             <template v-if="cmp">

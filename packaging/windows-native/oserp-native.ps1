@@ -323,10 +323,15 @@ function Install-Tex {
     $env:PATH = "$bin;$env:PATH"
     $pakete = @('collection-latex', 'collection-latexrecommended', 'collection-latexextra', 'collection-fontsrecommended',
                 'collection-pictures', 'collection-langgerman', 'collection-plaingeneric', 'latexmk', 'lm', 'cm-super')
+    # Das TinyTeX-Archiv ist meist älter als das Paketverzeichnis: tlmgr verweigert dann
+    # jede Installation, bis es sich selbst aktualisiert hat.
+    Invoke-Tool -File 'cmd.exe' -Arguments @('/c', $tlmgr, 'update', '--self') | Out-Null
     $code = Invoke-Tool -File 'cmd.exe' -Arguments (@('/c', $tlmgr, 'install') + $pakete)
-    if ($code -ne 0) {
-        Say '  WARNUNG: Nicht alle LaTeX-Pakete ließen sich laden. Der PDF-Druck kann unvollständig sein;'
-        Say "           Wiederholen:  `"$tlmgr`" install $($pakete -join ' ')"
+    # Am Ergebnis messen, nicht am Rückgabewert: ohne diese beiden Dateien druckt keine Vorlage
+    $fehlt = @('german.sty', 'scrlttr2.cls') | Where-Object { -not (& (Join-Path $bin 'kpsewhich.exe') $_ 2>$null) }
+    if ($code -ne 0 -or $fehlt) {
+        $script:TexWarnung = "Die LaTeX-Pakete sind nicht vollständig geladen — der PDF-Druck geht so nicht.`r`nWiederholen: Startmenü > OpensourceERP > OpensourceERP einrichten, oder von Hand:`r`n  `"$tlmgr`" update --self`r`n  `"$tlmgr`" install $($pakete -join ' ')"
+        Write-Host "  WARNUNG: $script:TexWarnung" -ForegroundColor Yellow
     }
 }
 
@@ -814,7 +819,7 @@ function Invoke-Install {
     foreach ($i in 1..30) { if (Test-Http $state.Port) { $ok = $true; break }; Start-Sleep -Seconds 2 }
     Say ''
     if ($ok) {
-        Write-Host "OpensourceERP läuft:  http://localhost:$($state.Port)/" -ForegroundColor Green
+        Write-Host "OpensourceERP Version $(Get-AppVersion) läuft:  http://localhost:$($state.Port)/" -ForegroundColor Green
         Say 'Der Setup-Assistent im Browser legt Administrator und erste Firma an.'
         Say 'Ohne eigene Angabe gilt zunächst der Zugang admin / admin.'
         if ($state.Lan) { Say "Im Netzwerk erreichbar unter  http://$($env:COMPUTERNAME):$($state.Port)/" }
@@ -823,11 +828,20 @@ function Invoke-Install {
         Say "Protokolle: $Logs"
         throw 'Der Webserver antwortet nicht.'
     }
+    if ($script:TexWarnung) {
+        Say ''
+        Write-Host "WARNUNG: $script:TexWarnung" -ForegroundColor Yellow
+    }
     if (-not (Test-Path (Join-Path $BinDir 'qrencode.exe'))) {
         Say ''
         Say 'Hinweis: Für den GiroCode auf Rechnungen fehlt qrencode.exe. Wer ihn braucht,'
         Say "legt qrencode.exe nach $BinDir und führt die Einrichtung erneut aus."
     }
+}
+
+# Fortlaufende Versionsnummer des eingerichteten Programms (app\version.json), sonst leer
+function Get-AppVersion {
+    try { return [string](Get-Content -Raw -Path (Join-Path $App 'version.json') | ConvertFrom-Json).version } catch { return '' }
 }
 
 function Invoke-Start {
@@ -846,6 +860,7 @@ function Invoke-Stop {
 
 function Invoke-Status {
     $state = Read-State
+    Say ("{0,-20} {1}" -f 'Version', (Get-AppVersion))
     foreach ($s in @($SvcPg, $SvcApache)) {
         $svc = Get-Service -Name $s -ErrorAction SilentlyContinue
         $text = 'nicht eingerichtet'

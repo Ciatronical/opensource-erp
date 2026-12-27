@@ -13,6 +13,7 @@
         "description": "Descripción",
         "qty": "Cantidad",
         "price": "Precio",
+        "discount": "Descuento",
         "total": "Total",
         "grossTotal": "Importe total",
         "allDay": "Todo el día",

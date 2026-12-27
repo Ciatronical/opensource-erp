@@ -7,7 +7,6 @@
             "money_accounts": "/ejendomme/penge/lejekonti",
             "money_dunning": "/ejendomme/penge/rykkere",
             "money_outlook": "/ejendomme/penge/udsigt",
-            "money_owner": "/ejendomme/penge/ejer",
             "money_close": "/ejendomme/penge/afslutning",
             "money_account": "/ejendomme/penge/lejekonto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Lejekonti",
                 "dunning": "Rykkere",
                 "outlook": "Udsigt",
-                "owner": "Ejer",
                 "close": "Afslutning"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Deponeret mere end aftalt",
                 "overdue_payment": "Depositumsrate forfalden",
                 "no_separate_account": "Ingen særskilt depositumkonto"
-            },
-            "owner": {
-                "calc": "Beregn",
-                "calculated": "Opgørelse beregnet.",
-                "closing": "Slutsaldo",
-                "cost": "Omkostninger",
-                "fee": "Administrationshonorar",
-                "fee_basis": "Beregningsgrundlag",
-                "fee_calc": "Beregn honorar",
-                "fee_contract": "Administrationsaftale",
-                "fee_gross": "Brutto",
-                "fee_hint": "Honoraret følger den gemte administrationsaftale.",
-                "fee_net": "Netto",
-                "fee_no_rule": "For denne ejer er der ikke gemt nogen honorarregel.",
-                "fee_rate": "Sats",
-                "fee_tax": "Moms",
-                "fee_title": "Administrationshonorar",
-                "hint": "Opgørelsen sammenfatter indtægter, omkostninger og honorar for en periode.",
-                "income": "Indtægter",
-                "none": "Ingen ejeropgørelse endnu.",
-                "opening": "Startsaldo",
-                "payout": "Udbetaling",
-                "statement": "Ejeropgørelse",
-                "subtitle": "Opgørelse og honorar for ejeren.",
-                "title": "Ejeropgørelse",
-                "set_final": "Lås",
-                "set_sent": "Markér som sendt",
-                "set_paid": "Markér som udbetalt",
-                "final_title": "Låse opgørelsen?",
-                "final_text": "En låst opgørelse ændres ikke længere (GoBD). Kontrollér periode og beløb, før du fortsætter."
             },
             "page_of": "{from}–{to} af {total}",
             "picker": {

@@ -18,7 +18,7 @@
 
         <v-dialog v-model="form_open" max-width="520" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.event.add') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.event.add') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="form_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-select v-model="form.event_type_code" :items="type_items" :label="t('immo.finance.event.type')" />
                     <div class="u4-fields">

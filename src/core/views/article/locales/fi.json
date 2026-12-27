@@ -24,7 +24,7 @@
             "obsolete": "Vanhentunut / Ei kaytossa",
             "partnumberHint": "Jätä tyhjäksi, niin seuraava vapaa numero annetaan",
             "stockable": "Varastoitava",
-            "stockableHint": "Saldoa seurataan vain varastoitaville nimikkeille",
+            "stockableHint": "Merkitsee tuotteet, joilla on oma varastosaldo. Kytkeytyy automaattisesti päälle varastotapahtumassa.",
             "rop": "Hälytysraja",
             "ropHint": "Tyhjä = ei seurantaa",
             "defaultWarehouse": "Oletusvarasto",

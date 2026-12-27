@@ -56,7 +56,7 @@ BEGIN
     SELECT * INTO v_m FROM modernizations_immo WHERE id = p_modernization;
     IF NOT FOUND THEN PERFORM immo_raise('modernization_not_found', 'Modernisierung nicht gefunden', jsonb_build_object('modernization_id', p_modernization)); END IF;
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     IF v_u.building_id IS DISTINCT FROM v_m.building_id THEN
         PERFORM immo_raise('param', 'Die Einheit gehört nicht zum Haus der Modernisierung', jsonb_build_object('unit_id', p_unit, 'building_id', v_m.building_id));
     END IF;
@@ -71,7 +71,7 @@ BEGIN
      ORDER BY o.valid_from DESC LIMIT 1;
     v_area := COALESCE(immo_metric_value('living_area', v_as_of, p_unit), immo_metric_value('living_area_contract', v_as_of, p_unit));
     IF v_area IS NULL OR v_area <= 0 THEN
-        PERFORM immo_raise('no_area', 'Für die Einheit ist keine Wohnfläche erfasst', jsonb_build_object('unit_id', p_unit));
+        PERFORM immo_raise('no_area', 'Für die Wohnung ist keine Wohnfläche erfasst', jsonb_build_object('unit_id', p_unit));
     END IF;
 
     -- Verteilungsmaßstab: Wert der Einheit durch Summe aller Einheiten des Hauses mit diesem Maßstab
@@ -80,7 +80,7 @@ BEGIN
       JOIN LATERAL (SELECT immo_metric_value(COALESCE(v_m.allocation_metric_code, 'living_area'), v_as_of, u2.id) AS value) mt ON true
      WHERE u2.building_id = v_m.building_id AND mt.value IS NOT NULL AND (u2.valid_to IS NULL OR u2.valid_to >= v_as_of);
     IF v_metric IS NULL OR v_total IS NULL OR v_total <= 0 THEN
-        PERFORM immo_raise('no_metric', 'Der Verteilungsmaßstab der Modernisierung fehlt für die Einheit oder das Haus', jsonb_build_object('unit_id', p_unit, 'metric', v_m.allocation_metric_code));
+        PERFORM immo_raise('no_metric', 'Für die Verteilung der Modernisierungskosten fehlt die Fläche der Wohnung oder des Hauses', jsonb_build_object('unit_id', p_unit, 'metric', v_m.allocation_metric_code));
     END IF;
 
     -- Kosten: Einzelbelege mit eigenem Instandhaltungsanteil, sonst die Gesamtangaben der Maßnahme

@@ -50,7 +50,7 @@
         <!-- Festschreiben: deutliche Rückfrage, offene Warnungen mit Begründung -->
         <v-dialog v-model="fin_open" :fullscreen="display.smAndDown.value" max-width="640" persistent>
             <v-card data-bill="finalize-dialog">
-                <v-card-title>{{ t('immo.bill.fin.dialog_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.bill.fin.dialog_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="fin_open = false" /></v-card-title>
                 <v-card-text>
                     <v-alert type="warning" variant="tonal" icon="mdi-lock-alert-outline" class="mb-3">{{ t('immo.bill.fin.dialog_text') }}</v-alert>
                     <div class="immo-bill-fin__sum">

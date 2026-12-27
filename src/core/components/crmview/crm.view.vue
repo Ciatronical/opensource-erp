@@ -359,7 +359,8 @@ import { isCallMissed } from '@/core/utils/callStatus.js'
 import * as toast from '@/core/utils/toasts.js'
 import * as alerts from '@/core/utils/alerts.js'
 
-// E-Mails kommen live per IMAP (getEmails) und nicht aus der DB. Damit ein
+// E-Mails kommen live per IMAP (getEmails) und nicht aus der DB — aus dem eigenen
+// Postfach und den weiteren E-Mail-Adressen der Firma (account_id). Damit ein
 // Kundenwechsel hin und zurück keinen zweiten IMAP-Lauf auslöst, wird das
 // Ergebnis je Kunde für die Sitzung gemerkt (Schlüssel: src:id + Adressen).
 const emailCache = new Map()
@@ -565,7 +566,7 @@ export default {
       const fromImap = emails.value.map(m => {
         const inbound = ownAddresses.value.includes(String(m.from || '').toLowerCase())
         return {
-          key: 'mail-' + (m.folder || '') + '-' + m.uid,
+          key: 'mail-' + (m.account_id || 0) + '-' + (m.folder || '') + '-' + m.uid,
           kind: 'email',
           ts: m.date ? new Date(m.date).getTime() : 0,
           direction: inbound ? 'I' : 'O',

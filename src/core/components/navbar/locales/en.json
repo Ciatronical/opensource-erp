@@ -65,6 +65,7 @@
     },
     "InfoBar": {
         "unknownCaller": "Unknown",
+        "emailMailbox": "to {address}",
         "closeAll": "Close all notifications",
         "pendingParts": "parts requested",
         "partsDialogTitle": "Pending spare part requests",

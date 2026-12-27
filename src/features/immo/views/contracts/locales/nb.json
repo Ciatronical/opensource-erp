@@ -324,14 +324,7 @@
         "total_incl": "{amount} inkludert fellesutgifter"
       },
       "tab": {
-        "clarifications": "Avklaringer",
-        "compliance": "Juridisk kontroll",
-        "deadlines": "Frister",
         "deposit": "Depositum",
-        "documents": "Dokumenter",
-        "history": "Historikk",
-        "increases": "Husleieøkning",
-        "letters": "Brev",
         "overview": "Oversikt",
         "payments": "Leiekonto",
         "rent": "Husleie",

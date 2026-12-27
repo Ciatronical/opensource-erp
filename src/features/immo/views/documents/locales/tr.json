@@ -76,7 +76,6 @@
                 "legal_ref": "Hukuki Temel",
                 "needs_review": "Bu metin bir taslak ve üretken kullanımdan önce yasal olarak gözden geçirilmelidir.",
                 "read": "Metni okudum ve devreye geçirmeyi onaylamakla yetkiliyim.",
-                "tenant_wide": "Tüm müşteri için ödeme (sadece seçilen sahibi değil)",
                 "accept": "Onay ver",
                 "accepted": "İzin verildi.",
                 "agreement_hint": "Sağlayıcı ile yaptığınız veri işleme sözleşmesini (GDPR'nin 28. maddesi) girin.",

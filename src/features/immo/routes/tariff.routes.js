@@ -12,7 +12,7 @@ export default ({ routePath, guarded }) => [
         ...routePath('immo.routes.supply_contract', '/:id(\\d+)'),
         name: 'immo-supply-contract',
         component: guarded(() => import('../views/tariff/immo.supply-contract.vue')),
-        meta: { immo_nav: 'immo-tariff' },
+        meta: { immo_nav: 'immo' },
     },
 ]
 

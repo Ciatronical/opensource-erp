@@ -18,6 +18,7 @@
         <div class="immo-list__bar">
             <h2 v-if="!embedded" class="immo-list__title">{{ title_text }}</h2>
             <v-text-field
+                v-if="show_tools"
                 v-model="search"
                 :label="t('immo.list.search')"
                 prepend-inner-icon="mdi-magnify"
@@ -27,15 +28,15 @@
             />
             <v-spacer />
             <v-switch
-                v-if="meta?.has_validity"
+                v-if="show_tools && meta?.has_validity"
                 v-model="use_date"
                 :label="t('immo.list.on_date')"
                 color="primary"
                 class="immo-list__switch"
                 @update:model-value="reload"
             />
-            <v-text-field v-if="meta?.has_validity && use_date" v-model="on_date" type="date" class="immo-list__date" @update:model-value="reload" />
-            <v-menu :close-on-content-click="false">
+            <v-text-field v-if="show_tools && meta?.has_validity && use_date" v-model="on_date" type="date" class="immo-list__date" @update:model-value="reload" />
+            <v-menu v-if="show_tools" :close-on-content-click="false">
                 <template #activator="{ props: p }">
                     <v-btn v-bind="p" variant="tonal" prepend-icon="mdi-filter-plus-outline" size="small" :aria-label="t('immo.list.filter')">{{ t('immo.list.filter') }}</v-btn>
                 </template>
@@ -66,11 +67,11 @@
                     </v-card-text>
                     <v-card-actions>
                         <v-spacer />
-                        <v-btn color="primary" variant="flat" size="small" :disabled="!draft_ready" @click="addFilter">{{ t('immo.list.add_filter') }}</v-btn>
+                        <v-btn color="primary" variant="flat" :disabled="!draft_ready" @click="addFilter">{{ t('immo.list.add_filter') }}</v-btn>
                     </v-card-actions>
                 </v-card>
             </v-menu>
-            <v-menu :close-on-content-click="false">
+            <v-menu v-if="show_tools" :close-on-content-click="false">
                 <template #activator="{ props: p }">
                     <v-btn v-bind="p" variant="text" icon="mdi-view-column-outline" size="small" :aria-label="t('immo.list.columns')" :title="t('immo.list.columns')" />
                 </template>
@@ -81,8 +82,8 @@
                     </v-list-item>
                 </v-list>
             </v-menu>
-            <v-btn variant="text" icon="mdi-download" size="small" :loading="exporting" :aria-label="t('immo.list.export')" :title="t('immo.list.export')" @click="exportCsv" />
-            <v-btn v-if="can_create" color="primary" variant="flat" size="small" prepend-icon="mdi-plus" :aria-label="t('immo.new')" @click="openNew">{{ t('immo.new') }}</v-btn>
+            <v-btn v-if="show_tools" variant="text" icon="mdi-download" size="small" :loading="exporting" :aria-label="t('immo.list.export')" :title="t('immo.list.export')" @click="exportCsv" />
+            <v-btn v-if="can_create && !no_create" color="primary" :variant="embedded ? 'tonal' : 'flat'" prepend-icon="mdi-plus" :aria-label="t('immo.new')" @click="openNew">{{ embedded ? t('immo.add') : t('immo.new') }}</v-btn>
         </div>
 
         <div v-if="filters.length" class="immo-list__chips">
@@ -121,7 +122,7 @@
                 <div class="immo-list__empty">
                     <v-icon size="large">mdi-text-box-search-outline</v-icon>
                     <p>{{ filters.length || search ? t('immo.list.empty_filtered') : t('immo.list.empty') }}</p>
-                    <v-btn v-if="can_create && !filters.length && !search" color="primary" variant="tonal" size="small" prepend-icon="mdi-plus" @click="openNew">{{ t('immo.list.empty_action') }}</v-btn>
+                    <v-btn v-if="can_create && !filters.length && !search" color="primary" variant="tonal" prepend-icon="mdi-plus" @click="openNew">{{ t('immo.list.empty_action') }}</v-btn>
                 </div>
             </template>
         </v-data-table-server>
@@ -129,7 +130,7 @@
         <immo-entity-dialog v-model="dialog.open" :entity="entity" :id="dialog.id" :defaults="dialog_defaults" :hide="parent_column ? [parent_column] : []" @saved="onSaved" />
         <v-dialog v-model="confirm.open" max-width="420">
             <v-card>
-                <v-card-title>{{ t('immo.delete_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.delete_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm.open = false" /></v-card-title>
                 <v-card-text>
                     {{ t('immo.delete_text', { name: confirm.row?.label }) }}
                     <v-alert v-if="confirm.used_by" type="warning" variant="tonal" density="compact" class="mt-3">{{ t('immo.error.IMMO_IN_USE') }}</v-alert>
@@ -164,6 +165,7 @@ const props = defineProps({
     title: { type: String, default: '' },
     navigate: { type: Boolean, default: true },
     base_filter: { type: Array, default: () => [] },
+    no_create: Boolean,
 })
 const emit = defineEmits(['open', 'changed'])
 const { t } = useI18n()
@@ -176,6 +178,8 @@ const meta = ref(null)
 const access = ref({})
 const rows = ref([])
 const total = ref(0)
+// Eingebettete kurze Listen bleiben ruhig: Suche, Filter, Spaltenwahl und Export erscheinen erst ab neun Zeilen
+const show_tools = computed(() => !props.embedded || total.value > 8 || !!search.value || filters.value.length > 0)
 const loading = ref(false)
 const error = ref(null)
 const search = ref('')

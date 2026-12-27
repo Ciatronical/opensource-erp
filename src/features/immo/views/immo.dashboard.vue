@@ -1,6 +1,7 @@
 <!-- src/features/immo/views/immo.dashboard.vue -->
 <!--
-    Startseite: "Heute zu tun" oben, darunter Karten nach Dringlichkeit. Alle Daten kommen in EINEM immoBatch-Aufruf
+    „Heute“: oben genau eine Sache „Als Nächstes“ mit einem Knopf dorthin, darunter kurz „Danach“; die Reihenfolge legt die Datenbank fest
+    (immo_api_visual_next). Darunter nur die Karten, in denen etwas ansteht. Alle Daten kommen in EINEM immoBatch-Aufruf
     (components/dashboard/useDashboard.js); jede Karte ist robust gegen eine noch fehlende Fachfunktion.
 -->
 <template>
@@ -11,45 +12,45 @@
             </template>
         </page-header>
 
-        <section-card :title="t('immo.dashboard.quick')" icon="mdi-lightning-bolt-outline" class="immo-dash__quick">
-            <div class="immo-dash__quick-grid">
-                <v-btn v-for="q in quick" :key="q.key" variant="tonal" :prepend-icon="q.icon" :disabled="!q.enabled" :data-immo-quick="q.key" @click="q.go">{{ t(`immo.dashboard.quick_${q.key}`) }}</v-btn>
-            </div>
-        </section-card>
-
         <v-alert v-if="error" type="error" variant="tonal" class="immo-dash__alert">
             {{ store.errorText(error) }}
             <template #append><v-btn size="small" variant="text" @click="load">{{ t('immo.retry') }}</v-btn></template>
         </v-alert>
         <v-progress-linear v-if="loading && !loaded" indeterminate />
 
-        <section-card :title="t('immo.dashboard.today')" icon="mdi-calendar-check-outline" class="immo-dash__today" data-immo-card="today">
-            <p v-if="loaded && !todo.length" class="immo-dash__ok">{{ t('immo.dashboard.today_all_done') }}</p>
+        <!-- Als Nächstes: genau eine Sache, groß, mit einem Knopf dorthin. Die Reihenfolge legt die Datenbank fest (immo_api_visual_next). -->
+        <section v-if="next" class="immo-dash__next" :class="`immo-dash__next--l${next.level}`" data-immo-card="next">
+            <v-icon :icon="meta(next).icon" class="immo-dash__next-icon" />
+            <div class="immo-dash__next-body">
+                <p class="immo-dash__next-label">{{ t('immo.dashboard.next_title') }}</p>
+                <h2 class="immo-dash__next-title">{{ title(next) }}</h2>
+                <p v-if="next.detail" class="immo-dash__next-detail">{{ t(next.n > 1 ? 'immo.dashboard.next_first' : 'immo.dashboard.next_one', { detail: next.detail }) }}</p>
+                <p v-else-if="next.key === 'bank' && next.safe" class="immo-dash__next-detail">{{ t('immo.dashboard.next_bank_safe', { n: next.safe }, next.safe) }}</p>
+            </div>
+            <v-btn :to="meta(next).to" color="primary" variant="flat" size="x-large" append-icon="mdi-arrow-right" class="immo-dash__next-btn" data-immo-next="go">{{ t(`immo.dashboard.next_go_${meta(next).go}`) }}</v-btn>
+        </section>
+        <section v-else-if="loaded && !error && !missing.includes('next')" class="immo-dash__next immo-dash__next--done" data-immo-card="next">
+            <v-icon icon="mdi-check-circle" class="immo-dash__next-icon" />
+            <div class="immo-dash__next-body">
+                <h2 class="immo-dash__next-title">{{ t('immo.dashboard.next_done_title') }}</h2>
+                <p class="immo-dash__next-detail">{{ t('immo.dashboard.next_done_text') }}</p>
+            </div>
+        </section>
+
+        <section-card v-if="then.length" :title="t('immo.dashboard.next_then')" icon="mdi-format-list-checks" data-immo-card="then">
             <ul class="immo-dash__todo">
-                <li v-for="x in todo" :key="x.key">
-                    <router-link :to="x.to" class="immo-dash__row">
-                        <v-icon :icon="x.icon" :color="x.level >= 3 ? 'error' : (x.level === 2 ? 'warning' : undefined)" size="small" />
-                        <span class="immo-dash__row-text">{{ t(`immo.dashboard.todo_${x.key}`, { n: x.n, sum: x.sum_text }) }}</span>
-                        <v-chip size="x-small" variant="tonal" :color="x.level >= 3 ? 'error' : (x.level === 2 ? 'warning' : undefined)">{{ x.n }}</v-chip>
+                <li v-for="x in then" :key="x.key">
+                    <router-link :to="meta(x).to" class="immo-dash__row immo-dash__row--then">
+                        <v-icon :icon="meta(x).icon" :color="x.level >= 3 ? 'error' : (x.level === 2 ? 'warning' : 'primary')" />
+                        <span class="immo-dash__row-text">{{ title(x) }}</span>
+                        <v-icon icon="mdi-chevron-right" class="immo-dash__muted" />
                     </router-link>
                 </li>
             </ul>
-            <template v-if="steps.length">
-                <h3 class="immo-dash__sub">{{ t('immo.dashboard.steps') }}</h3>
-                <ul class="immo-dash__list">
-                    <li v-for="s in steps" :key="s.step_instance_id">
-                        <router-link :to="{ name: 'immo-process', params: { id: String(s.process_id) } }" class="immo-dash__row">
-                            <v-icon :icon="s.overdue_days > 0 ? 'mdi-alert-circle-outline' : 'mdi-checkbox-blank-circle-outline'" :color="s.overdue_days > 0 ? 'error' : undefined" size="small" />
-                            <span class="immo-dash__row-text">{{ s.step_name }} <small class="immo-dash__muted">· {{ s.process_name }}</small></span>
-                            <span class="immo-dash__row-date">{{ formatDate(s.due_on) }}</span>
-                        </router-link>
-                    </li>
-                </ul>
-            </template>
         </section-card>
 
         <div class="immo-dash__grid">
-            <section-card v-for="c in cards" :key="c.key" :title="t(`immo.dashboard.card_${c.key}`)" :icon="c.icon" :data-immo-card="c.key" :class="`immo-dash__card immo-dash__card--l${c.level}`">
+            <section-card v-for="c in cards.filter(x => !x.empty && !x.missing && x.key !== 'tariff')" :key="c.key" :title="t(`immo.dashboard.card_${c.key}`)" :icon="c.icon" :data-immo-card="c.key" :class="`immo-dash__card immo-dash__card--l${c.level}`">
                 <template #actions><v-btn variant="text" size="small" :to="c.to">{{ t(`immo.dashboard.go_${c.key}`) }}</v-btn></template>
                 <div v-if="c.missing" class="immo-dash__empty"><v-icon icon="mdi-timer-sand" /><p>{{ t('immo.dashboard.not_available') }}</p></div>
                 <div v-else-if="c.empty" class="immo-dash__empty"><v-icon icon="mdi-check-circle-outline" /><p>{{ t(`immo.dashboard.empty_${c.empty_key || c.key}`) }}</p></div>
@@ -117,29 +118,24 @@ const quick = computed(() => [
     { key: 'process', icon: 'mdi-sitemap-outline', enabled: !!store.entityInfo('processes_immo'), go: () => router.push({ name: 'immo-processes', query: { tab: 'start' } }) },
 ])
 
-// ───────── Heute zu tun: eine Zeile je Arbeitsbereich, nach Dringlichkeit ─────────
-const reminders = computed(() => data.reminders?.reminders || [])
-const own_sources = ['clarifications_open', 'recommendations_open', 'charges_overdue']  // erscheinen schon in eigenen Zeilen/Karten
-const rem_counts = computed(() => {
-    const own = reminders.value.filter(r => !own_sources.includes(r.source))
-    return { overdue: own.filter(r => r.state === 'overdue').length, due: own.filter(r => r.state === 'due').length }
-})
-const todo = computed(() => {
-    const out = []
-    const add = (key, n, level, icon, to, sum_text = '') => { if (n > 0) out.push({ key, n, level, icon, to, sum_text }) }
-    add('overdue_steps', data.today?.overdue || (data.today?.items || []).filter(s => s.overdue_days > 0).length, 3, 'mdi-alert-circle-outline', { name: 'immo-processes', query: { tab: 'today' } })
-    add('overdue_deadlines', rem_counts.value.overdue, 3, 'mdi-bell-alert-outline', { name: 'immo-reminders' })
-    const dun = data.dunning?.items || []
-    add('dunning', dun.filter(d => !(d.blocked || []).length).length || dun.length, 3, 'mdi-email-alert-outline', { name: 'immo-money-dunning' }, formatMoney(dun.reduce((s, d) => s + Number(d.total || d.open || 0), 0)))
-    add('bank', data.inbox?.count, 2, 'mdi-bank-transfer-in', { name: 'immo-money-bank' }, String(data.inbox?.safe || 0))
-    add('steps', (data.today?.items || []).length, 2, 'mdi-checkbox-marked-circle-outline', { name: 'immo-processes', query: { tab: 'today' } })
-    add('due_deadlines', rem_counts.value.due, 2, 'mdi-bell-outline', { name: 'immo-reminders' })
-    add('extractions', data.extractions?.total, 2, 'mdi-robot-outline', { name: 'immo-documents' })
-    add('readings', reminders.value.filter(r => /reading|ablesung/i.test(r.source || '')).length, 2, 'mdi-counter', { name: 'immo-meters' })
-    add('clarifications', (data.clarifications?.clarifications || []).length, 1, 'mdi-help-circle-outline', { name: 'immo-clarifications' })
-    return out.sort((a, b) => b.level - a.level)
-})
-const steps = computed(() => (data.today?.items || []).slice().sort((a, b) => (b.overdue_days || 0) - (a.overdue_days || 0)).slice(0, 5))
+// ───────── Als Nächstes: die Liste kommt fertig geordnet aus der Datenbank; hier stehen nur Symbol und Ziel je Art ─────────
+const next_meta = {
+    overdue_deadlines: { icon: 'mdi-bell-alert-outline', go: 'deadlines', to: { name: 'immo-reminders' } },
+    due_deadlines: { icon: 'mdi-bell-outline', go: 'deadlines', to: { name: 'immo-reminders' } },
+    overdue_steps: { icon: 'mdi-alert-circle-outline', go: 'steps', to: { name: 'immo-processes', query: { tab: 'today' } } },
+    steps: { icon: 'mdi-checkbox-marked-circle-outline', go: 'steps', to: { name: 'immo-processes', query: { tab: 'today' } } },
+    dunning: { icon: 'mdi-email-alert-outline', go: 'dunning', to: { name: 'immo-money-dunning' } },
+    bank: { icon: 'mdi-bank-transfer-in', go: 'bank', to: { name: 'immo-money-bank' } },
+    extractions: { icon: 'mdi-file-check-outline', go: 'extractions', to: { name: 'immo-documents' } },
+    readings: { icon: 'mdi-counter', go: 'readings', to: { name: 'immo-meters' } },
+    clarifications_blocking: { icon: 'mdi-help-circle-outline', go: 'clarifications', to: { name: 'immo-clarifications' } },
+    clarifications: { icon: 'mdi-help-circle-outline', go: 'clarifications', to: { name: 'immo-clarifications' } },
+}
+const meta = (x) => next_meta[x.key]
+const title = (x) => t(`immo.dashboard.next_t_${x.key}`, { n: x.n, sum: x.sum != null ? formatMoney(x.sum) : '' }, Number(x.n))
+const todo = computed(() => (data.next?.items || []).filter(x => next_meta[x.key] && has(next_meta[x.key].to.name)))
+const next = computed(() => todo.value[0] || null)
+const then = computed(() => todo.value.slice(1, 5))
 
 // ───────── Karten ─────────
 const cards = computed(() => {
@@ -219,6 +215,19 @@ watch(() => store.owner_id, load)
 .immo-dash__list, .immo-dash__todo { list-style: none; padding: 0; margin: 0; }
 .immo-dash__row { display: flex; align-items: center; gap: var(--oserp-gap); padding: var(--oserp-gap-sm) var(--oserp-gap-xs); color: inherit; text-decoration: none; border-bottom: 1px solid var(--oserp-border-soft); min-height: 44px; }
 .immo-dash__row:hover { background: var(--oserp-primary-faint); }
+.immo-dash__row--then { min-height: 52px; font-size: 1.05rem; font-weight: 600; }
+.immo-dash__next { display: flex; align-items: center; flex-wrap: wrap; gap: var(--oserp-gap-lg); padding: var(--oserp-gap-xl, 28px); border-radius: var(--oserp-radius-lg, 16px); background: var(--oserp-primary-soft); border-left: 8px solid var(--oserp-primary); }
+.immo-dash__next--l3 { border-left-color: rgb(var(--v-theme-error)); }
+.immo-dash__next--l2 { border-left-color: rgb(var(--v-theme-warning)); }
+.immo-dash__next--done { border-left-color: rgb(var(--v-theme-success)); }
+.immo-dash__next-icon { font-size: 56px; color: var(--oserp-primary-strong); }
+.immo-dash__next--l3 .immo-dash__next-icon { color: rgb(var(--v-theme-error)); }
+.immo-dash__next--done .immo-dash__next-icon { color: rgb(var(--v-theme-success)); }
+.immo-dash__next-body { flex: 1 1 320px; min-width: 0; }
+.immo-dash__next-label { margin: 0; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.85rem; color: var(--oserp-primary-strong); }
+.immo-dash__next-title { margin: var(--oserp-gap-xs) 0; font-size: 1.6rem; line-height: 1.25; font-weight: 700; }
+.immo-dash__next-detail { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.immo-dash__next-btn { flex: 0 0 auto; }
 .immo-dash__row-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .immo-dash__row-date { color: var(--oserp-text-muted); font-size: 0.85em; white-space: nowrap; }
 .immo-dash__muted { color: var(--oserp-text-muted); }

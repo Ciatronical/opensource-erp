@@ -71,7 +71,7 @@
 
         <v-dialog v-model="term_open" max-width="560" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.loan.new_term') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.loan.new_term') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="term_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <p class="u4-small u4-muted">{{ t('immo.finance.loan.new_term_hint') }}</p>
                     <div class="u4-fields">

@@ -31,7 +31,7 @@ SetCompressor /SOLID lzma
 !define PS_ARGS  '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\oserp-native.ps1"'
 !define PS_HIDE  '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$INSTDIR\oserp-native.ps1"'
 
-Name "${APP}"
+Name "${APP} ${VERSION}"
 OutFile "${OUTFILE}"
 RequestExecutionLevel admin
 ShowInstDetails show
@@ -153,11 +153,11 @@ Section "OpensourceERP" SecMain
   CreateShortcut "$SMPROGRAMS\${APP}\Deinstallieren.lnk"    "$INSTDIR\Deinstallieren.exe"
 SectionEnd
 
-Section "PDF-Druck (LaTeX, etwa 1,5 GB)" SecLatex
+Section "PDF-Druck (LaTeX)" SecLatex
   ; Nur eine Auswahl — ausgewertet im Abschnitt "Einrichten"
 SectionEnd
 
-Section /o "Zugriff aus dem Netzwerk erlauben" SecLan
+Section /o "Netzwerkzugriff" SecLan
   ; Nur eine Auswahl — ausgewertet im Abschnitt "Einrichten"
 SectionEnd
 
@@ -181,7 +181,7 @@ Section "-Einrichten" SecRun
 SectionEnd
 
 LangString DESC_SecMain  ${LANG_GERMAN} "OpensourceERP mit eigener PostgreSQL-Datenbank und Apache-Webserver."
-LangString DESC_SecLatex ${LANG_GERMAN} "Wird für Angebote, Rechnungen und Briefe als PDF gebraucht. Lässt sich später über $\"OpensourceERP einrichten$\" nachholen."
+LangString DESC_SecLatex ${LANG_GERMAN} "Wird für Angebote, Rechnungen und Briefe als PDF gebraucht (etwa 1,5 GB). Lässt sich später über $\"OpensourceERP einrichten$\" nachholen."
 LangString DESC_SecLan   ${LANG_GERMAN} "Andere Rechner im Netzwerk dürfen OpensourceERP im Browser öffnen (Firewall-Regel für private Netze und Domänen). Ohne Haken ist es nur an diesem Rechner erreichbar."
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}  $(DESC_SecMain)

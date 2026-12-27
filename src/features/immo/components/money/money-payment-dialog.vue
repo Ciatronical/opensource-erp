@@ -7,7 +7,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="860" scrollable :fullscreen="display.smAndDown.value" @update:model-value="$emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title class="immo-money-pd__title">{{ t('immo.money.assign.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center immo-money-pd__title">{{ t('immo.money.assign.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="$emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <div v-if="tx" class="immo-money-pd__tx">
                     <strong><money-amount :value="tx.amount" /></strong>

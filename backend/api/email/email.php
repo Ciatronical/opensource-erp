@@ -7,10 +7,14 @@ require_once __DIR__.'/rules.php';
 require_once __DIR__.'/../portal/lib/customer_link.php';
 
 /**
- * RuntimeException in ApiError umwandeln (für saubere JSON-Responses)
+ * RuntimeException in ApiError umwandeln (für saubere JSON-Responses).
+ * account_id wählt das Postfach (emailAccountUse): 0 = Standardpostfach des Mitarbeiters,
+ * -1 = Hauptpostfach der Firma, sonst eine weitere E-Mail-Adresse. Das E-Mail-Programm
+ * schickt sie immer mit; ohne Angabe (andere Masken) gilt das Hauptpostfach der Firma.
  */
 function _emailApiCall(callable $fn, array $data): void {
     try {
+        emailAccountUse(isset($data['account_id']) ? (int)$data['account_id'] : EMAIL_ACCOUNT_COMPANY);
         $fn($data);
     } catch (ApiError $e) {
         throw $e; // ApiError wird von api.call.php abgefangen
@@ -118,17 +122,19 @@ function searchCvEmails($data) {
 }
 
 /**
- * E-Mails abrufen (gefiltert nach Adressen eines Kunden/Lieferanten)
+ * E-Mails abrufen (gefiltert nach Adressen eines Kunden/Lieferanten) — für die
+ * Kontakthistorie. Durchsucht werden Posteingang und Gesendet-Ordner aller Postfächer
+ * des E-Mail-Programms (_emailEachAccount). Jede Zeile nennt ihr Postfach:
+ * account_id (0 = das eigene, zum Öffnen an getEmail weitergeben) und account (Adresse).
  *
- * Parameter:
- *   email_addresses: Array von E-Mail-Adressen
- *   folder: IMAP-Ordner (Standard: INBOX)
- *   page: Seitennummer (Standard: 1)
- *   limit: Anzahl pro Seite (Standard: 50)
+ * @param string[] $data['email_addresses'] Adressen des Kunden/Lieferanten
+ * @param int      $data['page'] Seitennummer (Standard: 1)
+ * @param int      $data['limit'] Anzahl pro Seite (Standard: 50)
+ * @testdata {"email_addresses": ["kunde@example.org"], "page": 1, "limit": 50}
  */
 function getEmails($data) {
     _emailApiCall(function($data) {
-        $addresses = $data['email_addresses'] ?? [];
+        $addresses = array_values(array_filter(array_map('trim', (array)($data['email_addresses'] ?? []))));
         $page = max(1, (int)($data['page'] ?? 1));
         $limit = min(100, max(10, (int)($data['limit'] ?? 50)));
 
@@ -137,9 +143,7 @@ function getEmails($data) {
             return;
         }
 
-        $imap = _createImapClient();
-
-        try {
+        $perAccount = _emailEachAccount(function (ImapClient $imap, array $account) use ($addresses) {
             // Ordner durchsuchen: INBOX + Sent
             $folders = ['INBOX'];
             $sentFolder = $imap->findSentFolder();
@@ -147,8 +151,7 @@ function getEmails($data) {
                 $folders[] = $sentFolder;
             }
 
-            $allEmails = [];
-
+            $found = [];
             foreach ($folders as $folder) {
                 try {
                     $imap->selectFolder($folder);
@@ -158,9 +161,6 @@ function getEmails($data) {
 
                 $folderUids = [];
                 foreach ($addresses as $addr) {
-                    $addr = trim($addr);
-                    if (empty($addr)) continue;
-
                     $fromUids = $imap->search('FROM "' . $addr . '"');
                     $toUids = $imap->search('TO "' . $addr . '"');
                     $folderUids = array_merge($folderUids, $fromUids, $toUids);
@@ -168,35 +168,36 @@ function getEmails($data) {
 
                 $folderUids = array_unique($folderUids);
                 if (!empty($folderUids)) {
-                    $headers = $imap->fetchList($folderUids);
-                    foreach ($headers as $header) {
+                    foreach ($imap->fetchList($folderUids) as $header) {
                         $header['folder'] = $folder;
-                        $allEmails[] = $header;
+                        $header['account_id'] = (int)$account['id'];
+                        $header['account'] = $account['address'];
+                        $found[] = $header;
                     }
                 }
             }
+            return $found;
+        });
+        $allEmails = array_merge([], ...array_values($perAccount));
 
-            // Nach Datum sortieren (neueste zuerst)
-            usort($allEmails, function($a, $b) {
-                return strtotime($b['date'] ?? '0') - strtotime($a['date'] ?? '0');
-            });
+        // Nach Datum sortieren (neueste zuerst)
+        usort($allEmails, function($a, $b) {
+            return strtotime($b['date'] ?? '0') - strtotime($a['date'] ?? '0');
+        });
 
-            $total = count($allEmails);
-            $pages = (int)ceil($total / $limit);
+        $total = count($allEmails);
+        $pages = (int)ceil($total / $limit);
 
-            // Pagination
-            $offset = ($page - 1) * $limit;
-            $emails = array_slice($allEmails, $offset, $limit);
+        // Pagination
+        $offset = ($page - 1) * $limit;
+        $emails = array_slice($allEmails, $offset, $limit);
 
-            resultInfo(true, '', [
-                'emails' => $emails,
-                'total' => $total,
-                'page' => $page,
-                'pages' => $pages,
-            ]);
-        } finally {
-            $imap->disconnect();
-        }
+        resultInfo(true, '', [
+            'emails' => $emails,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+        ]);
     }, $data);
 }
 
@@ -353,28 +354,271 @@ function getEmail($data) {
 }
 
 /**
- * Angaben für den Verfassen-Dialog: Absender, Signatur des Mitarbeiters
- * (sonst die der Firma) und ob die KI Entwürfe schreiben kann
+ * SQL-Ausdruck: Postfächer, die das E-Mail-Programm anbietet, als JSON-Liste
+ * [{id, kind, name, address}]:
+ *
+ * - Hat der Mitarbeiter ein eigenes Postfach (Benutzereinstellungen → Mein Postfach:
+ *   eigener Benutzername und eigenes Passwort), steht es zuerst (id 0, kind own),
+ *   danach das Hauptpostfach der Firma (id EMAIL_ACCOUNT_COMPANY, kind company).
+ * - Sonst ist das Hauptpostfach der Firma das Standardpostfach (id 0, kind company).
+ * - Dann alle weiteren E-Mail-Adressen der Firma (beleg_quellen, EMAIL_EXTRA_MAILBOX,
+ *   kind extra) — außer denen, die schon oben stehen.
+ *
+ * name ist die Bezeichnung aus der Konfiguration (email_account_name bzw. der Name
+ * der weiteren Adresse), beim eigenen Postfach leer. Fehlt die Tabelle beleg_quellen
+ * noch, entfallen die weiteren Adressen.
+ */
+function _emailAccountsSql($db): string {
+    $extraAddress = "coalesce(nullif(q.config->>'email', ''), q.config->>'username', '')";
+    $extras = existingTables($db, ['beleg_quellen'])
+        ? "coalesce((SELECT jsonb_agg(jsonb_build_object('id', q.id, 'kind', 'extra', 'name', q.name, 'address', $extraAddress) ORDER BY q.id)
+                       FROM beleg_quellen q
+                      WHERE " . EMAIL_EXTRA_MAILBOX . "
+                        AND lower($extraAddress) NOT IN (lower(f.company_address), lower(coalesce(f.own_address, '')))), '[]'::jsonb)"
+        : "'[]'::jsonb";
+    return "(WITH own AS (SELECT jsonb_object_agg(c.key, nullif(trim(c.value), '')) AS v
+                           FROM employee_config_oserp c
+                          WHERE c.employee_id = nullif(current_setting('oserp.employee_id', true), '')::integer
+                            AND c.key IN ('email_address', 'email_username', 'email_password')),
+                  company AS (SELECT jsonb_object_agg(d.key, nullif(trim(d.value), '')) AS v
+                                FROM defaults_oserp d
+                               WHERE d.key IN ('email_address', 'email_username', 'email_password', 'email_imap_host', 'email_account_name')),
+                  f AS (SELECT coalesce(own.v->>'email_username', '') <> '' AND coalesce(own.v->>'email_password', '') <> '' AS personal,
+                               coalesce(own.v->>'email_address', own.v->>'email_username') AS own_address,
+                               coalesce(own.v->>'email_username', '') AS own_username,
+                               coalesce(company.v->>'email_address', company.v->>'email_username', '') AS company_address,
+                               coalesce(company.v->>'email_username', '') AS company_username,
+                               coalesce(company.v->>'email_account_name', '') AS company_name,
+                               coalesce(company.v->>'email_imap_host', '') <> '' AND coalesce(company.v->>'email_username', '') <> ''
+                                   AND coalesce(company.v->>'email_password', '') <> '' AS company_ready
+                          FROM own, company)
+             SELECT CASE WHEN f.personal
+                         THEN jsonb_build_array(jsonb_build_object('id', 0, 'kind', 'own', 'name', '', 'address', f.own_address))
+                              || CASE WHEN f.company_ready AND lower(f.company_username) <> lower(f.own_username)
+                                      THEN jsonb_build_array(jsonb_build_object('id', " . EMAIL_ACCOUNT_COMPANY . ", 'kind', 'company',
+                                                                                'name', f.company_name, 'address', f.company_address))
+                                      ELSE '[]'::jsonb END
+                         ELSE jsonb_build_array(jsonb_build_object('id', 0, 'kind', 'company', 'name', f.company_name,
+                                                                   'address', coalesce(f.own_address, f.company_address)))
+                    END || $extras
+               FROM f)";
+}
+
+/**
+ * Eine Aufgabe in jedem Postfach des E-Mail-Programms ausführen: im eigenen des
+ * Mitarbeiters, im Hauptpostfach der Firma und in den weiteren E-Mail-Adressen. So
+ * sehen Kontakthistorie und Infoleiste die Post aller Postfächer.
+ *
+ * Das Hauptpostfach der Firma zählt wie bisher: Ist es gestört, scheitert der Aufruf;
+ * ist es nicht eingerichtet, ebenfalls — außer es gibt andere Postfächer. Jedes andere
+ * gestörte Postfach wird protokolliert und übersprungen.
+ *
+ * @param callable $fn function(ImapClient $imap, array $account): mixed — $account = {id, address, name}
+ * @return array Ergebnis von $fn je Postfach-ID
+ */
+function _emailEachAccount(callable $fn): array {
+    $db = DbhCompany::begin();
+    $row = $db->getOne("SELECT " . _emailAccountsSql($db) . " AS accounts");
+    $accounts = json_decode($row['accounts'] ?? '[]', true) ?: [['id' => 0, 'kind' => 'company', 'name' => '', 'address' => '']];
+    $results = [];
+    $before = emailAccountUse();
+    try {
+        foreach ($accounts as $account) {
+            $id = (int)$account['id'];
+            emailAccountUse($id);
+            try {
+                $imap = _createImapClient();
+                try {
+                    $results[$id] = $fn($imap, $account);
+                } finally {
+                    $imap->disconnect();
+                }
+            } catch (\Throwable $e) {
+                if (($account['kind'] ?? '') === 'company') {
+                    if ($e instanceof ApiError && $e->getId() === 'EMAIL_NOT_CONFIGURED' && count($accounts) > 1) continue;
+                    throw $e;
+                }
+                error_log('[EMAIL] Postfach ' . $account['address'] . ' übersprungen: ' . $e->getMessage());
+            }
+        }
+    } finally {
+        emailAccountUse($before);
+    }
+    return $results;
+}
+
+/**
+ * Postfächer des E-Mail-Programms (Aufbau siehe _emailAccountsSql): das eigene des
+ * Mitarbeiters, das Hauptpostfach der Firma und alle weiteren E-Mail-Adressen der
+ * Firma (Firmenkonfiguration → E-Mail → Weitere E-Mail-Adressen)
+ *
+ * @testdata {}
+ */
+function getEmailAccounts($data) {
+    $db = DbhCompany::begin();
+    $row = $db->getOne("SELECT " . _emailAccountsSql($db) . " AS accounts");
+    resultInfo(true, '', ['accounts' => json_decode($row['accounts'] ?? '[]', true) ?: []]);
+}
+
+/**
+ * Ungelesene Nachrichten im Posteingang je Postfach — für den Umschalter im
+ * E-Mail-Programm. Ein nicht erreichbares Postfach liefert null statt einer Zahl.
+ *
+ * @param int[] $data['account_ids'] Postfächer (0 = Standardpostfach, -1 = Hauptpostfach der Firma)
+ * @testdata {"account_ids": [0]}
+ */
+function getEmailAccountCounts($data) {
+    $counts = [];
+    $before = emailAccountUse();
+    foreach (array_slice(array_unique(array_map('intval', (array)($data['account_ids'] ?? []))), 0, 20) as $id) {
+        try {
+            emailAccountUse($id);
+            $imap = _createImapClient();
+            $counts[$id] = $imap->status('INBOX')['unseen'];
+            $imap->disconnect();
+        } catch (\Throwable $e) {
+            $counts[$id] = null;
+        }
+    }
+    emailAccountUse($before);
+    resultInfo(true, '', ['counts' => (object)$counts]);
+}
+
+/**
+ * Eigenes Postfach des angemeldeten Mitarbeiters (Benutzereinstellungen → Mein
+ * Postfach). Das Passwort kommt nie zurück, nur ob eines hinterlegt ist. Dazu das
+ * Hauptpostfach der Firma, in dem er ohne eigenes Postfach arbeitet.
+ *
+ * @testdata {}
+ */
+function getOwnMailbox($data) {
+    $row = DbhCompany::begin()->getOne(
+        "SELECT coalesce((SELECT jsonb_object_agg(c.key, c.value) FROM employee_config_oserp c
+                           WHERE c.employee_id = me.id AND c.key = ANY(CAST(:keys AS text[])) AND c.key <> 'email_password'), '{}'::jsonb) AS mailbox,
+                EXISTS (SELECT 1 FROM employee_config_oserp c
+                         WHERE c.employee_id = me.id AND c.key = 'email_password' AND coalesce(c.value, '') <> '') AS has_password,
+                jsonb_build_object(
+                    'address', coalesce((SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_address'),
+                                        (SELECT nullif(trim(value), '') FROM defaults_oserp WHERE key = 'email_username'), ''),
+                    'name', coalesce((SELECT trim(value) FROM defaults_oserp WHERE key = 'email_account_name'), '')) AS company
+           FROM (SELECT nullif(current_setting('oserp.employee_id', true), '')::integer AS id) me",
+        [':keys' => '{' . implode(',', EMAIL_OWN_MAILBOX_KEYS) . '}']
+    );
+    resultInfo(true, '', [
+        'mailbox' => (object)(json_decode($row['mailbox'] ?? '{}', true) ?: []),
+        'has_password' => in_array((string)($row['has_password'] ?? ''), ['1', 't', 'true'], true),
+        'company' => json_decode($row['company'] ?? '{}', true) ?: [],
+    ]);
+}
+
+/**
+ * Eigenes Postfach des angemeldeten Mitarbeiters prüfen und speichern. Geprüft wird
+ * die Anmeldung am Posteingang und, wenn ein Postausgang angegeben ist, auch dort.
+ * Klappt die Prüfung nicht, wird nichts gespeichert (ok = false, part = imap | smtp).
+ * Ein leeres Passwort lässt das gespeicherte stehen; es wird verschlüsselt abgelegt.
+ *
+ * @param string $data['email_address']         E-Mail-Adresse
+ * @param string $data['email_username']        Benutzername (leer = die Adresse)
+ * @param string $data['password']              Passwort (Klartext, optional)
+ * @param string $data['email_imap_host']       Posteingangsserver
+ * @param int    $data['email_imap_port']
+ * @param string $data['email_imap_encryption'] ssl | starttls | none
+ * @param string $data['email_smtp_host']       Postausgangsserver (leer = der der Firma)
+ * @param int    $data['email_smtp_port']
+ * @param string $data['email_smtp_encryption'] ssl | starttls | none
+ * @param bool   $data['skip_test']             ohne Prüfung speichern
+ * @testdata {"email_address": "ich@example.com", "password": "geheim", "email_imap_host": "imap.example.com", "email_imap_port": 993, "email_imap_encryption": "ssl", "email_smtp_host": "smtp.example.com", "email_smtp_port": 465, "email_smtp_encryption": "ssl"}
+ */
+function saveOwnMailbox($data) {
+    $encryption = fn($value) => in_array($value, ['ssl', 'starttls', 'none'], true) ? $value : 'ssl';
+    $address = strtolower(trim((string)($data['email_address'] ?? '')));
+    if (!filter_var($address, FILTER_VALIDATE_EMAIL)) { resultInfo(false, 'VALIDATION_ERROR', 'E-Mail-Adresse ist ungültig'); return; }
+    $values = [
+        'email_address'         => $address,
+        'email_username'        => trim((string)($data['email_username'] ?? '')) ?: $address,
+        'email_imap_host'       => trim((string)($data['email_imap_host'] ?? '')),
+        'email_imap_port'       => (string)(intval($data['email_imap_port'] ?? 0) ?: 993),
+        'email_imap_encryption' => $encryption($data['email_imap_encryption'] ?? ''),
+        'email_smtp_host'       => trim((string)($data['email_smtp_host'] ?? '')),
+        'email_smtp_port'       => (string)(intval($data['email_smtp_port'] ?? 0) ?: 465),
+        'email_smtp_encryption' => $encryption($data['email_smtp_encryption'] ?? ''),
+    ];
+    if ($values['email_imap_host'] === '') { resultInfo(false, 'VALIDATION_ERROR', 'Posteingangsserver fehlt'); return; }
+
+    $db = DbhCompany::begin();
+    $stored = $db->getOne(
+        "SELECT me.id, (SELECT c.value FROM employee_config_oserp c WHERE c.employee_id = me.id AND c.key = 'email_password') AS password
+           FROM (SELECT nullif(current_setting('oserp.employee_id', true), '')::integer AS id) me"
+    );
+    if (empty($stored['id'])) { resultInfo(false, 'EMAIL_NO_EMPLOYEE', 'Kein Mitarbeiter zur Anmeldung gefunden'); return; }
+    $password = (string)($data['password'] ?? '');
+    if ($password !== '') $values['email_password'] = 'enc:' . secretEncrypt($password);
+    else $password = emailPasswordPlain($stored['password'] ?? '');
+    if ($password === '') { resultInfo(false, 'VALIDATION_ERROR', 'Passwort fehlt'); return; }
+
+    if (!in_array((string)($data['skip_test'] ?? ''), ['1', 't', 'true'], true)) {
+        try {
+            $imap = new ImapClient($values['email_imap_host'], (int)$values['email_imap_port'], $values['email_imap_encryption'], $values['email_username'], $password);
+            $imap->connect();
+            $imap->disconnect();
+        } catch (\Throwable $e) {
+            resultInfo(true, '', ['ok' => false, 'part' => 'imap', 'message' => $e->getMessage()]);
+            return;
+        }
+        if ($values['email_smtp_host'] !== '') {
+            try {
+                (new SmtpClient($values['email_smtp_host'], (int)$values['email_smtp_port'], $values['email_smtp_encryption'], $values['email_username'], $password))->testConnection();
+            } catch (\Throwable $e) {
+                resultInfo(true, '', ['ok' => false, 'part' => 'smtp', 'message' => 'Postausgang (SMTP): ' . $e->getMessage()]);
+                return;
+            }
+        }
+    }
+
+    // Ein leerer Postausgang bleibt leer gespeichert: Dann gilt der der Firma (_getEmailConfig)
+    $db->execute(
+        "INSERT INTO employee_config_oserp (employee_id, key, value, itime)
+         SELECT CAST(:eid AS integer), e.key, e.value, now() FROM jsonb_each_text(CAST(:values AS jsonb)) e
+         ON CONFLICT (employee_id, key) DO UPDATE SET value = EXCLUDED.value, mtime = now()",
+        [':eid' => $stored['id'], ':values' => json_encode($values)]
+    );
+    resultInfo(true, 'Gespeichert', ['ok' => true]);
+}
+
+/**
+ * Eigenes Postfach des angemeldeten Mitarbeiters entfernen — er arbeitet dann wieder
+ * im Hauptpostfach der Firma. Die E-Mails im Postfach bleiben unberührt.
+ *
+ * @testdata {}
+ */
+function deleteOwnMailbox($data) {
+    DbhCompany::begin()->execute(
+        "DELETE FROM employee_config_oserp
+          WHERE employee_id = nullif(current_setting('oserp.employee_id', true), '')::integer
+            AND key = ANY(CAST(:keys AS text[]))",
+        [':keys' => '{' . implode(',', EMAIL_OWN_MAILBOX_KEYS) . '}']
+    );
+    resultInfo(true, 'Entfernt');
+}
+
+/**
+ * Angaben für den Verfassen-Dialog: Absender, Signatur mit eingesetzten
+ * Firmenangaben, ob die KI Entwürfe schreiben kann, und die Postfächer, von denen
+ * gesendet werden kann (accounts wie getEmailAccounts; from_address = das eigene)
  *
  * @testdata {}
  */
 function getComposeContext($data) {
-    $row = DbhCompany::begin()->getOne(
+    $db = DbhCompany::begin();
+    $row = $db->getOne(
         "WITH me AS (SELECT nullif(current_setting('oserp.employee_id', true), '')::integer AS id),
-              own AS (SELECT c.key, c.value FROM employee_config_oserp c, me
-                       WHERE c.employee_id = me.id AND c.key IN ('email_address', 'email_username', 'email_signature')),
-              company AS (SELECT key, value FROM defaults_oserp
-                           WHERE key IN ('email_address', 'email_username', 'email_signature', 'anthropic_api_key', 'ai_external_enabled'))
+              company AS (SELECT key, value FROM defaults_oserp WHERE key IN ('anthropic_api_key', 'ai_external_enabled')),
+              accounts AS (SELECT " . _emailAccountsSql($db) . " AS list)
          SELECT jsonb_build_object(
-                    'from_address', coalesce(
-                        (SELECT nullif(trim(value), '') FROM own WHERE key = 'email_address'),
-                        (SELECT nullif(trim(value), '') FROM company WHERE key = 'email_address'),
-                        (SELECT nullif(trim(value), '') FROM own WHERE key = 'email_username'),
-                        (SELECT nullif(trim(value), '') FROM company WHERE key = 'email_username'), ''),
+                    'accounts', (SELECT list FROM accounts),
+                    'from_address', (SELECT list->0->>'address' FROM accounts),
                     'from_name', coalesce((SELECT e.name FROM employee e, me WHERE e.id = me.id), ''),
-                    'signature', coalesce(
-                        (SELECT value FROM own WHERE key = 'email_signature'),
-                        (SELECT value FROM company WHERE key = 'email_signature'), ''),
+                    'signature', email_signature(NULL::integer, NULL)->>'html',
                     'ai_available',
                         coalesce((SELECT trim(value) <> '' FROM company WHERE key = 'anthropic_api_key'), false)
                         AND coalesce((SELECT lower(trim(value)) IN ('1', 'true', 't') FROM company WHERE key = 'ai_external_enabled'), true)
@@ -384,26 +628,67 @@ function getComposeContext($data) {
 }
 
 /**
- * Signatur des angemeldeten Mitarbeiters speichern (HTML). Leer = keine eigene
- * Signatur; es gilt dann wieder die der Firma (defaults_oserp.email_signature).
+ * Signatur des angemeldeten Mitarbeiters: Vorlage, fertige Signatur mit Impressum
+ * und welche Firmenangaben noch fehlen (email_signature, crm-Upstall)
+ *
+ * @param string $data['template'] Vorschau dieser Vorlage statt der gespeicherten (optional, leer = Standardvorlage)
+ * @testdata {"template": "<p>{{name}}</p><p>{{impressum}}</p>"}
+ */
+function getEmailSignature($data) {
+    $row = DbhCompany::begin()->getOne(
+        "SELECT email_signature(NULL::integer, CAST(:template AS text)) AS signature",
+        // Leerzeichen statt leer: ein leerer Text käme als NULL an und hieße „die gespeicherte“
+        [':template' => isset($data['template']) ? (string)$data['template'] . ' ' : null]
+    );
+    resultInfo(true, '', json_decode($row['signature'] ?? '{}', true));
+}
+
+/**
+ * Signatur des angemeldeten Mitarbeiters speichern (HTML mit Platzhaltern). Leer =
+ * keine eigene Signatur; es gilt dann wieder die der Firma bzw. die Standardvorlage.
  *
  * @param string $data['signature'] Signatur als HTML
- * @testdata {"signature": "<p>Mit freundlichen Grüßen<br>Max Mustermann</p>"}
+ * @testdata {"signature": "<p>Viele Grüße<br>{{name}}</p><p>{{impressum}}</p>"}
  */
 function saveEmailSignature($data) {
     $row = DbhCompany::begin()->getOne(
-        "INSERT INTO employee_config_oserp (employee_id, key, value)
-         SELECT nullif(current_setting('oserp.employee_id', true), '')::integer, 'email_signature', :signature
-          WHERE nullif(current_setting('oserp.employee_id', true), '') IS NOT NULL
-         ON CONFLICT (employee_id, key) DO UPDATE SET value = EXCLUDED.value, mtime = now()
-         RETURNING value",
+        "WITH saved AS (
+             INSERT INTO employee_config_oserp (employee_id, key, value)
+             SELECT nullif(current_setting('oserp.employee_id', true), '')::integer, 'email_signature', :signature
+              WHERE nullif(current_setting('oserp.employee_id', true), '') IS NOT NULL
+             ON CONFLICT (employee_id, key) DO UPDATE SET value = EXCLUDED.value, mtime = now()
+             RETURNING value
+         )
+         SELECT email_signature(NULL::integer, coalesce(value, '')) AS signature FROM saved",
         [':signature' => (string)($data['signature'] ?? '')]
     );
     if (!$row) {
         resultInfo(false, 'EMAIL_NO_EMPLOYEE', 'Kein Mitarbeiter zur Anmeldung gefunden');
         return;
     }
-    resultInfo(true, '', ['signature' => $row['value']]);
+    resultInfo(true, '', json_decode($row['signature'], true));
+}
+
+/**
+ * Firmenangaben für das Impressum speichern (gelten für alle Mitarbeiter) und die
+ * Signatur damit zurückgeben. Nur übergebene Angaben werden geändert.
+ *
+ * @param array  $data['values']   {telefon, website, geschaeftsfuehrer, register}
+ * @param string $data['template'] gerade bearbeitete Vorlage für die Vorschau (optional)
+ * @testdata {"values": {"telefon": "033435 12345", "geschaeftsfuehrer": "Max Mustermann", "register": "Amtsgericht Musterstadt, HRB 12345"}}
+ */
+function saveEmailImprint($data) {
+    $db = DbhCompany::begin();
+    $db->execute(
+        "INSERT INTO defaults_oserp (key, value)
+         SELECT k.key, trim(v.value)
+           FROM json_each_text(CAST(:values AS json)) v
+           JOIN (VALUES ('telefon', 'company_phone'), ('website', 'company_homepage'),
+                        ('geschaeftsfuehrer', 'company_ceo'), ('register', 'company_register')) AS k(name, key) ON k.name = v.key
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, mtime = now()",
+        [':values' => json_encode((object)($data['values'] ?? []), JSON_UNESCAPED_UNICODE)]
+    );
+    getEmailSignature($data);
 }
 
 /**
@@ -736,8 +1021,8 @@ function applyEmailRules($data) {
 
 /**
  * Spamfilter laufen lassen: neue Nachrichten im Posteingang beurteilen und Spam
- * verschieben; außerdem aus dem Spamordner lernen (was dort mit einem anderen
- * Mailprogramm abgelegt wurde).
+ * verschieben; außerdem lernen, was der Benutzer mit einem anderen Mailprogramm
+ * in den Spamordner gelegt hat.
  *
  * Der Dienst oserp-email-eingang erledigt das sofort beim Eintreffen; der Client
  * ruft diese Funktion zusätzlich nach dem Laden des Posteingangs — damit geht es
@@ -770,6 +1055,38 @@ function checkSpam($data) {
             }
 
             resultInfo(true, '', ['moved' => $moved, 'learned' => $learned, 'junk_folder' => $junk]);
+        } finally {
+            $imap->disconnect();
+        }
+    }, $data);
+}
+
+/**
+ * Spamordner neu prüfen und Erwünschtes in den Posteingang zurückholen. Arbeitet in
+ * Häppchen: Die Oberfläche ruft die Funktion auf, bis remaining 0 ist oder stopped
+ * kommt, und zählt so den Fortschritt.
+ *
+ * @param int $data['days'] Nachrichten der letzten n Tage (Vorgabe 30, höchstens 90)
+ * @param int $data['elapsed'] Sekunden seit dem ersten Aufruf dieses Laufs (Vorgabe 0)
+ * @testdata {"days": 30, "elapsed": 0}
+ */
+function recheckSpam($data) {
+    _emailApiCall(function($data) {
+        @set_time_limit(180);
+        $days = min(90, max(1, (int)($data['days'] ?? 30)));
+        $minutes = (int)ceil(max(0, (int)($data['elapsed'] ?? 0)) / 60) + 1;
+
+        $imap = _createImapClient();
+        try {
+            $junk = $imap->findSpecialFolder('junk');
+            if (!$junk) {
+                resultInfo(true, '', ['checked' => 0, 'remaining' => 0, 'stopped' => false, 'restored' => []]);
+                return;
+            }
+            $imap->selectFolder($junk);
+            $uids = $imap->search('SINCE "' . date('d-M-Y', strtotime('-' . $days . ' days')) . '"');
+            rsort($uids, SORT_NUMERIC);
+            resultInfo(true, '', emailSpamRecheck(DbhCompany::begin()->getPDO(), $imap, array_slice($uids, 0, 300), $minutes));
         } finally {
             $imap->disconnect();
         }
@@ -835,6 +1152,8 @@ function saveSpamSettings($data) {
  *   customer_id: Kunde (optional) – für {{portal_link}} in Betreff und Text, den
  *                 persönlichen Link ins Kundenportal; fehlt er, gilt der Kunde
  *                 zur Adresse des einzigen Empfängers
+ *   signature_included: true = die Signatur steht schon im Text (Verfassen-Dialog);
+ *                 sonst wird sie mit dem Impressum angehängt
  */
 function sendEmail($data) {
     _emailApiCall(function($data) {
@@ -873,6 +1192,13 @@ function sendEmail($data) {
             $subject  = portalLinkFill($db, (string)$subject, $kunde);
             $bodyHtml = portalLinkFill($db, (string)$bodyHtml, $kunde);
             $bodyText = portalLinkFill($db, (string)$bodyText, $kunde);
+        }
+
+        // Signatur mit Impressum unter jede E-Mail, die sie nicht schon enthält
+        if (empty($data['signature_included'])) {
+            $bodyHtml = (string)$bodyHtml;
+            $bodyText = (string)$bodyText;
+            emailAppendSignature($bodyHtml, $bodyText, (int)($data['employee_id'] ?? 0) ?: null);
         }
 
         // Fallback: Text aus HTML generieren
@@ -926,75 +1252,80 @@ function sendEmail($data) {
 }
 
 /**
- * IMAP-Ordnerliste abrufen
- */
-/**
- * Neue ungelesene E-Mails seit einem bestimmten Datum abrufen (leichtgewichtig fuer Info Bar)
+ * Neue ungelesene E-Mails seit einem bestimmten Datum abrufen (leichtgewichtig für die
+ * Infoleiste) — aus allen Postfächern des E-Mail-Programms (_emailEachAccount). Jede
+ * Zeile nennt ihr Postfach: account_id (0 = das eigene) und account (Adresse).
  *
- * Parameter:
- *   since_date: Datum im Format "YYYY-MM-DD"
- *   folder: IMAP-Ordner (Standard: INBOX)
- *   limit: Max. Anzahl (Standard: 20)
+ * @param string $data['since_date'] Datum im Format "YYYY-MM-DD"
+ * @param string $data['folder'] IMAP-Ordner (Standard: INBOX)
+ * @param int    $data['limit'] Max. Anzahl (Standard: 20)
+ * @testdata {"since_date": "2026-01-01", "folder": "INBOX", "limit": 20}
  */
 function getNewEmails($data) {
     _emailApiCall(function($data) {
         $sinceDate = $data['since_date'] ?? date('Y-m-d');
         $folder = $data['folder'] ?? 'INBOX';
         $limit = min(50, max(1, (int)($data['limit'] ?? 20)));
+        $imapDate = date('d-M-Y', strtotime($sinceDate));
 
-        $imap = _createImapClient();
-
-        try {
+        $total = 0;
+        $perAccount = _emailEachAccount(function (ImapClient $imap, array $account) use ($folder, $imapDate, $limit, &$total) {
             $imap->selectFolder($folder);
-
-            $imapDate = date('d-M-Y', strtotime($sinceDate));
             $uids = $imap->search('UNSEEN SINCE "' . $imapDate . '"');
-
             rsort($uids, SORT_NUMERIC);
-            $total = count($uids);
+            $total += count($uids);
             $pageUids = array_slice($uids, 0, $limit);
 
-            $emails = [];
+            $found = [];
             if (!empty($pageUids)) {
                 $headers = $imap->fetchList($pageUids);
                 foreach ($pageUids as $uid) {
-                    if (isset($headers[$uid])) {
-                        $emails[] = $headers[$uid];
-                    }
+                    if (!isset($headers[$uid])) continue;
+                    $found[] = $headers[$uid] + ['account_id' => (int)$account['id'], 'account' => $account['address']];
                 }
             }
-
-            // Kunden/Lieferanten per Email-Adresse matchen
-            if (!empty($emails)) {
-                $db = DbhCompany::begin();
-                foreach ($emails as &$email) {
-                    $fromAddr = strtolower(trim($email['from'] ?? ''));
-                    if (empty($fromAddr)) continue;
-                    $cv = $db->getOne(
-                        "SELECT id, 'C' AS src FROM customer WHERE LOWER(email) = :email
-                         UNION ALL
-                         SELECT id, 'V' AS src FROM vendor WHERE LOWER(email) = :email
-                         LIMIT 1",
-                        [':email' => $fromAddr]
-                    );
-                    if ($cv) {
-                        $email['customer_id'] = (int)$cv['id'];
-                        $email['cv_src'] = $cv['src'];
-                    }
-                }
-                unset($email);
-            }
-
-            resultInfo(true, '', [
-                'emails' => $emails,
-                'total' => $total,
-            ]);
-        } finally {
-            $imap->disconnect();
+            return $found;
+        });
+        $emails = array_merge([], ...array_values($perAccount));
+        if (count($perAccount) > 1) {
+            // Mehrere Postfächer: die neuesten zuerst, zusammen höchstens $limit
+            usort($emails, fn($a, $b) => strtotime($b['date'] ?? '0') - strtotime($a['date'] ?? '0'));
+            $emails = array_slice($emails, 0, $limit);
         }
+
+        // Kunden/Lieferanten per Email-Adresse matchen
+        if (!empty($emails)) {
+            $db = DbhCompany::begin();
+            foreach ($emails as &$email) {
+                $fromAddr = strtolower(trim($email['from'] ?? ''));
+                if (empty($fromAddr)) continue;
+                $cv = $db->getOne(
+                    "SELECT id, 'C' AS src FROM customer WHERE LOWER(email) = :email
+                     UNION ALL
+                     SELECT id, 'V' AS src FROM vendor WHERE LOWER(email) = :email
+                     LIMIT 1",
+                    [':email' => $fromAddr]
+                );
+                if ($cv) {
+                    $email['customer_id'] = (int)$cv['id'];
+                    $email['cv_src'] = $cv['src'];
+                }
+            }
+            unset($email);
+        }
+
+        resultInfo(true, '', [
+            'emails' => $emails,
+            'total' => $total,
+        ]);
     }, $data);
 }
 
+/**
+ * IMAP-Ordnerliste des gewählten Postfachs mit Zählern (ungelesen/gesamt)
+ *
+ * @testdata {}
+ */
 function getEmailFolders($data) {
     _emailApiCall(function($data) {
         $imap = _createImapClient();

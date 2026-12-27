@@ -263,6 +263,23 @@ dass der Versand ohne Browser weiterlaeuft.
 
 Nur ein Mandant: `--client <id>`. Details in `docs/features/rundschreiben.md`.
 
+### Shop (Veröffentlichung, Zahlungsabgleich, Marktplätze)
+
+`install.sh` trägt beide Zeilen im Schritt `cron` in `/etc/cron.d/oserp` ein. Sie
+durchlaufen alle Mandanten mit aktiver Shop-Erweiterung:
+
+```
+*/5 * * * * www-data cd /home/work/opensource-erp && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1
+17 * * * * www-data cd /home/work/opensource-erp && php tools/shop-publish.php --all-clients --quiet --reconcile-payments >> backend/log/shop-publish.log 2>&1
+```
+
+Der Benutzer muss der von PHP-FPM sein (hier `www-data`), weil Cron und „Jetzt
+ausführen“ dieselben Dateien in `backend/tmp/` schreiben. Offene Aufträge für
+eBay und Kleinanzeigen gehen damit ohne weiteres Zutun hinaus; vor dem
+Einrichten die Auftragsliste prüfen. Testkopien einer Firmen-Datenbank werden
+übersprungen, wenn dort `background_services_disabled = 1` oder
+`shop_job_autorun = 0` steht. Details in `dev/shop-betrieb.md`.
+
 ### WhatsApp-Erinnerungen (Termine + HU)
 
 Automatischer Versand von WhatsApp-Erinnerungen an Kunden. Das Script durchlauft alle Mandanten und versendet:
@@ -351,6 +368,40 @@ Danach in **Firmenkonfiguration → Shop → Kleinanzeigen-Dienst** einschalten
 Verkaufskanäle das Kleinanzeigen-Konto hinterlegen und die Anmelde-IDs
 aus dem eigenen Browser übernehmen (der Dienst meldet sich nicht selbst an).
 Ausführlich: `backend/services/kleinanzeigen/README.md`.
+
+## 4a-2. Office-Dokumente im Dateimanager bearbeiten (optional)
+
+Word-, Excel- und PowerPoint-Dateien (auch OpenDocument) lassen sich direkt im
+Dateimanager bearbeiten — im Tab „Dokumente" bei Kunden und Lieferanten und bei
+den Fahrzeug-Dateien. Den Editor liefert Collabora Online, derselbe wie in
+OpenCloud und Nextcloud. Mehrere Benutzer können gleichzeitig am selben Dokument
+arbeiten.
+
+Einrichten (einmalig, installiert Collabora und hängt es hinter den Apache):
+
+```bash
+sudo ./install/collabora-setup.sh                 # Name aus dem Zertifikat
+sudo ./install/collabora-setup.sh erp.example.de  # oder Name angeben
+sudo ./install/collabora-setup.sh erp.example.de 192.168.1.10  # weitere Adressen
+```
+
+Der Editor nimmt Dateien nur von den genannten Adressen an. Wird OpensourceERP
+auch unter einem zweiten Namen oder einer IP-Adresse aufgerufen, alle Adressen
+angeben — das Skript kann beliebig oft erneut laufen.
+
+In OpensourceERP ist nichts einzustellen: sobald der Editor antwortet, öffnet ein
+Doppelklick auf ein Office-Dokument den Editor, und unter dem Dateimanager stehen
+Knöpfe für neue Dokumente. Ohne Editor bleibt der Dateimanager wie bisher.
+Abweichende Adressen (Editor auf einem anderen Rechner) und die Dateitypen für
+neue Dokumente stehen in der Firmenkonfiguration unter „Dateimanager".
+
+Neue Dokumente entstehen aus den leeren Vorlagen in
+`backend/templates-default/office/` (A4, Deutsch).
+
+Technik: `backend/api/lib/office.php` (Ablauf, Zugriffsschlüssel),
+`backend/webhook/wopi.php` (hier holt und speichert der Editor die Dateien).
+Die Zugriffsschlüssel werden mit einem Zufallsgeheimnis signiert, das beim
+ersten Öffnen in `backend/data/.office-wopi.key` angelegt wird.
 
 ## 4b. SSE-Server (Echtzeit-Benachrichtigungen)
 

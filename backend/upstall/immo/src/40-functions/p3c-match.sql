@@ -264,7 +264,7 @@ BEGIN
             status_code = CASE WHEN payment_suggestions_immo.status_code IN ('rejected', 'accepted') THEN payment_suggestions_immo.status_code ELSE 'open' END
         RETURNING id INTO v_sug;
         v_res := v_res || jsonb_build_object('suggestion_id', v_sug, 'contract_id', x.contract_id, 'method', x.method, 'confidence', v_conf, 'flags', to_jsonb(v_flags),
-                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
+                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'place', immo_short_contract(x.contract_id), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
     END LOOP;
     -- Reihenfolge nach dem endgültigen Vertrauen (Aufschläge für Betrag und Verfahren eingerechnet), nicht nach der Kandidatensuche
     SELECT COALESCE(jsonb_agg(e ORDER BY (e ->> 'confidence')::numeric DESC, (e ->> 'contract_id')::integer), '[]'::jsonb) INTO v_res FROM jsonb_array_elements(v_res) e;
@@ -422,7 +422,7 @@ BEGIN
         v_amt := immo_p3_num(e, 'amount');
         IF v_amt IS NULL OR v_amt <= 0 THEN PERFORM immo_raise('amount_invalid', 'Der Betrag je Zeile muss größer 0 sein', jsonb_build_object('charge_id', ch.id)); END IF;
         IF v_amt > ch.gross_amount - COALESCE(ch.allocated_amount, 0) + 0.005 THEN
-            PERFORM immo_raise('amount_exceeds_open', 'Der Betrag übersteigt den offenen Betrag der Sollstellung', jsonb_build_object('charge_id', ch.id, 'open', ch.gross_amount - COALESCE(ch.allocated_amount, 0), 'amount', v_amt));
+            PERFORM immo_raise('amount_exceeds_open', 'Der Betrag ist höher als der offene Betrag der Forderung', jsonb_build_object('charge_id', ch.id, 'open', ch.gross_amount - COALESCE(ch.allocated_amount, 0), 'amount', v_amt));
         END IF;
         v_sum := v_sum + v_amt;
         v_lines := v_lines || jsonb_build_object('charge_id', ch.id, 'kind', ch.charge_kind_code, 'amount', v_amt, 'open_before', ch.gross_amount - COALESCE(ch.allocated_amount, 0),
@@ -432,10 +432,10 @@ BEGIN
             'allocation_kind', CASE WHEN ch.charge_kind_code IN ('deposit', 'deposit_refund') THEN 'deposit' WHEN ch.charge_kind_code IN ('dunning_fee', 'late_interest') THEN 'fee' ELSE 'charge' END,
             'pl_category_code', ch.pl_category_code, 'period_from', ch.period_from, 'period_to', ch.period_to, 'due_date', ch.due_date, 'tax_year', ch.tax_year, 'designated', true);
     END LOOP;
-    IF v_sum > p_amount + 0.005 THEN PERFORM immo_raise('plan_sum', 'Die gewählten Beträge übersteigen den Umsatz', jsonb_build_object('lines', v_sum, 'amount', p_amount)); END IF;
+    IF v_sum > p_amount + 0.005 THEN PERFORM immo_raise('plan_sum', 'Die gewählten Beträge sind zusammen höher als der Umsatz', jsonb_build_object('lines', v_sum, 'amount', p_amount)); END IF;
     v_left := p_amount - v_sum;
     IF v_left > 0.005 THEN
-        IF p_remainder = 'refuse' THEN PERFORM immo_raise('overpayment', 'Ein Rest bleibt und die Restbehandlung lehnt ab', jsonb_build_object('remainder', v_left)); END IF;
+        IF p_remainder = 'refuse' THEN PERFORM immo_raise('overpayment', 'Es bleibt ein Rest; bitte festlegen, was damit geschehen soll', jsonb_build_object('remainder', v_left)); END IF;
         v_role := CASE WHEN p_remainder = 'open' THEN 'transit' ELSE 'tenant_credit' END;
         v_cr := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', v_role, 'on', p_on, 'contract_id', c.id));
         v_lines := v_lines || jsonb_build_object('charge_id', NULL, 'kind', v_role, 'amount', v_left, 'chart_id', NULLIF(v_cr ->> 'chart_id', '')::integer, 'net', v_left, 'tax', 0,

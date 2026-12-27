@@ -24,7 +24,7 @@
             "obsolete": "已淘汰 / 不再使用",
             "partnumberHint": "留空则自动分配下一个空闲编号",
             "stockable": "可入库",
-            "stockableHint": "仅对可入库的物料跟踪库存",
+            "stockableHint": "标记有自有库存的商品。发生库存过账时会自动启用。",
             "rop": "补货点",
             "ropHint": "留空 = 不监控",
             "defaultWarehouse": "默认仓库",

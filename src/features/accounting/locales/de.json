@@ -585,7 +585,7 @@
             "cash": "Ist-Versteuerung",
             "accrualHint": "Maßgeblich ist das Rechnungsdatum.",
             "cashHint": "Maßgeblich ist der Zahlungseingang. Teilzahlungen werden anteilig auf die Steueranteile der Rechnung verteilt.",
-            "methodOverride": "Abweichend von der Mandantenvorgabe ({method}) — nur zum Vergleich, nicht zur Abgabe.",
+            "methodOverride": "Abweichend von der Firmenvorgabe ({method}) — nur zum Vergleich, nicht zur Abgabe.",
             "showEmpty": "Leere Kennzahlen anzeigen",
             "clickHint": "Kennzahl anklicken zeigt die Buchungen dahinter",
             "taxOf": "Steuer {tax}",

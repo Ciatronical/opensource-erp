@@ -9,6 +9,8 @@
       mode     'auto' (Standard: create/edit nach id) | 'change' (zum Stichtag ändern)
       effective_on  Vorbelegung des Stichtags im Modus change
       hide     Spalten, die nicht gezeigt werden (z. B. die Verweisspalte einer Unterliste)
+      primary  Spalten, die vorn stehen (in dieser Reihenfolge); alles andere liegt eingeklappt unter „Weitere Angaben“.
+               Ohne Angabe entscheidet das Formular selbst.
     Events:
       saved(result)   Antwort von entitySave/entityChangeFrom
       cancel
@@ -48,8 +50,8 @@
                     />
                 </v-col>
             </v-row>
-            <details v-if="extra_columns.length" class="immo-form__advanced" :open="!!errors.extra">
-                <summary>{{ t('immo.form.advanced') }}</summary>
+            <details v-if="extra_columns.length" class="immo-form__advanced" :open="extra_columns.some(c => errors[c.name])">
+                <summary>{{ t('immo.form.advanced') }} ({{ extra_columns.length }})</summary>
                 <immo-field
                     v-for="c in extra_columns"
                     :key="c.name"
@@ -63,8 +65,8 @@
             </details>
             <div class="immo-form__actions">
                 <v-spacer />
-                <v-btn variant="text" @click="emit('cancel')">{{ t('immo.cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" type="submit" :loading="saving" :disabled="!can_save">
+                <v-btn variant="text" size="large" @click="emit('cancel')">{{ t('immo.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" type="submit" :loading="saving" :disabled="!can_save">
                     {{ is_change ? t('immo.change_from.apply') : t('immo.save') }}
                 </v-btn>
             </div>
@@ -87,6 +89,7 @@ const props = defineProps({
     mode: { type: String, default: 'auto' },
     effective_on: { type: String, default: '' },
     hide: { type: Array, default: () => [] },
+    primary: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['saved', 'cancel', 'dirty'])
 const { t } = useI18n()
@@ -106,6 +109,7 @@ const labels = reactive({})
 const errors = reactive({})
 const version = ref(null)
 const effective_on_value = ref(props.effective_on || '')
+const needed = ref([])
 
 const is_new = computed(() => props.id === null || props.id === '' || props.id === undefined)
 const is_change = computed(() => props.mode === 'change' && !is_new.value)
@@ -124,9 +128,52 @@ const visible_columns = computed(() => {
     return [...cols.filter(c => c.required), ...cols.filter(c => !c.required)]
 })
 
-// Kundenerweiterungen (JSON) sind für Fortgeschrittene: eingeklappt unter „Weitere Angaben“
-const shown_columns = computed(() => visible_columns.value.filter(c => c.name !== 'extra'))
-const extra_columns = computed(() => visible_columns.value.filter(c => c.name === 'extra'))
+// Nicht überladen: gezeigt wird, was man braucht – Pflichtfelder, ausgefüllte Felder und die ersten Alltagsfelder.
+// Technik (JSON, Verweise auf interne Vorgänge, Kataloge mit Vorgabe, Sortierung …) liegt eingeklappt unter „Weitere Angaben“.
+const TECH = ['extra', 'sort', 'position_no', 'external_ref', 'language', 'country', 'currency', 'valid_to', 'anonymized_on', 'restricted_on', 'source_code']
+const MAX_OPTIONAL = 6
+const filled = c => { const v = original.value[c.name]; return v !== null && v !== undefined && v !== '' && v !== false }
+const technical = c => c.kind === 'json' || c.readonly || TECH.includes(c.name) || /(_unsure|_ref)$/.test(c.name) || (c.kind === 'reference' && !props.defaults?.[c.name]) || (/_code$/.test(c.name))
+const split_columns = computed(() => {
+    const shown = []
+    const extra = []
+    let optional = 0
+    if (props.primary.length) {
+        // feste Auswahl: genau diese Felder vorn, dazu Pflichtfelder, die beim Öffnen leer waren, und Felder mit Fehler
+        const by_name = Object.fromEntries(visible_columns.value.map(c => [c.name, c]))
+        for (const n of props.primary) if (by_name[n]) shown.push(by_name[n])
+        for (const c of visible_columns.value) {
+            if (props.primary.includes(c.name)) continue
+            if (errors[c.name] || needed.value.includes(c.name)) shown.push(c)
+            else extra.push(c)
+        }
+        return { shown, extra }
+    }
+    for (const c of visible_columns.value) {
+        if (DERIVED[props.entity]?.[c.name]) { extra.push(c); continue }
+        if (c.required || errors[c.name] || (!is_new.value && filled(c) && !c.readonly)) { shown.push(c); continue }
+        if (technical(c) || optional >= MAX_OPTIONAL) { extra.push(c); continue }
+        optional++
+        shown.push(c)
+    }
+    return { shown, extra }
+})
+const shown_columns = computed(() => split_columns.value.shown)
+const extra_columns = computed(() => split_columns.value.extra)
+
+// Abgeleitete Felder tippt niemand doppelt: der volle Name entsteht aus Vor- und Nachname
+const DERIVED = {
+    party_names_immo: { name: v => [v.first_name, v.last_name].map(x => String(x || '').trim()).filter(Boolean).join(' ') },
+}
+const filledNow = name => String(values[name] ?? '').trim() !== ''
+function applyDerived() {
+    const rules = DERIVED[props.entity]
+    if (!rules) return
+    for (const k of Object.keys(rules)) {
+        const v = rules[k](values)
+        if (v) values[k] = v
+    }
+}
 
 const wide = c => ['longtext', 'json', 'list'].includes(c.kind)
 const field_disabled = c => c.readonly || (!is_new.value && c.is_key && !is_change.value) || (is_change.value && c.is_key)
@@ -148,6 +195,7 @@ async function load() {
             const today = new Date().toISOString().slice(0, 10)
             for (const c of m.meta.columns) {
                 if (c.default_today) values[c.name] = today
+                else if (c.default !== null && c.default !== undefined && c.default !== '' && !/[()]/.test(String(c.default))) values[c.name] = c.kind === 'boolean' ? String(c.default) === 'true' : (['integer', 'number', 'money', 'percent'].includes(c.kind) && Number.isFinite(Number(c.default)) ? Number(c.default) : c.default)
             }
             Object.assign(values, props.defaults)
             original.value = {}
@@ -158,6 +206,7 @@ async function load() {
             version.value = rec.version
             original.value = JSON.parse(JSON.stringify(rec.values || {}))
         }
+        needed.value = m.meta.columns.filter(c => c.required && c.kind !== 'boolean' && (values[c.name] === null || values[c.name] === undefined || values[c.name] === '')).map(c => c.name)
     } catch (e) {
         load_error.value = e
     } finally {
@@ -204,6 +253,7 @@ async function save() {
     form_error.value = ''
     conflict.value = false
     for (const k of Object.keys(errors)) delete errors[k]
+    applyDerived()
     if (!clientValidate()) return
     saving.value = true
     try {
@@ -251,6 +301,6 @@ watch(() => [props.entity, props.id, props.mode], load, { immediate: true })
 
 <style scoped>
 .immo-form__advanced { margin-top: var(--oserp-gap-lg); }
-.immo-form__advanced summary { cursor: pointer; color: var(--oserp-text-muted); margin-bottom: var(--oserp-gap-sm); }
+.immo-form__advanced summary { cursor: pointer; min-height: 40px; color: var(--oserp-primary); font-weight: 600; margin-bottom: var(--oserp-gap-sm); }
 .immo-form__actions { display: flex; gap: var(--oserp-gap-sm); margin-top: var(--oserp-gap-lg); }
 </style>

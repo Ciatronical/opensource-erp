@@ -7,7 +7,6 @@
             "money_accounts": "/eiendom/penger/leiekontoer",
             "money_dunning": "/eiendom/penger/purringer",
             "money_outlook": "/eiendom/penger/utsikter",
-            "money_owner": "/eiendom/penger/eier",
             "money_close": "/eiendom/penger/avslutning",
             "money_account": "/eiendom/penger/leiekonto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Leiekontoer",
                 "dunning": "Purringer",
                 "outlook": "Utsikter",
-                "owner": "Eier",
                 "close": "Avslutning"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Plassert mer enn avtalt",
                 "overdue_payment": "Depositumsavdrag forfalt",
                 "no_separate_account": "Ingen atskilt depositumskonto"
-            },
-            "owner": {
-                "calc": "Beregn",
-                "calculated": "Oppgjøret er beregnet.",
-                "closing": "Utgående saldo",
-                "cost": "Kostnader",
-                "fee": "Forvaltningshonorar",
-                "fee_basis": "Beregningsgrunnlag",
-                "fee_calc": "Beregn honorar",
-                "fee_contract": "Forvaltningsavtale",
-                "fee_gross": "Brutto",
-                "fee_hint": "Honoraret følger den registrerte forvaltningsavtalen.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Ingen honorarregel er registrert for denne eieren.",
-                "fee_rate": "Sats",
-                "fee_tax": "Merverdiavgift",
-                "fee_title": "Forvaltningshonorar",
-                "hint": "Oppgjøret oppsummerer inntekter, kostnader og honorar for en periode.",
-                "income": "Inntekter",
-                "none": "Ingen eieroppgjør ennå.",
-                "opening": "Inngående saldo",
-                "payout": "Utbetaling",
-                "statement": "Eieroppgjør",
-                "subtitle": "Oppgjør og honorar for eieren.",
-                "title": "Eieroppgjør",
-                "set_final": "Lås",
-                "set_sent": "Merk som sendt",
-                "set_paid": "Merk som utbetalt",
-                "final_title": "Låse oppgjøret?",
-                "final_text": "Et låst oppgjør endres ikke lenger (GoBD). Kontroller periode og beløp før du fortsetter."
             },
             "page_of": "{from}–{to} av {total}",
             "picker": {

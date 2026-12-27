@@ -56,7 +56,7 @@
 
         <v-dialog v-model="confirm_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.close.confirm_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.close.confirm_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm_open = false" /></v-card-title>
                 <v-card-text>{{ t('immo.money.close.confirm_text', { from: formatDate(from), to: formatDate(to) }) }}</v-card-text>
                 <v-card-actions>
                     <v-spacer />
@@ -68,7 +68,7 @@
 
         <v-dialog v-model="reopen_open" max-width="500">
             <v-card>
-                <v-card-title>{{ t('immo.money.close.reopen') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.close.reopen') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="reopen_open = false" /></v-card-title>
                 <v-card-text>
                     <v-textarea v-model="reopen_reason" rows="2" auto-grow :label="t('immo.money.reason')" :hint="t('immo.money.close.reason_hint')" persistent-hint autofocus />
                 </v-card-text>

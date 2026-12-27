@@ -19,7 +19,7 @@
         </v-table>
         <v-dialog v-model="dlg" max-width="480">
             <v-card>
-                <v-card-title>{{ form.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ form.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dlg = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="form.name" :label="t('immo.settings.name')" />
                     <v-text-field v-model="form.pattern" :label="t('immo.settings.pattern')" :hint="t('immo.settings.pattern_hint')" persistent-hint />

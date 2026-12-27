@@ -107,3 +107,25 @@ function deletePrinter($data) {
 
     resultInfo(true, '');
 }
+
+/**
+ * Listet die am Server eingerichteten Drucker (CUPS-Warteschlangen) auf
+ *
+ * Für die Auswahl beim Anlegen eines Druckers und den Hinweis, wenn ein
+ * eingetragener Drucker am Server fehlt. available ist false, wenn sich die
+ * Liste nicht ermitteln lässt — dann ist kein Drucker als fehlend zu werten.
+ *
+ * @param array $data (keine Parameter benötigt)
+ * @testdata {}
+ */
+function getPrinterQueues($data) {
+    exec('timeout 5 lpstat -e 2>/dev/null', $output, $exitCode);
+
+    $queues = array_values(array_filter(array_map('trim', $output)));
+    natcasesort($queues);
+
+    resultInfo(true, '', [
+        'available' => $exitCode === 0,
+        'queues'    => array_values($queues)
+    ]);
+}

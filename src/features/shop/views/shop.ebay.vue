@@ -22,6 +22,17 @@
     <NavbarView />
     <v-container fluid>
         <page-header :title="t('ShopView.ebay.title')" :subtitle="untertitel" :back-to="{ name: 'shop-overview' }">
+            <!-- Name des Kanals führt zu seinen Einstellungen -->
+            <template v-if="board && darfKanaele" #subtitle>
+                <router-link
+                    :to="{ name: 'shop-channels', query: { channel: kanalId } }"
+                    :title="t('ShopView.channelConfig.settings', { name: kanal.name || t('ShopView.ebay.title') })"
+                    class="kanal-link"
+                >
+                    {{ untertitel }}
+                    <v-icon size="x-small" icon="mdi-cog-outline" />
+                </router-link>
+            </template>
             <template v-if="board">
                 <v-chip v-if="kanal.connected" size="small" color="success" variant="flat" prepend-icon="mdi-link-variant">
                     {{ kanal.account || t('ShopView.ebay.connected') }}
@@ -46,6 +57,10 @@
                 <v-btn v-if="board && kanal.connected" variant="tonal" color="primary" size="small" prepend-icon="mdi-sync" :loading="gleichtAb" @click="abgleichen">
                     {{ t('ShopView.ebay.syncNow') }}
                 </v-btn>
+                <!-- Andere Rechte, anderes Konto oder abgelaufener Zugang: Anmeldung wiederholen -->
+                <v-btn v-if="board && kanal.connected && darfKanaele" variant="text" size="small" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden()">
+                    {{ t('ShopView.ebay.setup.reconnect') }}
+                </v-btn>
                 <v-btn variant="text" size="small" prepend-icon="mdi-open-in-new" :href="sellerHub" target="_blank" rel="noopener">
                     {{ t('ShopView.ebay.sellerHub') }}
                 </v-btn>
@@ -61,7 +76,7 @@
         <!-- Noch kein eBay-Kanal -->
         <section-card v-if="geladen && !board" :title="t('ShopView.ebay.setup.noChannelTitle')" icon="mdi-shopping-outline">
             <p class="text-body-2 mb-3">{{ t('ShopView.ebay.setup.noChannelText') }}</p>
-            <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'shop-channels' }">{{ t('ShopView.ebay.setup.createChannel') }}</v-btn>
+            <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'shop-channels', query: { new: 'ebay' } }">{{ t('ShopView.ebay.setup.createChannel') }}</v-btn>
         </section-card>
 
         <template v-if="board">
@@ -69,14 +84,12 @@
             <v-alert v-if="!kanal.connected" type="info" variant="tonal" class="mb-3" icon="mdi-link-variant">
                 <div class="font-weight-medium">{{ t('ShopView.ebay.setup.connectTitle') }}</div>
                 <div class="text-body-2">{{ t('ShopView.ebay.setup.connectText') }}</div>
-                <div v-if="acceptUrl" class="text-body-2 mt-2 d-flex align-center flex-wrap ga-2">
-                    {{ t('ShopView.ebay.setup.acceptUrl') }}
-                    <code class="url">{{ acceptUrl }}</code>
-                    <v-btn size="x-small" variant="tonal" prepend-icon="mdi-content-copy" @click="kopieren(acceptUrl)">{{ t('ShopView.ebay.setup.copy') }}</v-btn>
+                <div v-if="!acceptUrl" class="text-body-2 mt-2 d-flex align-center flex-wrap ga-2">
+                    <span class="text-warning">{{ t('ShopView.ebay.setup.publicHostMissing') }}</span>
+                    <v-btn v-if="darfKanaele" size="x-small" variant="tonal" prepend-icon="mdi-cog-outline" :to="{ name: 'client-defaults', query: { tab: 'shop', focus: 'ebay_public_host' } }">{{ t('ShopView.ebay.setup.enterPublicHost') }}</v-btn>
                 </div>
-                <div v-else class="text-body-2 mt-2 text-warning">{{ t('ShopView.ebay.setup.publicHostMissing') }}</div>
                 <div class="mt-3 d-flex flex-wrap ga-2">
-                    <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden">{{ t('ShopView.ebay.setup.connect') }}</v-btn>
+                    <v-btn v-if="darfKanaele" color="primary" variant="flat" prepend-icon="mdi-login" :loading="verbindet" @click="verbinden()">{{ t('ShopView.ebay.setup.connect') }}</v-btn>
                     <v-btn v-if="darfKanaele" variant="text" :to="{ name: 'shop-channels', query: { channel: kanalId } }">{{ t('ShopView.ebay.setup.settings') }}</v-btn>
                     <v-btn variant="text" href="https://developer.ebay.com/my/keys" target="_blank" rel="noopener" prepend-icon="mdi-open-in-new">{{ t('ShopView.ebay.setup.developerKeys') }}</v-btn>
                 </div>
@@ -158,6 +171,7 @@
                         :key="bestellung.id"
                         :ref="el => (karten[i] = el)"
                         :order="bestellung"
+                        :order-url="ebayBestellung(bestellung.ebay_order_id)"
                         :busy="entscheidet === bestellung.id"
                         class="mb-3"
                         @entscheiden="wahl => entscheiden(bestellung, wahl, i)"
@@ -353,7 +367,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
@@ -363,6 +377,7 @@ import EbayReviewCard from '@/features/shop/components/ebay-review.card.vue'
 import EbayListingsSection from '@/features/shop/components/ebay-listings.section.vue'
 import EbayPageDialog from '@/features/shop/components/ebay-page.dialog.vue'
 import { useShop } from '@/features/shop/composables/useShop.js'
+import { useEbayConnect, ebayAnmeldungAbholen, ebayKanalAusZustand } from '@/features/shop/composables/useEbayConnect.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { entityRoute } from '@/core/constants/routes.js'
 import { formatNumber } from '@/core/utils/numberFormat.js'
@@ -391,7 +406,6 @@ const reiter = ref(route.query.tab ? String(route.query.tab) : 'review')
 const fehler = ref('')
 const gleichtAb = ref(false)
 const holt = ref(false)
-const verbindet = ref(false)
 const uebernimmt = ref(false)
 const entscheidet = ref(0)
 const nimmtAuf = ref(false)
@@ -426,7 +440,8 @@ const letzterAbruf = computed(() => (kanal.value.last_check
 const zahl = (w, stellen = 2) => formatNumber(w ?? 0, locale.value, stellen)
 const geld = w => `${formatNumber(w ?? 0, locale.value, 2)} €`
 const zeit = w => (w ? new Date(String(w).replace(' ', 'T') + (/[Z+]/.test(String(w).slice(10)) ? '' : 'Z')).toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' }) : '')
-const ebayBestellung = id => `https://www.ebay.de/sh/ord/details?orderid=${encodeURIComponent(id)}`
+/** Bestellung im Seller Hub — bei einem Sandbox-Kanal in der Sandbox */
+const ebayBestellung = id => `https://www.${kanal.value.environment === 'sandbox' ? 'sandbox.' : ''}ebay.de/sh/ord/details?orderid=${encodeURIComponent(id)}`
 
 const kennzahlen = computed(() => {
     const c = zahlen.value
@@ -652,38 +667,15 @@ async function anbieten(ids) {
 }
 
 // ── Mit eBay verbinden ──
-let erwarteterZustand = ''
-let popup = null
+const { verbindet, verbinden, abschliessen } = useEbayConnect({
+    channelId: () => kanalId.value,
+    onConnected: nachVerbinden,
+    onError: text => { fehler.value = text },
+    onCancelled: () => toasts.warning(t('ShopView.ebay.setup.connectCancelled')),
+})
 
-async function verbinden() {
-    verbindet.value = true
-    const antwort = await shop.fetchEbayConnectUrl(kanalId.value)
-    if (!antwort?.url) {
-        verbindet.value = false
-        fehler.value = shop.error.value
-        return
-    }
-    erwarteterZustand = new URL(antwort.url).searchParams.get('state') || ''
-    popup = window.open(antwort.url, 'oserp-ebay-oauth', 'width=520,height=760')
-    if (!popup) {
-        // Popup blockiert: im selben Fenster, der Rücksprung legt den Code in localStorage
-        window.location.href = antwort.url
-    }
-}
-
-async function anmeldungAbschliessen(nachricht) {
-    verbindet.value = false
-    if (nachricht.error || !nachricht.code) {
-        toasts.warning(t('ShopView.ebay.setup.connectCancelled'))
-        return
-    }
-    verbindet.value = true
-    const ergebnis = await shop.finishEbayConnect(kanalId.value, nachricht.code, nachricht.state)
-    verbindet.value = false
-    if (!ergebnis) {
-        fehler.value = shop.error.value
-        return
-    }
+async function nachVerbinden(ergebnis, kanal) {
+    kanalId.value = kanal
     toasts.success(t('ShopView.ebay.setup.connectedAs', { konto: ergebnis.account || '—' }))
     await laden()
     // Gleich die Angebote lesen — das ist der erste Schritt nach dem Verbinden
@@ -700,43 +692,19 @@ async function anmeldungAbschliessen(nachricht) {
     }
 }
 
-function nachrichtEmpfangen(ereignis) {
-    const nachricht = ereignis.data
-    if (!nachricht || nachricht.type !== 'oserp-ebay-oauth') return
-    // Nur die Antwort auf den eigenen Aufruf; den Code prüft das Backend ohnehin
-    if (erwarteterZustand && nachricht.state && nachricht.state !== erwarteterZustand) return
-    anmeldungAbschliessen(nachricht)
-}
-
-async function kopieren(text) {
-    try {
-        await navigator.clipboard.writeText(text)
-        toasts.success(t('ShopView.ebay.setup.copied'), { timer: 1500 })
-    } catch {
-        toasts.error(t('ShopView.kleinanzeigen.ad.copyFailed'))
-    }
-}
-
 onMounted(async () => {
-    window.addEventListener('message', nachrichtEmpfangen)
+    // Rücksprung ohne Popup: gleich den Kanal öffnen, zu dem die Anmeldung gehört
+    const gemerkt = ebayAnmeldungAbholen()
+    if (gemerkt) kanalId.value = ebayKanalAusZustand(gemerkt.state) || kanalId.value
     await laden()
     // Aus der Artikelkarte: gleich die Produktseite dieses Artikels
     if (board.value && Number(route.query.page)) seiteOeffnen(route.query.page)
-    // Rücksprung ohne Popup: Code liegt in localStorage
-    try {
-        const gemerkt = JSON.parse(localStorage.getItem('oserp-ebay-oauth') || 'null')
-        if (gemerkt?.type === 'oserp-ebay-oauth' && board.value) {
-            localStorage.removeItem('oserp-ebay-oauth')
-            anmeldungAbschliessen(gemerkt)
-        }
-    } catch {
-        // kein localStorage: nichts abzuholen
-    }
+    if (gemerkt && board.value) abschliessen(gemerkt)
 })
-onBeforeUnmount(() => window.removeEventListener('message', nachrichtEmpfangen))
 </script>
 
 <style scoped>
-.url { padding: 2px 6px; border-radius: var(--oserp-radius-sm, 4px); background: var(--oserp-surface-2, rgba(0, 0, 0, 0.05)); word-break: break-all; }
 .positionen { max-width: 340px; }
+.kanal-link { color: inherit; text-decoration: none; }
+.kanal-link:hover, .kanal-link:focus-visible { text-decoration: underline; }
 </style>

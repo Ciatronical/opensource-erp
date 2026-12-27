@@ -154,7 +154,7 @@ BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
     IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN
-        PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen', jsonb_build_object('clarification_id', p_id, 'status_code', c.status_code));
+        PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt', jsonb_build_object('clarification_id', p_id, 'status_code', c.status_code));
     END IF;
     v_val := immo_clarification_check_answer(c, p_answer);
     UPDATE clarifications_immo SET answer_value = v_val, answer_text = CASE WHEN jsonb_typeof(v_val) = 'string' THEN v_val #>> '{}' ELSE v_val::text END,
@@ -225,7 +225,7 @@ DECLARE
 BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
-    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt'); END IF;
     IF p_until IS NULL OR p_until <= CURRENT_DATE THEN PERFORM immo_raise('param', 'Das Datum der Zurückstellung muss in der Zukunft liegen', jsonb_build_object('field', 'until')); END IF;
     UPDATE clarifications_immo SET status_code = 'snoozed', snoozed_until = p_until WHERE id = p_id;
     RETURN immo_ok(jsonb_build_object('clarification_id', p_id, 'snoozed_until', p_until));
@@ -238,7 +238,7 @@ DECLARE
 BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
-    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt'); END IF;
     IF p_reason IS NULL OR length(btrim(p_reason)) < COALESCE(immo_setting_num('compliance_reason_min_length'), 10) THEN
         PERFORM immo_raise('reason_required', 'Das Verwerfen verlangt eine Begründung', jsonb_build_object('min_length', COALESCE(immo_setting_num('compliance_reason_min_length'), 10)));
     END IF;
@@ -288,7 +288,7 @@ DECLARE
 BEGIN
     IF p_body IS NULL OR btrim(p_body) = '' THEN PERFORM immo_raise('param', 'Der Text der Notiz fehlt', jsonb_build_object('field', 'body')); END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = p_entity_type AND e.allow_notes) THEN
-        PERFORM immo_raise('notes_not_allowed', 'An diesen Entitätstyp lassen sich keine Notizen hängen', jsonb_build_object('entity_type', p_entity_type));
+        PERFORM immo_raise('notes_not_allowed', 'Hier lassen sich keine Notizen hinterlegen', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM note_kinds_immo WHERE code = v_kind) THEN PERFORM immo_raise('param', 'Unbekannte Notizart', jsonb_build_object('kind', v_kind)); END IF;
     IF NOT EXISTS (SELECT 1 FROM visibility_levels_immo WHERE code = v_vis) THEN PERFORM immo_raise('param', 'Unbekannte Sichtbarkeit', jsonb_build_object('visibility_code', v_vis)); END IF;
@@ -353,7 +353,7 @@ BEGIN
     v_et := COALESCE(v_et, t.default_entity_type);
     IF v_et IS NULL OR v_ei IS NULL THEN PERFORM immo_raise('param', 'Die Sache der Frist (entity_type, entity_id) fehlt', jsonb_build_object('field', 'entity_id')); END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = v_et AND e.allow_deadlines) THEN
-        PERFORM immo_raise('deadlines_not_allowed', 'An diesen Entitätstyp lassen sich keine Fristen hängen', jsonb_build_object('entity_type', v_et));
+        PERFORM immo_raise('deadlines_not_allowed', 'Hier lassen sich keine Fristen hinterlegen', jsonb_build_object('entity_type', v_et));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM repeat_rules_immo WHERE code = v_rep) THEN PERFORM immo_raise('param', 'Unbekannte Wiederholungsregel', jsonb_build_object('repeat_rule_code', v_rep)); END IF;
     IF v_rep = 'custom_months' AND COALESCE(immo_pj_int(p_payload, 'repeat_interval'), 0) < 1 THEN PERFORM immo_raise('param', 'Für freie Wiederholung fehlt repeat_interval (Monate)', jsonb_build_object('field', 'repeat_interval')); END IF;

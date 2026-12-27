@@ -3,7 +3,8 @@
     Über OSERP: Entstehung des Projekts, Grundsätze, Dank, Team und die
     Einladung zum Mitmachen. Reine Leseseite in Lesebreite, ohne Datenabruf.
 
-    Neben dem Titel steht die Versionsnummer (version.json, Rolling Release).
+    Unter dem Titel steht groß die Versionsnummer (version.json, Rolling
+    Release) — dieselbe Zahl tragen die Paketnamen (DEB, Windows-Installer).
 
     Aufbau, Namen und Links stehen in about.data.json, die Texte in locales/.
     Beides geht über den Feature-Katalog auch an die Website
@@ -22,11 +23,36 @@
                 :title="t('AboutView.title')"
                 :subtitle="t('AboutView.subtitle')"
                 :back-to="logged_in ? null : { name: 'login' }"
-            >
-                <v-chip v-if="oserp_version" size="small" variant="tonal" color="primary">
-                    {{ t('AboutView.version', { version: oserp_version }) }}
-                </v-chip>
-            </page-header>
+            />
+
+            <!-- Versionsnummer: groß und in Akzentfarbe, damit sie am Telefon sofort ablesbar ist -->
+            <div v-if="oserp_version" class="about__version">
+                <v-icon size="40" class="about__version-icon">mdi-tag-outline</v-icon>
+                <div>
+                    <div class="about__version-number">{{ t('AboutView.version', { version: oserp_version }) }}</div>
+                    <div class="about__version-hint">{{ t('AboutView.versionHint') }}</div>
+                </div>
+            </div>
+
+            <!-- Änderungsprotokoll aus changelog.json (entsteht aus den Commit-Nachrichten, tools/changelog-update.mjs).
+                 Die Texte sind die der Entwickler und deshalb nur deutsch. -->
+            <section-card v-if="changelog.length" :title="t('AboutView.changelog.title')" icon="mdi-new-box" quiet>
+                <div v-for="entry in shown_changelog" :key="entry.version" class="about__release">
+                    <div class="about__release-head">
+                        <v-chip size="small" variant="flat" color="primary" class="font-weight-bold">{{ entry.version }}</v-chip>
+                        <span class="about__muted">{{ formatDate(entry.date) }}</span>
+                    </div>
+                    <ul class="about__release-list">
+                        <li v-for="change in entry.changes" :key="change">{{ change }}</li>
+                    </ul>
+                </div>
+                <div v-if="changelog.length > CHANGELOG_PREVIEW" class="about__links">
+                    <v-btn variant="tonal" color="primary" @click="changelog_all = !changelog_all">
+                        <v-icon start>{{ changelog_all ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+                        {{ changelog_all ? t('AboutView.changelog.less') : t('AboutView.changelog.all', { count: changelog.length }) }}
+                    </v-btn>
+                </div>
+            </section-card>
 
             <section-card :title="t('AboutView.history.title')" icon="mdi-history" quiet>
                 <p v-for="key in about_data.history" :key="key" class="about__text">
@@ -119,12 +145,23 @@ import NavbarView from '@/core/components/navbar/navbar.view.vue'
 import PageHeader from '@/core/components/layout/page-header.vue'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import about_data from './about.data.json'
+import changelog from '../../../../changelog.json'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const oserp = oserpStore()
 
 // Fortlaufende Versionsnummer aus version.json, von Vite beim Bau eingesetzt (vite.config.js)
 const oserp_version = __OSERP_VERSION__
+
+// Änderungsprotokoll: zuerst nur die neuesten Versionen, der Rest auf Knopfdruck
+const CHANGELOG_PREVIEW = 5
+const changelog_all = ref(false)
+const shown_changelog = computed(() => changelog_all.value ? changelog : changelog.slice(0, CHANGELOG_PREVIEW))
+
+/** Datum der Version in der Schreibweise der gewählten Sprache */
+function formatDate(date) {
+    return new Date(date).toLocaleDateString(locale.value, { dateStyle: 'medium' })
+}
 
 const logged_in = ref(oserp.session.user !== '' && oserp.session.client !== '')
 
@@ -151,6 +188,48 @@ function linkLabel(url) {
     flex-direction: column;
     gap: var(--oserp-gap-lg);
     padding-bottom: var(--oserp-gap-xl);
+}
+
+.about__version {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap);
+    padding: var(--oserp-gap) var(--oserp-gap-lg);
+    border-radius: var(--oserp-radius);
+    background: rgb(var(--v-theme-primary));
+    color: rgb(var(--v-theme-on-primary));
+}
+
+.about__version-icon {
+    opacity: 0.9;
+}
+
+.about__version-number {
+    /* bewusst größer als der Seitentitel: die Nummer soll als Erstes ins Auge fallen */
+    font-size: calc(var(--oserp-title-size) * 1.25);
+    font-weight: var(--oserp-title-weight);
+    line-height: 1.2;
+}
+
+.about__version-hint {
+    opacity: 0.9;
+    line-height: 1.4;
+}
+
+.about__release {
+    margin-bottom: var(--oserp-gap);
+}
+
+.about__release-head {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap-sm);
+}
+
+.about__release-list {
+    margin: var(--oserp-gap-sm) 0 0;
+    padding-left: var(--oserp-gap-lg);
+    line-height: 1.6;
 }
 
 .about__text {

@@ -48,6 +48,24 @@ function getShopStatus($data) {
                         'id', c.id, 'type', c.type, 'name', c.name,
                         'parts', (SELECT COUNT(*) FROM parts_channel_shop pc
                                    WHERE pc.channel_id = c.id AND pc.active),
+                        -- eBay: angebotene Artikel ohne eigene Kategorie — sie
+                        -- brauchen die Standardkategorie des Kanals. Übernommene
+                        -- Angebote behalten die ihre (shopEbayReviseLegacy)
+                        'no_category', (SELECT COUNT(*) FROM parts_channel_shop pc
+                                         WHERE pc.channel_id = c.id AND pc.active AND c.type = 'ebay'
+                                           AND COALESCE(pc.settings ->> 'category_id', '') = ''
+                                           AND btrim(COALESCE(pc.sync_data ->> 'legacy_item_id', '')) = ''),
+                        -- eBay: angebotene Artikel, denen keine Versandart eine
+                        -- Versandrichtlinie gibt — sie brauchen die allgemeine
+                        -- des Kanals (Bedingung wie in shopEbayPublishPartNow)
+                        'no_fulfillment', (SELECT COUNT(*) FROM parts_channel_shop pc
+                                            WHERE pc.channel_id = c.id AND pc.active AND c.type = 'ebay'
+                                              AND btrim(COALESCE(pc.sync_data ->> 'legacy_item_id', '')) = ''
+                                              AND NOT EXISTS (
+                                                  SELECT 1 FROM parts_shipping_method_shop pm
+                                                    JOIN shipping_method_shop m ON m.id = pm.shipping_method_id AND m.active
+                                                   WHERE pm.parts_id = pc.parts_id AND NOT pm.together_only
+                                                     AND btrim(COALESCE(c.settings -> 'fulfillment_policies' ->> m.id::text, '')) <> '')),
                         'carts', (SELECT COUNT(*) FROM carts_hugoshop k WHERE k.channel_id = c.id),
                         -- Kundenanmeldungen: Sitzungen mit Kundenkonto. Eine Sitzung
                         -- entsteht für jeden Besucher; Gäste haben kein Konto
@@ -188,7 +206,9 @@ function getShopStatus($data) {
     // Ursache in den Firmendaten liegt (Firmenkonfiguration → Firmendaten)
     $firmenlandFehlt = $hugoshops && !$wahr($stand['firmenland']);
 
-    // eBay-Kanäle: ohne diese Angaben lehnt eBay jedes Angebot ab
+    // eBay-Kanäle: ohne diese Angaben lehnt eBay jedes Angebot ab; die
+    // Standardkategorie fehlt nur, wenn ein Artikel keine eigene hat, die
+    // Versandrichtlinie nur, wenn einer keine über seine Versandart bekommt
     foreach (array_filter($kanaele, fn($k) => 'ebay' === $k['type']) as $kanal) {
         $ebay = function_exists('shopEbayConfig') ? shopEbayConfig($db, (int)$kanal['id']) : [];
         $leer = fn(string $key) => '' === trim((string)($ebay[$key] ?? ''));
@@ -196,11 +216,11 @@ function getShopStatus($data) {
         foreach ([
             'ebay_client_id'          => $leer('client_id') || $leer('client_secret') || $leer('refresh_token'),
             'ebay_public_host'        => $leer('public_host'),
-            'ebay_category_id'        => $leer('default_category_id'),
+            'ebay_category_id'        => $leer('default_category_id') && (int)$kanal['no_category'] > 0,
             'ebay_location_key'       => $leer('merchant_location_key'),
             'ebay_payment_policy'     => $leer('payment_policy_id'),
             'ebay_return_policy'      => $leer('return_policy_id'),
-            'ebay_fulfillment_policy' => $leer('fulfillment_policy_id'),
+            'ebay_fulfillment_policy' => $leer('fulfillment_policy_id') && (int)$kanal['no_fulfillment'] > 0,
         ] as $punkt => $fehlt) {
             if ($fehlt) {
                 $hin[] = $punkt;
@@ -639,6 +659,9 @@ function getPartShopData($data) {
                        pe.hugoshop_category_id, p.weight,
                        -- Gebindeware: Inhalt eines Stücks und seine Einheit
                        pe.content_qty, pe.content_unit,
+                       -- Nachfolgeartikel: Ziel der Weiterleitung, wenn dieser veraltet ist
+                       (SELECT json_build_object('id', n.id, 'partnumber', n.partnumber, 'description', n.description)
+                          FROM parts n WHERE n.id = pe.successor_parts_id) AS successor,
                        -- Versandartikel: gehört dieser Versandart, wird nie angeboten
                        (SELECT m.description FROM shipping_method_shop m WHERE m.parts_id = p.id) AS shipping_method_of
                   FROM parts p
@@ -808,9 +831,11 @@ function checkShopPageName($data) {
  * @param float $data['content_qty'] Gebindeware: Inhalt eines Stücks (Rolle mit 9 m = 9), null = kein
  *              Gebinde. Fehlt das Feld, bleiben Inhalt und Einheit unverändert
  * @param string $data['content_unit'] Einheit des Inhalts (units.name); nur zusammen mit content_qty
+ * @param int $data['successor_parts_id'] Nachfolgeartikel (parts.id), null = keiner. Ist dieser Artikel veraltet,
+ *              leitet seine Produktseite dorthin weiter. Fehlt das Feld, bleibt der Stand
  * @param int $data['template_parts_id'] „Als neu verwenden“: Vorlage, deren Kanalbilder übernommen werden (optional)
  * @return void
- * @testdata {"parts_id": 1, "category_id": 1, "content_qty": null, "content_unit": null, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
+ * @testdata {"parts_id": 1, "category_id": 1, "content_qty": null, "content_unit": null, "successor_parts_id": null, "hyperlink": "bremsscheibe", "channels": [{"channel_id": 1, "active": true, "markup_type": "percent", "markup_value": 10, "title": "", "description": "", "unavailable": false}], "shipping": {"shipping_method_ids": [], "together_only_ids": [], "length": 40, "width": 30, "height": 20, "min_qty": null, "delivery_term_id": null, "dropshipping": false}}
  */
 function savePartShopData($data) {
     permit(['shop_part_edit', 'edit_shop_config'], false);
@@ -907,6 +932,13 @@ function savePartShopData($data) {
         return;
     }
 
+    $nachfolgerSetzen = array_key_exists('successor_parts_id', $data);
+    $nachfolger = (int)($data['successor_parts_id'] ?? 0);
+    if ($nachfolger === $partsId) {
+        resultInfo(false, 'VALIDATION_ERROR', null, 'Ein Artikel kann nicht sein eigener Nachfolger sein');
+        return;
+    }
+
     // vorher liest den Stand vor der Anweisung — alle Teile einer Anweisung
     // sehen denselben Ausgangsstand. Daraus ergibt sich, in welchen HugoShops
     // der Artikel gerade abgewählt wird.
@@ -925,10 +957,11 @@ function savePartShopData($data) {
                  INSERT INTO parts_ext (parts_id, hugoshop_category, hugoshop_category_id, hugoshop_hyperlink,
                                         hugoshop_breadcrumbs, hugoshop_images,
                                         hugoshop_technical_data, hugoshop_properties, hugoshop_downloads,
-                                        content_qty, content_unit)
+                                        content_qty, content_unit, successor_parts_id)
                  SELECT p.id, NULL, CAST(NULLIF(:category_id, 0) AS integer), :hyperlink, :breadcrumbs::jsonb, :images::jsonb,
                         :technical::jsonb, :properties::jsonb, :downloads::jsonb,
-                        CASE WHEN u.name IS NOT NULL THEN CAST(:inhalt AS numeric) END, u.name
+                        CASE WHEN u.name IS NOT NULL THEN CAST(:inhalt AS numeric) END, u.name,
+                        CAST(NULLIF(:nachfolger, 0) AS integer)
                    FROM parts p
                    LEFT JOIN units u ON u.name = :inhalt_einheit
                   WHERE p.id = :parts_id
@@ -942,7 +975,8 @@ function savePartShopData($data) {
                         hugoshop_properties     = EXCLUDED.hugoshop_properties,
                         hugoshop_downloads      = EXCLUDED.hugoshop_downloads,
                         content_qty             = CASE WHEN :inhalt_setzen_menge = 1 THEN EXCLUDED.content_qty ELSE parts_ext.content_qty END,
-                        content_unit            = CASE WHEN :inhalt_setzen_einheit = 1 THEN EXCLUDED.content_unit ELSE parts_ext.content_unit END
+                        content_unit            = CASE WHEN :inhalt_setzen_einheit = 1 THEN EXCLUDED.content_unit ELSE parts_ext.content_unit END,
+                        successor_parts_id      = CASE WHEN :nachfolger_setzen = 1 THEN EXCLUDED.successor_parts_id ELSE parts_ext.successor_parts_id END
                  RETURNING parts_id
              ), eingabe AS (
                  -- je Kanal eine Zeile: ein doppelter Eintrag ließe ON CONFLICT
@@ -955,10 +989,12 @@ function savePartShopData($data) {
                         NULLIF(btrim(e.title), '') AS title,
                         NULLIF(btrim(e.description), '') AS description,
                         COALESCE(e.unavailable, false) AS unavailable,
-                        -- leere Angaben fallen weg: sie hießen „Vorgabe des Kanals“
+                        -- leere Angaben fallen weg: sie hießen „Vorgabe des Kanals“.
+                        -- page (eBay-Produktseite) gehört dem eBay-Board (saveEbayPage)
                         (SELECT jsonb_object_agg(a.key, a.value)
                            FROM jsonb_each(CASE WHEN jsonb_typeof(e.settings) = 'object' THEN e.settings END) a
-                          WHERE a.value NOT IN ('null'::jsonb, to_jsonb(''::text))) AS settings
+                          WHERE a.key <> 'page'
+                            AND a.value NOT IN ('null'::jsonb, to_jsonb(''::text))) AS settings
                    FROM jsonb_to_recordset(:kanaele::jsonb)
                         AS e(channel_id integer, active boolean, markup_type text, markup_value numeric,
                              title text, description text, unavailable boolean, settings jsonb)
@@ -977,7 +1013,13 @@ function savePartShopData($data) {
                         title        = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.title        ELSE parts_channel_shop.title END,
                         description  = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.description  ELSE parts_channel_shop.description END,
                         unavailable  = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.unavailable  ELSE parts_channel_shop.unavailable END,
-                        settings     = CASE WHEN :vollstaendig = 1 THEN EXCLUDED.settings     ELSE parts_channel_shop.settings END,
+                        -- die gespeicherte eBay-Produktseite bleibt stehen
+                        settings     = CASE WHEN :vollstaendig = 1
+                                            THEN NULLIF(COALESCE(EXCLUDED.settings, '{}'::jsonb)
+                                                        || CASE WHEN jsonb_typeof(parts_channel_shop.settings -> 'page') = 'object'
+                                                                THEN jsonb_build_object('page', parts_channel_shop.settings -> 'page')
+                                                                ELSE '{}'::jsonb END, '{}'::jsonb)
+                                            ELSE parts_channel_shop.settings END,
                         mtime        = now()
                  RETURNING channel_id, active
              ), versand AS (
@@ -1038,6 +1080,8 @@ function savePartShopData($data) {
                 ':inhalt_einheit'        => $einheit,
                 ':inhalt_setzen_menge'   => $inhaltSetzen ? 1 : 0,
                 ':inhalt_setzen_einheit' => $inhaltSetzen ? 1 : 0,
+                ':nachfolger'            => $nachfolger,
+                ':nachfolger_setzen'     => $nachfolgerSetzen ? 1 : 0,
                 ':kanaele'      => json_encode($kanaele),
                 ':vollstaendig' => $vollstaendig ? 1 : 0,
                 ':versand_setzen'  => $versandSetzen ? 1 : 0,
@@ -1058,7 +1102,7 @@ function savePartShopData($data) {
         // Fremdschlüssel: Kategorie, Versandart oder Lieferbedingung gibt es
         // nicht (mehr) — etwa in der Ansicht Sortiment gelöscht
         if ('23503' === $e->getCode()) {
-            resultInfo(false, 'VALIDATION_ERROR', null, 'Kategorie, Versandart oder Lieferbedingung gibt es nicht (mehr)');
+            resultInfo(false, 'VALIDATION_ERROR', null, 'Kategorie, Versandart, Lieferbedingung oder Nachfolgeartikel gibt es nicht (mehr)');
             return;
         }
         throw $e;
@@ -1478,7 +1522,7 @@ function getShopShipping($data) {
                          'rank', m.rank, 'max_weight', m.max_weight, 'max_length', m.max_length,
                          'max_girth', m.max_girth, 'max_width', m.max_width, 'max_height', m.max_height,
                          'max_size', m.max_size, 'free_shipping_applies', m.free_shipping_applies,
-                         'ebay_fulfillment_policy_id', m.ebay_fulfillment_policy_id, 'active', m.active,
+                         'active', m.active,
                          'customer_note', m.customer_note, 'selectable', m.selectable,
                          'parts', (SELECT count(*) FROM parts_shipping_method_shop pm WHERE pm.shipping_method_id = m.id),
                          -- Artikel des Anbieters und wie viele davon die Versandart
@@ -1594,13 +1638,12 @@ function getShopShipping($data) {
  * @param float|null $data['max_height'] Höhe (kürzeste Seite) in cm, leer = ohne
  * @param float|null $data['max_size'] Größe nach Hermes (längste + kürzeste Seite) in cm, leer = ohne
  * @param bool $data['free_shipping_applies'] Freigrenze gilt
- * @param string $data['ebay_fulfillment_policy_id'] eBay-Versandrichtlinie, leer = die allgemeine
  * @param string $data['customer_note'] Hinweis für Kunden in der Kasse (Lieferzeit, Abholort), leer = keiner
  * @param bool $data['selectable'] Für Kunden wählbar (Vorgabe true); false = nur über die Zuordnung eines Artikels
  * @param bool $data['active'] aktiv
  * @param array $data['rates'] Liste aus channel_id, zone_id (leer = alle), weight_from, qty_from, price
  *              und cost (Kosten des Versanddienstleisters, netto, leer = nicht gepflegt)
- * @testdata {"id": 0, "description": "DHL Paket", "vendor_id": null, "part": {"partnumber": "", "description": "Versand", "buchungsgruppen_id": 1, "suggested": true}, "rank": 10, "max_weight": 31.5, "max_length": 120, "max_girth": 300, "max_width": null, "max_height": null, "max_size": null, "free_shipping_applies": true, "ebay_fulfillment_policy_id": "", "customer_note": "Lieferung in 2–3 Werktagen", "selectable": true, "active": true, "rates": [{"channel_id": null, "zone_id": null, "weight_from": 0, "qty_from": 0, "price": 5.99, "cost": 4.49}]}
+ * @testdata {"id": 0, "description": "DHL Paket", "vendor_id": null, "part": {"partnumber": "", "description": "Versand", "buchungsgruppen_id": 1, "suggested": true}, "rank": 10, "max_weight": 31.5, "max_length": 120, "max_girth": 300, "max_width": null, "max_height": null, "max_size": null, "free_shipping_applies": true, "customer_note": "Lieferung in 2–3 Werktagen", "selectable": true, "active": true, "rates": [{"channel_id": null, "zone_id": null, "weight_from": 0, "qty_from": 0, "price": 5.99, "cost": 4.49}]}
  */
 function saveShopShippingMethod($data) {
     permit(['edit_shop_config'], false);
@@ -1675,13 +1718,13 @@ function saveShopShippingMethod($data) {
                  INSERT INTO shipping_method_shop AS m
                         (id, description, vendor_id, parts_id, rank, max_weight, max_length, max_girth,
                          max_width, max_height, max_size,
-                         free_shipping_applies, ebay_fulfillment_policy_id, active, customer_note, selectable)
+                         free_shipping_applies, active, customer_note, selectable)
                  OVERRIDING SYSTEM VALUE
                  SELECT COALESCE(NULLIF(:id, 0), nextval(pg_get_serial_sequence('shipping_method_shop', 'id'))),
                         :description, CAST(NULLIF(:vendor_id, 0) AS integer), :parts_id, :rank,
                         CAST(:max_weight AS numeric), CAST(:max_length AS numeric), CAST(:max_girth AS numeric),
                         CAST(:max_width AS numeric), CAST(:max_height AS numeric), CAST(:max_size AS numeric),
-                        :free_shipping_applies, NULLIF(btrim(:ebay_policy), ''), :active,
+                        :free_shipping_applies, :active,
                         NULLIF(btrim(:customer_note), ''), :selectable
                   WHERE NULLIF(:id_neu, 0) IS NULL
                      OR EXISTS (SELECT 1 FROM shipping_method_shop WHERE id = :id_vorhanden)
@@ -1692,7 +1735,6 @@ function saveShopShippingMethod($data) {
                         max_girth = EXCLUDED.max_girth, max_width = EXCLUDED.max_width,
                         max_height = EXCLUDED.max_height, max_size = EXCLUDED.max_size,
                         free_shipping_applies = EXCLUDED.free_shipping_applies,
-                        ebay_fulfillment_policy_id = EXCLUDED.ebay_fulfillment_policy_id,
                         active = EXCLUDED.active, customer_note = EXCLUDED.customer_note,
                         selectable = EXCLUDED.selectable, mtime = now()
                  RETURNING m.id
@@ -1734,7 +1776,6 @@ function saveShopShippingMethod($data) {
                 ':max_height'            => null === $grenzen['max_height'] ? null : (string)$grenzen['max_height'],
                 ':max_size'              => null === $grenzen['max_size'] ? null : (string)$grenzen['max_size'],
                 ':free_shipping_applies' => !empty($data['free_shipping_applies']),
-                ':ebay_policy'           => (string)($data['ebay_fulfillment_policy_id'] ?? ''),
                 ':active'                => !empty($data['active']),
                 ':customer_note'         => (string)($data['customer_note'] ?? ''),
                 // Vorgabe freigeschaltet: ältere Oberflächen schicken das Feld nicht
@@ -2182,6 +2223,7 @@ function getShopChannelSecrets($data) {
  * die dort angeboten werden. tax_included sagt der Oberfläche, ob ein fester
  * Aufschlag netto oder brutto gemeint ist. backend_url_suggestion belegt
  * ein leeres Feld „Adresse des Shop-Zugangs“ in der Kanalkarte vor.
+ * ebay_accept_url zeigt die Karte eines eBay-Kanals über dem Feld RuName.
  *
  * @return void
  * @testdata {}
@@ -2192,6 +2234,9 @@ function getShopChannels($data) {
 
     resultInfo(true, '', [
         'backend_url_suggestion' => shopBackendUrlSuggestion(),
+        'ebay_accept_url' => shopEbayAcceptUrl(
+            $db->getOne("SELECT value FROM defaults_oserp WHERE key = 'ebay_public_host'")['value'] ?? ''
+        ),
         // Webseiten des Kundenportals (website_oserp) — ein HugoShop läuft auf
         // genau einer; die Kanalkarte wählt sie aus (dev/kundenportal.md)
         'websites' => $db->getAll(
@@ -2241,7 +2286,11 @@ function getShopChannels($data) {
         // Arten, von denen sich Kanäle anlegen lassen (channels/channels.php)
         'types'        => SHOP_CHANNEL_TYPES,
         // Auswahllisten: Länder für die Lieferländer, Lieferbedingungen für
-        // den Ausschluss langer Lieferzeiten bei eBay (W11)
+        // den Ausschluss langer Lieferzeiten bei eBay (W11), Versandarten für
+        // ihre Versandrichtlinie je eBay-Kanal (W4)
+        'shipping_methods' => $db->getAll(
+            "SELECT id, description, active FROM shipping_method_shop ORDER BY rank DESC, description, id"
+        ),
         'all_countries'  => array_column($db->getAll("SELECT iso_code FROM country_shop ORDER BY iso_code"), 'iso_code'),
         'delivery_terms' => $db->getAll(
             "SELECT id, description, description_long, obsolete FROM delivery_terms ORDER BY sortkey, id"
@@ -3117,9 +3166,10 @@ function publishShopPart($data) {
 }
 
 /**
- * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen
+ * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen oder in einem
  *
- * Für den Knopf am Ende der Artikelmaske. Je eingeschaltetem Kanal, in dem
+ * Für den Knopf am Ende der Artikelmaske (alle) und den im Bereich eines
+ * eBay-Kanals der Artikelkarte (channel_id: nur dieser). Je eingeschaltetem Kanal, in dem
  * der Artikel angeboten wird (parts_channel_shop.active), entsteht der Auftrag
  * publish_part — gleich, ob HugoShop, eBay oder Kleinanzeigen; das Modul des
  * Kanals arbeitet ihn ab. Steht derselbe Auftrag schon offen, wird er
@@ -3135,7 +3185,8 @@ function publishShopPart($data) {
  * Lässt sich der Läufer nicht starten, bleiben die Aufträge für den Cron
  * stehen; start_error nennt den Grund.
  *
- * @param array $data['parts_id'] Artikel
+ * @param int $data['parts_id'] Artikel
+ * @param int $data['channel_id'] nur dieser Verkaufskanal; leer = alle
  * @return void channels (channel_id, type, name, job_id, queued, skipped, message,
  *              missing), job_ids, started, running, start_error
  * @testdata {"parts_id": 1}
@@ -3149,6 +3200,7 @@ function publishShopPartAll($data) {
         resultInfo(false, 'VALIDATION_ERROR', null, 'parts_id fehlt');
         return;
     }
+    $nurKanal = (int)($data['channel_id'] ?? 0);
 
     // Eine Anweisung: Kanäle des Artikels in der Reihenfolge der Artikelkarte,
     // Versandprüfung je HugoShop, Pflichtangaben je Kleinanzeigen-Kanal mit
@@ -3177,6 +3229,7 @@ function publishShopPartAll($data) {
                JOIN sales_channel_shop c ON c.id = pc.channel_id AND c.active
               CROSS JOIN dienst d
               WHERE p.id = :parts_id
+                AND CAST(:nur_kanal AS integer) IN (0, c.id)
          ), geprueft AS (
              SELECT k.*,
                     (k.versand IS NULL OR COALESCE(k.versand ->> 'status', '') = 'ok')
@@ -3194,7 +3247,7 @@ function publishShopPartAll($data) {
                      ELSE 0 END AS job_id
            FROM geprueft g
           ORDER BY g.sortkey DESC NULLS FIRST, g.channel_id DESC",
-        [':parts_id' => $partsId]
+        [':parts_id' => $partsId, ':nur_kanal' => $nurKanal]
     ) ?: [];
 
     $wahr = fn($wert) => true === $wert || 't' === $wert || '1' === $wert;
@@ -3723,15 +3776,23 @@ function getShopPublishStatus($data) {
  * nimmt die Zeile dann aus der Liste. Offene lassen sich ebenso löschen, wenn
  * sie niemand mehr ausgeführt haben will.
  *
+ * Mit failed=true werden alle fehlgeschlagenen Aufträge gelöscht, über alle
+ * Seiten der Liste — der Sammelknopf „Fehlgeschlagene löschen“.
+ *
  * @param array $data['ids'] Auftragsnummern
- * @return void
- * @testdata {"ids": []}
+ * @param bool $data['failed'] true = alle fehlgeschlagenen Aufträge löschen (optional)
+ * @return void removed (Zahl der gelöschten Aufträge)
+ * @testdata {"ids": [], "failed": false}
  */
 function deleteShopPublishJobs($data) {
     permit(['shop_part_edit', 'edit_shop_config'], false);
     $db = DbhCompany::begin();
 
-    resultInfo(true, '', ['removed' => shopDeleteJobs($db, (array)($data['ids'] ?? []))]);
+    resultInfo(true, '', ['removed' => shopDeleteJobs(
+        $db,
+        (array)($data['ids'] ?? []),
+        filter_var($data['failed'] ?? false, FILTER_VALIDATE_BOOLEAN)
+    )]);
 }
 
 /**

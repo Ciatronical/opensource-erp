@@ -13,7 +13,7 @@
         <contracts-subnav current="immo-deposits" />
 
         <v-row density="compact">
-            <v-col cols="12" sm="6" md="4"><contracts-lookup v-model="owner_id" entity="owners_immo" :label="t('immo.contracts.depo.owner')" @update:model-value="load" /></v-col>
+            <v-col v-if="!store.owner_id" cols="12" sm="6" md="4"><contracts-lookup v-model="owner_id" entity="owners_immo" :label="t('immo.contracts.depo.owner')" @update:model-value="load" /></v-col>
             <v-col cols="12" sm="6" md="3"><v-text-field v-model="on" type="date" :label="t('immo.contracts.filter.on_date')" @update:model-value="load" /></v-col>
         </v-row>
 

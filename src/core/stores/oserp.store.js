@@ -171,6 +171,16 @@ export const oserpStore = defineStore('oserpStore', () => {
     }
 
     /**
+     * Online-Teilesuche im Auftrag (nur LxCars) — Standard: an
+     */
+    function isPartSearchEnabled() {
+        if (!isLxCars()) return false;
+        const v = getClientDefaultValue('feature_part_search', null);
+        if (v === null) return true;
+        return v === true || v === 'true' || v === '1' || v === 1;
+    }
+
+    /**
      * Prüft ob wiederkehrende Rechnungen angeboten werden (Standard: true).
      * Aus: kein Hinweis im Auftrag, kein Menüpunkt — bestehende Abrechnungen
      * laufen weiter und bleiben an ihrem Auftrag sichtbar.
@@ -1022,6 +1032,7 @@ export const oserpStore = defineStore('oserpStore', () => {
         canManageHr,
         isAnprEnabled,
         isRecurringEnabled,
+        isPartSearchEnabled,
         isNvrEnabled,
         isGutmannEnabled,
         isWorkshopPlannerEnabled,

@@ -132,9 +132,11 @@ export function useShop() {
     const addEbayParts = (channel_id, parts_ids) => call('addEbayParts', { channel_id, parts_ids })
     // Produktseiten
     const fetchEbayPage = (parts_id, channel_id) => call('getEbayPage', { parts_id, channel_id })
+    const fetchEbayRequiredAspects = (parts_id, channel_id) => call('getEbayRequiredAspects', { parts_id, channel_id })
     const previewEbayPage = (parts_id, channel_id, page) => call('previewEbayPage', { parts_id, channel_id, page })
     const saveEbayPage = (parts_id, channel_id, page, publish = false) => call('saveEbayPage', { parts_id, channel_id, page, publish })
     const generateEbayPage = (parts_id, channel_id, daten) => call('generateEbayPage', { parts_id, channel_id, ...daten })
+    const searchEbayCategories = (channel_id, q) => call('searchEbayCategories', { channel_id, q })
     const searchEbayParts = (q) => call('searchEbayParts', { q })
     const searchEbayCustomers = (q) => call('searchEbayCustomers', { q })
 
@@ -207,13 +209,14 @@ export function useShop() {
     const publishPart = (parts_id) => call('publishShopPart', { parts_id })
 
     /**
-     * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen
+     * Veröffentlicht einen Artikel sofort in allen Verkaufskanälen,
+     * mit channel_id nur in diesem
      *
      * Je Kanal, in dem er angeboten wird, ein Auftrag; der Läufer startet
      * gleich dafür. Antwort: channels (queued, skipped, message je Kanal),
      * job_ids, started, running, start_error.
      */
-    const publishPartAll = (parts_id) => call('publishShopPartAll', { parts_id })
+    const publishPartAll = (parts_id, channel_id = 0) => call('publishShopPartAll', { parts_id, channel_id })
 
     /** Nimmt alle Artikel des Shops in die Veröffentlichung auf */
     const publishAll = (channel_ids = []) => call('publishShopAll', { channel_ids })
@@ -274,9 +277,10 @@ export function useShop() {
      * Löscht ausgewählte erledigte Aufträge
      *
      * Für gelesene Fehlermeldungen. Offene bleiben stehen, auch wenn sie in
-     * der Auswahl sind.
+     * der Auswahl sind. Mit failed = true löscht das Backend alle
+     * fehlgeschlagenen, über alle Seiten der Liste.
      */
-    const deletePublishJobs = (ids = []) => call('deleteShopPublishJobs', { ids })
+    const deletePublishJobs = (ids = [], failed = false) => call('deleteShopPublishJobs', { ids, failed })
 
     /** Öffnet fehlgeschlagene Aufträge wieder; run = sofort ausführen, sonst für den Cron */
     const retryPublishJobs = (ids = [], run = true) => call('retryShopPublishJobs', { ids, run })
@@ -342,7 +346,9 @@ export function useShop() {
         acceptEbayListingSuggestions,
         createEbayListingParts,
         addEbayParts,
+        searchEbayCategories,
         fetchEbayPage,
+        fetchEbayRequiredAspects,
         previewEbayPage,
         saveEbayPage,
         generateEbayPage,

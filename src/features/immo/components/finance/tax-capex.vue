@@ -47,7 +47,7 @@
 
         <v-dialog v-model="form_open" max-width="560" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.capex.add') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.capex.add') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="form_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-text-field v-model="form.title" :label="t('immo.finance.capex.title')" autofocus />
                     <immo-field v-model="form.building_id" :column="building_column" entity="capital_expenditures_immo" :label_text="t('immo.finance.capex.building')" :error="errors.building_id" />
@@ -71,7 +71,7 @@
 
         <v-dialog v-model="class_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.finance.capex.classify') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.capex.classify') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="class_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-select v-model="class_code" :items="class_items" :label="t('immo.finance.capex.class')" />
                     <p v-if="class_info" class="u4-note">{{ class_info }}</p>
@@ -87,7 +87,7 @@
 
         <v-dialog v-model="dist_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.finance.capex.distribute') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.capex.distribute') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dist_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <p class="u4-note u4-note--legal">{{ t('immo.finance.capex.dist_legal') }}</p>
                     <div class="u4-fields">

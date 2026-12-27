@@ -1,6 +1,8 @@
 <?php
 // backend/api/banking/banking.php
 
+require_once __DIR__.'/../lib/bank_balance.php';
+
 /**
  * Bankkonten-Uebersicht mit Salden und FinTS-Status
  *
@@ -8,6 +10,9 @@
  */
 function getBankingOverview($data) {
     $db = DbhCompany::begin();
+
+    // Kontostand über alle Umsätze, Startsaldo zum Startdatum (lib/bank_balance.php)
+    $balanceSql = bankBalanceSql();
 
     $result = $db->getOne(<<<SQL
         SELECT json_agg(row_to_json(t)) as accounts
@@ -26,16 +31,7 @@ function getBankingOverview($data) {
                 baf.last_sync,
                 baf.fints_username,
                 EXISTS(SELECT 1 FROM defaults_oserp WHERE key = 'fints_pin_' || ba.id) AS has_saved_pin,
-                (
-                    SELECT COALESCE(
-                        ba.reconciliation_starting_balance, 0
-                    ) + COALESCE(
-                        (SELECT SUM(bt.amount)
-                         FROM bank_transactions bt
-                         WHERE bt.local_bank_account_id = ba.id),
-                        0
-                    )
-                ) as balance,
+                {$balanceSql} as balance,
                 (
                     SELECT COUNT(*)::INTEGER
                     FROM bank_transactions bt

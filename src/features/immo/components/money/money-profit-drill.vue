@@ -6,7 +6,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="1000" scrollable :fullscreen="display.smAndDown.value" @update:model-value="$emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ title }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ title }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="$emit('update:modelValue', false)" /></v-card-title>
             <v-card-subtitle>{{ t('immo.money.profit.drill_hint') }}</v-card-subtitle>
             <v-card-text>
                 <v-tabs v-model="tab" density="compact">

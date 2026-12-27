@@ -45,11 +45,11 @@ function shopChannelHugoshopActive($db, int $kanal): bool {
  *
  * @param object $db Company-Datenbankverbindung
  * @param int $kanal HugoShop
- * @return array Dateinamen ohne Pfad
+ * @return array parts.id => Dateiname ohne Pfad
  */
 function shopChannelHugoshopPages($db, int $kanal): array {
     $zeilen = $db->getAll(
-        "SELECT p.partnumber, COALESCE(pe.hugoshop_hyperlink, '') AS hyperlink
+        "SELECT p.id, p.partnumber, COALESCE(pe.hugoshop_hyperlink, '') AS hyperlink
            FROM parts_channel_shop pc
            JOIN parts p ON p.id = pc.parts_id
            LEFT JOIN parts_ext pe ON pe.parts_id = p.id
@@ -62,58 +62,162 @@ function shopChannelHugoshopPages($db, int $kanal): array {
     $namen = [];
     foreach ($zeilen as $zeile) {
         try {
-            $namen[] = shopPageFileName(['shop'    => ['hyperlink'  => (string)$zeile['hyperlink']],
-                                         'artikel' => ['partnumber' => (string)$zeile['partnumber']]]);
+            $namen[(int)$zeile['id']] = shopPageFileName(['shop'    => ['hyperlink'  => (string)$zeile['hyperlink']],
+                                                             'artikel' => ['partnumber' => (string)$zeile['partnumber']]]);
         } catch (ApiError $e) {
             // Ohne Namen gibt es auch keine Seite
         }
     }
-    return array_values(array_unique($namen));
+    return $namen;
 }
 
 /**
- * Entfernt Produktseiten, die zu keinem angebotenen Artikel mehr gehören
+ * Produktseiten unter einem Namen, den kein angebotener Artikel mehr trägt
  *
- * Eine Seite unter einem früheren Namen bleibt sonst für immer in der
- * Bereitstellung: Den alten Namen merkt sich nur der Trigger beim Umbenennen
- * (shop_queue_page_rewrite), und der legt bei ausgeschaltetem automatischem
- * Veröffentlichen keinen Auftrag an. „Alle veröffentlichen“ schreibt nur die
- * aktuellen Namen. Bei jedem Abgleich ginge die alte Seite wieder an HugoCMS,
- * und ein Löschen dort hielte nicht.
+ * Jede Seite nennt ihren Artikel (SHOP_PAGE_PART_KEY). Daraus folgt:
+ *
+ *   - Artikel umbenannt: Die Seite bleibt und verweist auf die neue
+ *     (shopPageAsMoved). Sie wird bei jedem Lauf mit der neuen abgeglichen —
+ *     Text und Preis bleiben aktuell, und nach einer weiteren Umbenennung
+ *     nennt sie die letzte Adresse statt einer Zwischenstation.
+ *   - Artikel umbenannt, neue Seite noch nicht geschrieben (automatisches
+ *     Veröffentlichen aus): Die Seite bleibt unverändert, bis es sie gibt.
+ *   - Artikel nicht mehr im Shop, unbekannt oder nicht versendbar: Die Seite
+ *     verschwindet aus der Bereitstellung, HugoCMS nimmt sie aus dem Inhalt
+ *     der Webseite. Ebenso, wenn der neue Name bei Hugo dieselbe Adresse
+ *     ergibt („a b“ und „a-b“) — zwei Seiten schrieben sonst eine Datei.
  *
  * Sicher, weil in der Bereitstellung nur OSERP schreibt (wie
  * shopStagingFollowGrants): Jede Markdown-Datei im Verzeichnis der
  * Produktseiten ist eine Produktseite von OSERP. Dateien mit „_“ vorn
- * (_index.md) bleiben trotzdem unberührt. Gelöschte Seiten entfernt HugoCMS
- * von sich aus, weil sie in seiner vorigen Lieferung standen.
- *
- * Seiten im Entwurf (abgeschalteter HugoShop, keine passende Versandart)
- * gehören zu angebotenen Artikeln und bleiben.
+ * (_index.md) bleiben trotzdem unberührt.
  *
  * @param object $db Company-Datenbankverbindung
  * @param int $kanal HugoShop
- * @return array Dateinamen der entfernten Seiten
- * @throws ApiError SHOP_HUGOCMS_GRANTS, SHOP_PATH_* (Verzeichnis nicht bestimmbar)
+ * @return array verweise (neu oder geändert geschrieben), entfernt — Dateinamen
+ * @throws ApiError SHOP_HUGOCMS_GRANTS, SHOP_PATH_* (Verzeichnis nicht bestimmbar), SHOP_WRITE_FAILED
  */
-function shopChannelHugoshopRemoveOrphans($db, int $kanal): array {
+function shopChannelHugoshopOldPages($db, int $kanal): array {
+    $ergebnis = ['verweise' => [], 'entfernt' => []];
     $verzeichnis = shopContentDir($db, $kanal);
     if (!is_dir($verzeichnis)) {
-        return [];
+        return $ergebnis;
     }
-    $gueltig = array_flip(shopChannelHugoshopPages($db, $kanal));
+    $namen = shopChannelHugoshopPages($db, $kanal);
+    $gueltig = array_flip($namen);
+    $alte = array_filter(
+        array_map('basename', glob($verzeichnis.'/*.md') ?: []),
+        fn($name) => '_' !== $name[0] && !isset($gueltig[$name])
+    );
+    if (!$alte) {
+        return $ergebnis;
+    }
 
-    $entfernt = [];
-    foreach (glob($verzeichnis.'/*.md') ?: [] as $datei) {
-        $name = basename($datei);
-        if ('_' === $name[0] || isset($gueltig[$name]) || !is_file($datei)) {
-            continue;
+    $vergeben = array_flip(array_map('shopHugoPath', $namen));
+    $an = shopChannelHugoshopActive($db, $kanal);
+    $bauschluessel = portalHugoBuildKey(portalHugoVersion($db, shopWebsiteOfChannel($db, $kanal)));
+
+    foreach ($alte as $name) {
+        $datei = $verzeichnis.'/'.$name;
+        $partsId = shopPagePartId($datei);
+        $neu = $namen[$partsId] ?? '';
+        $adresse = '' === $neu ? '' : shopPageUrl($db, $kanal, $neu);
+
+        if ('' !== $adresse && !isset($vergeben[shopHugoPath($name)])) {
+            if (is_file($verzeichnis.'/'.$neu)) {
+                $inhalt = (string)file_get_contents($verzeichnis.'/'.$neu);
+                // Eine Weiterleitung auf den Nachfolgeartikel gilt unverändert
+                if (!shopPageIsForward($inhalt)) {
+                    $inhalt = shopPageAsMoved($inhalt, $adresse, $bauschluessel);
+                }
+                if ($inhalt !== file_get_contents($datei)) {
+                    if (false === file_put_contents($datei, $inhalt, LOCK_EX)) {
+                        throw new ApiError('SHOP_WRITE_FAILED', 'Datei nicht schreibbar: '.$datei);
+                    }
+                    $ergebnis['verweise'][] = $name;
+                }
+                continue;
+            }
+            if ($an && '' === shopPageBlocker(shopPageData($db, $kanal, $partsId))) {
+                continue;
+            }
         }
         if (unlink($datei)) {
-            $entfernt[] = $name;
+            $ergebnis['entfernt'][] = $name;
         }
     }
-    sort($entfernt);
-    return $entfernt;
+    return $ergebnis;
+}
+
+/**
+ * Produktseiten veralteter Artikel mit Nachfolger
+ *
+ * Nach den Aufträgen eines Laufs, über alle Artikel mit Nachfolger: Die Seite
+ * leitet weiter (shopPageAsForward), sobald der Artikel veraltet ist und die
+ * Seite des Nachfolgers in der Bereitstellung liegt — vorher führte sie ins
+ * Leere. Trifft das nicht mehr zu (Artikel wieder aktiv, Nachfolger aus dem
+ * Shop genommen), entsteht wieder die gewöhnliche Seite. Den Namen der Seite
+ * des Nachfolgers liest jeder Lauf neu; eine Umbenennung zieht so nach.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal HugoShop
+ * @return array Dateinamen der neu geschriebenen Weiterleitungen
+ * @throws ApiError SHOP_HUGOCMS_GRANTS, SHOP_PATH_*, SHOP_WRITE_FAILED
+ */
+function shopChannelHugoshopForwardPages($db, int $kanal): array {
+    if (!shopChannelHugoshopActive($db, $kanal)) {
+        return [];
+    }
+    $zeilen = $db->getAll(
+        "SELECT pe.parts_id, p.partnumber, COALESCE(pe.hugoshop_hyperlink, '') AS hyperlink,
+                z.id AS ziel_id, z.partnumber AS ziel_partnumber,
+                COALESCE(ze.hugoshop_hyperlink, '') AS ziel_hyperlink,
+                COALESCE(NULLIF(zc.title, ''), z.description) AS ziel_titel
+           FROM parts_ext pe
+           JOIN parts p ON p.id = pe.parts_id
+           JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal AS integer) AND pc.active
+           LEFT JOIN parts z ON z.id = shop_part_successor(p.id, CAST(:kanal_nachfolger AS integer))
+           LEFT JOIN parts_ext ze ON ze.parts_id = z.id
+           LEFT JOIN parts_channel_shop zc ON zc.parts_id = z.id AND zc.channel_id = pc.channel_id
+          WHERE pe.successor_parts_id IS NOT NULL
+          ORDER BY pe.parts_id",
+        [':kanal' => $kanal, ':kanal_nachfolger' => $kanal]
+    );
+    $verzeichnis = $zeilen ? shopContentDir($db, $kanal) : '';
+    if (!$zeilen || !is_dir($verzeichnis)) {
+        return [];
+    }
+    $bauschluessel = portalHugoBuildKey(portalHugoVersion($db, shopWebsiteOfChannel($db, $kanal)));
+
+    $geschrieben = [];
+    foreach ($zeilen as $zeile) {
+        $partsId = (int)$zeile['parts_id'];
+        $name = shopPageSlug((string)$zeile['hyperlink'], (string)$zeile['partnumber']).'.md';
+        $datei = $verzeichnis.'/'.$name;
+        $bisher = is_file($datei) ? (string)file_get_contents($datei) : '';
+
+        $ziel = null === $zeile['ziel_id']
+            ? '' : shopPageSlug((string)$zeile['ziel_hyperlink'], (string)$zeile['ziel_partnumber']).'.md';
+        $adresse = '' === $ziel ? '' : shopPageUrl($db, $kanal, $ziel);
+        $bereit = '' !== $adresse && is_file($verzeichnis.'/'.$ziel)
+            && !preg_match('/^draft:\s*true\s*$/m', (string)file_get_contents($verzeichnis.'/'.$ziel));
+
+        if (!$bereit) {
+            if (shopPageIsForward($bisher)) {
+                shopWriteProductPage($db, $kanal, $partsId);
+            }
+            continue;
+        }
+        $inhalt = shopPageAsForward($partsId, (string)$zeile['ziel_titel'], $adresse, $bauschluessel);
+        if ($inhalt === $bisher) {
+            continue;
+        }
+        if (false === file_put_contents($datei, $inhalt, LOCK_EX)) {
+            throw new ApiError('SHOP_WRITE_FAILED', 'Datei nicht schreibbar: '.$datei);
+        }
+        $geschrieben[] = $name;
+    }
+    return $geschrieben;
 }
 
 /**
@@ -182,6 +286,12 @@ function shopChannelHugoshopRunJob($db, array $auftrag, callable $sagen, callabl
             if (!$artikel) {
                 throw new ApiError('PART_NOT_FOUND', 'Artikel nicht gefunden: '.$auftrag['partnumber']);
             }
+            // Neuer Dateiname (Kennung der Produktseite oder Artikelnummer
+            // geändert, shop_queue_page_rewrite): Die Seite unter dem alten
+            // Namen bleibt und verweist nach den Aufträgen auf die neue
+            // (shopChannelHugoshopOldPages)
+            $alt = basename((string)($auftrag['param'] ?? ''));
+            $alteSeite = '' !== $alt && shopPageClaim($db, $kanal, $alt, (int)$artikel['id']);
             try {
                 $ergebnis = shopWriteProductPage($db, $kanal, (int)$artikel['id']);
             } catch (ApiError $e) {
@@ -196,17 +306,8 @@ function shopChannelHugoshopRunJob($db, array $auftrag, callable $sagen, callabl
             }
             shopSiteTally($bilanz, $kanal, 'seiten');
             $sagen('Seite geschrieben: '.basename($ergebnis['file']));
-            // Neuer Dateiname (Kennung der Produktseite oder Artikelnummer
-            // geändert): die Seite unter dem alten Namen entfernen, sonst
-            // bliebe sie verwaist online (shop_queue_page_rewrite)
-            $alt = basename((string)($auftrag['param'] ?? ''));
-            if ('' !== $alt && $alt !== basename($ergebnis['file']) && shopRemovePage($db, $kanal, $alt)) {
-                shopSiteTally($bilanz, $kanal, 'entfernt');
-                $sagen('Seite unter altem Namen entfernt: '.$alt);
-                shopJobResult($db, $id, 'ok: '.basename($ergebnis['file']).', alte Seite '.$alt.' entfernt');
-                break;
-            }
-            shopJobResult($db, $id, 'ok: '.basename($ergebnis['file']));
+            shopJobResult($db, $id, 'ok: '.basename($ergebnis['file'])
+                .($alteSeite && $alt !== basename($ergebnis['file']) ? ', alte Seite '.$alt.' bleibt mit Verweis' : ''));
             break;
 
         case 'publish_all':

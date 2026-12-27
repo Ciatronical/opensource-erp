@@ -82,7 +82,7 @@
         <immo-entity-dialog v-if="record" :model-value="dialog !== null" :entity="entity" :id="id" :mode="dialog === 'change' ? 'change' : 'auto'" @update:model-value="dialog = null" @saved="load" />
         <v-dialog v-model="confirm" max-width="420">
             <v-card>
-                <v-card-title>{{ t('immo.delete_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.delete_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="confirm = false" /></v-card-title>
                 <v-card-text>{{ t('immo.delete_text', { name: record?.label }) }}</v-card-text>
                 <v-card-actions>
                     <v-spacer />

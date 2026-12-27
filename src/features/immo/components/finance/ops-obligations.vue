@@ -31,13 +31,13 @@
                     <template v-if="o.legal_ref"> · {{ o.legal_ref }}</template>
                     <template v-if="o.last_done_on"> · {{ t('immo.finance.ops.last', { date: formatDate(o.last_done_on) }) }}</template>
                 </div>
-                <div class="u4-row u4-row--end"><v-btn class="u4-labelled" size="small" color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!store.can('operations.write')" @click="open_done(o)">{{ t('immo.finance.ops.mark_done') }}</v-btn></div>
+                <div class="u4-row u4-row--end"><v-btn class="u4-labelled" color="primary" variant="flat" prepend-icon="mdi-check" :disabled="!store.can('operations.write')" @click="open_done(o)">{{ t('immo.finance.ops.mark_done') }}</v-btn></div>
             </li>
         </ul>
 
         <v-dialog v-model="done.open" max-width="500" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.ops.mark_done') }}: {{ done.o?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.ops.mark_done') }}: {{ done.o?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="done.open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <v-text-field v-model="done.done_on" type="date" :max="today()" :label="t('immo.finance.ops.done_on')" />
                     <v-select v-model="done.result_code" :items="catItems('obligation_results_immo')" :label="t('immo.finance.ops.result') + ' *'" />

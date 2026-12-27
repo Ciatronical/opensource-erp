@@ -8,7 +8,7 @@
         <page-header :title="t('immo.clarification.title')" :subtitle="t('immo.clarification.subtitle')">
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" :loading="loading" @click="load" />
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.clarification.create') }}</v-btn>
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="create_open = true">{{ t('immo.clarification.create') }}</v-btn>
             </template>
         </page-header>
 
@@ -38,7 +38,7 @@
 
         <v-dialog v-model="create_open" max-width="640" :fullscreen="display.smAndDown.value" scrollable>
             <v-card>
-                <v-card-title>{{ t('immo.clarification.create') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.clarification.create') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="create_open = false" /></v-card-title>
                 <v-card-text>
                     <v-select v-model="form.topic_code" :items="topic_items" :label="t('immo.clarification.topic')" />
                     <v-textarea v-model="form.question" :label="t('immo.clarification.question')" rows="2" auto-grow :error-messages="errors.question" />
@@ -96,7 +96,7 @@ const topic_items = computed(() => catItems('clarification_topics_immo'))
 const answer_items = computed(() => catItems('answer_types_immo'))
 const priority_items = computed(() => catItems('priority_levels_immo'))
 const types_ready = ref(false)
-const type_items = computed(() => (types_ready.value ? ['owner', 'party', 'plot', 'building', 'unit', 'contract'].map(c => ({ value: c, title: typeLabel(c) })) : []))
+const type_items = computed(() => (types_ready.value ? ['building', 'unit', 'contract', 'party', 'plot'].map(c => ({ value: c, title: typeLabel(c) })) : []))
 const subject_column = computed(() => {
     const table = form.entity_type ? tableOfType(form.entity_type) : null
     return table ? { name: 'entity_id', label: typeLabel(form.entity_type), kind: 'reference', required: true, ref: { type: 'record', entity: table } } : null

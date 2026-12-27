@@ -186,5 +186,58 @@
         "cameraRecord": "Aufnahme starten",
         "cameraStop": "Aufnahme beenden",
         "cameraNoAudio": "Ohne Ton – Mikrofon nicht freigegeben"
+    },
+    "AbtretungDialog": {
+        "buttonTooltip": "Abtretungserklärung",
+        "title": "Abtretungserklärung",
+        "intro": "Kunde, Fahrzeug und Werkstatt werden automatisch eingetragen. Was hier leer bleibt, kann auf dem Ausdruck von Hand ergänzt werden.",
+        "fromGutachten": "Aus dem importierten Gutachten vorbelegt – bitte kurz prüfen.",
+        "list": {
+            "title": "Abtretungserklärungen zu diesem Fahrzeug",
+            "titlePlate": "Abtretungserklärungen zu {plate}",
+            "new": "Neue Abtretungserklärung",
+            "newHint": "Leeres Formular für einen weiteren Unfall",
+            "accident": "Unfall vom {date}",
+            "noAccidentDate": "Ohne Unfalltag",
+            "created": "angelegt am {date}",
+            "order": "Auftrag {number}",
+            "thisOrder": "dieser Auftrag",
+            "claim": "Schadennr. {number}",
+            "delete": "Löschen",
+            "deleteConfirm": "Löschen?",
+            "yes": "Ja",
+            "no": "Nein"
+        },
+        "editing": "Angaben der gewählten Abtretungserklärung",
+        "creating": "Angaben zur neuen Abtretungserklärung",
+        "notSaved": {
+            "kein_fahrzeug": "Am Auftrag hängt kein Fahrzeug. Das Formular lässt sich erzeugen, die Angaben werden aber nicht gespeichert.",
+            "schema_fehlt": "Das Datenbank-Update steht noch aus (einmal ab- und wieder anmelden). Das Formular lässt sich erzeugen, die Angaben werden aber noch nicht gespeichert."
+        },
+        "fields": {
+            "unfalltag": "Unfalltag",
+            "unfallort": "Unfallort",
+            "unfallgegner": "Unfallgegner",
+            "kennzeichen_gegner": "Kennzeichen des Unfallgegners",
+            "versicherung": "Versicherung des Unfallgegners",
+            "versicherungsnummer": "Versicherungsnr.",
+            "schadennummer": "Schadennr.",
+            "gutachtennummer": "Gutachtennr.",
+            "vorsteuerabzug": "Kunde ist USt.-abzugsberechtigt"
+        },
+        "cancel": "Abbrechen",
+        "pdf": "PDF",
+        "print": "Drucken",
+        "printSuccess": "Abtretungserklärung an {name} gesendet",
+        "loadError": "Die Abtretungserklärungen konnten nicht geladen werden.",
+        "pdfError": "Die Abtretungserklärung konnte nicht erzeugt werden.",
+        "printError": "Die Abtretungserklärung konnte nicht gedruckt werden.",
+        "deleteError": "Die Abtretungserklärung konnte nicht gelöscht werden.",
+        "savedAnyway": "Die Angaben sind gespeichert.",
+        "save": "Speichern",
+        "saved": "Abtretungserklärung gespeichert",
+        "saveError": "Die Abtretungserklärung konnte nicht gespeichert werden.",
+        "otherCustomerName": "Dieser Eintrag wurde für {name} angelegt. Das Formular wird auf den Kunden dieses Auftrags ausgestellt – bitte die Angaben prüfen.",
+        "otherCustomer": "Dieser Eintrag wurde für einen anderen Kunden angelegt. Das Formular wird auf den Kunden dieses Auftrags ausgestellt – bitte die Angaben prüfen."
     }
 }

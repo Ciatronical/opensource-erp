@@ -345,6 +345,16 @@ BEGIN
     IF p_table = 'settlements_immo' THEN
         RETURN format('COALESCE(immo_label_settlement(%I.id), %s)', p_alias, v_fallback);
     END IF;
+    IF p_table = 'units_immo' THEN
+        RETURN format('COALESCE(immo_short_unit(%I.id), %s)', p_alias, v_fallback);
+    END IF;
+    IF p_table = 'buildings_immo' THEN
+        RETURN format('COALESCE(immo_short_building(%I.id), %s)', p_alias, v_fallback);
+    END IF;
+    IF p_table = 'contracts_immo' THEN
+        -- Vertrag: Nummer, Mieter und die Wohnung im Kurznamen; der gespeicherte Titel (oft mit alten Kürzeln) nur, solange weder Mieter noch Wohnung feststehen
+        RETURN format('COALESCE(NULLIF(concat_ws('' · '', NULLIF(%1$I.contract_no, ''''), COALESCE(NULLIF(concat_ws('' · '', (SELECT string_agg(DISTINCT immo_party_name(lp.party_id), '', '') FROM contract_parties_immo lp WHERE lp.contract_id = %1$I.id AND lp.role_type_code IN (''tenant'', ''co_tenant'', ''lessee'')), (SELECT string_agg(DISTINCT immo_short_unit(lo.unit_id), '', '') FROM contract_objects_immo lo WHERE lo.contract_id = %1$I.id AND lo.unit_id IS NOT NULL)), ''''), NULLIF(%1$I.title, ''''))), ''''), %2$s)', p_alias, v_fallback);
+    END IF;
     SELECT c INTO v_num FROM unnest(ARRAY['contract_no', 'unit_no', 'serial_no', 'claim_no', 'file_no', 'file_ref', 'sheet_no', 'entry_no', 'invoice_no', 'number', 'reference']) c WHERE c = ANY(v_cols) LIMIT 1;
     SELECT e.label_column INTO v_lc FROM entity_types_immo e WHERE e.table_name = p_table AND e.label_column = ANY(v_cols) LIMIT 1;
     SELECT c INTO v_nam FROM unnest(ARRAY['name', 'title', 'label', 'short_name', 'code']) c WHERE c = ANY(v_cols) LIMIT 1;
@@ -807,6 +817,16 @@ BEGIN
         v_lab := immo_gen_external_label(r.tbl, (p_row ->> r.name)::bigint);
         IF v_lab IS NOT NULL THEN v_out := v_out || jsonb_build_object(r.name, v_lab); END IF;
     END LOOP;
+    -- Verweis auf eine beliebige Sache (Spaltenpaar …entity_type und …entity_id): Kurzname der Wohnung, des Hauses oder "Wohnung · Mieter" des Vertrags
+    IF to_regprocedure('immo_short_entity(text,bigint)') IS NOT NULL THEN
+        FOR r IN SELECT k.key AS name, left(k.key, length(k.key) - 2) || 'type' AS tname FROM jsonb_each(p_row) k
+                  WHERE k.key ~ '(^|_)entity_id$' AND jsonb_typeof(k.value) = 'number' LOOP
+            IF jsonb_typeof(p_row -> r.tname) = 'string' THEN
+                v_lab := immo_short_entity(p_row ->> r.tname, (p_row ->> r.name)::bigint);
+                IF v_lab IS NOT NULL THEN v_out := v_out || jsonb_build_object(r.name, v_lab); END IF;
+            END IF;
+        END LOOP;
+    END IF;
     RETURN v_out;
 END
 $$;
@@ -1187,6 +1207,10 @@ BEGIN
                      ELSE format('to_jsonb(t.%I)', v_name) END;
         IF v_c ->> 'fk_table' IS NOT NULL THEN
             v_lab := v_lab || quote_literal(v_name) || format('(SELECT %s FROM %I r WHERE r.%I = t.%I)', immo_gen_label_expr(v_c ->> 'fk_table', 'r', 1), v_c ->> 'fk_table', v_c ->> 'fk_column', v_name);
+        END IF;
+        -- Verweis auf eine beliebige Sache (…entity_type und …entity_id): Kurzname der Wohnung, des Hauses oder "Wohnung · Mieter" des Vertrags
+        IF v_name ~ '(^|_)entity_id$' AND v_cols -> (left(v_name, length(v_name) - 2) || 'type') IS NOT NULL AND to_regprocedure('immo_short_entity(text,bigint)') IS NOT NULL THEN
+            v_lab := v_lab || quote_literal(v_name) || format('immo_short_entity(t.%I, t.%I::bigint)', left(v_name, length(v_name) - 2) || 'type', v_name);
         END IF;
     END LOOP;
     v_keyexp := CASE WHEN cardinality(v_pk) = 0 THEN 'NULL::jsonb'
@@ -2140,7 +2164,7 @@ BEGIN
         v_ver := md5((SELECT COALESCE(jsonb_agg(e - 'access' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(v_dir) WITH ORDINALITY x(e, ord))::text);
     END IF;
     RETURN immo_ok(jsonb_build_object(
-        'today', CURRENT_DATE, 'employee_id', v_emp, 'permissions', v_perm, 'settings', v_set,
+        'today', CURRENT_DATE, 'employee_id', v_emp, 'company_owner_id', immo_company_owner_id(), 'permissions', v_perm, 'settings', v_set,
         'areas', (SELECT jsonb_agg(jsonb_build_object('code', a.code, 'name', a.name, 'sort', a.sort) ORDER BY a.sort) FROM immo_gen_areas() a),
         'entities', v_dir, 'entities_version', v_ver, 'catalogs', v_cat, 'counters', immo_gen_counters(),
         'sensitive_visible', immo_gen_can_sensitive()));

@@ -76,7 +76,6 @@
                 "legal_ref": "Retsgrunnlag",
                 "needs_review": "Denne teksten er et utkast og bør bli juridisk revidert før produktiv bruk.",
                 "read": "Jeg har lest teksten og er autorisert til å tillate overføringen.",
-                "tenant_wide": "Tilskudd for hele kunden (ikke bare den valgte eieren)",
                 "accept": "Gi samtykke",
                 "accepted": "Samtykke gitt.",
                 "agreement_hint": "Skriv inn databehandleravtalen (artikel 28 GDPR) du har inngått med leverandøren.",

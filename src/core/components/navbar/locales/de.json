@@ -65,6 +65,7 @@
     },
     "InfoBar": {
         "unknownCaller": "Unbekannt",
+        "emailMailbox": "an {address}",
         "closeAll": "Alle Benachrichtigungen schließen",
         "pendingParts": "Ersatzteile angefordert",
         "partsDialogTitle": "Offene Ersatzteil-Anfragen",

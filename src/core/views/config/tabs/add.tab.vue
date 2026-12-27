@@ -1,325 +1,136 @@
 <!-- src/core/views/config/tabs/add.tab.vue -->
+<!-- Grundlagen für Belege und Buchungen: Buchungsgruppen, Steuerzonen, Steuern, Bankkonten -->
 
 <template>
-    <v-container fluid class="pa-6">
-        <!-- Einleitungstext -->
-        <div class="mb-6">
-            <h2 class="text-h5 font-weight-bold mb-2">
-                {{ t('add_fields.title') }}
-            </h2>
-            <p class="text-body-1 text-grey-darken-1">
-                {{ t('add_fields.description') }}
-            </p>
-        </div>
-
-        <!-- Accordion für Systemeinstellungen -->
-        <v-expansion-panels
-            v-model="openPanels"
-            multiple
-            variant="accordion"
+    <div class="add-tab">
+        <section-card
+            data-panel="buchungsgruppen"
+            :title="t('add_fields.buchungsgruppen.title')"
+            :subtitle="String(sortableBuchungsgruppen.length)"
+            icon="mdi-file-document-multiple-outline"
+            plain
         >
-            <!-- 1. Buchungsgruppen -->
-            <v-expansion-panel value="buchungsgruppen" data-panel="buchungsgruppen">
-                <v-expansion-panel-title>
-                    <div class="d-flex align-center">
-                        <v-icon class="me-3" color="primary" size="large">mdi-file-document-multiple</v-icon>
-                        <div>
-                            <div class="text-h6">{{ t('add_fields.buchungsgruppen.title') }}</div>
-                            <div class="text-caption text-grey-darken-1">
-                                {{ buchungsgruppenList.length }} {{ t('add_fields.entries') }}
-                            </div>
-                        </div>
+            <template #actions>
+                <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-plus" @click="createBuchungsgruppe">
+                    {{ t('add_fields.buchungsgruppen.create_new') }}
+                </v-btn>
+            </template>
+            <p class="add-tab__help">{{ t('add_fields.buchungsgruppen.description') }}</p>
+            <VueDraggable v-model="sortableBuchungsgruppen" handle=".drag-handle" @end="saveBuchungsgruppeOrder">
+                <div
+                    v-for="item in sortableBuchungsgruppen"
+                    :key="item.id"
+                    class="add-tab__row"
+                    role="button"
+                    tabindex="0"
+                    @click="editBuchungsgruppe(item)"
+                    @keydown.enter.self="editBuchungsgruppe(item)"
+                >
+                    <v-icon class="drag-handle" size="small">mdi-drag</v-icon>
+                    <div class="add-tab__text">
+                        <div>{{ item.description }}</div>
                     </div>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                    <!-- Beschreibung -->
-                    <v-alert
-                        type="info"
-                        variant="tonal"
-                        class="mb-4"
-                        density="compact"
-                    >
-                        {{ t('add_fields.buchungsgruppen.description') }}
-                    </v-alert>
+                    <v-icon size="small" class="add-tab__edit">mdi-pencil-outline</v-icon>
+                </div>
+            </VueDraggable>
+        </section-card>
 
-                    <!-- Bestehende Buchungsgruppen -->
-                    <div v-if="buchungsgruppenList.length > 0" class="mb-4">
-                        <div class="text-subtitle-2 mb-2">{{ t('add_fields.existing') }}:</div>
-                        <v-list density="compact" class="bg-grey-lighten-5 rounded">
-                            <VueDraggable
-                                v-model="sortableBuchungsgruppen"
-                                handle=".drag-handle"
-                                @end="saveBuchungsgruppeOrder"
-                            >
-                                <v-list-item
-                                    v-for="item in sortableBuchungsgruppen"
-                                    :key="item.id"
-                                    @click="editBuchungsgruppe(item)"
-                                    class="item-hover"
-                                >
-                                    <template v-slot:prepend>
-                                        <v-icon class="drag-handle me-2" size="small" style="cursor: move">mdi-drag</v-icon>
-                                        <v-icon size="small">mdi-file-document</v-icon>
-                                    </template>
-                                    <v-list-item-title>{{ item.description }}</v-list-item-title>
-                                    <template v-slot:append>
-                                        <v-btn
-                                            icon
-                                            variant="text"
-                                            size="small"
-                                            @click.stop="editBuchungsgruppe(item)"
-                                        >
-                                            <v-icon size="small">mdi-pencil</v-icon>
-                                        </v-btn>
-                                    </template>
-                                </v-list-item>
-                            </VueDraggable>
-                        </v-list>
+        <section-card
+            data-panel="taxzones"
+            :title="t('add_fields.taxzones.title')"
+            :subtitle="String(sortableTaxzones.length)"
+            icon="mdi-earth"
+            plain
+        >
+            <template #actions>
+                <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-plus" @click="createTaxzone">
+                    {{ t('add_fields.taxzones.create_new') }}
+                </v-btn>
+            </template>
+            <p class="add-tab__help">{{ t('add_fields.taxzones.description') }}</p>
+            <VueDraggable v-model="sortableTaxzones" handle=".drag-handle" @end="saveTaxzoneOrder">
+                <div
+                    v-for="item in sortableTaxzones"
+                    :key="item.id"
+                    class="add-tab__row"
+                    role="button"
+                    tabindex="0"
+                    @click="editTaxzone(item)"
+                    @keydown.enter.self="editTaxzone(item)"
+                >
+                    <v-icon class="drag-handle" size="small">mdi-drag</v-icon>
+                    <div class="add-tab__text">
+                        <div>{{ item.description }}</div>
+                        <div v-if="item.obsolete" class="add-tab__sub">{{ t('add_fields.obsolete') }}</div>
                     </div>
+                    <v-icon size="small" class="add-tab__edit">mdi-pencil-outline</v-icon>
+                </div>
+            </VueDraggable>
+        </section-card>
 
-                    <!-- Neu erstellen Button -->
-                    <v-btn
-                        color="primary"
-                        variant="elevated"
-                        prepend-icon="mdi-plus"
-                        @click="createBuchungsgruppe"
-                    >
-                        {{ t('add_fields.buchungsgruppen.create_new') }}
-                    </v-btn>
-                </v-expansion-panel-text>
-            </v-expansion-panel>
+        <section-card data-panel="taxes" :title="t('add_fields.taxes.title')" :subtitle="String(taxesList.length)" icon="mdi-percent-outline" plain>
+            <template #actions>
+                <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-plus" @click="createTax">
+                    {{ t('add_fields.taxes.create_new') }}
+                </v-btn>
+            </template>
+            <p class="add-tab__help">{{ t('add_fields.taxes.description') }}</p>
+            <v-table density="compact" hover>
+                <thead>
+                    <tr>
+                        <th>{{ t('tax.taxkey') }}</th>
+                        <th>{{ t('tax.taxdescription') }}</th>
+                        <th class="text-end">{{ t('tax.rate') }}</th>
+                        <th>{{ t('tax.chart_auto') }}</th>
+                        <th class="text-center">{{ t('tax.used') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in taxesList" :key="item.id" class="add-tab__tax" @click="editTax(item)">
+                        <td>{{ item.taxkey }}</td>
+                        <td>{{ item.taxdescription }}</td>
+                        <td class="text-end">{{ formatRate(item.rate) }}</td>
+                        <td>{{ getChartByIdFromStore(item.chart_id)?.accno || '' }}</td>
+                        <td class="text-center">
+                            <v-icon v-if="item.used" size="small" color="success">mdi-check</v-icon>
+                        </td>
+                    </tr>
+                </tbody>
+            </v-table>
+        </section-card>
 
-            <!-- 2. Steuerzonen -->
-            <v-expansion-panel value="taxzones" data-panel="taxzones">
-                <v-expansion-panel-title>
-                    <div class="d-flex align-center">
-                        <v-icon class="me-3" color="primary" size="large">mdi-earth</v-icon>
-                        <div>
-                            <div class="text-h6">{{ t('add_fields.taxzones.title') }}</div>
-                            <div class="text-caption text-grey-darken-1">
-                                {{ taxzonesList.length }} {{ t('add_fields.entries') }}
-                            </div>
-                        </div>
+        <section-card
+            data-panel="bank_accounts"
+            :title="t('add_fields.bank_accounts.title')"
+            :subtitle="String(sortableBankAccounts.length)"
+            icon="mdi-bank-outline"
+            plain
+        >
+            <template #actions>
+                <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-plus" @click="createBankAccount">
+                    {{ t('add_fields.bank_accounts.create_new') }}
+                </v-btn>
+            </template>
+            <p class="add-tab__help">{{ t('add_fields.bank_accounts.description') }}</p>
+            <VueDraggable v-model="sortableBankAccounts" handle=".drag-handle" @end="saveBankAccountsOrder">
+                <div
+                    v-for="item in sortableBankAccounts"
+                    :key="item.id"
+                    class="add-tab__row"
+                    role="button"
+                    tabindex="0"
+                    @click="editBankAccount(item)"
+                    @keydown.enter.self="editBankAccount(item)"
+                >
+                    <v-icon class="drag-handle" size="small">mdi-drag</v-icon>
+                    <div class="add-tab__text">
+                        <div>{{ item.name }}</div>
+                        <div v-if="item.iban" class="add-tab__sub">{{ item.iban }}</div>
                     </div>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                    <!-- Beschreibung -->
-                    <v-alert
-                        type="info"
-                        variant="tonal"
-                        class="mb-4"
-                        density="compact"
-                    >
-                        {{ t('add_fields.taxzones.description') }}
-                    </v-alert>
-
-                    <!-- Bestehende Steuerzonen -->
-                    <div v-if="taxzonesList.length > 0" class="mb-4">
-                        <div class="text-subtitle-2 mb-2">{{ t('add_fields.existing') }}:</div>
-                        <v-list density="compact" class="bg-grey-lighten-5 rounded">
-                            <VueDraggable
-                                v-model="sortableTaxzones"
-                                handle=".drag-handle"
-                                @end="saveTaxzoneOrder"
-                            >
-                                <v-list-item
-                                    v-for="item in sortableTaxzones"
-                                    :key="item.id"
-                                    @click="editTaxzone(item)"
-                                    class="item-hover"
-                                >
-                                    <template v-slot:prepend>
-                                        <v-icon class="drag-handle me-2" size="small" style="cursor: move">mdi-drag</v-icon>
-                                        <v-icon size="small">mdi-earth</v-icon>
-                                    </template>
-                                    <v-list-item-title>{{ item.description }}</v-list-item-title>
-                                    <v-list-item-subtitle v-if="item.obsolete" class="text-red">
-                                        {{ t('add_fields.obsolete') }}
-                                    </v-list-item-subtitle>
-                                    <template v-slot:append>
-                                        <v-btn
-                                            icon
-                                            variant="text"
-                                            size="small"
-                                            @click.stop="editTaxzone(item)"
-                                        >
-                                            <v-icon size="small">mdi-pencil</v-icon>
-                                        </v-btn>
-                                    </template>
-                                </v-list-item>
-                            </VueDraggable>
-                        </v-list>
-                    </div>
-
-                    <!-- Neu erstellen Button -->
-                    <v-btn
-                        color="primary"
-                        variant="elevated"
-                        prepend-icon="mdi-plus"
-                        @click="createTaxzone"
-                    >
-                        {{ t('add_fields.taxzones.create_new') }}
-                    </v-btn>
-                </v-expansion-panel-text>
-            </v-expansion-panel>
-
-            <!-- 3. Steuern -->
-            <v-expansion-panel value="taxes" data-panel="taxes">
-                <v-expansion-panel-title>
-                    <div class="d-flex align-center">
-                        <v-icon class="me-3" color="primary" size="large">mdi-percent</v-icon>
-                        <div>
-                            <div class="text-h6">{{ t('add_fields.taxes.title') }}</div>
-                            <div class="text-caption text-grey-darken-1">
-                                {{ taxesList.length }} {{ t('add_fields.entries') }}
-                            </div>
-                        </div>
-                    </div>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                    <!-- Beschreibung -->
-                    <v-alert
-                        type="info"
-                        variant="tonal"
-                        class="mb-4"
-                        density="compact"
-                    >
-                        {{ t('add_fields.taxes.description') }}
-                    </v-alert>
-
-                    <!-- Bestehende Steuern -->
-                    <div v-if="taxesList.length > 0" class="mb-4">
-                        <v-table density="compact" hover>
-                            <thead>
-                                <tr>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.taxkey') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.taxdescription') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.rate') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.chart_auto') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.used') }}</th>
-                                    <!-- <th class="text-no-wrap font-weight-bold">{{ t('tax.chart_description') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.skonto_sales_chart') }}</th>
-                                    <th class="text-no-wrap font-weight-bold">{{ t('tax.skonto_purchase_chart') }}</th> -->
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr
-                                    v-for="item in taxesList"
-                                    :key="item.id"
-                                    @click="editTax(item)"
-                                    style="cursor: pointer"
-                                >
-                                    <td class="text-no-wrap"><strong>{{ item.taxkey }}</strong></td>
-                                    <td class="text-no-wrap">{{ item.taxdescription }}</td>
-                                    <td class="text-no-wrap">{{ (item.rate * 100).toFixed(2) }}%</td>
-                                    <td class="text-no-wrap">{{ getChartByIdFromStore(item.chart_id)?.accno || '' }}</td>
-                                    <td class="text-center">
-                                        <v-icon v-if="item.used" size="small" color="success">mdi-check</v-icon>
-                                    </td>
-                                    <!-- <td>{{ getChartByIdFromStore(item.chart_id)?.description || '' }}</td>
-                                    <td>{{ getSkontoChartDisplay(item.skonto_sales_chart_id) }}</td>
-                                    <td>{{ getSkontoChartDisplay(item.skonto_purchase_chart_id) }}</td> -->
-                                    <td class="text-no-wrap">
-                                        <v-btn
-                                            icon
-                                            variant="text"
-                                            size="small"
-                                            @click.stop="editTax(item)"
-                                        >
-                                            <v-icon size="small">mdi-pencil</v-icon>
-                                        </v-btn>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </v-table>
-                    </div>
-
-                    <!-- Neu erstellen Button -->
-                    <v-btn
-                        color="primary"
-                        variant="elevated"
-                        prepend-icon="mdi-plus"
-                        @click="createTax"
-                    >
-                        {{ t('add_fields.taxes.create_new') }}
-                    </v-btn>
-                </v-expansion-panel-text>
-            </v-expansion-panel>
-
-            <!-- 4. Bankkonten -->
-            <v-expansion-panel value="bank_accounts" data-panel="bank_accounts">
-                <v-expansion-panel-title>
-                    <div class="d-flex align-center">
-                        <v-icon class="me-3" color="primary" size="large">mdi-bank</v-icon>
-                        <div>
-                            <div class="text-h6">{{ t('add_fields.bank_accounts.title') }}</div>
-                            <div class="text-caption text-grey-darken-1">
-                                {{ bankAccountsList.length }} {{ t('add_fields.entries') }}
-                            </div>
-                        </div>
-                    </div>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                    <!-- Beschreibung -->
-                    <v-alert
-                        type="info"
-                        variant="tonal"
-                        class="mb-4"
-                        density="compact"
-                    >
-                        {{ t('add_fields.bank_accounts.description') }}
-                    </v-alert>
-
-                    <!-- Bestehende Bankkonten -->
-                    <div v-if="sortableBankAccounts.length > 0" class="mb-4">
-                        <div class="text-subtitle-2 mb-2">{{ t('add_fields.existing') }}:</div>
-                        <VueDraggable
-                            v-model="sortableBankAccounts"
-                            @end="saveBankAccountsOrder"
-                            handle=".drag-handle"
-                        >
-                            <v-list-item
-                                v-for="item in sortableBankAccounts"
-                                :key="item.id"
-                                @click="editBankAccount(item)"
-                                class="item-hover bg-grey-lighten-5 mb-1 rounded"
-                            >
-                                <template v-slot:prepend>
-                                    <v-icon class="drag-handle" style="cursor: grab">mdi-drag</v-icon>
-                                    <v-icon size="small" class="ms-2">mdi-bank</v-icon>
-                                </template>
-                                <v-list-item-title>{{ item.name }}</v-list-item-title>
-                                <v-list-item-subtitle v-if="item.iban">
-                                    {{ item.iban }}
-                                </v-list-item-subtitle>
-                                <template v-slot:append>
-                                    <v-icon v-if="item.used" size="small" color="success" class="me-2">mdi-check</v-icon>
-                                    <v-btn
-                                        icon
-                                        variant="text"
-                                        size="small"
-                                        @click.stop="editBankAccount(item)"
-                                    >
-                                        <v-icon size="small">mdi-pencil</v-icon>
-                                    </v-btn>
-                                </template>
-                            </v-list-item>
-                        </VueDraggable>
-                    </div>
-
-                    <!-- Neu erstellen Button -->
-                    <v-btn
-                        color="primary"
-                        variant="elevated"
-                        prepend-icon="mdi-plus"
-                        @click="createBankAccount"
-                    >
-                        {{ t('add_fields.bank_accounts.create_new') }}
-                    </v-btn>
-                </v-expansion-panel-text>
-            </v-expansion-panel>
-        </v-expansion-panels>
+                    <v-icon size="small" class="add-tab__edit">mdi-pencil-outline</v-icon>
+                </div>
+            </VueDraggable>
+        </section-card>
 
         <!-- Edit Dialog (wird für alle Typen verwendet) -->
         <v-dialog
@@ -364,11 +175,12 @@
                 </v-btn>
             </template>
         </v-snackbar>
-    </v-container>
+    </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { ref, computed, watch } from 'vue';
+import SectionCard from '@/core/components/layout/section-card.vue';
 import { useI18n } from 'vue-i18n';
 import { oserpStore } from '@/core/stores/oserp.store.js';
 import BuchungsgruppeEdit from './edit/buchungsgruppe-edit.vue';
@@ -377,30 +189,11 @@ import TaxEdit from './edit/tax-edit.vue';
 import BankAccountEdit from './edit/bank-account-edit.vue';
 import { VueDraggable } from 'vue-draggable-plus';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const store = oserpStore();
 
-// openPanel: von der Suche gesetzt, um direkt in ein Panel zu springen
-// (z. B. Suche "Bankkonten" -> Panel bank_accounts oeffnen).
-const props = defineProps({
-    openPanel: {
-        type: String,
-        default: ''
-    }
-});
-
-// Welche Panels sind geöffnet
-const openPanels = ref([]);
-
-// Bei Deep-Link aus der Suche das gewuenschte Panel oeffnen und hinscrollen.
-watch(() => props.openPanel, (panel) => {
-    if (!panel) return;
-    if (!openPanels.value.includes(panel)) openPanels.value.push(panel);
-    nextTick(() => {
-        const el = document.querySelector(`[data-panel="${panel}"]`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-}, { immediate: true });
+/** Steuersatz in der Sprache des Benutzers, z. B. 19 % */
+const formatRate = rate => Number(rate).toLocaleString(locale.value, { style: 'percent', maximumFractionDigits: 2 });
 
 // Edit Dialog State
 const editDialog = ref(false);
@@ -476,25 +269,6 @@ const currentEditComponent = computed(() => {
     return components[editType.value] || null;
 });
 
-/**
- * Lädt alle Daten beim Mounting
- */
-onMounted(async () => {
-    await loadAllData();
-});
-
-/**
- * Lädt alle Listen-Daten aus dem Store
- */
-async function loadAllData() {
-    // Die Daten sollten bereits im Store sein
-    // Falls nicht, hier API-Calls machen
-    console.log('Buchungsgruppen:', buchungsgruppenList.value);
-    console.log('Steuerzonen:', taxzonesList.value);
-    console.log('Steuern:', taxesList.value);
-    console.log('Bankkonten:', bankAccountsList.value);
-}
-
 // === Buchungsgruppen Actions ===
 function createBuchungsgruppe() {
     editType.value = 'buchungsgruppe';
@@ -504,8 +278,6 @@ function createBuchungsgruppe() {
         obsolete: false
     };
 
-    console.log('➕ Neue Buchungsgruppe erstellen');
-    console.log('Initial Item:', editingItem.value);
 
     editDialog.value = true;
 }
@@ -514,9 +286,6 @@ function editBuchungsgruppe(item) {
     editType.value = 'buchungsgruppe';
     editingItem.value = { ...item };
 
-    console.log('✏️ Buchungsgruppe bearbeiten');
-    console.log('Item aus Liste:', item);
-    console.log('Kopiert zu editingItem:', editingItem.value);
 
     editDialog.value = true;
 }
@@ -577,8 +346,6 @@ function editBankAccount(item) {
 
 // === Dialog Actions ===
 async function saveItem(updatedItem) {
-    console.log('💾 Speichere:', editType.value, updatedItem);
-
     try {
         let response;
 
@@ -622,8 +389,6 @@ function cancelEdit() {
 }
 
 async function deleteItem(item) {
-    console.log('🗑️ Lösche:', editType.value, item);
-
     try {
         let response;
 
@@ -693,7 +458,6 @@ async function saveTaxzoneOrder() {
  */
 async function saveBankAccountsOrder() {
     const bankAccountIds = sortableBankAccounts.value.map(ba => ba.id);
-    console.log('💾 Speichere Bankkonten-Reihenfolge:', bankAccountIds);
 
     try {
         await store.reorderBankAccounts(bankAccountIds);
@@ -709,15 +473,6 @@ function getChartByIdFromStore(chartId) {
     if (!chartId) return null;
     const chart = store.session?.company_config?.chart || [];
     return chart.find(c => c.id === chartId);
-}
-
-/**
- * Zeigt Skonto-Konto als "accno description" an
- */
-function getSkontoChartDisplay(chartId) {
-    const chart = getChartByIdFromStore(chartId);
-    if (!chart) return '';
-    return `${chart.accno} ${chart.description}`;
 }
 
 /**
@@ -748,20 +503,57 @@ async function saveBuchungsgruppeOrder() {
 </script>
 
 <style scoped>
-:deep(.v-expansion-panel-title) {
-    padding: 20px 24px;
+.add-tab {
+    display: flex;
+    flex-direction: column;
+    gap: var(--oserp-gap-xl);
 }
 
-:deep(.v-expansion-panel-text__wrapper) {
-    padding: 16px 24px 24px;
+.add-tab > [data-panel] {
+    scroll-margin-top: calc(var(--v-layout-top, 0px) + 184px);
 }
 
-.item-hover {
+.add-tab__help {
+    margin: 0;
+    padding: var(--oserp-gap) var(--oserp-gap-lg);
+    font-size: 0.875rem;
+    color: var(--oserp-text-muted);
+}
+
+.add-tab__row {
+    display: flex;
+    align-items: center;
+    gap: var(--oserp-gap);
+    padding: var(--oserp-gap-sm) var(--oserp-gap-lg);
+    border-top: 1px solid var(--oserp-border-soft);
     cursor: pointer;
-    transition: background-color 0.2s;
 }
 
-.item-hover:hover {
-    background-color: rgba(0, 0, 0, 0.04) !important;
+.add-tab__row:hover,
+.add-tab__row:focus-visible {
+    background: var(--oserp-primary-faint);
+}
+
+.add-tab__row .drag-handle {
+    color: var(--oserp-text-muted);
+    cursor: grab;
+}
+
+.add-tab__text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.add-tab__sub {
+    font-size: 0.8125rem;
+    color: var(--oserp-text-muted);
+}
+
+.add-tab__edit {
+    color: var(--oserp-text-muted);
+}
+
+.add-tab__tax {
+    cursor: pointer;
 }
 </style>

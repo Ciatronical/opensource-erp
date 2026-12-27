@@ -32,7 +32,7 @@ BEGIN
     RETURN COALESCE((
         SELECT jsonb_agg(jsonb_build_object('entity_type', 'contract', 'entity_id', g.contract_id, 'reminder_type', 'charges_overdue', 'due_on', g.oldest_due,
                  'priority', CASE WHEN p_as_of - g.oldest_due > 30 THEN 'high' ELSE 'normal' END, 'amount', g.open, 'text_key', 'immo.reminder.charges_overdue',
-                 'title', 'Offene Posten überfällig', 'owner_id', g.owner_id, 'params', jsonb_build_object('contract_id', g.contract_id, 'charges', g.n, 'days_overdue', p_as_of - g.oldest_due),
+                 'title', 'Miete überfällig', 'owner_id', g.owner_id, 'params', jsonb_build_object('contract_id', g.contract_id, 'charges', g.n, 'days_overdue', p_as_of - g.oldest_due),
                  'action', jsonb_build_object('route', 'immo-contract', 'entity_type', 'contract', 'entity_id', g.contract_id)) ORDER BY g.oldest_due)
           FROM (SELECT ch.contract_id, ch.owner_id, min(ch.due_date) AS oldest_due, sum(ch.gross_amount - COALESCE(ch.allocated_amount, 0)) AS open, count(*) AS n
                   FROM charges_immo ch JOIN charge_statuses_immo st ON st.code = ch.status_code
@@ -278,7 +278,7 @@ BEGIN
         PERFORM immo_raise('forbidden', 'Keine Berechtigung für diesen Eigentümer', jsonb_build_object('owner_id', p_owner_id));
     END IF;
     IF EXISTS (SELECT 1 FROM period_closings_immo WHERE owner_id = p_owner_id AND status_code = 'closed' AND p_period_from <= period_to AND p_period_to >= period_from) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum überschneidet einen festgeschriebenen Zeitraum', jsonb_build_object('owner_id', p_owner_id, 'period_from', p_period_from, 'period_to', p_period_to));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum überschneidet sich mit einem abgeschlossenen Zeitraum', jsonb_build_object('owner_id', p_owner_id, 'period_from', p_period_from, 'period_to', p_period_to));
     END IF;
     SELECT count(*), COALESCE(sum(ch.gross_amount), 0) INTO v_n, v_gross FROM charges_immo ch
      WHERE ch.owner_id = p_owner_id AND ch.cancelled_at IS NULL AND ch.period_from BETWEEN p_period_from AND p_period_to;

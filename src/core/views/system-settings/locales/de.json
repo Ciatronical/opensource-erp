@@ -38,7 +38,7 @@
             "database": {
                 "host": "Datenbankserver",
                 "port": "Port des Datenbankservers",
-                "auth_db": "Auth-Datenbank mit Benutzern, Rechten und Mandanten",
+                "auth_db": "Auth-Datenbank mit Benutzern, Rechten und Firmen",
                 "auth_user": "Datenbankbenutzer",
                 "auth_pass": "Passwort des Datenbankbenutzers, wird verschleiert gespeichert"
             },

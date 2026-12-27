@@ -15,7 +15,9 @@ CREATE OR REPLACE FUNCTION immo_api_get_lease(p jsonb) RETURNS jsonb LANGUAGE pl
 DECLARE v integer := immo_p2_req_int(p, 'contract_id');
 BEGIN
     PERFORM immo_api_check_entity('contract.read', 'contract', v);
-    RETURN immo_lease_get(v, COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE));
+    -- place: sprechender Name der vermieteten Wohnung(en) für die Überschrift der Akte (statt des alten freien Vertragstitels)
+    RETURN immo_lease_get(v, COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE))
+        || jsonb_build_object('place', (SELECT string_agg(immo_short_unit(co.unit_id), ', ' ORDER BY co.id) FROM contract_objects_immo co WHERE co.contract_id = v AND co.unit_id IS NOT NULL));
 EXCEPTION WHEN data_exception OR integrity_constraint_violation THEN
     -- kaputte Angaben (falscher Typ in einer Liste, unbekannte Kennung, Zahl zu groß) dürfen nie als Datenbank-Rohfehler beim Aufrufer ankommen
     PERFORM immo_raise('param', 'Eine Angabe in der Anfrage ist ungültig', jsonb_build_object('sqlstate', SQLSTATE, 'detail', left(SQLERRM, 160)));

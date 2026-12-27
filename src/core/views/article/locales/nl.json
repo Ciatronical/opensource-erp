@@ -24,7 +24,7 @@
             "obsolete": "Verouderd / Niet meer gebruiken",
             "partnumberHint": "Leeg laten om het volgende vrije nummer toe te kennen",
             "stockable": "Voorraadartikel",
-            "stockableHint": "Voorraad wordt alleen bijgehouden voor voorraadartikelen",
+            "stockableHint": "Markeert artikelen met eigen voorraad. Wordt bij een voorraadboeking automatisch ingeschakeld.",
             "rop": "Bestelniveau",
             "ropHint": "Leeg = geen bewaking",
             "defaultWarehouse": "Standaardmagazijn",

@@ -13,6 +13,7 @@
         "description": "Beschrijving",
         "qty": "Aantal",
         "price": "Prijs",
+        "discount": "Korting",
         "total": "Totaal",
         "grossTotal": "Totaalbedrag",
         "allDay": "Hele dag",

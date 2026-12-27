@@ -177,7 +177,7 @@
         <!-- Begründung für Überspringen / Zurücksetzen / Wiederholen -->
         <v-dialog v-model="reason_dialog" max-width="480">
             <v-card>
-                <v-card-title>{{ t(`immo.process.action.${reason_kind}_title`) }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t(`immo.process.action.${reason_kind}_title`) }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="reason_dialog = false" /></v-card-title>
                 <v-card-text>
                     <p class="immo-pstep__hint">{{ t(`immo.process.action.${reason_kind}_text`) }}</p>
                     <v-textarea v-model="reason" :label="t('immo.process.reason')" rows="3" auto-grow autofocus :error-messages="reason_error" />

@@ -334,7 +334,7 @@
                         class="sprungziel mt-4"
                     >
                         <v-row density="compact">
-                            <v-col cols="12" sm="6">
+                            <v-col cols="12" sm="6" class="feld-mit-hinweis">
                                 <v-checkbox
                                     v-model="article.stockable"
                                     :label="t('ArticleEditView.fields.stockable')"
@@ -342,7 +342,7 @@
                                     persistent-hint
                                 />
                             </v-col>
-                            <v-col cols="12" sm="6">
+                            <v-col cols="12" sm="6" class="feld-mit-hinweis">
                                 <v-text-field
                                     v-model="article.rop"
                                     :label="t('ArticleEditView.fields.rop')"
@@ -356,7 +356,7 @@
                                     autocomplete="off"
                                 />
                             </v-col>
-                            <v-col cols="12" sm="6">
+                            <v-col cols="12" sm="6" class="feld-mit-hinweis">
                                 <v-select
                                     v-model="article.warehouse_id"
                                     :items="warehouses"
@@ -1270,5 +1270,10 @@ export default defineComponent({
 
 .hinweis {
     color: var(--oserp-text-muted);
+}
+
+/* Hinweistext unter einem Feld vom Feld der nächsten Zeile absetzen */
+.feld-mit-hinweis {
+    margin-bottom: var(--oserp-gap);
 }
 </style>

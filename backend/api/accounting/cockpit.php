@@ -8,6 +8,8 @@
 // Die Umsatzsteuer-Zahlen holt die Oberflaeche weiterhin aus getUstvaYear —
 // dort liegt die massgebliche Kennzahlen-Logik, die hier nicht verdoppelt wird.
 
+require_once __DIR__.'/../lib/bank_balance.php';
+
 /**
  * Cockpit-Kennzahlen: Puls, Arbeitskacheln, Monatsabschluss
  *
@@ -30,6 +32,8 @@ function getAccountingCockpit($data) {
     $asOf = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($data['as_of'] ?? '')) ? $data['as_of'] : date('Y-m-d');
 
     $kassenkonto = kassenkontoBedingung('c');
+    // Bankstand zum Stichtag — dieselbe Formel wie im Bankmodul, Startsaldo zum Startdatum
+    $bankBalance = bankBalanceSql(':as_of4');
     $dunningCtes = dunningCandidateCtes();
     $recurringCtes = recurringConfigCte();
     $recurringDueCte = recurringDueCte();
@@ -111,9 +115,7 @@ function getAccountingCockpit($data) {
         -- hinkt hinterher, solange Umsätze nicht zugeordnet sind; die Kachel zeigt
         -- deshalb den Bankstand und nennt die Buchhaltung samt Differenz dazu.
         bank_ist AS (
-            SELECT COALESCE(SUM(COALESCE(ba.reconciliation_starting_balance, 0)
-                       + COALESCE((SELECT SUM(bt.amount) FROM bank_transactions bt
-                                   WHERE bt.local_bank_account_id = ba.id AND bt.transdate <= :as_of4::date), 0)), 0) AS balance,
+            SELECT COALESCE(SUM({$bankBalance}), 0) AS balance,
                    MAX((SELECT MAX(bt.transdate) FROM bank_transactions bt
                         WHERE bt.local_bank_account_id = ba.id AND bt.transdate <= :as_of5::date)) AS last_transdate
             FROM bank_accounts ba

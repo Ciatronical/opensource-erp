@@ -677,7 +677,7 @@ DECLARE
 BEGIN
     s := immo_p1g_settlement_lock(p_settlement_id);
     IF s.is_locked OR s.status_code NOT IN ('calculated', 'confirmed') THEN
-        PERFORM immo_raise('state', 'Prüfen ist nur für eine berechnete, noch nicht festgeschriebene Abrechnung möglich', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Prüfen ist nur für eine berechnete, noch nicht fertiggestellte Abrechnung möglich', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     v_run := immo_compliance_run('settlement', s.id, 'finalize');
     UPDATE settlements_immo SET status_code = CASE WHEN (v_run ->> 'can_finalize')::boolean THEN 'confirmed' ELSE 'calculated' END WHERE id = s.id;
@@ -750,11 +750,11 @@ BEGIN
     IF p_user_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_user_id::text, true); END IF;
     IF s.is_locked THEN PERFORM immo_raise('locked', 'Die Abrechnung ist schon festgeschrieben', jsonb_build_object('settlement_id', s.id, 'status', s.status_code)); END IF;
     IF s.status_code NOT IN ('calculated', 'confirmed') THEN
-        PERFORM immo_raise('state', 'Festschreiben ist nur für eine berechnete Abrechnung möglich; zuerst berechnen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Fertigstellen ist nur für eine berechnete Abrechnung möglich; bitte zuerst berechnen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     v_stamp := immo_p1g_input_stamp(s.id);
     IF v_stamp IS NOT NULL AND s.calculated_at IS NOT NULL AND v_stamp > s.calculated_at THEN
-        PERFORM immo_raise('stale', 'Belege, Ablesungen oder Verteilregeln haben sich seit der Berechnung geändert; bitte neu berechnen', jsonb_build_object('settlement_id', s.id, 'changed_at', v_stamp, 'calculated_at', s.calculated_at));
+        PERFORM immo_raise('stale', 'Rechnungen, Ablesungen oder die Verteilung haben sich seit der Berechnung geändert; bitte neu berechnen', jsonb_build_object('settlement_id', s.id, 'changed_at', v_stamp, 'calculated_at', s.calculated_at));
     END IF;
     v_conf := CASE WHEN p_confirmations IS NULL OR jsonb_typeof(p_confirmations) <> 'array' THEN '[]'::jsonb ELSE p_confirmations END;
     FOR c IN SELECT value FROM jsonb_array_elements(v_conf) LOOP
@@ -766,7 +766,7 @@ BEGIN
     v_gate := immo_compliance_gate('settlement', s.id);
     v_cl := immo_clarification_blockers('settlement', s.id);
     IF NOT (v_gate ->> 'can_finalize')::boolean OR jsonb_array_length(v_cl) > 0 THEN
-        PERFORM immo_raise('blocked', 'Die Abrechnung kann nicht festgeschrieben werden: sperrende Befunde oder unbestätigte Warnungen',
+        PERFORM immo_raise('blocked', 'Die Abrechnung kann noch nicht fertiggestellt werden: Die Prüfung hat Punkte gefunden, die zuerst behoben oder bestätigt werden müssen',
             jsonb_build_object('settlement_id', s.id, 'blocking', v_gate -> 'blocking', 'warning_open', v_gate -> 'warning_open', 'clarifications', v_cl, 'not_checked', v_gate -> 'not_checked'));
     END IF;
     -- neue Vorauszahlung (§ 560 Abs. 4 BGB) vor der Sperre auf die Mieterzeilen schreiben
@@ -854,7 +854,7 @@ BEGIN
     s := immo_p1g_settlement_lock(p_settlement_id);
     v_reason := immo_p1g_reason_check(p_reason);
     IF NOT s.is_locked OR s.status_code NOT IN ('final', 'sent', 'delivered', 'closed') THEN
-        PERFORM immo_raise('state', 'Eine neue Fassung gibt es nur für eine festgeschriebene Abrechnung; eine nicht festgeschriebene wird neu berechnet', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Eine neue Fassung gibt es nur für eine fertiggestellte Abrechnung; eine noch nicht fertiggestellte wird einfach neu berechnet', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     IF EXISTS (SELECT 1 FROM settlements_immo x WHERE x.supersedes_id = s.id) THEN
         PERFORM immo_raise('state', 'Es gibt schon eine neuere Fassung', jsonb_build_object('settlement_id', s.id));
@@ -980,7 +980,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
     IF NOT s.is_locked OR s.status_code NOT IN ('final', 'sent', 'delivered') THEN
-        PERFORM immo_raise('state', 'Zugestellt wird erst nach dem Festschreiben', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Zugestellt wird erst nach dem Fertigstellen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     IF NOT immo_p1g_tenant_relevant(v_tid) THEN PERFORM immo_raise('state', 'Für diese Zeile gibt es keine Mieterabrechnung zuzustellen', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     IF v_channel IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dispatch_channels_immo c WHERE c.code = v_channel) THEN PERFORM immo_raise('param', 'Unbekannter Versandweg', jsonb_build_object('field', 'channel_code')); END IF;
@@ -1097,7 +1097,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = v_tid;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
-    IF NOT s.is_locked THEN PERFORM immo_raise('state', 'Einwendungen gibt es erst gegen eine festgeschriebene Abrechnung', jsonb_build_object('settlement_id', s.id)); END IF;
+    IF NOT s.is_locked THEN PERFORM immo_raise('state', 'Einwendungen gibt es erst gegen eine fertiggestellte Abrechnung', jsonb_build_object('settlement_id', s.id)); END IF;
     IF immo_pj_text(p, 'channel_code') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dispatch_channels_immo c WHERE c.code = immo_pj_text(p, 'channel_code')) THEN
         PERFORM immo_raise('param', 'Unbekannter Weg', jsonb_build_object('field', 'channel_code'));
     END IF;

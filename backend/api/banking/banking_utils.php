@@ -3,6 +3,8 @@
 //
 // Hilfsfunktionen: BIC-Lookup, Alerts, Liquiditätsplanung, Belegnummern
 
+require_once __DIR__.'/../lib/bank_balance.php';
+
 // ─── Fortlaufende Belegnummern ─────────────────────────────
 
 /**
@@ -166,12 +168,11 @@ function getBankingAlerts($data) {
     $accWhere  = $accountId ? 'AND ba.id = :aid' : '';
     $accParams = $accountId ? ['aid' => $accountId] : [];
 
-    // 1) Niedriger Kontostand
+    // 1) Niedriger Kontostand (Startsaldo zum Startdatum, lib/bank_balance.php)
+    $balanceSql = bankBalanceSql();
     $balances = $db->getAll(<<<SQL
         SELECT ba.id, ba.name,
-               COALESCE(ba.reconciliation_starting_balance, 0)
-               + COALESCE((SELECT SUM(bt.amount) FROM bank_transactions bt WHERE bt.local_bank_account_id = ba.id), 0)
-               AS balance
+               {$balanceSql} AS balance
         FROM bank_accounts ba
         WHERE ba.obsolete IS NOT TRUE {$accWhere}
     SQL, $accParams);
@@ -269,11 +270,10 @@ function getLiquidityForecast($data) {
     $days      = intval($data['days'] ?? 30);
     if (!$accountId) { resultInfo(false, 'VALIDATION_ERROR', 'Bankkonto-ID fehlt'); return; }
 
-    // Aktueller Kontostand
+    // Aktueller Kontostand (Startsaldo zum Startdatum, lib/bank_balance.php)
+    $balanceSql = bankBalanceSql();
     $balRow = $db->getOne(<<<SQL
-        SELECT COALESCE(ba.reconciliation_starting_balance, 0)
-               + COALESCE((SELECT SUM(bt.amount) FROM bank_transactions bt WHERE bt.local_bank_account_id = :id), 0)
-               AS balance,
+        SELECT {$balanceSql} AS balance,
                ba.name
         FROM bank_accounts ba WHERE ba.id = :id
     SQL, ['id' => $accountId]);
@@ -528,6 +528,12 @@ function exportTransactionsPdf($data) {
     // Eine Abfrage: Kontokopf, Anfangssaldo, Buchungen mit laufendem Saldo und
     // die Summen. Der laufende Saldo kommt aus einem Fensterausdruck, damit die
     // Reihenfolge im PDF exakt der Reihenfolge in der Datenbank entspricht.
+    //
+    // Anfangssaldo = Kontostand am Ende des Vortags des Zeitraums; ohne
+    // Von-Datum der Stand vor dem ersten Umsatz. Der Startsaldo des Kontos gilt
+    // dabei zu seinem Startdatum (lib/bank_balance.php) und nicht pauschal vor
+    // allen Umsätzen.
+    $openingSql = bankBalanceSql("COALESCE(p.von - 1, '-infinity'::date)", 'k');
     $report = $db->getOne(<<<SQL
         WITH p AS (
             -- Zeitraum einmal binden und überall daraus lesen: die Grenzen
@@ -537,18 +543,13 @@ function exportTransactionsPdf($data) {
         ),
         konto AS (
             SELECT ba.id, ba.name, ba.iban, ba.bank,
-                   COALESCE(ba.reconciliation_starting_balance, 0) AS start_balance
+                   ba.reconciliation_starting_balance, ba.reconciliation_starting_date
             FROM bank_accounts ba WHERE ba.id = :id
         ),
         eroeffnung AS (
-            SELECT k.start_balance + COALESCE(SUM(bt.amount), 0) AS opening
+            SELECT {$openingSql} AS opening
             FROM konto k
             CROSS JOIN p
-            LEFT JOIN bank_transactions bt
-                   ON bt.local_bank_account_id = k.id
-                  AND p.von IS NOT NULL
-                  AND bt.transdate < p.von
-            GROUP BY k.start_balance
         ),
         bewegungen AS (
             SELECT bt.transdate, bt.valutadate, bt.amount, bt.remote_name, bt.purpose,

@@ -116,7 +116,7 @@ for (const file of walk(path.join(ROOT, 'src'))) {
         // andere Schluessel und sind keine Navigationsziele. Ebenso die
         // Knoten des Editors (TipTap: Node.create({ name: 'image', group: … })).
         const rest = src.slice(m.index + m[0].length, src.indexOf('}', m.index + m[0].length))
-        if (/\b(label|items|type|hint|prefix|icon|title|value|key|component|tooltip|group|atom|inline)\s*:/.test(rest)) continue
+        if (/\b(label|items|type|hint|prefix|icon|title|titleKey|value|key|component|tooltip|group|atom|inline)\s*:/.test(rest)) continue
         const line = src.slice(0, m.index).split('\n').length
         if (!used.has(m[1])) used.set(m[1], [])
         used.get(m[1]).push(`${rel}:${line}`)

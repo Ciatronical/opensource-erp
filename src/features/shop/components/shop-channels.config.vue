@@ -338,6 +338,8 @@
                                 :secrets-visible="istAdmin"
                                 :quellen="quellen"
                                 :backend-url-vorschlag="backendUrlVorschlag"
+                                :ebay-accept-url="ebayAcceptUrl"
+                                :shipping-methods="versandarten"
                                 @kleinanzeigen-categories="ladeKleinanzeigenKategorien"
                             />
                         </v-expansion-panel-text>
@@ -386,6 +388,8 @@ const props = defineProps({
     mitUeberschrift: { type: Boolean, default: true },
     /** Kanal, der nach dem Laden geöffnet und angesprungen wird (Kennzahlen der Übersicht) */
     fokus: { type: Number, default: 0 },
+    /** Kanalart, die beim Anlegen vorgewählt ist (hugoshop, ebay, …); leer oder unbekannt = Vorgabe */
+    neueArt: { type: String, default: '' },
 })
 
 /** Aufgeklappte Einstellungen je Kanal (channel_id → 0 = offen) */
@@ -403,6 +407,10 @@ const istAdmin = computed(() => oserp.isAdmin())
 const secrets = ref({})
 /** Vorschlag für die Adresse des Shop-Zugangs (getShopChannels) — belegt ein leeres Feld vor */
 const backendUrlVorschlag = ref('')
+/** Rücksprungadresse für eBay; leer, solange die öffentliche Adresse fehlt */
+const ebayAcceptUrl = ref('')
+/** Versandarten — je eBay-Kanal mit eigener Versandrichtlinie */
+const versandarten = ref([])
 /** Webseiten des Kundenportals (getShopChannels: websites) — Auswahl je HugoShop */
 const webseiten = ref([])
 const webseitenAuswahl = computed(() => [
@@ -624,8 +632,11 @@ async function laden() {
         }
         alleLaender.value = antwort.data.payload?.all_countries || []
         backendUrlVorschlag.value = antwort.data.payload?.backend_url_suggestion || ''
+        ebayAcceptUrl.value = antwort.data.payload?.ebay_accept_url || ''
+        versandarten.value = antwort.data.payload?.shipping_methods || []
         webseiten.value = antwort.data.payload?.websites || []
         arten.value = antwort.data.payload?.types || []
+        artVorwaehlen()
         lieferbedingungen.value = antwort.data.payload?.delivery_terms || []
         kanaele.value = (antwort.data.payload?.channels || []).map(alsKanal)
         ausBackend.value = WAHR.includes(antwort.data.payload?.tax_included)
@@ -729,6 +740,14 @@ watch(kanaele, liste => {
 
 const neu = reactive({ type: 'hugoshop', name: '' })
 const legtAn = ref(false)
+
+/** Die Vorwahl gilt nur beim ersten Laden — danach zählt, was der Benutzer gewählt hat */
+let artVorgewaehlt = false
+function artVorwaehlen() {
+    if (artVorgewaehlt) return
+    artVorgewaehlt = true
+    if (arten.value.includes(props.neueArt)) neu.type = props.neueArt
+}
 
 async function anlegen() {
     if (!neu.type || !neu.name.trim()) return

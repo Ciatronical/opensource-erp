@@ -1,0 +1,6 @@
+code,name,sort,active,is_system,group_code,default_lifetime_years,power_unit_code,capacity_unit_code,is_energy_producer,is_energy_consumer,hint
+bin_residual,Restmülltonne,910,true,true,waste,,,l,false,false,
+bin_paper,Papiertonne,920,true,true,waste,,,l,false,false,
+bin_bio,Biotonne,930,true,true,waste,,,l,false,false,
+bin_recycling,Gelbe Tonne,940,true,true,waste,,,l,false,false,
+bin_glass,Glastonne,950,true,true,waste,,,l,false,false,

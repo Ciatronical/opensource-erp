@@ -9,7 +9,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="560" @update:model-value="emit('update:modelValue', $event)">
         <v-card class="tf">
-            <v-card-title>{{ price ? t('immo.tariff.price.title_edit') : t('immo.tariff.price.title_new') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ price ? t('immo.tariff.price.title_edit') : t('immo.tariff.price.title_new') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="tf-price__help">{{ t('immo.tariff.price.help') }}</p>
                 <v-row density="compact">

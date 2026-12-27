@@ -12,7 +12,7 @@
 --   30 Zahlungen, Bank, Ergebnis, 40 Dokumente, KI, Fristen, Versand,
 --   50 Erwerb, Finanzierung, Steuer, 60 Gebäude, Energie, Betrieb, 70 Plattform.
 --
--- 796 Tabellen, 1356 Indizes. Alle Tabellen tragen das Suffix _immo.
+-- 797 Tabellen, 1358 Indizes. Alle Tabellen tragen das Suffix _immo.
 --
 -- Aufbau (Reihenfolge ist für den Upstall-Parser maßgeblich):
 --   Teil 1  CREATE TABLE   (Eltern vor Kindern; der Parser führt alle zuerst aus)
@@ -13332,6 +13332,25 @@ CREATE TABLE IF NOT EXISTS co2_reimbursement_claims_immo (
     CONSTRAINT chk_co2_reimbursement_claims_immo_period CHECK (period_to >= period_from)
 );
 
+CREATE TABLE IF NOT EXISTS building_profiles_immo (
+    id serial PRIMARY KEY,
+    building_id integer NOT NULL REFERENCES buildings_immo (id) ON DELETE CASCADE,
+    description text,
+    summary text,
+    facts jsonb,
+    alloc_proposal jsonb,
+    open_questions jsonb,
+    analysed_at timestamptz,
+    analysed_hash text,
+    ai_job_id bigint REFERENCES ai_jobs_immo (id) ON DELETE SET NULL,
+    note text,
+    extra jsonb,
+    created_at timestamptz DEFAULT now(),
+    created_by integer,
+    updated_at timestamptz,
+    updated_by integer
+);
+
 -- ============================================================================
 -- TEIL 2: INDIZES (in DO-Blöcken gebündelt)
 -- ============================================================================
@@ -14807,6 +14826,14 @@ CREATE INDEX IF NOT EXISTS idx_settlement_co2_immo_settlement ON settlement_co2_
 CREATE INDEX IF NOT EXISTS idx_co2_reimbursement_claims_immo_contract ON co2_reimbursement_claims_immo (contract_id, status_code);
 CREATE INDEX IF NOT EXISTS idx_co2_reimbursement_claims_immo_unit ON co2_reimbursement_claims_immo (unit_id);
 CREATE INDEX IF NOT EXISTS idx_co2_reimbursement_claims_immo_settlement ON co2_reimbursement_claims_immo (settlement_id);
+END
+$immo_indexes$;
+
+-- Indizes 97-p9g-visual (2 Anweisungen)
+DO $immo_indexes$
+BEGIN
+CREATE UNIQUE INDEX IF NOT EXISTS idx_building_profiles_immo_building_id ON building_profiles_immo (building_id);
+CREATE INDEX IF NOT EXISTS idx_building_profiles_immo_ai_job_id ON building_profiles_immo (ai_job_id) WHERE ai_job_id IS NOT NULL;
 END
 $immo_indexes$;
 
@@ -24228,6 +24255,28 @@ COMMENT ON COLUMN co2_claim_statuses_immo.note IS 'Hinweis';
 END
 $immo_comments$;
 
+-- 97-p9g-visual.sql (16 Anweisungen)
+DO $immo_comments$
+BEGIN
+COMMENT ON TABLE building_profiles_immo IS 'Immo Gebäude: Steckbrief eines Hauses. Freie Beschreibung des Vermieters, daraus (von Hand oder per KI) die Angaben zum Haus und der Vorschlag, wie die Nebenkosten verteilt werden';
+COMMENT ON COLUMN building_profiles_immo.building_id IS 'Haus';
+COMMENT ON COLUMN building_profiles_immo.description IS 'Freie Beschreibung des Hauses in eigenen Worten (Versicherer, Schornsteinfeger, Heizung, Besonderheiten)';
+COMMENT ON COLUMN building_profiles_immo.summary IS 'Kurzfassung der Beschreibung aus der Auswertung';
+COMMENT ON COLUMN building_profiles_immo.facts IS 'Angaben zum Haus als Liste [{label, value, source: ai | manual}]';
+COMMENT ON COLUMN building_profiles_immo.alloc_proposal IS 'Vorschlag zur Verteilung der Nebenkosten als Liste [{cost_type_code, cost_name, key, text, reason}]; ändert die Verteilregeln nicht';
+COMMENT ON COLUMN building_profiles_immo.open_questions IS 'Rückfragen der Auswertung als Liste von Texten';
+COMMENT ON COLUMN building_profiles_immo.analysed_at IS 'Zeitpunkt der letzten Auswertung';
+COMMENT ON COLUMN building_profiles_immo.analysed_hash IS 'Prüfsumme der ausgewerteten Beschreibung; weicht sie ab, ist die Auswertung veraltet';
+COMMENT ON COLUMN building_profiles_immo.ai_job_id IS 'Letzter KI-Auftrag der Auswertung';
+COMMENT ON COLUMN building_profiles_immo.note IS 'Freie Notiz';
+COMMENT ON COLUMN building_profiles_immo.extra IS 'Kundenerweiterungen als JSON';
+COMMENT ON COLUMN building_profiles_immo.created_at IS 'Angelegt am';
+COMMENT ON COLUMN building_profiles_immo.created_by IS 'Angelegt von';
+COMMENT ON COLUMN building_profiles_immo.updated_at IS 'Zuletzt geändert am';
+COMMENT ON COLUMN building_profiles_immo.updated_by IS 'Zuletzt geändert von';
+END
+$immo_comments$;
+
 -- ============================================================================
 -- TEIL 4: FUNKTIONEN, TRIGGER, SICHTEN (Dateien in 40-functions)
 -- ============================================================================
@@ -25160,7 +25209,7 @@ BEGIN
     IF p_from IS NULL OR p_to IS NULL THEN PERFORM immo_raise('param', 'Zeitraum fehlt', jsonb_build_object('field', 'from,to')); END IF;
     IF p_to < p_from THEN PERFORM immo_raise('param', 'Das Ende liegt vor dem Beginn', jsonb_build_object('from', p_from, 'to', p_to)); END IF;
     IF v_profile NOT IN ('legal', 'replica') THEN PERFORM immo_raise('param', 'Unbekanntes Rechenprofil', jsonb_build_object('profile', v_profile)); END IF;
-    IF v_depth > 12 THEN PERFORM immo_raise('cycle', 'Zählerbaum zu tief oder zyklisch', jsonb_build_object('meter_point_id', p_point_id)); END IF;
+    IF v_depth > 12 THEN PERFORM immo_raise('cycle', 'Die Zähler sind im Kreis miteinander verknüpft; bitte Haupt- und Unterzähler prüfen', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT * INTO v_pt FROM meter_points_immo WHERE id = p_point_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Messstelle nicht gefunden', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     v_unit := v_pt.unit_code;
@@ -25196,7 +25245,7 @@ BEGIN
         IF v_basis IS NULL THEN v_basis := 'none'; END IF;
         IF v_qty IS NOT NULL AND v_qty < 0 THEN
             IF COALESCE(v_pt.negative_policy_code, 'warn') = 'error' THEN
-                PERFORM immo_raise('negative_residual', 'Der Rest aus Hauptzähler minus Unterzähler ist negativ', jsonb_build_object('meter_point_id', p_point_id, 'quantity', v_qty));
+                PERFORM immo_raise('negative_residual', 'Die Unterzähler zeigen zusammen mehr Verbrauch als der Hauptzähler; bitte die Ablesungen prüfen', jsonb_build_object('meter_point_id', p_point_id, 'quantity', v_qty));
             ELSIF v_pt.negative_policy_code = 'warn' THEN
                 v_find := v_find || to_jsonb('negative_residual'::text);
             END IF;
@@ -25320,7 +25369,7 @@ DECLARE
     v_asg  jsonb;
     v_cons jsonb;
 BEGIN
-    IF p_depth > 12 THEN PERFORM immo_raise('cycle', 'Zählerbaum zu tief oder zyklisch', jsonb_build_object('meter_point_id', p_point_id)); END IF;
+    IF p_depth > 12 THEN PERFORM immo_raise('cycle', 'Die Zähler sind im Kreis miteinander verknüpft; bitte Haupt- und Unterzähler prüfen', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT * INTO v_pt FROM meter_points_immo WHERE id = p_point_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Messstelle nicht gefunden', jsonb_build_object('meter_point_id', p_point_id)); END IF;
     SELECT to_jsonb(d) || jsonb_build_object('registers', COALESCE((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.sort, g.id) FROM meter_registers_immo g
@@ -25685,12 +25734,12 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Vorschlagswert nicht gefunden', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     SELECT * INTO rp FROM reading_proposals_immo WHERE id = v.proposal_id;
     IF v.proposal_status_code NOT IN ('proposed', 'reviewed') THEN
-        PERFORM immo_raise('not_open', 'Der Vorschlagswert ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
+        PERFORM immo_raise('not_open', 'Der Vorschlag ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
     END IF;
     IF p_user_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_user_id::text, true); END IF;
     v_reg := COALESCE(immo_pj_int(o, 'register_id'), v.matched_register_id);
     IF v_reg IS NULL AND immo_pj_int(o, 'meter_point_id') IS NULL AND rp.context_meter_point_id IS NULL THEN
-        PERFORM immo_raise('not_matched', 'Der Vorschlag ist keinem Gerät oder Register zugeordnet', jsonb_build_object('proposal_value_id', p_proposal_value_id));
+        PERFORM immo_raise('not_matched', 'Der Vorschlag ist noch keinem Zähler zugewiesen', jsonb_build_object('proposal_value_id', p_proposal_value_id));
     END IF;
     v_pt := COALESCE(immo_pj_int(o, 'meter_point_id'), rp.context_meter_point_id);
     v_val := COALESCE(immo_p1_num(o, 'value'), v.value);
@@ -25701,7 +25750,7 @@ BEGIN
     IF v_date IS NULL THEN PERFORM immo_raise('param', 'Das Datum fehlt: weder Vorschlag noch Überschreibung', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     -- Gerätewechsel nur nach ausdrücklicher Bestätigung
     IF rp.suggest_exchange AND NOT immo_pj_bool(o, 'exchange', false) AND NOT immo_pj_bool(o, 'exchange_declined', false) THEN
-        PERFORM immo_raise('needs_confirmation', 'Der Vorschlag meldet einen Gerätewechsel: ausdrücklich bestätigen oder ablehnen', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'exchange', true));
+        PERFORM immo_raise('needs_confirmation', 'Der Vorschlag meldet einen Zählerwechsel: bitte ausdrücklich bestätigen oder ablehnen', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'exchange', true));
     END IF;
     v_pay := jsonb_strip_nulls(jsonb_build_object('register_id', v_reg, 'meter_point_id', CASE WHEN v_reg IS NULL THEN v_pt END, 'reading_date', v_date, 'value', v_val, 'unit_code', v_unit,
                 'reading_kind_code', v_kind, 'source_code', COALESCE(immo_pj_text(o, 'source_code'), 'photo_ai'), 'document_id', rp.document_id, 'proposal_value_id', v.id,
@@ -25717,7 +25766,7 @@ BEGIN
         END IF;
     EXCEPTION WHEN OTHERS THEN
         IF SQLERRM = 'IMMO_NEEDS_CONFIRMATION' THEN
-            PERFORM immo_raise('needs_confirmation', 'Die Ablesung ist auffällig: zur Übernahme eine Begründung angeben (confirm_reason)', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'findings', v_need));
+            PERFORM immo_raise('needs_confirmation', 'Die Ablesung ist auffällig: bitte zur Übernahme eine Begründung angeben', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'findings', v_need));
         END IF;
         RAISE;
     END;
@@ -25746,7 +25795,7 @@ BEGIN
     SELECT * INTO v FROM reading_proposal_values_immo WHERE id = p_proposal_value_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Vorschlagswert nicht gefunden', jsonb_build_object('proposal_value_id', p_proposal_value_id)); END IF;
     IF v.proposal_status_code NOT IN ('proposed', 'reviewed') THEN
-        PERFORM immo_raise('not_open', 'Der Vorschlagswert ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
+        PERFORM immo_raise('not_open', 'Der Vorschlag ist bereits erledigt', jsonb_build_object('proposal_value_id', p_proposal_value_id, 'status', v.proposal_status_code));
     END IF;
     UPDATE reading_proposal_values_immo SET proposal_status_code = 'rejected', note = COALESCE(NULLIF(btrim(p_reason), ''), note) WHERE id = v.id;
     UPDATE reading_proposals_immo SET proposal_status_code = 'rejected', reviewed_by = p_user_id, reviewed_at = now() WHERE id = v.proposal_id
@@ -25823,7 +25872,7 @@ END
 $$;
 
 CREATE OR REPLACE FUNCTION immo_rule_negative_residual(p_id bigint, p_ctx jsonb) RETURNS jsonb LANGUAGE sql STABLE AS $$
-    SELECT immo_p1_point_code_rule(p_id, p_ctx, 'negative_residual', 'Der Rest aus Hauptzähler minus Unterzähler ist negativ')
+    SELECT immo_p1_point_code_rule(p_id, p_ctx, 'negative_residual', 'Die Unterzähler zeigen zusammen mehr Verbrauch als der Hauptzähler; bitte die Ablesungen prüfen')
 $$;
 CREATE OR REPLACE FUNCTION immo_rule_residual_pct_high(p_id bigint, p_ctx jsonb) RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT immo_p1_point_code_rule(p_id, p_ctx, 'residual_pct_high', 'Der Restverbrauch ist hoch (enthält Allgemeinverbrauch, Verluste und Messdifferenzen)')
@@ -26704,7 +26753,7 @@ BEGIN
     SELECT * INTO g FROM billing_groups_immo WHERE id = s.billing_group_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Abrechnungskreis nicht gefunden', jsonb_build_object('billing_group_id', s.billing_group_id)); END IF;
     IF g.valid_from > s.period_to OR (g.valid_to IS NOT NULL AND g.valid_to < s.period_from) THEN
-        PERFORM immo_raise('no_period', 'Der Abrechnungskreis gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
+        PERFORM immo_raise('no_period', 'Die gemeinsame Abrechnung dieser Häuser gilt im Abrechnungszeitraum nicht', jsonb_build_object('billing_group_id', g.id, 'from', s.period_from, 'to', s.period_to));
     END IF;
     v_profile := COALESCE(NULLIF(btrim(s.calc_profile_code), ''), 'legal');
     v_months := immo_p1_legal_num('immo.556.settlement_deadline_months', s.period_to, s.owner_id);
@@ -26784,7 +26833,7 @@ BEGIN
         END IF;
         v_name := CASE WHEN r.party_id IS NOT NULL THEN immo_party_name(r.party_id, r.use_from) END;
         SELECT c.contract_no INTO v_cno FROM contracts_immo c WHERE c.id = r.contract_id;
-        SELECT COALESCE(u.unit_no || ' ', '') || u.name INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
+        SELECT COALESCE(immo_short_unit(u.id), COALESCE(u.unit_no || ' ', '') || u.name) INTO v_ulabel FROM units_immo u WHERE u.id = r.unit_id;
         IF v_t IS NULL THEN
             INSERT INTO settlement_tenants_immo (settlement_id, unit_id, contract_id, party_id, recipient_kind_code, use_from, use_to, use_days, period_days,
                     recipient_name, unit_label, contract_no)
@@ -27757,7 +27806,7 @@ BEGIN
                         'basis_amount', v_wamt, 'raw_amount', v_wamt, 'explanation', 'Keine Verteilregel, Vermieter trägt', 'key_label', 'ohne Regel')), 2, v_wamt, false);
                     v_a := v_b + 1; CONTINUE;
                 END IF;
-                PERFORM immo_raise('no_rule', 'Für die Kostenart ist keine Verteilregel hinterlegt und die Voreinstellung der Kostenart reicht nicht aus',
+                PERFORM immo_raise('no_rule', 'Für diese Kostenart ist noch nicht festgelegt, wie sie auf die Wohnungen verteilt wird',
                     jsonb_build_object('cost_type', p_cost_type, 'settlement_id', p_sid));
             END IF;
             PERFORM immo_p1_finding_add(p_sid, 'distribute', CASE WHEN ct.default_key_type_code IS NULL THEN 'KEY-LEGAL-DEFAULT-AREA' ELSE 'KEY-FROM-COST-TYPE-DEFAULT' END,
@@ -30473,11 +30522,11 @@ BEGIN
     -- Fläche vorhanden?
     SELECT EXISTS (SELECT 1 FROM unit_metrics_immo m WHERE m.unit_id = v_id AND m.metric_type_code IN (SELECT code FROM metric_types_immo WHERE quantity_kind_code = 'area') AND m.valid_to IS NULL) INTO v_has_area;
     IF ut.participates_in_settlement AND NOT v_has_area THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'area_basis', 'unit', v_id, 'unit:' || v_id, 'Für die Einheit "' || v_name || '" fehlt jede Flächenangabe (Wohn-, Nutz- oder Abrechnungsfläche)',
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'area_basis', 'unit', v_id, 'unit:' || v_id, 'Für ' || COALESCE(immo_short_unit(v_id), v_name) || ' fehlt die Fläche (Wohn-, Nutz- oder Abrechnungsfläche)',
                               jsonb_build_array('living_area', 'usable_area', 'billing_area'));
     END IF;
     IF ut.usage_class_code = 'commercial' AND jsonb_typeof(u -> 'vat_option') IS DISTINCT FROM 'boolean' AND jsonb_typeof(u #> '{lease,vat_option}') IS DISTINCT FROM 'boolean' THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'vat_option', 'unit', v_id, 'unit:' || v_id, 'Umsatzsteuer-Option für die Gewerbeeinheit "' || v_name || '" ungeklärt', NULL, false);
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'vat_option', 'unit', v_id, 'unit:' || v_id, 'Wird ' || COALESCE(immo_short_unit(v_id), v_name) || ' mit Umsatzsteuer vermietet?', NULL, false);
     END IF;
     -- Belegung ohne Vertrag (leer, Eigennutzung ...)
     v_occ := immo_s3_txt(u, 'occupancy_status_code', 'occupancy');
@@ -30488,7 +30537,7 @@ BEGIN
             v_acc := immo_s3_cnt(v_acc, 'occupancies', true);
         END IF;
     ELSIF v_occ IS NULL AND jsonb_typeof(u -> 'lease') IS DISTINCT FROM 'object' AND ut.is_rentable AND NOT EXISTS (SELECT 1 FROM occupancies_immo WHERE unit_id = v_id) THEN
-        v_acc := immo_s3_clar(v_acc, p_ctx, 'tenancy_status', 'unit', v_id, 'unit:' || v_id, 'Mieterstand der Einheit "' || v_name || '" ungeklärt (vermietet, leer, Eigennutzung?)',
+        v_acc := immo_s3_clar(v_acc, p_ctx, 'tenancy_status', 'unit', v_id, 'unit:' || v_id, 'Ist ' || COALESCE(immo_short_unit(v_id), v_name) || ' vermietet, leer oder selbst genutzt?',
                               jsonb_build_array('let', 'vacant', 'owner_use', 'free_use', 'renovation', 'reserved', 'not_rentable'));
     END IF;
     RETURN jsonb_set(v_acc, '{last_id}', to_jsonb(v_id), true);
@@ -32510,7 +32559,7 @@ BEGIN
         v_acc := immo_s3_find(v_acc, 'blocking', 'KEY-CHANGED-MID-PERIOD', 'Der Verteilschlüssel wechselt mitten im Abrechnungszeitraum', '§ 556a Abs. 2 BGB',
                               'Nur mit bestätigter Abweichung; sonst den Schlüssel zum Beginn des nächsten Zeitraums wechseln', jsonb_build_object('period_from', v_mid.period_from, 'period_to', v_mid.period_to));
         IF NOT v_dry AND NOT immo_pj_bool(p, 'confirm_mid_period', false) THEN
-            PERFORM immo_raise('needs_confirmation', 'Der Wechsel liegt mitten im Abrechnungszeitraum; bitte mit confirm_mid_period bestätigen oder zum Beginn des nächsten Zeitraums wechseln',
+            PERFORM immo_raise('needs_confirmation', 'Der Wechsel liegt mitten im Abrechnungszeitraum; bitte ausdrücklich bestätigen oder zum Beginn des nächsten Zeitraums wechseln',
                                jsonb_build_object('period_from', v_mid.period_from, 'period_to', v_mid.period_to));
         END IF;
     END IF;
@@ -33396,7 +33445,7 @@ BEGIN
         SELECT pt.metric_type_code INTO v_metric FROM alloc_rule_parts_immo pt WHERE pt.rule_id = immo_p1_rule_at(p_sid, p_ct, s.period_to) AND pt.part_role_code = v_role_b AND pt.key_type_code = 'metric' ORDER BY pt.sort LIMIT 1;
     END IF;
     IF v_metric IS NULL THEN SELECT ct.default_metric_type_code INTO v_metric FROM cost_types_immo ct WHERE ct.code = p_ct; END IF;
-    IF v_metric IS NULL THEN PERFORM immo_raise('no_rule', 'Für die Heizkostenverteilung fehlt der Maßstab des Grundanteils', jsonb_build_object('cost_type', p_ct)); END IF;
+    IF v_metric IS NULL THEN PERFORM immo_raise('no_rule', 'Für die Verteilung der Heizkosten fehlt die Angabe, wonach der Grundanteil verteilt wird (zum Beispiel Wohnfläche)', jsonb_build_object('cost_type', p_ct)); END IF;
     SELECT mt.name, mt.measure_unit_code INTO v_metric_name, v_metric_unit FROM metric_types_immo mt WHERE mt.code = v_metric;
 
     -- Verbrauchsanteil (§ 7 Abs. 1, § 8 Abs. 1) mit Spanne und zwingender Quote
@@ -33786,7 +33835,7 @@ BEGIN
     v_ct_w := COALESCE(tr.to_cost_type_code,
                        (SELECT ct.code FROM cost_types_immo ct WHERE ct.parent_code IS NULL AND ct.settlement_kind_code = 'heating' AND ct.betrkv_no = 5 AND ct.active ORDER BY ct.sort LIMIT 1));
     IF v_ct_h IS NULL OR (v_ct_w IS NULL AND (v_hwc OR v_hw_direct <> 0)) THEN
-        PERFORM immo_raise('no_rule', 'Für die Heizkostenverteilung fehlt die Ergebniskostenart (Heizung oder Warmwasser)', jsonb_build_object('heating', v_ct_h, 'hot_water', v_ct_w));
+        PERFORM immo_raise('no_rule', 'Für die Verteilung der Heizkosten fehlt die Kostenart Heizung oder Warmwasser', jsonb_build_object('heating', v_ct_h, 'hot_water', v_ct_w));
     END IF;
 
     -- Trennung nach § 9 bei verbundener Anlage
@@ -34897,7 +34946,7 @@ BEGIN
     IF (cl.status_code = 'open' AND v_dec IN ('accepted', 'rejected')) OR (cl.status_code = 'accepted' AND v_dec IN ('offset', 'paid')) THEN
         NULL;
     ELSE
-        PERFORM immo_raise('invalid_state', 'Der Stand erlaubt diese Entscheidung nicht', jsonb_build_object('status', cl.status_code, 'decision', v_dec));
+        PERFORM immo_raise('invalid_state', 'Diese Entscheidung ist jetzt nicht mehr möglich', jsonb_build_object('status', cl.status_code, 'decision', v_dec));
     END IF;
     IF v_dec = 'offset' AND v_set IS NULL THEN PERFORM immo_raise('param', 'Für die Verrechnung ist die Abrechnung (settlement_id) nötig', jsonb_build_object('field', 'settlement_id')); END IF;
     UPDATE co2_reimbursement_claims_immo SET status_code = v_dec, decided_on = v_on,
@@ -35672,7 +35721,7 @@ DECLARE
 BEGIN
     s := immo_p1g_settlement_lock(p_settlement_id);
     IF s.is_locked OR s.status_code NOT IN ('calculated', 'confirmed') THEN
-        PERFORM immo_raise('state', 'Prüfen ist nur für eine berechnete, noch nicht festgeschriebene Abrechnung möglich', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Prüfen ist nur für eine berechnete, noch nicht fertiggestellte Abrechnung möglich', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     v_run := immo_compliance_run('settlement', s.id, 'finalize');
     UPDATE settlements_immo SET status_code = CASE WHEN (v_run ->> 'can_finalize')::boolean THEN 'confirmed' ELSE 'calculated' END WHERE id = s.id;
@@ -35745,11 +35794,11 @@ BEGIN
     IF p_user_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_user_id::text, true); END IF;
     IF s.is_locked THEN PERFORM immo_raise('locked', 'Die Abrechnung ist schon festgeschrieben', jsonb_build_object('settlement_id', s.id, 'status', s.status_code)); END IF;
     IF s.status_code NOT IN ('calculated', 'confirmed') THEN
-        PERFORM immo_raise('state', 'Festschreiben ist nur für eine berechnete Abrechnung möglich; zuerst berechnen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Fertigstellen ist nur für eine berechnete Abrechnung möglich; bitte zuerst berechnen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     v_stamp := immo_p1g_input_stamp(s.id);
     IF v_stamp IS NOT NULL AND s.calculated_at IS NOT NULL AND v_stamp > s.calculated_at THEN
-        PERFORM immo_raise('stale', 'Belege, Ablesungen oder Verteilregeln haben sich seit der Berechnung geändert; bitte neu berechnen', jsonb_build_object('settlement_id', s.id, 'changed_at', v_stamp, 'calculated_at', s.calculated_at));
+        PERFORM immo_raise('stale', 'Rechnungen, Ablesungen oder die Verteilung haben sich seit der Berechnung geändert; bitte neu berechnen', jsonb_build_object('settlement_id', s.id, 'changed_at', v_stamp, 'calculated_at', s.calculated_at));
     END IF;
     v_conf := CASE WHEN p_confirmations IS NULL OR jsonb_typeof(p_confirmations) <> 'array' THEN '[]'::jsonb ELSE p_confirmations END;
     FOR c IN SELECT value FROM jsonb_array_elements(v_conf) LOOP
@@ -35761,7 +35810,7 @@ BEGIN
     v_gate := immo_compliance_gate('settlement', s.id);
     v_cl := immo_clarification_blockers('settlement', s.id);
     IF NOT (v_gate ->> 'can_finalize')::boolean OR jsonb_array_length(v_cl) > 0 THEN
-        PERFORM immo_raise('blocked', 'Die Abrechnung kann nicht festgeschrieben werden: sperrende Befunde oder unbestätigte Warnungen',
+        PERFORM immo_raise('blocked', 'Die Abrechnung kann noch nicht fertiggestellt werden: Die Prüfung hat Punkte gefunden, die zuerst behoben oder bestätigt werden müssen',
             jsonb_build_object('settlement_id', s.id, 'blocking', v_gate -> 'blocking', 'warning_open', v_gate -> 'warning_open', 'clarifications', v_cl, 'not_checked', v_gate -> 'not_checked'));
     END IF;
     -- neue Vorauszahlung (§ 560 Abs. 4 BGB) vor der Sperre auf die Mieterzeilen schreiben
@@ -35849,7 +35898,7 @@ BEGIN
     s := immo_p1g_settlement_lock(p_settlement_id);
     v_reason := immo_p1g_reason_check(p_reason);
     IF NOT s.is_locked OR s.status_code NOT IN ('final', 'sent', 'delivered', 'closed') THEN
-        PERFORM immo_raise('state', 'Eine neue Fassung gibt es nur für eine festgeschriebene Abrechnung; eine nicht festgeschriebene wird neu berechnet', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Eine neue Fassung gibt es nur für eine fertiggestellte Abrechnung; eine noch nicht fertiggestellte wird einfach neu berechnet', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     IF EXISTS (SELECT 1 FROM settlements_immo x WHERE x.supersedes_id = s.id) THEN
         PERFORM immo_raise('state', 'Es gibt schon eine neuere Fassung', jsonb_build_object('settlement_id', s.id));
@@ -35975,7 +36024,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
     IF NOT s.is_locked OR s.status_code NOT IN ('final', 'sent', 'delivered') THEN
-        PERFORM immo_raise('state', 'Zugestellt wird erst nach dem Festschreiben', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
+        PERFORM immo_raise('state', 'Zugestellt wird erst nach dem Fertigstellen', jsonb_build_object('settlement_id', s.id, 'status', s.status_code));
     END IF;
     IF NOT immo_p1g_tenant_relevant(v_tid) THEN PERFORM immo_raise('state', 'Für diese Zeile gibt es keine Mieterabrechnung zuzustellen', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     IF v_channel IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dispatch_channels_immo c WHERE c.code = v_channel) THEN PERFORM immo_raise('param', 'Unbekannter Versandweg', jsonb_build_object('field', 'channel_code')); END IF;
@@ -36092,7 +36141,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = v_tid;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
-    IF NOT s.is_locked THEN PERFORM immo_raise('state', 'Einwendungen gibt es erst gegen eine festgeschriebene Abrechnung', jsonb_build_object('settlement_id', s.id)); END IF;
+    IF NOT s.is_locked THEN PERFORM immo_raise('state', 'Einwendungen gibt es erst gegen eine fertiggestellte Abrechnung', jsonb_build_object('settlement_id', s.id)); END IF;
     IF immo_pj_text(p, 'channel_code') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dispatch_channels_immo c WHERE c.code = immo_pj_text(p, 'channel_code')) THEN
         PERFORM immo_raise('param', 'Unbekannter Weg', jsonb_build_object('field', 'channel_code'));
     END IF;
@@ -37202,7 +37251,7 @@ BEGIN
 
     IF jsonb_array_length(v_items) = 0 THEN
         SELECT MIN(i.valid_from) INTO v_next FROM contract_items_immo i WHERE i.contract_id = p_contract AND i.valid_from > v_date;
-        PERFORM immo_raise('no_item_on_date', 'Am Stichtag gilt keine Vertragsposition', jsonb_build_object('contract_id', p_contract, 'date', v_date, 'next_valid_from', v_next));
+        PERFORM immo_raise('no_item_on_date', 'Am Stichtag ist im Vertrag kein Betrag vereinbart', jsonb_build_object('contract_id', p_contract, 'date', v_date, 'next_valid_from', v_next));
     END IF;
 
     SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id', i.id, 'item_type_code', i.item_type_code, 'position_no', i.position_no, 'amount', i.amount,
@@ -37521,7 +37570,7 @@ DECLARE
     v_hint   jsonb := '[]'::jsonb;
 BEGIN
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     SELECT * INTO v_b FROM buildings_immo WHERE id = v_u.building_id;
     v_chain := immo_region_chain(COALESCE(v_b.municipality_code, 'DE'));
     v_area := COALESCE(immo_metric_value('living_area', v_as_of, p_unit), immo_metric_value('living_area_contract', v_as_of, p_unit));
@@ -37571,7 +37620,7 @@ DECLARE
     v_year_tol integer := COALESCE(immo_setting('rent_comparables_year_tolerance')::integer, 15);
 BEGIN
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     SELECT * INTO v_b FROM buildings_immo WHERE id = v_u.building_id;
     v_area := COALESCE(immo_metric_value('living_area', CURRENT_DATE, p_unit), immo_metric_value('living_area_contract', CURRENT_DATE, p_unit));
     v_years := immo_p4_preq('rent.comparative_rent_years', CURRENT_DATE, NULL, COALESCE(v_b.municipality_code, 'DE'));
@@ -37811,11 +37860,11 @@ BEGIN
     -- Aktuelle Miete, Fläche
     v_cur := immo_p2_net_rent_on(p_contract, v_as_of);
     IF v_cur IS NULL THEN
-        PERFORM immo_raise('no_rent', 'Der Vertrag hat am Stichtag keine Nettokaltmiete', jsonb_build_object('contract_id', p_contract, 'as_of', v_as_of));
+        PERFORM immo_raise('no_rent', 'Im Vertrag ist am Stichtag keine Kaltmiete vereinbart', jsonb_build_object('contract_id', p_contract, 'as_of', v_as_of));
     END IF;
     v_area := immo_p2_area(p_contract, v_as_of);
     IF v_area IS NULL OR v_area <= 0 THEN
-        PERFORM immo_raise('no_area', 'Für die Einheit ist keine Wohnfläche erfasst', jsonb_build_object('contract_id', p_contract, 'unit_id', v_unit));
+        PERFORM immo_raise('no_area', 'Für die Wohnung ist keine Wohnfläche erfasst', jsonb_build_object('contract_id', p_contract, 'unit_id', v_unit));
     END IF;
 
     -- 2. Anker der Wartefrist (letzte Änderung mit Kennzeichen) und der Sperrfrist (letzte Erhöhung nach § 558 oder Vereinbarung)
@@ -38082,7 +38131,7 @@ BEGIN
         v_calc := jsonb_build_object('kind', v_kind);
         IF v_old IS NULL THEN v_old := immo_p2_net_rent_on(v_cid, v_receipt); END IF;
     END IF;
-    IF v_old IS NULL THEN PERFORM immo_raise('no_rent', 'Keine laufende Position für die Änderung', jsonb_build_object('item_type_code', v_item_type)); END IF;
+    IF v_old IS NULL THEN PERFORM immo_raise('no_rent', 'Im Vertrag gibt es keinen laufenden Betrag, der geändert werden könnte', jsonb_build_object('item_type_code', v_item_type)); END IF;
     IF v_kind <> 'sec_558' AND v_eff_req IS NOT NULL AND v_kind NOT IN ('step', 'index') THEN
         v_eff := v_eff_req; v_dates := v_dates || jsonb_build_object('effective_from', v_eff_req);
     END IF;
@@ -38247,7 +38296,7 @@ BEGIN
     IF v_n = 0 THEN PERFORM immo_raise('no_recipients', 'Kein Empfänger erfasst: alle Mieter müssen das Verlangen erhalten', jsonb_build_object('rent_increase_id', p_increase)); END IF;
     v_gate := immo_compliance_gate('rent_increase', p_increase);
     IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-        PERFORM immo_raise('compliance_blocked', 'Die Rechtsprüfung verhindert den Versand: Befunde beheben oder Abweichungen bestätigen',
+        PERFORM immo_raise('compliance_blocked', 'Die Rechtsprüfung verhindert den Versand: bitte die gemeldeten Punkte beheben oder die Abweichungen bestätigen',
                            jsonb_build_object('blocking', v_gate -> 'blocking', 'warning_open', v_gate -> 'warning_open'));
     END IF;
     UPDATE rent_increase_recipients_immo SET sent_on = COALESCE(p_sent_on, CURRENT_DATE) WHERE rent_increase_id = p_increase;
@@ -38371,19 +38420,19 @@ BEGIN
     IF v_nb > 0 THEN
         v_gate := immo_compliance_gate('rent_increase', p_increase);
         IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-            PERFORM immo_raise('findings_block', 'Sperrende Rechtsbefunde verhindern das Anwenden', jsonb_build_object('blocking', v_gate -> 'blocking'));
+            PERFORM immo_raise('findings_block', 'Das kann noch nicht übernommen werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen', jsonb_build_object('blocking', v_gate -> 'blocking'));
         END IF;
     END IF;
 
     IF v.increase_kind_code = 'step' THEN
         -- Die geplante Position der Stufe tritt ein
         UPDATE contract_items_immo SET is_planned = false WHERE id = (SELECT s.contract_item_id FROM lease_steps_immo s WHERE s.id = v.lease_step_id) RETURNING id INTO v_new;
-        IF v_new IS NULL THEN PERFORM immo_raise('step_item_missing', 'Zur Staffelstufe gibt es keine geplante Vertragsposition', jsonb_build_object('lease_step_id', v.lease_step_id)); END IF;
+        IF v_new IS NULL THEN PERFORM immo_raise('step_item_missing', 'Zu dieser Stufe der Staffelmiete ist im Vertrag kein Betrag geplant', jsonb_build_object('lease_step_id', v.lease_step_id)); END IF;
     ELSE
         SELECT * INTO v_old FROM contract_items_immo i
          WHERE i.contract_id = v.contract_id AND i.item_type_code = v.item_type_code AND i.position_no = v.position_no AND NOT i.is_planned
            AND i.valid_from < v.effective_from AND (i.valid_to IS NULL OR i.valid_to >= v.effective_from - 1) ORDER BY i.valid_from DESC LIMIT 1;
-        IF NOT FOUND THEN PERFORM immo_raise('no_rent', 'Keine laufende Position, die geändert werden könnte', jsonb_build_object('item_type_code', v.item_type_code)); END IF;
+        IF NOT FOUND THEN PERFORM immo_raise('no_rent', 'Im Vertrag gibt es keinen laufenden Betrag, der geändert werden könnte', jsonb_build_object('item_type_code', v.item_type_code)); END IF;
         UPDATE contract_items_immo SET valid_to = v.effective_from - 1 WHERE id = v_old.id;
         INSERT INTO contract_items_immo (contract_id, item_type_code, position_no, contract_object_id, label, calc_mode_code, quantity, unit_price, metric_type_code, percent_rate,
                 percent_base_item_type_code, amount, amount_is_gross, tax_rate, tax_id, currency, interval_code, due_rule_code, due_day, first_due_month, settlement_kind_code,
@@ -38519,7 +38568,7 @@ BEGIN
     SELECT * INTO v_m FROM modernizations_immo WHERE id = p_modernization;
     IF NOT FOUND THEN PERFORM immo_raise('modernization_not_found', 'Modernisierung nicht gefunden', jsonb_build_object('modernization_id', p_modernization)); END IF;
     SELECT * INTO v_u FROM units_immo WHERE id = p_unit;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit)); END IF;
     IF v_u.building_id IS DISTINCT FROM v_m.building_id THEN
         PERFORM immo_raise('param', 'Die Einheit gehört nicht zum Haus der Modernisierung', jsonb_build_object('unit_id', p_unit, 'building_id', v_m.building_id));
     END IF;
@@ -38534,7 +38583,7 @@ BEGIN
      ORDER BY o.valid_from DESC LIMIT 1;
     v_area := COALESCE(immo_metric_value('living_area', v_as_of, p_unit), immo_metric_value('living_area_contract', v_as_of, p_unit));
     IF v_area IS NULL OR v_area <= 0 THEN
-        PERFORM immo_raise('no_area', 'Für die Einheit ist keine Wohnfläche erfasst', jsonb_build_object('unit_id', p_unit));
+        PERFORM immo_raise('no_area', 'Für die Wohnung ist keine Wohnfläche erfasst', jsonb_build_object('unit_id', p_unit));
     END IF;
 
     -- Verteilungsmaßstab: Wert der Einheit durch Summe aller Einheiten des Hauses mit diesem Maßstab
@@ -38543,7 +38592,7 @@ BEGIN
       JOIN LATERAL (SELECT immo_metric_value(COALESCE(v_m.allocation_metric_code, 'living_area'), v_as_of, u2.id) AS value) mt ON true
      WHERE u2.building_id = v_m.building_id AND mt.value IS NOT NULL AND (u2.valid_to IS NULL OR u2.valid_to >= v_as_of);
     IF v_metric IS NULL OR v_total IS NULL OR v_total <= 0 THEN
-        PERFORM immo_raise('no_metric', 'Der Verteilungsmaßstab der Modernisierung fehlt für die Einheit oder das Haus', jsonb_build_object('unit_id', p_unit, 'metric', v_m.allocation_metric_code));
+        PERFORM immo_raise('no_metric', 'Für die Verteilung der Modernisierungskosten fehlt die Fläche der Wohnung oder des Hauses', jsonb_build_object('unit_id', p_unit, 'metric', v_m.allocation_metric_code));
     END IF;
 
     -- Kosten: Einzelbelege mit eigenem Instandhaltungsanteil, sonst die Gesamtangaben der Maßnahme
@@ -39152,7 +39201,7 @@ BEGIN
     c := immo_p2_contract(t.contract_id);
     v_gate := immo_compliance_gate('termination', p_termination);
     IF NOT (v_gate ->> 'can_finalize')::boolean THEN
-        PERFORM immo_raise('compliance_blocked', 'Offene sperrende Befunde verhindern das Anwenden der Kündigung', jsonb_build_object('blocking', v_gate -> 'blocking'));
+        PERFORM immo_raise('compliance_blocked', 'Die Kündigung kann noch nicht übernommen werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen', jsonb_build_object('blocking', v_gate -> 'blocking'));
     END IF;
     PERFORM set_config('oserp.allow_locked_write', 'on', true);
     UPDATE contracts_immo SET valid_to = t.end_date, status_code = CASE WHEN t.end_date < CURRENT_DATE THEN 'ended' ELSE 'terminated' END WHERE id = t.contract_id;
@@ -39302,10 +39351,10 @@ CREATE OR REPLACE FUNCTION immo_guard_deposit_transaction() RETURNS trigger LANG
 BEGIN
     IF current_setting('oserp.allow_locked_write', true) = 'on' THEN RETURN COALESCE(NEW, OLD); END IF;
     IF TG_OP = 'DELETE' THEN
-        PERFORM immo_raise('deposit_transaction_immutable', 'Kautionsbuchungen werden nicht gelöscht; korrigiert wird mit einer Gegenbuchung', jsonb_build_object('transaction_id', OLD.id));
+        PERFORM immo_raise('deposit_transaction_immutable', 'Bewegungen auf der Kaution lassen sich nicht löschen; bitte die Korrektur als neue Bewegung erfassen', jsonb_build_object('transaction_id', OLD.id));
     END IF;
     IF (to_jsonb(NEW) - 'note' - 'document_id' - 'extra' - 'updated_at' - 'updated_by') IS DISTINCT FROM (to_jsonb(OLD) - 'note' - 'document_id' - 'extra' - 'updated_at' - 'updated_by') THEN
-        PERFORM immo_raise('deposit_transaction_immutable', 'Kautionsbuchungen sind unveränderlich; korrigiert wird mit einer Gegenbuchung', jsonb_build_object('transaction_id', OLD.id));
+        PERFORM immo_raise('deposit_transaction_immutable', 'Bewegungen auf der Kaution lassen sich nicht nachträglich ändern; bitte die Korrektur als neue Bewegung erfassen', jsonb_build_object('transaction_id', OLD.id));
     END IF;
     RETURN NEW;
 END
@@ -40839,7 +40888,9 @@ CREATE OR REPLACE FUNCTION immo_api_get_lease(p jsonb) RETURNS jsonb LANGUAGE pl
 DECLARE v integer := immo_p2_req_int(p, 'contract_id');
 BEGIN
     PERFORM immo_api_check_entity('contract.read', 'contract', v);
-    RETURN immo_lease_get(v, COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE));
+    -- place: sprechender Name der vermieteten Wohnung(en) für die Überschrift der Akte (statt des alten freien Vertragstitels)
+    RETURN immo_lease_get(v, COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE))
+        || jsonb_build_object('place', (SELECT string_agg(immo_short_unit(co.unit_id), ', ' ORDER BY co.id) FROM contract_objects_immo co WHERE co.contract_id = v AND co.unit_id IS NOT NULL));
 EXCEPTION WHEN data_exception OR integrity_constraint_violation THEN
     -- kaputte Angaben (falscher Typ in einer Liste, unbekannte Kennung, Zahl zu groß) dürfen nie als Datenbank-Rohfehler beim Aufrufer ankommen
     PERFORM immo_raise('param', 'Eine Angabe in der Anfrage ist ungültig', jsonb_build_object('sqlstate', SQLSTATE, 'detail', left(SQLERRM, 160)));
@@ -41373,7 +41424,7 @@ DECLARE
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF immo_p3_period_locked(NEW.owner_id, NEW.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, eine Sollstellung kann dort nicht angelegt werden', jsonb_build_object('period_from', NEW.period_from));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; dort lässt sich keine Forderung mehr anlegen', jsonb_build_object('period_from', NEW.period_from));
         END IF;
         IF NEW.gross_amount IS NOT NULL AND NEW.net_amount IS NOT NULL AND NEW.tax_amount IS NOT NULL AND abs(NEW.gross_amount - (NEW.net_amount + NEW.tax_amount)) > 0.01 THEN
             PERFORM immo_raise('charge_sum', 'Brutto muss Netto plus Steuer entsprechen', jsonb_build_object('gross', NEW.gross_amount, 'net', NEW.net_amount, 'tax', NEW.tax_amount));
@@ -41386,10 +41437,10 @@ BEGIN
              OR EXISTS (SELECT 1 FROM dunning_items_immo d WHERE d.charge_id = v_old.id);
     IF TG_OP = 'DELETE' THEN
         IF v_booked THEN
-            PERFORM immo_raise('chg_immutable', 'Eine Sollstellung mit Zuordnung, Buchung oder Mahnung wird nur durch Gegenbuchung korrigiert', jsonb_build_object('charge_id', v_old.id));
+            PERFORM immo_raise('chg_immutable', 'Eine Forderung, zu der es schon Zahlungen, Buchungen oder Mahnungen gibt, lässt sich nicht mehr ändern; bitte stornieren und neu erfassen', jsonb_build_object('charge_id', v_old.id));
         END IF;
         IF immo_p3_period_locked(v_old.owner_id, v_old.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('charge_id', v_old.id));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('charge_id', v_old.id));
         END IF;
         RETURN OLD;
     END IF;
@@ -41400,14 +41451,14 @@ BEGIN
         OR NEW.charge_kind_code IS DISTINCT FROM OLD.charge_kind_code OR NEW.chart_id IS DISTINCT FROM OLD.chart_id
         OR NEW.tax_id IS DISTINCT FROM OLD.tax_id) THEN
         IF v_booked THEN
-            PERFORM immo_raise('chg_immutable', 'Eine Sollstellung mit Zuordnung, Buchung oder Mahnung wird nur durch Gegenbuchung korrigiert', jsonb_build_object('charge_id', OLD.id));
+            PERFORM immo_raise('chg_immutable', 'Eine Forderung, zu der es schon Zahlungen, Buchungen oder Mahnungen gibt, lässt sich nicht mehr ändern; bitte stornieren und neu erfassen', jsonb_build_object('charge_id', OLD.id));
         END IF;
         IF immo_p3_period_locked(OLD.owner_id, OLD.period_from) OR immo_p3_period_locked(NEW.owner_id, NEW.period_from) THEN
-            PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('charge_id', OLD.id));
+            PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('charge_id', OLD.id));
         END IF;
     ELSIF (NEW.status_code IS DISTINCT FROM OLD.status_code OR NEW.cancelled_at IS DISTINCT FROM OLD.cancelled_at)
           AND immo_p3_period_locked(OLD.owner_id, OLD.period_from) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, der Status kann nicht geändert werden', jsonb_build_object('charge_id', OLD.id));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; der Stand lässt sich nicht mehr ändern', jsonb_build_object('charge_id', OLD.id));
     END IF;
     RETURN NEW;
 END
@@ -41850,7 +41901,7 @@ BEGIN
 
     SELECT jsonb_agg(jsonb_build_object('party_id', cp.party_id, 'name', immo_party_name(cp.party_id, v_today), 'role', cp.role_type_code) ORDER BY COALESCE(cp.is_primary, false) DESC, cp.id)
       INTO v_parties FROM contract_parties_immo cp WHERE cp.contract_id = p_contract_id AND cp.valid_from <= v_today AND (cp.valid_to IS NULL OR cp.valid_to >= v_today);
-    SELECT string_agg(COALESCE(u.name, u.unit_no), ', ' ORDER BY co.id) INTO v_unit
+    SELECT string_agg(COALESCE(immo_short_unit(u.id), u.name, u.unit_no), ', ' ORDER BY co.id) INTO v_unit
       FROM contract_objects_immo co JOIN units_immo u ON u.id = co.unit_id WHERE co.contract_id = p_contract_id AND co.object_role_code = 'main';
     SELECT jsonb_build_object('id', pp.id, 'kind', pp.kind_code, 'next_due', i.due_date, 'next_amount', i.amount - COALESCE(i.paid_amount, 0))
       INTO v_plan
@@ -42019,7 +42070,7 @@ BEGIN
     SELECT * INTO s FROM settlements_immo WHERE id = p_settlement_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Abrechnung nicht gefunden', jsonb_build_object('settlement_id', p_settlement_id)); END IF;
     IF s.status_code NOT IN ('final', 'sent', 'delivered') THEN
-        PERFORM immo_raise('settlement_not_final', 'Die Abrechnung ist nicht festgeschrieben', jsonb_build_object('settlement_id', p_settlement_id, 'status', s.status_code));
+        PERFORM immo_raise('settlement_not_final', 'Die Abrechnung ist noch nicht fertiggestellt', jsonb_build_object('settlement_id', p_settlement_id, 'status', s.status_code));
     END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     SELECT * INTO v_k FROM charge_kinds_immo WHERE code = v_kind;
@@ -42088,10 +42139,10 @@ BEGIN
     IF x.status_code = 'cancelled' THEN RETURN jsonb_build_object('charge_id', p_charge_id, 'status', 'cancelled', 'already_cancelled', true); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     IF COALESCE(x.allocated_amount, 0) <> 0 OR EXISTS (SELECT 1 FROM payment_allocations_immo a WHERE a.charge_id = x.id AND a.reversed_at IS NULL) THEN
-        PERFORM immo_raise('charge_allocated', 'Zur Sollstellung gibt es Zahlungen: zuerst die Zahlung rückgängig machen', jsonb_build_object('charge_id', p_charge_id));
+        PERFORM immo_raise('charge_allocated', 'Zu dieser Forderung gibt es Zahlungen: bitte zuerst die Zahlung rückgängig machen', jsonb_build_object('charge_id', p_charge_id));
     END IF;
     IF x.ar_id IS NOT NULL OR x.accrual_gl_id IS NOT NULL THEN
-        PERFORM immo_raise('charge_posted', 'Die Sollstellung ist im Hauptbuch gebucht und wird dort storniert', jsonb_build_object('charge_id', p_charge_id));
+        PERFORM immo_raise('charge_posted', 'Die Forderung ist bereits in der Buchhaltung gebucht und muss dort storniert werden', jsonb_build_object('charge_id', p_charge_id));
     END IF;
     INSERT INTO charges_immo (contract_id, contract_item_id, owner_id, plot_id, building_id, unit_id, party_id, direction_code, charge_kind_code, origin_code, run_id, settlement_id,
             period_from, period_to, due_date, factor, net_amount, tax_rate, tax_amount, gross_amount, vat_treatment_code, account_role_code, posting_profile_id,
@@ -42120,13 +42171,13 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM write_off_reasons_immo WHERE code = COALESCE(p_reason_code, 'other')) THEN PERFORM immo_raise('param', 'Unbekannter Ausbuchungsgrund', jsonb_build_object('reason_code', p_reason_code)); END IF;
     SELECT * INTO x FROM charges_immo WHERE id = p_charge_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Sollstellung nicht gefunden', jsonb_build_object('charge_id', p_charge_id)); END IF;
-    IF x.status_code IN ('cancelled', 'written_off') THEN PERFORM immo_raise('charge_closed', 'Die Sollstellung ist bereits storniert oder ausgebucht', jsonb_build_object('charge_id', p_charge_id)); END IF;
+    IF x.status_code IN ('cancelled', 'written_off') THEN PERFORM immo_raise('charge_closed', 'Die Forderung ist bereits storniert oder abgeschrieben', jsonb_build_object('charge_id', p_charge_id)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     v_open := x.gross_amount - COALESCE(x.allocated_amount, 0);
     IF v_open <= 0 THEN PERFORM immo_raise('nothing_open', 'Es ist nichts offen', jsonb_build_object('charge_id', p_charge_id)); END IF;
     v_amt := COALESCE(p_amount, v_open);
     IF v_amt <= 0 OR v_amt > v_open THEN PERFORM immo_raise('amount_invalid', 'Der Betrag muss zwischen 0 und dem offenen Betrag liegen', jsonb_build_object('open', v_open, 'amount', v_amt)); END IF;
-    IF immo_p3_period_locked(x.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(x.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_dir := x.direction_code;
     INSERT INTO payments_immo (owner_id, contract_id, direction_code, source_code, status_code, transdate, amount, unallocated_amount, posting_mode_code, tax_year, booked_at, booked_by, note)
     VALUES (x.owner_id, x.contract_id, v_dir, 'write_off', 'booked', p_on, CASE WHEN v_dir = 'expense' THEN -v_amt ELSE v_amt END, 0, NULL, extract(year FROM p_on)::integer, now(),
@@ -42319,7 +42370,7 @@ BEGIN
     SELECT COALESCE(sum(a.amount), 0) INTO v_cred FROM payment_allocations_immo a JOIN payments_immo p ON p.id = a.payment_id
      WHERE p.contract_id = p_contract_id AND a.charge_id IS NULL AND a.allocation_kind_code IN ('credit', 'credit_use') AND a.reversed_at IS NULL AND p.status_code <> 'reversed';
     IF v_cred <= 0 THEN RETURN jsonb_build_object('contract_id', p_contract_id, 'applied', 0, 'credit_before', GREATEST(v_cred, 0)); END IF;
-    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_res := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', 'tenant_credit', 'on', p_on, 'contract_id', c.id));
     v_role_chart := NULLIF(v_res ->> 'chart_id', '')::integer;
     v_left := v_cred;
@@ -42610,7 +42661,7 @@ BEGIN
 
     IF v_left > 0 THEN
         IF v_rem = 'refuse' THEN
-            PERFORM immo_raise('overpayment', 'Der Betrag übersteigt die offenen Posten und die Restbehandlung lehnt ab', jsonb_build_object('remainder', v_left));
+            PERFORM immo_raise('overpayment', 'Der Betrag ist höher als die offenen Forderungen; bitte festlegen, was mit dem Rest geschehen soll', jsonb_build_object('remainder', v_left));
         END IF;
         v_role := CASE WHEN v_rem = 'credit' THEN 'tenant_credit' ELSE 'transit' END;
         v_cr := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', v_role, 'on', p_on, 'contract_id', c.id));
@@ -42666,10 +42717,10 @@ BEGIN
     v_dir := (SELECT cty.direction_code FROM contract_types_immo cty WHERE cty.code = c.contract_type_code);
     v_sign := CASE WHEN COALESCE(v_dir, 'income') = 'expense' THEN -1 ELSE 1 END;
     SELECT chart_id INTO v_chart_bank FROM bank_accounts WHERE id = bt.local_bank_account_id;
-    IF v_chart_bank IS NULL THEN PERFORM immo_raise('no_bank_chart', 'Das Bankkonto des Umsatzes hat kein Sachkonto', jsonb_build_object('bank_transaction_id', bt.id)); END IF;
+    IF v_chart_bank IS NULL THEN PERFORM immo_raise('no_bank_chart', 'Dem Bankkonto ist kein Buchhaltungskonto zugewiesen', jsonb_build_object('bank_transaction_id', bt.id)); END IF;
     SELECT COALESCE(sum((x ->> 'amount')::numeric * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END * v_sign), 0) INTO v_sum FROM jsonb_array_elements(p_plan -> 'lines') x;
     IF abs(v_sum - p_money) > 0.005 THEN
-        PERFORM immo_raise('plan_sum', 'Die Zuordnungen ergeben nicht den Zahlungsbetrag', jsonb_build_object('plan_money', v_sum, 'money', p_money));
+        PERFORM immo_raise('plan_sum', 'Die zugewiesenen Beträge ergeben nicht den Betrag der Zahlung', jsonb_build_object('plan_money', v_sum, 'money', p_money));
     END IF;
     SELECT COALESCE(sum((x ->> 'amount')::numeric), 0) INTO v_remainder FROM jsonb_array_elements(p_plan -> 'lines') x WHERE (x ->> 'remainder_handling') = 'open';
 
@@ -42696,7 +42747,7 @@ BEGIN
     FOR l IN SELECT * FROM jsonb_to_recordset(p_plan -> 'lines') AS t(charge_id bigint, kind text, amount numeric, chart_id integer, tax_id integer, net numeric, tax numeric,
                                                                       allocation_kind text, pl_category_code text, period_from date, period_to date, due_date date, remainder_handling text) LOOP
         IF l.chart_id IS NULL THEN
-            PERFORM immo_raise('no_account', 'Für die Zuordnung ist kein Konto bestimmt (Kontenfindung)', jsonb_build_object('charge_id', l.charge_id, 'kind', l.kind));
+            PERFORM immo_raise('no_account', 'Für diese Zahlung ist kein Buchhaltungskonto hinterlegt; bitte die Konten in den Einstellungen prüfen', jsonb_build_object('charge_id', l.charge_id, 'kind', l.kind));
         END IF;
         v_net := COALESCE(l.net, l.amount) * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END;
         v_tax := COALESCE(l.tax, 0) * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END;
@@ -42717,7 +42768,7 @@ BEGIN
         INSERT INTO bank_transaction_acc_trans (bank_transaction_id, acc_trans_id, gl_id) VALUES (bt.id, v_acc, v_gl);
         IF l.tax_id IS NOT NULL AND v_tax <> 0 THEN
             SELECT t.chart_id INTO v_tax_chart FROM tax t WHERE t.id = l.tax_id;
-            IF v_tax_chart IS NULL THEN PERFORM immo_raise('no_tax_account', 'Der Steuerschlüssel hat kein Steuerkonto', jsonb_build_object('tax_id', l.tax_id)); END IF;
+            IF v_tax_chart IS NULL THEN PERFORM immo_raise('no_tax_account', 'Für den Steuersatz ist kein Steuerkonto hinterlegt', jsonb_build_object('tax_id', l.tax_id)); END IF;
             INSERT INTO acc_trans (trans_id, chart_id, amount, transdate, gldate, source, cleared, chart_link, tax_id, taxkey, memo)
             VALUES (v_gl, v_tax_chart, v_tax, v_on, CURRENT_DATE, v_beleg, false, (SELECT link FROM chart WHERE id = v_tax_chart), l.tax_id, COALESCE(v_taxkey, 0),
                     'Beleg ' || v_beleg || ' · Steuer')
@@ -42728,7 +42779,7 @@ BEGIN
     END LOOP;
     -- Summe je Beleg muss null sein
     IF (SELECT abs(sum(amount)) FROM acc_trans WHERE trans_id = v_gl) > 0.005 THEN
-        PERFORM immo_raise('gl_unbalanced', 'Die Hauptbuchbuchung geht nicht auf', jsonb_build_object('gl_id', v_gl, 'sum', (SELECT sum(amount) FROM acc_trans WHERE trans_id = v_gl)));
+        PERFORM immo_raise('gl_unbalanced', 'Die Buchung für die Buchhaltung geht nicht auf (Soll und Haben sind ungleich)', jsonb_build_object('gl_id', v_gl, 'sum', (SELECT sum(amount) FROM acc_trans WHERE trans_id = v_gl)));
     END IF;
     UPDATE payments_immo SET gl_id = v_gl, bank_booking_ref = v_beleg WHERE id = v_pay;
     RETURN v_pay;
@@ -42789,7 +42840,7 @@ BEGIN
     IF COALESCE((SELECT cleared FROM bank_transactions WHERE id = p_bank_transaction_id), false)
        OR EXISTS (SELECT 1 FROM bank_transaction_acc_trans WHERE bank_transaction_id = p_bank_transaction_id)
        OR EXISTS (SELECT 1 FROM payments_immo WHERE bank_transaction_id = p_bank_transaction_id AND status_code <> 'reversed') THEN
-        PERFORM immo_raise('bank_transaction_booked', 'Der Bankumsatz ist bereits gebucht oder einem anderen Vertrag zugeordnet', jsonb_build_object('bank_transaction_id', p_bank_transaction_id));
+        PERFORM immo_raise('bank_transaction_booked', 'Der Bankumsatz ist bereits verbucht oder einem anderen Vertrag zugewiesen', jsonb_build_object('bank_transaction_id', p_bank_transaction_id));
     END IF;
 END
 $$;
@@ -42826,16 +42877,16 @@ BEGIN
     PERFORM immo_p3_assert_bank_owner(bt.local_bank_account_id, bt.transdate, c.owner_id);
     SELECT closedto INTO v_closed FROM defaults LIMIT 1;
     IF v_closed IS NOT NULL AND bt.transdate <= v_closed THEN
-        PERFORM immo_raise('period_closed', 'Die Buchführung ist bis zu diesem Datum abgeschlossen (defaults.closedto)', jsonb_build_object('transdate', bt.transdate, 'closedto', v_closed));
+        PERFORM immo_raise('period_closed', 'Die Buchführung ist bis zu diesem Datum abgeschlossen', jsonb_build_object('transdate', bt.transdate, 'closedto', v_closed));
     END IF;
     IF immo_p3_period_locked(c.owner_id, bt.transdate) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist für den Eigentümer festgeschrieben', jsonb_build_object('transdate', bt.transdate));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist bereits abgeschlossen', jsonb_build_object('transdate', bt.transdate));
     END IF;
 
     v_dir := COALESCE((SELECT cty.direction_code FROM contract_types_immo cty WHERE cty.code = c.contract_type_code), 'income');
     IF v_plan IS NULL THEN
         IF (bt.amount > 0 AND v_dir = 'expense') OR (bt.amount < 0 AND v_dir = 'income') THEN
-            PERFORM immo_raise('direction_mismatch', 'Die Richtung des Umsatzes passt nicht zum Vertrag (Einzahlung bei Ausgabenvertrag oder umgekehrt)', jsonb_build_object('amount', bt.amount, 'direction', v_dir));
+            PERFORM immo_raise('direction_mismatch', 'Der Umsatz passt nicht zum Vertrag: Ein Geldeingang lässt sich keinem Vertrag zuweisen, aus dem Sie zahlen, und umgekehrt', jsonb_build_object('amount', bt.amount, 'direction', v_dir));
         END IF;
         IF p_payer_account_id IS NOT NULL THEN
             SELECT array_agg(charge_kind_code) INTO v_kinds FROM payer_account_charge_kinds_immo WHERE payer_account_id = p_payer_account_id;
@@ -42869,7 +42920,7 @@ BEGIN
         END IF;
     END LOOP;
     SELECT COALESCE(sum(immo_p3_num(e, 'amount')), 0) INTO v_sum FROM jsonb_array_elements(p_parts) e;
-    IF v_sum > abs(bt.amount) + 0.005 THEN PERFORM immo_raise('multi_sum', 'Die Teile übersteigen den Umsatz', jsonb_build_object('parts', v_sum, 'amount', bt.amount)); END IF;
+    IF v_sum > abs(bt.amount) + 0.005 THEN PERFORM immo_raise('multi_sum', 'Die Teilbeträge sind zusammen höher als der Umsatz', jsonb_build_object('parts', v_sum, 'amount', bt.amount)); END IF;
     IF EXISTS (SELECT 1 FROM payments_immo WHERE bank_transaction_id = bt.id AND status_code <> 'reversed') THEN
         RETURN jsonb_build_object('already_booked', true, 'payment_ids', (SELECT jsonb_agg(id) FROM payments_immo WHERE bank_transaction_id = bt.id AND status_code <> 'reversed'));
     END IF;
@@ -42901,7 +42952,7 @@ BEGIN
             v_pay := immo_p3_post_part(bt.id, v_first, CASE WHEN bt.amount < 0 THEN -v_abs ELSE v_abs END, v_plan, p_payer_role, NULL, 'manual', 1, NULL, false, NULL, p_employee_id);
             v_ids := v_ids || to_jsonb(v_pay);
         ELSE
-            PERFORM immo_raise('multi_remainder', 'Die Teile ergeben nicht den Umsatzbetrag; Rest bitte einem Vertrag zuordnen', jsonb_build_object('remainder', v_abs));
+            PERFORM immo_raise('multi_remainder', 'Die Teilbeträge ergeben nicht den Betrag des Umsatzes; bitte den Rest einem Vertrag zuweisen', jsonb_build_object('remainder', v_abs));
         END IF;
     END IF;
     PERFORM immo_p3_bank_finalize(bt.id);
@@ -42922,7 +42973,7 @@ BEGIN
     IF p.status_code = 'reversed' THEN RETURN jsonb_build_object('payment_id', p.id, 'already_reversed', true); END IF;
     SELECT closedto INTO v_closed FROM defaults LIMIT 1;
     IF v_closed IS NOT NULL AND p.transdate <= v_closed THEN PERFORM immo_raise('period_closed', 'Die Buchführung ist abgeschlossen, die Zahlung kann nicht rückgängig gemacht werden', jsonb_build_object('closedto', v_closed)); END IF;
-    IF immo_p3_period_locked(p.owner_id, p.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('transdate', p.transdate)); END IF;
+    IF immo_p3_period_locked(p.owner_id, p.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('transdate', p.transdate)); END IF;
     IF EXISTS (SELECT 1 FROM payments_immo x WHERE x.reversal_of_payment_id = p.id AND x.status_code <> 'reversed') THEN
         PERFORM immo_raise('has_chargeback', 'Zur Zahlung gibt es eine Rücklastschrift', jsonb_build_object('payment_id', p.id));
     END IF;
@@ -43260,7 +43311,7 @@ BEGIN
             status_code = CASE WHEN payment_suggestions_immo.status_code IN ('rejected', 'accepted') THEN payment_suggestions_immo.status_code ELSE 'open' END
         RETURNING id INTO v_sug;
         v_res := v_res || jsonb_build_object('suggestion_id', v_sug, 'contract_id', x.contract_id, 'method', x.method, 'confidence', v_conf, 'flags', to_jsonb(v_flags),
-                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
+                    'safe', v_safe, 'party', immo_p3_contract_label(x.contract_id, bt.transdate), 'place', immo_short_contract(x.contract_id), 'payer_role', COALESCE(x.payer_role, 'tenant'), 'plan', v_plan);
     END LOOP;
     -- Reihenfolge nach dem endgültigen Vertrauen (Aufschläge für Betrag und Verfahren eingerechnet), nicht nach der Kandidatensuche
     SELECT COALESCE(jsonb_agg(e ORDER BY (e ->> 'confidence')::numeric DESC, (e ->> 'contract_id')::integer), '[]'::jsonb) INTO v_res FROM jsonb_array_elements(v_res) e;
@@ -43418,7 +43469,7 @@ BEGIN
         v_amt := immo_p3_num(e, 'amount');
         IF v_amt IS NULL OR v_amt <= 0 THEN PERFORM immo_raise('amount_invalid', 'Der Betrag je Zeile muss größer 0 sein', jsonb_build_object('charge_id', ch.id)); END IF;
         IF v_amt > ch.gross_amount - COALESCE(ch.allocated_amount, 0) + 0.005 THEN
-            PERFORM immo_raise('amount_exceeds_open', 'Der Betrag übersteigt den offenen Betrag der Sollstellung', jsonb_build_object('charge_id', ch.id, 'open', ch.gross_amount - COALESCE(ch.allocated_amount, 0), 'amount', v_amt));
+            PERFORM immo_raise('amount_exceeds_open', 'Der Betrag ist höher als der offene Betrag der Forderung', jsonb_build_object('charge_id', ch.id, 'open', ch.gross_amount - COALESCE(ch.allocated_amount, 0), 'amount', v_amt));
         END IF;
         v_sum := v_sum + v_amt;
         v_lines := v_lines || jsonb_build_object('charge_id', ch.id, 'kind', ch.charge_kind_code, 'amount', v_amt, 'open_before', ch.gross_amount - COALESCE(ch.allocated_amount, 0),
@@ -43428,10 +43479,10 @@ BEGIN
             'allocation_kind', CASE WHEN ch.charge_kind_code IN ('deposit', 'deposit_refund') THEN 'deposit' WHEN ch.charge_kind_code IN ('dunning_fee', 'late_interest') THEN 'fee' ELSE 'charge' END,
             'pl_category_code', ch.pl_category_code, 'period_from', ch.period_from, 'period_to', ch.period_to, 'due_date', ch.due_date, 'tax_year', ch.tax_year, 'designated', true);
     END LOOP;
-    IF v_sum > p_amount + 0.005 THEN PERFORM immo_raise('plan_sum', 'Die gewählten Beträge übersteigen den Umsatz', jsonb_build_object('lines', v_sum, 'amount', p_amount)); END IF;
+    IF v_sum > p_amount + 0.005 THEN PERFORM immo_raise('plan_sum', 'Die gewählten Beträge sind zusammen höher als der Umsatz', jsonb_build_object('lines', v_sum, 'amount', p_amount)); END IF;
     v_left := p_amount - v_sum;
     IF v_left > 0.005 THEN
-        IF p_remainder = 'refuse' THEN PERFORM immo_raise('overpayment', 'Ein Rest bleibt und die Restbehandlung lehnt ab', jsonb_build_object('remainder', v_left)); END IF;
+        IF p_remainder = 'refuse' THEN PERFORM immo_raise('overpayment', 'Es bleibt ein Rest; bitte festlegen, was damit geschehen soll', jsonb_build_object('remainder', v_left)); END IF;
         v_role := CASE WHEN p_remainder = 'open' THEN 'transit' ELSE 'tenant_credit' END;
         v_cr := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', v_role, 'on', p_on, 'contract_id', c.id));
         v_lines := v_lines || jsonb_build_object('charge_id', NULL, 'kind', v_role, 'amount', v_left, 'chart_id', NULLIF(v_cr ->> 'chart_id', '')::integer, 'net', v_left, 'tax', 0,
@@ -43502,7 +43553,7 @@ BEGIN
     END IF;
     WHILE d <= p_to LOOP
         v_base := immo_p3_base_rate(d);
-        IF v_base IS NULL THEN PERFORM immo_raise('no_base_rate', 'Für den Zeitraum fehlt der Basiszinssatz in der Zeitreihe', jsonb_build_object('on', d)); END IF;
+        IF v_base IS NULL THEN PERFORM immo_raise('no_base_rate', 'Für den Zeitraum ist kein Basiszinssatz hinterlegt', jsonb_build_object('on', d)); END IF;
         SELECT min(rate_date) INTO v_next FROM market_rates_immo WHERE rate_type_code = 'base_rate' AND rate_date > d;
         v_seg_end := CASE WHEN v_next IS NULL OR v_next - 1 > p_to THEN p_to ELSE v_next - 1 END;
         v_rate := GREATEST(v_base + COALESCE(p_spread_pct, 0), 0);
@@ -43673,13 +43724,13 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('param', 'Unbekannte Mahnstufe', jsonb_build_object('level_code', p_level_code)); END IF;
     IF c.owner_id IS NULL THEN PERFORM immo_raise('no_owner', 'Der Vertrag hat keinen Eigentümer', jsonb_build_object('contract_id', p_contract_id)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
-    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF immo_p3_period_locked(c.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     SELECT id INTO v_exist FROM dunnings_immo WHERE contract_id = p_contract_id AND level_code = p_level_code AND dunning_date = p_on AND status_code <> 'cancelled' ORDER BY id LIMIT 1;
     IF v_exist IS NOT NULL THEN RETURN jsonb_build_object('dunning_id', v_exist, 'already_exists', true); END IF;
     IF EXISTS (SELECT 1 FROM payment_plans_immo WHERE contract_id = p_contract_id AND status_code = 'active' AND kind_code IN ('deferral', 'installments') AND valid_from <= p_on AND (valid_to IS NULL OR valid_to >= p_on))
        AND NOT lv.is_warning THEN
         -- Während eines Zahlungsplans wird nicht gemahnt (Plan zuerst beenden)
-        PERFORM immo_raise('payment_plan_active', 'Für den Vertrag läuft ein Zahlungsplan; vor dem Mahnen den Plan beenden oder verfallen lassen', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('payment_plan_active', 'Für den Vertrag läuft eine Zahlungsvereinbarung; vor dem Mahnen bitte die Vereinbarung beenden oder verfallen lassen', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     v_consumer := immo_p3_debtor_consumer(p_contract_id);
     v_res := immo_p3_is_residential(p_contract_id);
@@ -43720,7 +43771,7 @@ BEGIN
     END LOOP;
     IF v_n = 0 THEN
         DELETE FROM dunnings_immo WHERE id = v_id;
-        PERFORM immo_raise('nothing_to_dun', 'Es gibt keine mahnfähigen offenen Posten', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('nothing_to_dun', 'Es gibt keine offenen Forderungen, die gemahnt werden können', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     -- Gebühr: Vorgabe der Stufe oder übergeben; Verzugspauschale nur gegenüber Nichtverbrauchern und nie bei Wohnraum
     v_fee := COALESCE(p_fee, lv.default_fee, 0);
@@ -43808,12 +43859,12 @@ BEGIN
     IF p_charge_ids IS NULL OR array_length(p_charge_ids, 1) IS NULL THEN PERFORM immo_raise('param', 'Es sind keine Sollstellungen gewählt'); END IF;
     IF p_installments IS NULL OR p_installments < 1 OR p_installments > 120 THEN PERFORM immo_raise('param', 'Die Zahl der Raten muss zwischen 1 und 120 liegen', jsonb_build_object('installments', p_installments)); END IF;
     IF EXISTS (SELECT 1 FROM payment_plans_immo WHERE contract_id = p_contract_id AND status_code = 'active' AND kind_code = p_kind_code) THEN
-        PERFORM immo_raise('plan_exists', 'Für den Vertrag läuft bereits ein Plan dieser Art', jsonb_build_object('contract_id', p_contract_id));
+        PERFORM immo_raise('plan_exists', 'Für den Vertrag läuft bereits eine Zahlungsvereinbarung dieser Art', jsonb_build_object('contract_id', p_contract_id));
     END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     SELECT COALESCE(sum(ch.gross_amount - COALESCE(ch.allocated_amount, 0)), 0) INTO v_principal FROM charges_immo ch
      WHERE ch.id = ANY (p_charge_ids) AND ch.contract_id = p_contract_id AND ch.status_code IN ('open', 'deferred') AND ch.cancelled_at IS NULL;
-    IF v_principal <= 0 THEN PERFORM immo_raise('nothing_open', 'Die gewählten Sollstellungen sind nicht offen'); END IF;
+    IF v_principal <= 0 THEN PERFORM immo_raise('nothing_open', 'Die gewählten Forderungen sind nicht offen'); END IF;
     v_months := COALESCE((SELECT months FROM billing_intervals_immo WHERE code = COALESCE(p_interval_code, 'monthly')), 1);
     v_each := floor(v_principal / p_installments * 100) / 100;
     INSERT INTO payment_plans_immo (contract_id, debtor_party_id, kind_code, status_code, principal_amount, installment_amount, interval_code, first_due_date, interest_rate_pct, agreed_on,
@@ -44184,7 +44235,7 @@ BEGIN
     IF p_owner_id IS NULL OR p_from IS NULL OR p_to IS NULL OR p_to < p_from THEN PERFORM immo_raise('period_invalid', 'Eigentümer und gültiger Zeitraum sind Pflicht', jsonb_build_object('from', p_from, 'to', p_to)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
     IF EXISTS (SELECT 1 FROM owner_statements_immo WHERE owner_id = p_owner_id AND period_from = p_from AND period_to = p_to AND contract_id IS NOT DISTINCT FROM p_contract_id AND status_code <> 'draft') THEN
-        PERFORM immo_raise('statement_final', 'Für den Zeitraum gibt es schon eine festgeschriebene Abrechnung', jsonb_build_object('owner_id', p_owner_id));
+        PERFORM immo_raise('statement_final', 'Für den Zeitraum gibt es schon eine fertiggestellte Abrechnung', jsonb_build_object('owner_id', p_owner_id));
     END IF;
     pl := immo_pl(p_owner_id, p_from, p_to, v_basis, NULL, false, false);
     v_inc := (pl ->> 'income')::numeric; v_cost := (pl ->> 'expense')::numeric;
@@ -44230,7 +44281,7 @@ BEGIN
     IF p_amount IS NULL OR p_amount <= 0 THEN PERFORM immo_raise('amount_invalid', 'Der Betrag muss größer 0 sein', jsonb_build_object('amount', p_amount)); END IF;
     IF NOT EXISTS (SELECT 1 FROM reserve_movement_kinds_immo WHERE code = p_kind_code) THEN PERFORM immo_raise('param', 'Unbekannte Bewegungsart', jsonb_build_object('kind_code', p_kind_code)); END IF;
     IF p_employee_id IS NOT NULL THEN PERFORM set_config('oserp.employee_id', p_employee_id::text, true); END IF;
-    IF a.owner_id IS NOT NULL AND immo_p3_period_locked(a.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('on', p_on)); END IF;
+    IF a.owner_id IS NOT NULL AND immo_p3_period_locked(a.owner_id, p_on) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('on', p_on)); END IF;
     v_bal := immo_reserve_balance(a.id, p_on);
     IF p_kind_code IN ('withdrawal', 'correction_minus') AND v_bal < p_amount THEN
         PERFORM immo_raise('reserve_insufficient', 'Die Rücklage reicht für die Entnahme nicht aus', jsonb_build_object('balance', v_bal, 'amount', p_amount));
@@ -44284,17 +44335,17 @@ CREATE OR REPLACE FUNCTION immo_guard_payment_change() RETURNS trigger LANGUAGE 
 BEGIN
     IF TG_OP = 'DELETE' THEN
         IF OLD.gl_id IS NOT NULL OR EXISTS (SELECT 1 FROM payment_allocations_immo a WHERE a.payment_id = OLD.id) THEN
-            PERFORM immo_raise('payment_immutable', 'Eine gebuchte Zahlung wird nur rückgängig gemacht, nicht gelöscht', jsonb_build_object('payment_id', OLD.id));
+            PERFORM immo_raise('payment_immutable', 'Eine verbuchte Zahlung lässt sich nicht löschen, nur rückgängig machen', jsonb_build_object('payment_id', OLD.id));
         END IF;
         RETURN OLD;
     END IF;
     IF TG_OP = 'INSERT' THEN
-        IF NEW.owner_id IS NOT NULL AND immo_p3_period_locked(NEW.owner_id, NEW.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('transdate', NEW.transdate)); END IF;
+        IF NEW.owner_id IS NOT NULL AND immo_p3_period_locked(NEW.owner_id, NEW.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('transdate', NEW.transdate)); END IF;
         RETURN NEW;
     END IF;
     IF (NEW.amount IS DISTINCT FROM OLD.amount OR NEW.transdate IS DISTINCT FROM OLD.transdate OR NEW.contract_id IS DISTINCT FROM OLD.contract_id OR NEW.bank_transaction_id IS DISTINCT FROM OLD.bank_transaction_id)
        AND (OLD.gl_id IS NOT NULL OR OLD.status_code = 'booked') THEN
-        PERFORM immo_raise('payment_immutable', 'Betrag, Datum und Zuordnung einer gebuchten Zahlung sind unveränderbar', jsonb_build_object('payment_id', OLD.id));
+        PERFORM immo_raise('payment_immutable', 'Betrag, Datum und Zuweisung einer verbuchten Zahlung lassen sich nicht ändern; bitte die Zahlung rückgängig machen und neu erfassen', jsonb_build_object('payment_id', OLD.id));
     END IF;
     RETURN NEW;
 END
@@ -44306,7 +44357,7 @@ BEGIN
     v_owner := CASE WHEN TG_OP = 'DELETE' THEN OLD.owner_id ELSE NEW.owner_id END;
     v_on := COALESCE(CASE WHEN TG_OP = 'DELETE' THEN OLD.cash_date ELSE NEW.cash_date END, CASE WHEN TG_OP = 'DELETE' THEN OLD.period_from ELSE NEW.period_from END);
     IF v_on IS NOT NULL AND immo_p3_period_locked(v_owner, v_on) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben, der Ergebnisposten ist gesperrt', jsonb_build_object('on', v_on));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen; der Eintrag lässt sich nicht mehr ändern', jsonb_build_object('on', v_on));
     END IF;
     RETURN COALESCE(NEW, OLD);
 END
@@ -44416,18 +44467,23 @@ $$;
 -- total zählt alle offenen Umsätze des Filters, auch die über limit hinaus
 CREATE OR REPLACE FUNCTION immo_api_payment_inbox(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE t record; v_items jsonb := '[]'::jsonb; v_res jsonb; v_refresh boolean := immo_pj_bool(p, 'refresh', false); v_n integer := 0; v_safe integer := 0; v_total integer;
+    v_dir text := immo_pj_text(p, 'direction'); v_in integer; v_out integer;
 BEGIN
     PERFORM immo_p3_check('payment.read', p);
-    SELECT count(*) INTO v_total FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000);
+    -- direction: in = nur Eingänge, out = nur Ausgänge, sonst alle; total zählt die gewählte Richtung, total_in und total_out beide
+    SELECT count(*) FILTER (WHERE b.amount > 0), count(*) FILTER (WHERE b.amount <= 0) INTO v_in, v_out
+      FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000) o JOIN bank_transactions b ON b.id = o.id;
+    v_total := CASE v_dir WHEN 'in' THEN v_in WHEN 'out' THEN v_out ELSE v_in + v_out END;
     FOR t IN SELECT o.id FROM immo_p3_open_transactions(immo_pj_int(p, 'owner_id'), immo_pj_int(p, 'bank_account_id'), immo_pj_date(p, 'from'), immo_pj_date(p, 'to'), 1000000) o
                JOIN bank_transactions b ON b.id = o.id
+              WHERE v_dir IS NULL OR v_dir NOT IN ('in', 'out') OR (v_dir = 'in' AND b.amount > 0) OR (v_dir = 'out' AND b.amount <= 0)
               ORDER BY b.transdate DESC, b.id DESC LIMIT GREATEST(COALESCE(immo_pj_int(p, 'limit'), 100), 1) LOOP
         IF v_refresh OR NOT EXISTS (SELECT 1 FROM payment_suggestions_immo s WHERE s.bank_transaction_id = t.id AND s.status_code IN ('open', 'rejected')) THEN
             v_res := immo_payment_suggest(t.id);
         ELSE
             SELECT jsonb_build_object('bank_transaction_id', bt.id, 'amount', bt.amount, 'transdate', bt.transdate, 'remote_name', bt.remote_name, 'purpose', bt.purpose,
                     'suggestions', COALESCE(jsonb_agg(jsonb_build_object('suggestion_id', s.id, 'contract_id', s.contract_id, 'method', s.match_method_code, 'confidence', s.confidence, 'flags', to_jsonb(s.flags),
-                       'safe', COALESCE((s.score_details ->> 'safe')::boolean, false), 'party', immo_p3_contract_label(s.contract_id, bt.transdate), 'plan', s.plan) ORDER BY s.confidence DESC) FILTER (WHERE s.id IS NOT NULL AND s.status_code = 'open'), '[]'::jsonb))
+                       'safe', COALESCE((s.score_details ->> 'safe')::boolean, false), 'party', immo_p3_contract_label(s.contract_id, bt.transdate), 'place', immo_short_contract(s.contract_id), 'plan', s.plan) ORDER BY s.confidence DESC) FILTER (WHERE s.id IS NOT NULL AND s.status_code = 'open'), '[]'::jsonb))
               INTO v_res FROM bank_transactions bt LEFT JOIN payment_suggestions_immo s ON s.bank_transaction_id = bt.id WHERE bt.id = t.id GROUP BY bt.id;
             v_res := v_res || jsonb_build_object('best', CASE WHEN jsonb_array_length(v_res -> 'suggestions') > 0 THEN v_res -> 'suggestions' -> 0 END);
         END IF;
@@ -44435,7 +44491,7 @@ BEGIN
         IF COALESCE((v_res -> 'best' ->> 'safe')::boolean, false) THEN v_safe := v_safe + 1; END IF;
         v_items := v_items || v_res;
     END LOOP;
-    RETURN immo_ok(jsonb_build_object('count', v_n, 'total', v_total, 'safe', v_safe, 'items', v_items));
+    RETURN immo_ok(jsonb_build_object('count', v_n, 'total', v_total, 'total_in', v_in, 'total_out', v_out, 'safe', v_safe, 'items', v_items));
 EXCEPTION WHEN integrity_constraint_violation OR data_exception THEN
     -- Eingaben, die eine Bedingung der Datenbank verletzen (unbekannter Code, Zahl außerhalb des Bereichs, Fremdschlüssel): IMMO_PARAM statt PostgreSQL-Rohfehler
     PERFORM immo_raise('param', 'Die Eingabe ist ungültig (Wert, Code oder Verweis stimmt nicht)', jsonb_build_object('sqlstate', SQLSTATE));
@@ -44923,7 +44979,7 @@ END
 $$;
 
 COMMENT ON FUNCTION immo_p3_check(text, jsonb) IS 'Immo Zahlungen: prüft Recht und Geltungsbereich anhand von Vertrag, Zahlung, Sollstellung, Mahnung oder Eigentümer der Nutzlast, sonst das globale Recht';
-COMMENT ON FUNCTION immo_api_payment_inbox(jsonb) IS 'Immo-API (getImmoPaymentInbox): Postfach Bank {owner_id?, bank_account_id?, from?, to?, limit?, refresh?} mit Vorschlägen je Umsatz, neueste zuerst; total = alle offenen Umsätze des Filters';
+COMMENT ON FUNCTION immo_api_payment_inbox(jsonb) IS 'Immo-API (getImmoPaymentInbox): Postfach Bank {owner_id?, bank_account_id?, from?, to?, limit?, refresh?, direction? (in oder out)} mit Vorschlägen je Umsatz, neueste zuerst; total = alle offenen Umsätze des Filters, total_in und total_out je Richtung';
 COMMENT ON FUNCTION immo_api_payment_refresh(jsonb) IS 'Immo-API (refreshImmoPaymentSuggestions): berechnet Vorschläge neu {bank_transaction_id?, contract_id?} oder für alle offenen Umsätze';
 COMMENT ON FUNCTION immo_api_payment_preview(jsonb) IS 'Immo-API (previewImmoPayment): Vorschau von Zuordnung und Hauptbuchbeinen {bank_transaction_id, contract_id, lines?, payer_role?}';
 COMMENT ON FUNCTION immo_api_payment_book(jsonb) IS 'Immo-API (bookImmoPayment): bucht einen Umsatz {suggestion_id} oder {bank_transaction_id, contract_id, lines?, payer_role?, remainder?} oder Sammelzahlung {bank_transaction_id, parts}';
@@ -46087,7 +46143,7 @@ BEGIN
      ORDER BY t.valid_from DESC LIMIT 1;
     IF NOT FOUND THEN
         SELECT * INTO v_t FROM loan_terms_immo t WHERE t.loan_id = p_loan_id ORDER BY t.valid_from LIMIT 1;
-        IF NOT FOUND THEN PERFORM immo_raise('no_term', 'Kein Konditionsabschnitt vorhanden', jsonb_build_object('loan_id', p_loan_id)); END IF;
+        IF NOT FOUND THEN PERFORM immo_raise('no_term', 'Zum Darlehen sind noch keine Konditionen erfasst', jsonb_build_object('loan_id', p_loan_id)); END IF;
     END IF;
     v_interval_code := COALESCE(v_t.instalment_interval_code, 'monthly');
     SELECT b.months INTO v_months FROM billing_intervals_immo b WHERE b.code = v_interval_code;
@@ -46118,7 +46174,7 @@ BEGIN
             END IF;
         END IF;
         IF v_t.rate_nominal IS NULL THEN
-            PERFORM immo_raise('term_incomplete', 'Der Sollzins des Konditionsabschnitts fehlt', jsonb_build_object('term_id', v_t.id, 'field', 'rate_nominal'));
+            PERFORM immo_raise('term_incomplete', 'In den Konditionen fehlt der Sollzins', jsonb_build_object('term_id', v_t.id, 'field', 'rate_nominal'));
         END IF;
         SELECT * INTO v_rt FROM repayment_types_immo r WHERE r.code = COALESCE(v_t.repayment_type_code, 'annuity');
         SELECT * INTO v_im FROM interest_methods_immo m WHERE m.code = COALESCE(v_t.interest_method_code, 'thirty_360');
@@ -46851,7 +46907,7 @@ DECLARE
     v_id  bigint;
 BEGIN
     IF EXISTS (SELECT 1 FROM depreciation_entries_immo e WHERE e.base_id = p_base_id AND e.tax_year = p_year AND e.is_final) THEN
-        PERFORM immo_raise('year_locked', 'Dieses Jahr ist bereits festgeschrieben', jsonb_build_object('base_id', p_base_id, 'year', p_year));
+        PERFORM immo_raise('year_locked', 'Dieses Jahr ist bereits abgeschlossen', jsonb_build_object('base_id', p_base_id, 'year', p_year));
     END IF;
     DELETE FROM depreciation_entries_immo WHERE base_id = p_base_id AND tax_year = p_year AND NOT COALESCE(is_final, false);
     v_l := immo_p4_depr_line(p_base_id, p_year);
@@ -46888,7 +46944,7 @@ BEGIN
     SELECT ao.building_id INTO v_bld FROM acquisition_objects_immo ao WHERE ao.acquisition_id = v_acq AND ao.building_id IS NOT NULL ORDER BY ao.id LIMIT 1;
     SELECT ao.plot_id INTO v_plot FROM acquisition_objects_immo ao WHERE ao.acquisition_id = v_acq AND ao.plot_id IS NOT NULL ORDER BY ao.id LIMIT 1;
     IF v_bld IS NULL AND v_plot IS NULL THEN
-        PERFORM immo_raise('no_object', 'Dem Erwerb ist kein Haus und kein Grundstück zugeordnet', jsonb_build_object('acquisition_id', v_acq));
+        PERFORM immo_raise('no_object', 'Zum Kauf ist weder ein Haus noch ein Grundstück angegeben', jsonb_build_object('acquisition_id', v_acq));
     END IF;
     IF v_cy IS NULL AND v_bld IS NOT NULL THEN SELECT b.year_built INTO v_cy FROM buildings_immo b WHERE b.id = v_bld; END IF;
     IF EXISTS (SELECT 1 FROM depreciation_bases_immo d WHERE d.acquisition_id = v_acq) THEN
@@ -49820,7 +49876,7 @@ DECLARE
     v_applies boolean; v_int integer; v_basis date; v_due date; v_src text; v_state text; v_reason text; v_lead integer; v_last date; v_rec record; v_alt boolean; v_region text;
     v_cnt jsonb; v_bld integer; v_m integer; v_d integer; v_y integer; v_cand date; v_mun text;
 BEGIN
-    IF p_building_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = p_building_id) THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF p_building_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = p_building_id) THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     FOR o IN SELECT ob.* FROM obligations_immo ob LEFT JOIN assets_immo ax ON ax.id = ob.asset_id
               WHERE ob.status_code = 'active' AND ob.valid_from <= p_as_of AND (ob.valid_to IS NULL OR ob.valid_to >= p_as_of)
                 AND (p_building_id IS NULL OR COALESCE(ob.building_id, ax.building_id, (SELECT un.building_id FROM units_immo un WHERE un.id = ob.unit_id)) = p_building_id) ORDER BY ob.id
@@ -49967,7 +50023,7 @@ DECLARE
     v_basement boolean; v_nper integer;
 BEGIN
     SELECT * INTO b FROM buildings_immo WHERE id = p_building_id;
-    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     IF p_inputs IS NOT NULL AND jsonb_typeof(p_inputs) NOT IN ('array', 'object', 'null') THEN PERFORM immo_raise('param', 'inputs muss eine Liste oder ein Objekt sein', jsonb_build_object('field', 'inputs')); END IF;
     IF p_inputs IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', jsonb_build_object('code', 'NO_CONSUMPTION_SOURCE', 'params', '{}'::jsonb)); END IF;
     IF jsonb_typeof(p_inputs) = 'array' THEN v_periods := p_inputs; ELSE v_periods := COALESCE(p_inputs -> 'periods', '[]'::jsonb); v_opt := p_inputs - 'periods'; END IF;
@@ -50077,7 +50133,7 @@ DECLARE
     b buildings_immo%ROWTYPE; v_n integer; v_max numeric; v_before date; v_req text := 'free'; v_items jsonb; v_exc boolean := false;
 BEGIN
     SELECT * INTO b FROM buildings_immo WHERE id = p_building_id;
-    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Gebäude nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('building_not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', p_building_id)); END IF;
     SELECT COUNT(*) INTO v_n FROM units_immo u JOIN unit_types_immo t ON t.code = u.unit_type_code WHERE u.building_id = p_building_id AND COALESCE(t.counts_as_dwelling, false) AND u.valid_from <= p_as_of AND (u.valid_to IS NULL OR u.valid_to >= p_as_of);
     v_max := immo_p4_pnum('energy.demand_cert_max_dwellings', p_as_of); v_before := COALESCE(immo_p4_pdate('energy.demand_cert_application_before', p_as_of), NULLIF(immo_p4_ptext('energy.demand_cert_application_before', p_as_of), '')::date);
     IF v_n > 0 AND v_n < v_max AND b.year_built IS NOT NULL AND v_before IS NOT NULL AND b.year_built <= EXTRACT(year FROM v_before)::integer THEN
@@ -50196,15 +50252,15 @@ DECLARE
     v_warn jsonb := '[]'::jsonb; v_reg date; v_rd jsonb; v_reads jsonb := '[]'::jsonb; v_opt jsonb := COALESCE(p_options, '{}'::jsonb); v_stat text; v_returned integer[] := ARRAY[]::integer[]; v_key jsonb; v_occ text; v_cat text;
 BEGIN
     SELECT * INTO u FROM units_immo WHERE id = p_unit_id;
-    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', p_unit_id)); END IF;
+    IF NOT FOUND THEN PERFORM immo_raise('unit_not_found', 'Wohnung nicht gefunden', jsonb_build_object('unit_id', p_unit_id)); END IF;
     SELECT * INTO k FROM handover_kinds_immo WHERE code = p_kind_code;
     IF NOT FOUND THEN PERFORM immo_raise('kind_not_found', 'Übergabeart nicht gefunden', jsonb_build_object('kind_code', p_kind_code)); END IF;
     IF p_handover_on IS NULL THEN PERFORM immo_raise('param', 'Übergabedatum fehlt', jsonb_build_object('field', 'handover_on')); END IF;
     IF p_contract_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM contract_objects_immo co WHERE co.contract_id = p_contract_id AND co.unit_id = p_unit_id AND co.valid_from <= p_handover_on AND (co.valid_to IS NULL OR co.valid_to >= p_handover_on)) THEN
-        PERFORM immo_raise('contract_unit_mismatch', 'Der Vertrag hat die Einheit nicht zum Übergabetag', jsonb_build_object('contract_id', p_contract_id, 'unit_id', p_unit_id));
+        PERFORM immo_raise('contract_unit_mismatch', 'Die Wohnung gehört am Übergabetag nicht zu diesem Vertrag', jsonb_build_object('contract_id', p_contract_id, 'unit_id', p_unit_id));
     END IF;
     IF EXISTS (SELECT 1 FROM handovers_immo h WHERE h.unit_id = p_unit_id AND h.kind_code = p_kind_code AND h.handover_on = p_handover_on AND h.status_code <> 'void') THEN
-        PERFORM immo_raise('duplicate_handover', 'Für diese Einheit gibt es am selben Tag schon eine Übergabe dieser Art', jsonb_build_object('unit_id', p_unit_id, 'kind_code', p_kind_code));
+        PERFORM immo_raise('duplicate_handover', 'Für diese Wohnung gibt es am selben Tag schon eine Übergabe dieser Art', jsonb_build_object('unit_id', p_unit_id, 'kind_code', p_kind_code));
     END IF;
     v_stat := CASE WHEN immo_pj_bool(v_opt, 'complete', false) THEN 'completed' ELSE 'draft' END;
     v_reg := CASE WHEN k.registration_notice_required THEN p_handover_on + COALESCE(k.registration_days, 14) END;
@@ -50313,7 +50369,7 @@ DROP TRIGGER IF EXISTS trg_energy_estimates_immo_guard ON energy_estimates_immo;
 CREATE TRIGGER trg_energy_estimates_immo_guard BEFORE INSERT OR UPDATE ON energy_estimates_immo FOR EACH ROW EXECUTE FUNCTION immo_guard_energy_estimate();
 CREATE OR REPLACE FUNCTION immo_guard_obligation_record() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    PERFORM immo_raise('record_immutable', 'Erledigungen sind unveränderlich, Storno nur als neue Zeile mit Ergebnis skipped', NULL);
+    PERFORM immo_raise('record_immutable', 'Erledigte Einträge lassen sich nicht ändern; bitte stattdessen einen neuen Eintrag als übersprungen erfassen', NULL);
     RETURN NULL;
 END
 $$;
@@ -50737,7 +50793,7 @@ BEGIN
     IF v_col = 'value_numeric' THEN
         v_num := immo_try_numeric(v_val);
         IF v_num IS NULL OR (v_def.data_type_code IN ('integer', 'months', 'days', 'years') AND v_num <> trunc(v_num)) THEN
-            PERFORM immo_raise('setting_value', 'Der Wert hat nicht den vorgesehenen Typ', jsonb_build_object('code', p_code, 'type', v_def.data_type_code, 'value', p_value));
+            PERFORM immo_raise('setting_value', 'Der Wert hat nicht die erwartete Form', jsonb_build_object('code', p_code, 'type', v_def.data_type_code, 'value', p_value));
         END IF;
         v_val := trim_scale(v_num)::text;
     ELSIF v_col = 'value_bool' THEN
@@ -50789,7 +50845,7 @@ BEGIN
            AND (p_building IS NULL OR EXISTS (SELECT 1 FROM billing_group_members_immo m WHERE m.billing_group_id = s.billing_group_id AND m.building_id = p_building))
          LIMIT 1;
         IF v_locked IS NOT NULL THEN
-            PERFORM immo_raise('setting_retroactive', 'Die Änderung würde eine festgeschriebene Abrechnung berühren', jsonb_build_object('code', p_code, 'settlement_id', v_locked, 'valid_from', v_from));
+            PERFORM immo_raise('setting_retroactive', 'Die Änderung würde eine fertiggestellte Abrechnung berühren', jsonb_build_object('code', p_code, 'settlement_id', v_locked, 'valid_from', v_from));
         END IF;
     END IF;
 
@@ -50869,11 +50925,11 @@ BEGIN
     IF v_mode.period_code = 'year' THEN v_parts := v_parts || to_char(p_date, 'YYYY');
     ELSIF v_mode.period_code = 'month' THEN v_parts := v_parts || to_char(p_date, 'YYYY-MM'); END IF;
     IF v_mode.per_owner THEN
-        IF p_owner IS NULL THEN PERFORM immo_raise('owner_required', 'Der Nummernkreis zählt je Eigentümer; Eigentümer fehlt', jsonb_build_object('reset_mode_code', p_mode)); END IF;
+        IF p_owner IS NULL THEN PERFORM immo_raise('owner_required', 'Die Nummern werden je Eigentümer vergeben; bitte einen Eigentümer angeben', jsonb_build_object('reset_mode_code', p_mode)); END IF;
         v_parts := v_parts || ('owner:' || p_owner);
     END IF;
     IF v_mode.per_building THEN
-        IF p_building IS NULL THEN PERFORM immo_raise('building_required', 'Der Nummernkreis zählt je Haus; Haus fehlt', jsonb_build_object('reset_mode_code', p_mode)); END IF;
+        IF p_building IS NULL THEN PERFORM immo_raise('building_required', 'Die Nummern werden je Haus vergeben; bitte ein Haus angeben', jsonb_build_object('reset_mode_code', p_mode)); END IF;
         v_parts := v_parts || ('building:' || p_building);
     END IF;
     RETURN array_to_string(v_parts, '|');
@@ -50890,12 +50946,12 @@ DECLARE
 BEGIN
     IF p_pattern LIKE '%{OWNER}%' THEN
         SELECT COALESCE(NULLIF(btrim(o.code), ''), o.id::text) INTO v_own FROM owners_immo o WHERE o.id = p_owner;
-        IF v_own IS NULL THEN PERFORM immo_raise('owner_required', 'Das Muster verlangt einen Eigentümer', jsonb_build_object('pattern', p_pattern)); END IF;
+        IF v_own IS NULL THEN PERFORM immo_raise('owner_required', 'Für diese Nummernvergabe muss ein Eigentümer angegeben sein', jsonb_build_object('pattern', p_pattern)); END IF;
         v_out := replace(v_out, '{OWNER}', v_own);
     END IF;
     IF p_pattern LIKE '%{BUILDING}%' THEN
         SELECT COALESCE(NULLIF(btrim(b.code), ''), b.id::text) INTO v_bld FROM buildings_immo b WHERE b.id = p_building;
-        IF v_bld IS NULL THEN PERFORM immo_raise('building_required', 'Das Muster verlangt ein Haus', jsonb_build_object('pattern', p_pattern)); END IF;
+        IF v_bld IS NULL THEN PERFORM immo_raise('building_required', 'Für diese Nummernvergabe muss ein Haus angegeben sein', jsonb_build_object('pattern', p_pattern)); END IF;
         v_out := replace(v_out, '{BUILDING}', v_bld);
     END IF;
     v_out := replace(replace(replace(v_out, '{YYYY}', to_char(p_date, 'YYYY')), '{YY}', to_char(p_date, 'YY')), '{MM}', to_char(p_date, 'MM'));
@@ -50925,7 +50981,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('reset_mode_unknown', 'Unbekannter Rücksetzmodus', jsonb_build_object('reset_mode_code', p_reset_mode)); END IF;
     IF (v_mode.period_code = 'year' AND p_pattern !~ '\{YY(YY)?\}')
        OR (v_mode.period_code = 'month' AND (p_pattern !~ '\{YY(YY)?\}' OR p_pattern !~ '\{MM\}')) THEN
-        PERFORM immo_raise('pattern_invalid', 'Das Muster muss den Zeitraum des Rücksetzmodus enthalten', jsonb_build_object('pattern', p_pattern, 'reset_mode_code', p_reset_mode));
+        PERFORM immo_raise('pattern_invalid', 'Das Muster muss den Zeitraum enthalten, nach dem die Zählung neu beginnt (zum Beispiel das Jahr)', jsonb_build_object('pattern', p_pattern, 'reset_mode_code', p_reset_mode));
     END IF;
 END
 $$;
@@ -51022,7 +51078,7 @@ BEGIN
         -- schon vergebene Nummern ändern sich nicht: Muster und Rücksetzmodus bleiben nach der ersten Vergabe fest
         SELECT EXISTS (SELECT 1 FROM issued_numbers_immo i WHERE i.range_id = v_old.id) INTO v_used;
         IF v_used AND (v_old.pattern <> p_pattern OR v_old.reset_mode_code <> COALESCE(p_reset_mode, 'yearly')) THEN
-            PERFORM immo_raise('number_range_in_use', 'Der Nummernkreis hat schon Nummern vergeben; Muster und Rücksetzmodus sind fest. Neuen Kreis mit späterem Beginn anlegen.', jsonb_build_object('range_id', v_old.id));
+            PERFORM immo_raise('number_range_in_use', 'Aus diesem Nummernkreis wurden schon Nummern vergeben; er lässt sich nicht mehr ändern. Bitte einen neuen Nummernkreis mit späterem Beginn anlegen.', jsonb_build_object('range_id', v_old.id));
         END IF;
         UPDATE number_ranges_immo SET pattern = p_pattern, reset_mode_code = COALESCE(p_reset_mode, 'yearly'), start_value = COALESCE(p_start_value, 1),
                step = COALESCE(p_step, 1), name = COALESCE(p_name, name), entity_type = COALESCE(p_entity_type, entity_type), active = true WHERE id = v_old.id;
@@ -51239,12 +51295,12 @@ BEGIN
         PERFORM immo_raise('role_unknown', 'Unbekannte oder nicht vergebbare Rolle', jsonb_build_object('role_code', p_role_code));
     END IF;
     IF num_nonnulls(p_owner, p_plot, p_building) > 1 THEN
-        PERFORM immo_raise('scope', 'Ein Geltungsbereich nennt höchstens Eigentümer, Grundstück oder Haus', jsonb_build_object('employee_id', p_employee));
+        PERFORM immo_raise('scope', 'Eine Berechtigung gilt für höchstens einen Eigentümer, ein Grundstück oder ein Haus', jsonb_build_object('employee_id', p_employee));
     END IF;
     IF p_valid_to IS NOT NULL AND p_valid_to < v_from THEN PERFORM immo_raise('param', 'Das Ende liegt vor dem Beginn'); END IF;
     -- Gegen Aussperren: die erste Zeile gehört dem Anlegenden und ist ein uneingeschränkter Administrator
     IF v_first AND (p_role_code <> 'admin' OR num_nonnulls(p_owner, p_plot, p_building) > 0 OR (v_caller IS NOT NULL AND p_employee <> v_caller)) THEN
-        PERFORM immo_raise('first_scope', 'Die erste Zuordnung muss dem Anlegenden selbst als Administrator ohne Einschränkung zugewiesen werden', jsonb_build_object('employee_id', p_employee));
+        PERFORM immo_raise('first_scope', 'Die erste Berechtigung muss an Sie selbst gehen: als Administrator ohne Einschränkung', jsonb_build_object('employee_id', p_employee));
     END IF;
     IF p_id IS NOT NULL THEN
         SELECT * INTO v_old FROM user_scopes_immo WHERE id = p_id;
@@ -51742,10 +51798,10 @@ BEGIN
     SELECT * INTO v_r FROM compliance_rules_immo WHERE id = v_f.rule_id;
     SELECT * INTO v_sev FROM compliance_severities_immo WHERE code = v_f.severity_code;
     IF v_f.status_code <> 'open' THEN
-        PERFORM immo_raise('not_open', 'Nur offene Befunde sind bestätigbar', jsonb_build_object('finding_id', p_finding_id, 'status_code', v_f.status_code));
+        PERFORM immo_raise('not_open', 'Nur offene Punkte lassen sich bestätigen', jsonb_build_object('finding_id', p_finding_id, 'status_code', v_f.status_code));
     END IF;
     IF NOT (v_sev.requires_confirmation OR (v_sev.blocks_finalize AND COALESCE(v_r.params ->> 'allow_confirm_blocking', '') = 'true')) THEN
-        PERFORM immo_raise('not_confirmable', 'Dieser Befund ist nicht bestätigbar; der Sachverhalt muss behoben werden', jsonb_build_object('finding_id', p_finding_id, 'severity_code', v_f.severity_code));
+        PERFORM immo_raise('not_confirmable', 'Dieser Punkt lässt sich nicht bestätigen; er muss behoben werden', jsonb_build_object('finding_id', p_finding_id, 'severity_code', v_f.severity_code));
     END IF;
     -- Recht: Bezug über Einheit oder Vertrag auf das Haus
     v_bld := COALESCE((SELECT u.building_id FROM units_immo u WHERE u.id = v_f.unit_id),
@@ -52454,7 +52510,7 @@ BEGIN
         SELECT * INTO v_map FROM import_mappings_immo m WHERE m.id = p_mapping_id;
         IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Zuordnung nicht gefunden', jsonb_build_object('mapping_id', p_mapping_id)); END IF;
         IF v_map.target_kind_code <> p_target THEN
-            PERFORM immo_raise('mapping_mismatch', 'Die Zuordnung gehört zu einer anderen Zielart', jsonb_build_object('mapping_id', p_mapping_id, 'target_kind_code', v_map.target_kind_code));
+            PERFORM immo_raise('mapping_mismatch', 'Die Spaltenzuweisung gehört zu einer anderen Art von Import', jsonb_build_object('mapping_id', p_mapping_id, 'target_kind_code', v_map.target_kind_code));
         END IF;
     END IF;
     IF p_owner IS NOT NULL AND NOT EXISTS (SELECT 1 FROM owners_immo o WHERE o.id = p_owner) THEN PERFORM immo_raise('not_found', 'Eigentümer nicht gefunden', jsonb_build_object('owner_id', p_owner)); END IF;
@@ -52498,12 +52554,12 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('uploaded', 'mapped', 'validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'In diesen Importlauf können keine Zeilen mehr geladen werden', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'In diesen Import können keine Zeilen mehr geladen werden', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     IF p_rows IS NULL OR jsonb_typeof(p_rows) <> 'array' THEN PERFORM immo_raise('param', 'Die Zeilen müssen als Liste von Objekten übergeben werden'); END IF;
     SELECT count(*), COALESCE(max(row_no), 0) INTO v_cur, v_no FROM import_rows_immo WHERE batch_id = p_batch_id;
     IF v_cur + jsonb_array_length(p_rows) > v_max THEN
-        PERFORM immo_raise('import_too_large', 'Der Importlauf überschreitet die zulässige Zeilenzahl', jsonb_build_object('max_rows', v_max, 'rows', v_cur + jsonb_array_length(p_rows)));
+        PERFORM immo_raise('import_too_large', 'Die Datei hat zu viele Zeilen für einen Import', jsonb_build_object('max_rows', v_max, 'rows', v_cur + jsonb_array_length(p_rows)));
     END IF;
     v_map := (SELECT m.mapping -> 'columns' FROM import_mappings_immo m WHERE m.id = v_b.mapping_id);
     v_opts := immo_import_options(p_batch_id);
@@ -52577,7 +52633,7 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('uploaded', 'mapped', 'validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'Dieser Importlauf ist abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Dieser Import ist abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     SELECT k.field_defs -> 'fields', string_to_array(k.key_fields, ',') INTO v_defs, v_keys FROM import_target_kinds_immo k WHERE k.code = v_b.target_kind_code;
     v_defs := COALESCE(v_defs, '[]'::jsonb);
@@ -52657,11 +52713,11 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('validated', 'ready') THEN
-        PERFORM immo_raise('import_status', 'Der Importlauf ist nicht geprüft oder schon abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Der Import ist noch nicht geprüft oder schon abgeschlossen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     v_skip := COALESCE((immo_import_options(p_batch_id) ->> 'skip_errors')::boolean, false);
     IF v_b.error_count > 0 AND NOT v_skip THEN
-        PERFORM immo_raise('import_has_errors', 'Der Importlauf hat Fehlerzeilen; beheben oder die Option skip_errors setzen', jsonb_build_object('batch_id', p_batch_id, 'error_count', v_b.error_count));
+        PERFORM immo_raise('import_has_errors', 'Der Import enthält fehlerhafte Zeilen; bitte beheben oder die fehlerhaften Zeilen überspringen', jsonb_build_object('batch_id', p_batch_id, 'error_count', v_b.error_count));
     END IF;
     SELECT k.target_function INTO v_fn FROM import_target_kinds_immo k WHERE k.code = v_b.target_kind_code;
     IF v_fn IS NULL OR v_fn !~ '^immo_[a-z0-9_]+$' OR to_regprocedure(v_fn || '(integer,boolean)') IS NULL THEN
@@ -52700,7 +52756,7 @@ BEGIN
     SELECT * INTO v_b FROM import_batches_immo WHERE id = p_batch_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Importlauf nicht gefunden', jsonb_build_object('batch_id', p_batch_id)); END IF;
     IF v_b.status_code NOT IN ('applied', 'partially_applied') THEN
-        PERFORM immo_raise('import_status', 'Nur übernommene Importläufe lassen sich zurücknehmen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
+        PERFORM immo_raise('import_status', 'Nur übernommene Importe lassen sich zurücknehmen', jsonb_build_object('batch_id', p_batch_id, 'status_code', v_b.status_code));
     END IF;
     BEGIN
         v_hook := 'immo_import_rollback_' || v_b.target_kind_code;
@@ -53909,7 +53965,7 @@ CREATE OR REPLACE FUNCTION immo_documents_before_write() RETURNS trigger LANGUAG
 BEGIN
     IF TG_OP = 'UPDATE' AND OLD.legal_hold AND (NEW.file_hash IS DISTINCT FROM OLD.file_hash OR NEW.stored_path IS DISTINCT FROM OLD.stored_path
                                               OR NEW.doc_date IS DISTINCT FROM OLD.doc_date) THEN
-        PERFORM immo_raise('document_locked', 'Das Dokument unterliegt einer Rechtssperre (Hash, Ablage und Datum sind unveränderlich)', jsonb_build_object('document_id', OLD.id));
+        PERFORM immo_raise('document_locked', 'Das Dokument ist rechtlich gesperrt und darf nicht verändert werden', jsonb_build_object('document_id', OLD.id));
     END IF;
     NEW.text_tsv := to_tsvector('german', COALESCE(NEW.title, '') || ' ' || COALESCE(NEW.text_content, ''));
     RETURN NEW;
@@ -54086,7 +54142,7 @@ BEGIN
         PERFORM immo_raise('entity_type_unknown', 'Unbekannter Entitätstyp', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = p_entity_type AND e.allow_documents) THEN
-        PERFORM immo_raise('documents_not_allowed', 'An diesen Entitätstyp lassen sich keine Dokumente hängen', jsonb_build_object('entity_type', p_entity_type));
+        PERFORM immo_raise('documents_not_allowed', 'Hier lassen sich keine Dokumente ablegen', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM document_link_roles_immo WHERE code = v_role) THEN
         PERFORM immo_raise('param', 'Unbekannte Rolle der Verknüpfung', jsonb_build_object('field', 'role', 'value', v_role));
@@ -54347,7 +54403,7 @@ COMMENT ON FUNCTION immo_document_delete(integer, text) IS 'Löscht ein Dokument
 -- nicht gefüllt ist (erstes Einspielen, die Auftragsarten werden erst nach den Funktionen gesät) die Standardzuordnung der Auftragsart
 CREATE OR REPLACE FUNCTION immo_ai_kind_scope(p_kind text) RETURNS text LANGUAGE sql STABLE AS $$
     SELECT COALESCE((SELECT k.consent_scope_code FROM ai_job_kinds_immo k WHERE k.code = p_kind),
-                    CASE p_kind WHEN 'advice' THEN 'context_analysis' WHEN 'summarize' THEN 'context_analysis' WHEN 'letter_draft' THEN 'letter_draft' ELSE 'document_upload' END)
+                    CASE p_kind WHEN 'advice' THEN 'context_analysis' WHEN 'summarize' THEN 'context_analysis' WHEN 'building_profile' THEN 'context_analysis' WHEN 'letter_draft' THEN 'letter_draft' ELSE 'document_upload' END)
 $$;
 COMMENT ON FUNCTION immo_ai_kind_scope(text) IS 'Geltungsbereich der Einwilligung für eine Auftragsart der KI (Spalte consent_scope_code, sonst Standardzuordnung)';
 DO $$
@@ -54545,7 +54601,7 @@ BEGIN
     v_st := immo_ai_consent_status(v_owner, immo_ai_kind_scope(p_kind), v_prov);
     v_ext := (v_st ->> 'is_external')::boolean;
     IF NOT (v_st ->> 'enabled')::boolean THEN
-        PERFORM immo_raise('ai_disabled', 'Die KI-Funktionen sind ausgeschaltet (Einstellung ai_enabled)', v_st);
+        PERFORM immo_raise('ai_disabled', 'Die KI-Funktionen sind ausgeschaltet; sie lassen sich in den Einstellungen einschalten', v_st);
     END IF;
     IF v_ext AND v_st ->> 'consent_id' IS NULL THEN
         PERFORM immo_raise('ai_consent_missing', 'Es liegt keine gültige Einwilligung zur Übermittlung an den KI-Anbieter vor', v_st);
@@ -54699,6 +54755,21 @@ DECLARE
 BEGIN
     SELECT * INTO j FROM ai_jobs_immo WHERE id = p_job_id;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'KI-Auftrag nicht gefunden', jsonb_build_object('job_id', p_job_id)); END IF;
+    IF j.kind_code = 'building_profile' THEN
+        -- Steckbrief eines Hauses aus der freien Beschreibung des Vermieters; die Hausdaten und Kataloge stehen in den Angaben zum Auftrag
+        RETURN jsonb_build_object('kind_code', j.kind_code,
+            'rules', jsonb_build_array(
+                'Erfinde nichts: Was weder in der Beschreibung noch in den Hausdaten steht, lässt du weg oder stellst es als Rückfrage.',
+                'Schreibe kurz und in der Sprache eines Vermieters, ohne Fachjargon.',
+                'Verwende für cost_type_code nur Codes aus cost_types und für key nur Werte aus allocation_keys der Angaben zum Auftrag.',
+                'Halte dich an das deutsche Mietrecht: Heizung und Warmwasser bei zentraler Anlage nach Heizkostenverordnung (in der Regel 70 % Verbrauch, 30 % Wohnfläche), Kosten ohne Angabe nach Wohnfläche (§ 556a BGB).',
+                'Antworte ausschließlich als JSON nach dem vorgegebenen Schema.'),
+            'instruction', 'Lies die Beschreibung des Hauses (description) und die Hausdaten (building). Gib zurück: text = zwei bis drei Sätze, die das Haus beschreiben; '
+                || 'facts = Angaben zum Haus als Liste aus label und value (zum Beispiel Gebäudeversicherung, Haftpflichtversicherung, Schornsteinfeger, Heizungsart, Brennstoff, Warmwasser, Hausmeister, '
+                || 'Müllabfuhr, Wasserversorger, Stromanbieter Allgemeinstrom, Baujahr, Besonderheiten; nur was genannt ist); '
+                || 'rules = je Kostenart, die in diesem Haus anfällt, wie sie auf die Mieter verteilt wird (cost_type_code, key, text = ein Satz zur Verteilung, reason = warum); '
+                || 'questions = höchstens fünf Rückfragen zu Angaben, die für die Nebenkostenabrechnung fehlen.');
+    END IF;
     IF j.kind_code = 'classify' THEN
         SELECT COALESCE(jsonb_agg(jsonb_build_object('code', t.code, 'name', t.name, 'hint', t.classification_hint) ORDER BY t.sort, t.code), '[]'::jsonb) INTO v_types
           FROM document_types_immo t WHERE t.active AND t.ai_allowed;
@@ -54748,6 +54819,14 @@ BEGIN
                                               'confidence', jsonb_build_object('type', 'number')))
         WHEN 'meter_photo' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('meters'), 'properties', jsonb_build_object('meters', jsonb_build_object('type', 'array')),
              'field_keys', v_keys)
+        WHEN 'building_profile' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text', 'facts', 'rules'),
+             'properties', jsonb_build_object('text', jsonb_build_object('type', 'string'),
+                 'facts', jsonb_build_object('type', 'array', 'items', jsonb_build_object('type', 'object', 'required', jsonb_build_array('label', 'value'),
+                     'properties', jsonb_build_object('label', jsonb_build_object('type', 'string'), 'value', jsonb_build_object('type', 'string')))),
+                 'rules', jsonb_build_object('type', 'array', 'items', jsonb_build_object('type', 'object', 'required', jsonb_build_array('cost_type_code', 'key', 'text'),
+                     'properties', jsonb_build_object('cost_type_code', jsonb_build_object('type', 'string'), 'key', jsonb_build_object('type', 'string'),
+                                                      'text', jsonb_build_object('type', 'string'), 'reason', jsonb_build_object('type', jsonb_build_array('string', 'null'))))),
+                 'questions', jsonb_build_object('type', 'array')))
         WHEN 'advice' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))
         WHEN 'letter_draft' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))
         WHEN 'summarize' THEN jsonb_build_object('type', 'object', 'required', jsonb_build_array('text'), 'properties', jsonb_build_object('text', jsonb_build_object('type', 'string')))
@@ -54915,7 +54994,7 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'KI-Auftrag nicht gefunden', jsonb_build_object('job_id', p_job_id)); END IF;
     IF j.status_code NOT IN ('running', 'queued') THEN PERFORM immo_raise('ai_job_state', 'Der Auftrag nimmt kein Ergebnis mehr an', jsonb_build_object('job_id', p_job_id, 'status_code', j.status_code)); END IF;
     IF p_response IS NULL OR jsonb_typeof(p_response) <> 'object' THEN
-        PERFORM immo_raise('ai_response_invalid', 'Die Antwort ist kein JSON-Objekt', jsonb_build_object('job_id', p_job_id));
+        PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar; bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
     END IF;
     IF j.document_id IS NOT NULL THEN SELECT * INTO d FROM documents_immo WHERE id = j.document_id; END IF;
     v_schema_hash := immo_ai_schema(p_job_id) ->> 'schema_hash';
@@ -54926,7 +55005,7 @@ BEGIN
         v_cls := immo_pj_text(p_response, 'document_type');
         v_ccf := immo_parse_number(p_response ->> 'confidence');
         IF v_cls IS NULL OR NOT EXISTS (SELECT 1 FROM document_types_immo WHERE code = v_cls AND active) THEN
-            PERFORM immo_raise('ai_response_invalid', 'Der erkannte Dokumenttyp ist nicht im Katalog', jsonb_build_object('document_type', v_cls));
+            PERFORM immo_raise('ai_response_invalid', 'Die KI hat eine Dokumentart erkannt, die es hier nicht gibt; bitte die Art von Hand wählen', jsonb_build_object('document_type', v_cls));
         END IF;
         INSERT INTO ai_extractions_immo (job_id, document_id, document_type_code, kind_code, status_code, schema_hash, classification, overall_confidence, raw_response, model, created_by)
         VALUES (p_job_id, j.document_id, v_cls, j.kind_code, 'proposed', v_schema_hash, jsonb_build_object('document_type', v_cls, 'confidence', v_ccf), v_ccf, p_response,
@@ -54943,10 +55022,10 @@ BEGIN
 
         IF j.kind_code IN ('extract', 'e_invoice_parse', 'form_fill') THEN
             IF jsonb_typeof(p_response -> 'fields') IS DISTINCT FROM 'array' THEN
-                PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keine Liste fields', jsonb_build_object('job_id', p_job_id));
+                PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (keine Felder erkannt); bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
             END IF;
             FOR f IN SELECT value FROM jsonb_array_elements(p_response -> 'fields') LOOP
-                IF jsonb_typeof(f) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Ein Feld der Antwort ist kein Objekt'); END IF;
+                IF jsonb_typeof(f) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (ein Feld ist unlesbar); bitte noch einmal versuchen'); END IF;
                 v_key := immo_pj_text(f, 'key');
                 SELECT * INTO tf FROM immo_ai_job_fields(p_job_id) x WHERE x.field_key = v_key LIMIT 1;
                 IF NOT FOUND THEN v_ignored := v_ignored + 1; CONTINUE; END IF;
@@ -54963,10 +55042,10 @@ BEGIN
             SELECT count(*) INTO v_noq FROM ai_extraction_fields_immo WHERE extraction_id = v_ext AND quote_verified IS FALSE;
         ELSIF j.kind_code = 'meter_photo' THEN
             IF jsonb_typeof(p_response -> 'meters') IS DISTINCT FROM 'array' THEN
-                PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keine Liste meters', jsonb_build_object('job_id', p_job_id));
+                PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (keine Zähler erkannt); bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id));
             END IF;
             FOR v_m IN SELECT value FROM jsonb_array_elements(p_response -> 'meters') LOOP
-                IF jsonb_typeof(v_m) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Ein Zähler der Antwort ist kein Objekt'); END IF;
+                IF jsonb_typeof(v_m) <> 'object' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (ein Zähler ist unlesbar); bitte noch einmal versuchen'); END IF;
                 v_mi := v_mi + 1;
                 v_conf := immo_parse_number(v_m ->> 'confidence');
                 v_prop := immo_ai_proposal(v_ext, 'meter#' || v_mi, 'reading_proposals_immo', 'handover', immo_pj_text(v_m, 'meter_number'));
@@ -54988,7 +55067,7 @@ BEGIN
                     PERFORM immo_ai_add_field(v_ext, v_prop, 'error_code', 1, v_m ->> 'error_code', NULL, v_conf, NULL, NULL, NULL, NULL, NULL, NULL, false, 'text');
                 END IF;
                 v_ri := 0;
-                IF v_m -> 'registers' IS NOT NULL AND jsonb_typeof(v_m -> 'registers') <> 'array' THEN PERFORM immo_raise('ai_response_invalid', 'registers ist keine Liste'); END IF;
+                IF v_m -> 'registers' IS NOT NULL AND jsonb_typeof(v_m -> 'registers') <> 'array' THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war nicht verwertbar (Zählwerke unlesbar); bitte noch einmal versuchen'); END IF;
                 FOR v_r IN SELECT value FROM jsonb_array_elements(COALESCE(v_m -> 'registers', '[]'::jsonb)) LOOP
                     v_ri := v_ri + 1;
                     v_conf := COALESCE(immo_parse_number(v_r ->> 'confidence'), immo_parse_number(v_m ->> 'confidence'));
@@ -55005,7 +55084,7 @@ BEGIN
             PERFORM immo_meter_photo_proposals(v_ext);
         ELSE
             -- Textergebnisse (Beratung, Entwurf, Zusammenfassung): nur als Vorschlagstext in der Auslesung, nie in Fachdaten
-            IF immo_pj_text(p_response, 'text') IS NULL THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort enthält keinen Text', jsonb_build_object('job_id', p_job_id)); END IF;
+            IF immo_pj_text(p_response, 'text') IS NULL THEN PERFORM immo_raise('ai_response_invalid', 'Die Antwort der KI war leer; bitte noch einmal versuchen', jsonb_build_object('job_id', p_job_id)); END IF;
             v_n := 1;
         END IF;
         UPDATE ai_extractions_immo SET overall_confidence = (SELECT round(avg(confidence), 3) FROM ai_extraction_fields_immo WHERE extraction_id = v_ext AND confidence IS NOT NULL) WHERE id = v_ext;
@@ -55196,7 +55275,7 @@ BEGIN
     IF p.write_mode_code = 'handover' THEN
         SELECT t.apply_function INTO v_fn FROM document_types_immo t WHERE t.code = x.document_type_code;
         IF v_fn IS NULL OR v_fn !~ '^immo_[a-z0-9_]+$' OR to_regprocedure(v_fn || '(bigint,bigint)') IS NULL THEN
-            PERFORM immo_raise('apply_function_missing', 'Für diesen Dokumenttyp ist keine Übergabefunktion vorhanden', jsonb_build_object('document_type_code', x.document_type_code, 'function', v_fn));
+            PERFORM immo_raise('apply_function_missing', 'Diese Dokumentart kann nicht automatisch übernommen werden', jsonb_build_object('document_type_code', x.document_type_code, 'function', v_fn));
         END IF;
         EXECUTE format('SELECT %I($1, $2)', v_fn) INTO v_res USING x.id, p.id;
         RETURN COALESCE(v_res, '{}'::jsonb) || jsonb_build_object('table', p.target_table);
@@ -55232,9 +55311,9 @@ BEGIN
                         (SELECT string_agg(quote_ident(c), ', ') FROM unnest(v_cols) c), v_pk);
         EXECUTE v_sql INTO v_id USING v_vals;
     ELSIF p.write_mode_code = 'update' THEN
-        IF p.existing_id IS NULL THEN PERFORM immo_raise('target_missing', 'Für die Änderung fehlt der vorhandene Datensatz', jsonb_build_object('proposal_id', p.id)); END IF;
+        IF p.existing_id IS NULL THEN PERFORM immo_raise('target_missing', 'Für die Änderung fehlt der bisherige Eintrag', jsonb_build_object('proposal_id', p.id)); END IF;
         EXECUTE format('SELECT to_jsonb(t) FROM %I t WHERE t.%I = $1', p.target_table, v_pk) INTO v_old USING p.existing_id;
-        IF v_old IS NULL THEN PERFORM immo_raise('target_missing', 'Der vorhandene Datensatz existiert nicht', jsonb_build_object('table', p.target_table, 'id', p.existing_id)); END IF;
+        IF v_old IS NULL THEN PERFORM immo_raise('target_missing', 'Der Eintrag, der geändert werden soll, existiert nicht', jsonb_build_object('table', p.target_table, 'id', p.existing_id)); END IF;
         v_prev := v_old;
         v_sql := format('UPDATE %1$I t SET %2$s FROM jsonb_populate_record(NULL::%1$I, $1) r WHERE t.%3$I = $2', p.target_table,
                         (SELECT string_agg(format('%1$I = r.%1$I', c), ', ') FROM unnest(v_cols) c), v_pk);
@@ -55296,7 +55375,7 @@ BEGIN
     SELECT * INTO x FROM ai_extractions_immo WHERE id = p_extraction_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Auslesung nicht gefunden', jsonb_build_object('extraction_id', p_extraction_id)); END IF;
     IF x.status_code NOT IN ('proposed', 'in_review', 'partially_applied') THEN
-        PERFORM immo_raise('extraction_state', 'Die Auslesung nimmt keine Entscheidungen mehr an', jsonb_build_object('extraction_id', x.id, 'status_code', x.status_code));
+        PERFORM immo_raise('extraction_state', 'Das Auslesen dieses Dokuments ist schon abgeschlossen', jsonb_build_object('extraction_id', x.id, 'status_code', x.status_code));
     END IF;
     IF p_decisions IS NULL THEN p_decisions := '[]'::jsonb; END IF;
     IF jsonb_typeof(p_decisions) <> 'array' THEN PERFORM immo_raise('param', 'decisions muss eine Liste sein', jsonb_build_object('field', 'decisions')); END IF;
@@ -55786,7 +55865,7 @@ BEGIN
     IF v_net IS NULL AND v_gross IS NULL THEN PERFORM immo_raise('param', 'Weder Netto- noch Bruttobetrag vorhanden', jsonb_build_object('field', 'amounts')); END IF;
 
     IF EXISTS (SELECT 1 FROM ai_extractions_immo x WHERE x.document_id = d.id AND x.kind_code = 'e_invoice_parse' AND x.status_code IN ('proposed', 'in_review', 'partially_applied', 'applied')) THEN
-        PERFORM immo_raise('extraction_exists', 'Zu diesem Dokument gibt es schon eine offene oder übernommene Rechnungsauslesung', jsonb_build_object('document_id', d.id));
+        PERFORM immo_raise('extraction_exists', 'Diese Rechnung wurde schon ausgelesen', jsonb_build_object('document_id', d.id));
     END IF;
     -- Zuordnung zum Liefervertrag: Vorgabe, Kundennummer, Vertragskonto, Marktlokation, Zählernummer (jeweils eindeutig oder gar nicht)
     IF v_sc IS NULL THEN
@@ -56148,7 +56227,7 @@ BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
     IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN
-        PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen', jsonb_build_object('clarification_id', p_id, 'status_code', c.status_code));
+        PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt', jsonb_build_object('clarification_id', p_id, 'status_code', c.status_code));
     END IF;
     v_val := immo_clarification_check_answer(c, p_answer);
     UPDATE clarifications_immo SET answer_value = v_val, answer_text = CASE WHEN jsonb_typeof(v_val) = 'string' THEN v_val #>> '{}' ELSE v_val::text END,
@@ -56219,7 +56298,7 @@ DECLARE
 BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
-    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt'); END IF;
     IF p_until IS NULL OR p_until <= CURRENT_DATE THEN PERFORM immo_raise('param', 'Das Datum der Zurückstellung muss in der Zukunft liegen', jsonb_build_object('field', 'until')); END IF;
     UPDATE clarifications_immo SET status_code = 'snoozed', snoozed_until = p_until WHERE id = p_id;
     RETURN immo_ok(jsonb_build_object('clarification_id', p_id, 'snoozed_until', p_until));
@@ -56232,7 +56311,7 @@ DECLARE
 BEGIN
     SELECT * INTO c FROM clarifications_immo WHERE id = p_id FOR UPDATE;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Klärungspunkt nicht gefunden', jsonb_build_object('clarification_id', p_id)); END IF;
-    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Der Klärungspunkt ist nicht mehr offen'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM clarification_statuses_immo s WHERE s.code = c.status_code AND s.is_open) THEN PERFORM immo_raise('not_open', 'Die offene Frage ist bereits erledigt'); END IF;
     IF p_reason IS NULL OR length(btrim(p_reason)) < COALESCE(immo_setting_num('compliance_reason_min_length'), 10) THEN
         PERFORM immo_raise('reason_required', 'Das Verwerfen verlangt eine Begründung', jsonb_build_object('min_length', COALESCE(immo_setting_num('compliance_reason_min_length'), 10)));
     END IF;
@@ -56282,7 +56361,7 @@ DECLARE
 BEGIN
     IF p_body IS NULL OR btrim(p_body) = '' THEN PERFORM immo_raise('param', 'Der Text der Notiz fehlt', jsonb_build_object('field', 'body')); END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = p_entity_type AND e.allow_notes) THEN
-        PERFORM immo_raise('notes_not_allowed', 'An diesen Entitätstyp lassen sich keine Notizen hängen', jsonb_build_object('entity_type', p_entity_type));
+        PERFORM immo_raise('notes_not_allowed', 'Hier lassen sich keine Notizen hinterlegen', jsonb_build_object('entity_type', p_entity_type));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM note_kinds_immo WHERE code = v_kind) THEN PERFORM immo_raise('param', 'Unbekannte Notizart', jsonb_build_object('kind', v_kind)); END IF;
     IF NOT EXISTS (SELECT 1 FROM visibility_levels_immo WHERE code = v_vis) THEN PERFORM immo_raise('param', 'Unbekannte Sichtbarkeit', jsonb_build_object('visibility_code', v_vis)); END IF;
@@ -56347,7 +56426,7 @@ BEGIN
     v_et := COALESCE(v_et, t.default_entity_type);
     IF v_et IS NULL OR v_ei IS NULL THEN PERFORM immo_raise('param', 'Die Sache der Frist (entity_type, entity_id) fehlt', jsonb_build_object('field', 'entity_id')); END IF;
     IF NOT EXISTS (SELECT 1 FROM entity_types_immo e WHERE e.code = v_et AND e.allow_deadlines) THEN
-        PERFORM immo_raise('deadlines_not_allowed', 'An diesen Entitätstyp lassen sich keine Fristen hängen', jsonb_build_object('entity_type', v_et));
+        PERFORM immo_raise('deadlines_not_allowed', 'Hier lassen sich keine Fristen hinterlegen', jsonb_build_object('entity_type', v_et));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM repeat_rules_immo WHERE code = v_rep) THEN PERFORM immo_raise('param', 'Unbekannte Wiederholungsregel', jsonb_build_object('repeat_rule_code', v_rep)); END IF;
     IF v_rep = 'custom_months' AND COALESCE(immo_pj_int(p_payload, 'repeat_interval'), 0) < 1 THEN PERFORM immo_raise('param', 'Für freie Wiederholung fehlt repeat_interval (Monate)', jsonb_build_object('field', 'repeat_interval')); END IF;
@@ -57693,7 +57772,7 @@ BEGIN
     v_rule := CASE WHEN pt.code IS NOT NULL AND pt.code <> 'none' THEN COALESCE(pt.receipt_rule_code, ch.receipt_rule_code) ELSE ch.receipt_rule_code END;
     SELECT * INTO pr FROM receipt_rule_params_immo WHERE rule_code = v_rule;
     IF v_rule IS NULL OR pr.rule_code IS NULL OR pr.anchor_code = 'none' THEN
-        PERFORM immo_raise('proof_missing', 'Der Zugang ist nicht belegbar: Nachweis oder Kanal liefern keine Regel', jsonb_build_object('dispatch_id', p_dispatch_id, 'channel_code', d.channel_code, 'proof_code', v_proof));
+        PERFORM immo_raise('proof_missing', 'Der Zugang lässt sich so nicht belegen: bitte Versandweg und Nachweis prüfen', jsonb_build_object('dispatch_id', p_dispatch_id, 'channel_code', d.channel_code, 'proof_code', v_proof));
     END IF;
     v_override := COALESCE(immo_pj_ts(p_override, 'receipt_on'), immo_pj_ts(p_override, 'receipt_at'));
     v_anchor := CASE pr.anchor_code WHEN 'sent_at' THEN d.sent_at
@@ -58298,7 +58377,7 @@ BEGIN PERFORM immo_api_check('document.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58306,7 +58385,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_typ
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.read', 'document', immo_pj_bigint(p, 'id'), p);
@@ -58314,7 +58393,7 @@ BEGIN PERFORM immo_api_p6_check('document.read', 'document', immo_pj_bigint(p, '
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_link(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 'document_id'), p);
@@ -58323,7 +58402,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_unlink(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('document.write', jsonb_build_object('owner_id', (SELECT d.owner_id FROM document_links_immo l JOIN documents_immo d ON d.id = l.document_id WHERE l.id = immo_pj_bigint(p, 'link_id'))));
@@ -58331,7 +58410,7 @@ BEGIN PERFORM immo_api_check('document.write', jsonb_build_object('owner_id', (S
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_search(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('document.read', p);
@@ -58339,7 +58418,7 @@ BEGIN PERFORM immo_api_check('document.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_checklist(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58347,7 +58426,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', immo_pj_text(p, 'entity_typ
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_documents_delete(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 'id'), p);
@@ -58355,7 +58434,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_settlement_evidence(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('document.read', 'settlement', immo_pj_bigint(p, 'settlement_id'));
@@ -58363,7 +58442,7 @@ BEGIN PERFORM immo_api_check_entity('document.read', 'settlement', immo_pj_bigin
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 CREATE OR REPLACE FUNCTION immo_api_immo_einvoice_propose(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -58372,7 +58451,7 @@ BEGIN PERFORM immo_api_p6_check('document.write', 'document', immo_pj_bigint(p, 
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- KI: Einwilligung, Aufträge, Auslesungen
@@ -58382,7 +58461,7 @@ BEGIN PERFORM immo_api_check('ai.use', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_consent_accept(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('consent.manage', p, COALESCE(immo_pj_bool(p, 'tenant_wide', false), false));
@@ -58390,7 +58469,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, COALESCE(immo_pj_bool(p, 'tena
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_consent_revoke(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('consent.manage', p, true);
@@ -58398,7 +58477,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 -- Liste ganzer Zahlen aus der Nutzlast; falsche Typen ergeben IMMO_PARAM statt eines PostgreSQL-Rohfehlers
 CREATE OR REPLACE FUNCTION immo_p6_int_array(p jsonb, k text) RETURNS integer[] LANGUAGE plpgsql IMMUTABLE AS $$
@@ -58423,7 +58502,7 @@ BEGIN PERFORM immo_api_check('consent.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_enqueue(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -58435,7 +58514,7 @@ BEGIN PERFORM immo_api_check('ai.use', jsonb_build_object('owner_id', COALESCE(i
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_job_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.use', 'job', immo_pj_bigint(p, 'job_id'), p);
@@ -58443,7 +58522,7 @@ BEGIN PERFORM immo_api_p6_check('ai.use', 'job', immo_pj_bigint(p, 'job_id'), p)
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_extraction_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.use', 'extraction', immo_pj_bigint(p, 'extraction_id'), p);
@@ -58451,7 +58530,7 @@ BEGIN PERFORM immo_api_p6_check('ai.use', 'extraction', immo_pj_bigint(p, 'extra
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_extraction_apply(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('ai.apply', 'extraction', immo_pj_bigint(p, 'extraction_id'), p);
@@ -58459,7 +58538,7 @@ BEGIN PERFORM immo_api_p6_check('ai.apply', 'extraction', immo_pj_bigint(p, 'ext
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 -- Arbeiter der KI-Anbindung (PHP transportiert nur): Aufträge abholen und Ergebnis zurückgeben
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_claim(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -58468,7 +58547,7 @@ BEGIN PERFORM immo_api_check('ai.use', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_ai_finish(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('ai.use', p, true);
@@ -58476,7 +58555,7 @@ BEGIN PERFORM immo_api_check('ai.use', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_forms_prefill(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -58487,7 +58566,7 @@ BEGIN PERFORM immo_api_check('document.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Empfehlungen, Erinnerungen, Fristen, Notizen
@@ -58497,7 +58576,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_recommendations_refresh(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.write', p);
@@ -58505,7 +58584,7 @@ BEGIN PERFORM immo_api_check('masterdata.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_recommendations_decide(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'recommendation', immo_pj_bigint(p, 'id'), p);
@@ -58513,15 +58592,27 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'recommendation', immo_pj_bi
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE v jsonb;
 BEGIN PERFORM immo_api_check('masterdata.read', p);
-    RETURN immo_reminders_all(COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE), COALESCE(p -> 'filter', '{}'::jsonb));
+    v := immo_reminders_all(COALESCE(immo_pj_date(p, 'as_of'), CURRENT_DATE), COALESCE(p -> 'filter', '{}'::jsonb));
+    -- place: worum es geht, als Kurzname der Wohnung mit Mieter statt Vertragsnummer; title ohne die angehängte Vertragsnummer
+    RETURN v || jsonb_build_object('reminders', COALESCE((
+        SELECT jsonb_agg(r.x || jsonb_build_object(
+                   'place', COALESCE(
+                       -- Fragen und Empfehlungen nennen das Haus oder die Wohnung, um die es geht (nicht sich selbst)
+                       CASE r.x ->> 'entity_type'
+                           WHEN 'clarification' THEN (SELECT immo_short_entity(c.entity_type, c.entity_id) FROM clarifications_immo c WHERE c.id = (r.x ->> 'entity_id')::bigint)
+                           WHEN 'recommendation' THEN (SELECT immo_short_entity(c.entity_type, c.entity_id) FROM recommendations_immo c WHERE c.id = (r.x ->> 'entity_id')::bigint) END,
+                       immo_short_entity(COALESCE(r.x -> 'params' ->> 'on_entity_type', r.x ->> 'entity_type'), COALESCE(r.x -> 'params' ->> 'on_entity_id', r.x ->> 'entity_id')::bigint)),
+                   'title', CASE WHEN r.x ->> 'entity_type' IN ('contract', 'unit') THEN regexp_replace(r.x ->> 'title', '\s*\([^)]*\)\s*$', '') ELSE r.x ->> 'title' END) ORDER BY r.n)
+          FROM jsonb_array_elements(v -> 'reminders') WITH ORDINALITY r(x, n)), '[]'::jsonb));
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_snooze(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -58529,7 +58620,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_reminders_dismiss(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -58537,7 +58628,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58545,7 +58636,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_done(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p, 'id'), p);
@@ -58553,7 +58644,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_deadlines_create_task(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p, 'id'), p);
@@ -58561,7 +58652,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.write', 'deadline', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_notes_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58570,7 +58661,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.write', immo_pj_text(p, 'entity_
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_notes_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58578,7 +58669,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_t
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Klärungspunkte
@@ -58588,7 +58679,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_answer(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -58596,7 +58687,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_snooze(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -58604,7 +58695,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_dismiss(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj_bigint(p, 'id'), p);
@@ -58612,7 +58703,7 @@ BEGIN PERFORM immo_api_p6_check('clarification.answer', 'clarification', immo_pj
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_clarifications_create(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('clarification.answer', p);
@@ -58623,7 +58714,7 @@ BEGIN PERFORM immo_api_check('clarification.answer', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 -- Schriftverkehr
@@ -58634,7 +58725,7 @@ BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COAL
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_update(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.write', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -58642,7 +58733,7 @@ BEGIN PERFORM immo_api_p6_check('letter.write', 'communication', immo_pj_bigint(
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_send(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -58650,7 +58741,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'communication', immo_pj_bigint(p
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_type'), immo_pj_bigint(p, 'entity_id'));
@@ -58658,7 +58749,7 @@ BEGIN PERFORM immo_api_check_entity('masterdata.read', immo_pj_text(p, 'entity_t
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_get(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('masterdata.read', 'communication', immo_pj_bigint(p, 'communication_id'), p);
@@ -58666,7 +58757,7 @@ BEGIN PERFORM immo_api_p6_check('masterdata.read', 'communication', immo_pj_bigi
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_batch(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
@@ -58682,7 +58773,7 @@ BEGIN
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_communication_receive(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COALESCE(immo_pj_int(p, 'owner_id'), (SELECT c.owner_id FROM contracts_immo c WHERE c.id = immo_pj_int(p -> 'entity', 'contract_id')))));
@@ -58690,7 +58781,7 @@ BEGIN PERFORM immo_api_check('letter.write', jsonb_build_object('owner_id', COAL
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_dispatch_status(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'dispatch_id'), p);
@@ -58699,7 +58790,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'di
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_dispatch_receipt(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'dispatch_id'), p);
@@ -58707,7 +58798,7 @@ BEGIN PERFORM immo_api_p6_check('letter.send', 'dispatch', immo_pj_bigint(p, 'di
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_party_channel_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.write', p);
@@ -58715,7 +58806,7 @@ BEGIN PERFORM immo_api_check('masterdata.write', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_list(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -58723,7 +58814,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('templates.manage', p, true);
@@ -58731,7 +58822,7 @@ BEGIN PERFORM immo_api_check('templates.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_review(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('templates.manage', p, true);
@@ -58739,7 +58830,7 @@ BEGIN PERFORM immo_api_check('templates.manage', p, true);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 CREATE OR REPLACE FUNCTION immo_api_immo_templates_preview(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN PERFORM immo_api_check('masterdata.read', p);
@@ -58749,7 +58840,7 @@ BEGIN PERFORM immo_api_check('masterdata.read', p);
 EXCEPTION WHEN foreign_key_violation OR check_violation OR not_null_violation OR unique_violation OR invalid_text_representation OR numeric_value_out_of_range
               OR datetime_field_overflow OR invalid_datetime_format OR string_data_right_truncation OR invalid_parameter_value THEN
     -- Datenbankfehler wegen falscher Verweise oder Werte der Nutzlast werden zum Fachfehler (ein Rohfehler der Datenbank erreicht nie die Oberfläche)
-    PERFORM immo_raise('reference_invalid', 'Ein Verweis oder Wert der Anfrage ist ungültig oder bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
+    PERFORM immo_raise('reference_invalid', 'Eine Angabe verweist auf etwas, das es nicht gibt, oder ist bereits vergeben', jsonb_build_object('detail', left(SQLERRM, 240)));
 END $$;
 
 COMMENT ON FUNCTION immo_p6_owner(text, bigint) IS 'Eigentümer einer Sache (Dokument, Schreiben, Versand, Klärungspunkt, Frist, Empfehlung, Vorlage, KI-Auftrag) für die Rechteprüfung';
@@ -58777,7 +58868,7 @@ COMMENT ON FUNCTION immo_api_immo_forms_prefill(jsonb) IS 'API-Aktion immoFormsP
 COMMENT ON FUNCTION immo_api_immo_recommendations_list(jsonb) IS 'API-Aktion immoRecommendationsList: Empfehlungen; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_recommendations_refresh(jsonb) IS 'API-Aktion immoRecommendationsRefresh: wertet die Empfehlungsregeln aus; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_recommendations_decide(jsonb) IS 'API-Aktion immoRecommendationsDecide: entscheidet eine Empfehlung; prüft zuerst das Recht';
-COMMENT ON FUNCTION immo_api_immo_reminders_list(jsonb) IS 'API-Aktion immoRemindersList: Erinnerungen aller Quellen und Heute zu tun; prüft zuerst das Recht';
+COMMENT ON FUNCTION immo_api_immo_reminders_list(jsonb) IS 'API-Aktion immoRemindersList: Erinnerungen aller Quellen und Heute zu tun, je Zeile mit place (Kurzname der Wohnung statt Vertragsnummer); prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_reminders_snooze(jsonb) IS 'API-Aktion immoRemindersSnooze: stellt eine Erinnerung zurück; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_reminders_dismiss(jsonb) IS 'API-Aktion immoRemindersDismiss: blendet eine Erinnerung aus oder erledigt sie; prüft zuerst das Recht';
 COMMENT ON FUNCTION immo_api_immo_deadlines_save(jsonb) IS 'API-Aktion immoDeadlinesSave: legt eine Frist an (auch aus einer Fristregel); prüft zuerst das Recht';
@@ -59707,7 +59798,7 @@ BEGIN
     UPDATE period_closings_immo SET status_code = 'reopened', reopened_on = CURRENT_DATE, reopen_reason = p_reason, reopened_by = p_employee, updated_at = now()
      WHERE id = p_closing_id AND status_code = 'closed';
     IF NOT FOUND THEN
-        PERFORM immo_raise('period_not_closed', 'Der Periodenabschluss ist nicht festgeschrieben', jsonb_build_object('closing_id', p_closing_id));
+        PERFORM immo_raise('period_not_closed', 'Der Abschluss ist noch nicht fertiggestellt', jsonb_build_object('closing_id', p_closing_id));
     END IF;
 END
 $$;
@@ -60361,6 +60452,16 @@ BEGIN
     IF p_table = 'settlements_immo' THEN
         RETURN format('COALESCE(immo_label_settlement(%I.id), %s)', p_alias, v_fallback);
     END IF;
+    IF p_table = 'units_immo' THEN
+        RETURN format('COALESCE(immo_short_unit(%I.id), %s)', p_alias, v_fallback);
+    END IF;
+    IF p_table = 'buildings_immo' THEN
+        RETURN format('COALESCE(immo_short_building(%I.id), %s)', p_alias, v_fallback);
+    END IF;
+    IF p_table = 'contracts_immo' THEN
+        -- Vertrag: Nummer, Mieter und die Wohnung im Kurznamen; der gespeicherte Titel (oft mit alten Kürzeln) nur, solange weder Mieter noch Wohnung feststehen
+        RETURN format('COALESCE(NULLIF(concat_ws('' · '', NULLIF(%1$I.contract_no, ''''), COALESCE(NULLIF(concat_ws('' · '', (SELECT string_agg(DISTINCT immo_party_name(lp.party_id), '', '') FROM contract_parties_immo lp WHERE lp.contract_id = %1$I.id AND lp.role_type_code IN (''tenant'', ''co_tenant'', ''lessee'')), (SELECT string_agg(DISTINCT immo_short_unit(lo.unit_id), '', '') FROM contract_objects_immo lo WHERE lo.contract_id = %1$I.id AND lo.unit_id IS NOT NULL)), ''''), NULLIF(%1$I.title, ''''))), ''''), %2$s)', p_alias, v_fallback);
+    END IF;
     SELECT c INTO v_num FROM unnest(ARRAY['contract_no', 'unit_no', 'serial_no', 'claim_no', 'file_no', 'file_ref', 'sheet_no', 'entry_no', 'invoice_no', 'number', 'reference']) c WHERE c = ANY(v_cols) LIMIT 1;
     SELECT e.label_column INTO v_lc FROM entity_types_immo e WHERE e.table_name = p_table AND e.label_column = ANY(v_cols) LIMIT 1;
     SELECT c INTO v_nam FROM unnest(ARRAY['name', 'title', 'label', 'short_name', 'code']) c WHERE c = ANY(v_cols) LIMIT 1;
@@ -60823,6 +60924,16 @@ BEGIN
         v_lab := immo_gen_external_label(r.tbl, (p_row ->> r.name)::bigint);
         IF v_lab IS NOT NULL THEN v_out := v_out || jsonb_build_object(r.name, v_lab); END IF;
     END LOOP;
+    -- Verweis auf eine beliebige Sache (Spaltenpaar …entity_type und …entity_id): Kurzname der Wohnung, des Hauses oder "Wohnung · Mieter" des Vertrags
+    IF to_regprocedure('immo_short_entity(text,bigint)') IS NOT NULL THEN
+        FOR r IN SELECT k.key AS name, left(k.key, length(k.key) - 2) || 'type' AS tname FROM jsonb_each(p_row) k
+                  WHERE k.key ~ '(^|_)entity_id$' AND jsonb_typeof(k.value) = 'number' LOOP
+            IF jsonb_typeof(p_row -> r.tname) = 'string' THEN
+                v_lab := immo_short_entity(p_row ->> r.tname, (p_row ->> r.name)::bigint);
+                IF v_lab IS NOT NULL THEN v_out := v_out || jsonb_build_object(r.name, v_lab); END IF;
+            END IF;
+        END LOOP;
+    END IF;
     RETURN v_out;
 END
 $$;
@@ -61203,6 +61314,10 @@ BEGIN
                      ELSE format('to_jsonb(t.%I)', v_name) END;
         IF v_c ->> 'fk_table' IS NOT NULL THEN
             v_lab := v_lab || quote_literal(v_name) || format('(SELECT %s FROM %I r WHERE r.%I = t.%I)', immo_gen_label_expr(v_c ->> 'fk_table', 'r', 1), v_c ->> 'fk_table', v_c ->> 'fk_column', v_name);
+        END IF;
+        -- Verweis auf eine beliebige Sache (…entity_type und …entity_id): Kurzname der Wohnung, des Hauses oder "Wohnung · Mieter" des Vertrags
+        IF v_name ~ '(^|_)entity_id$' AND v_cols -> (left(v_name, length(v_name) - 2) || 'type') IS NOT NULL AND to_regprocedure('immo_short_entity(text,bigint)') IS NOT NULL THEN
+            v_lab := v_lab || quote_literal(v_name) || format('immo_short_entity(t.%I, t.%I::bigint)', left(v_name, length(v_name) - 2) || 'type', v_name);
         END IF;
     END LOOP;
     v_keyexp := CASE WHEN cardinality(v_pk) = 0 THEN 'NULL::jsonb'
@@ -62156,7 +62271,7 @@ BEGIN
         v_ver := md5((SELECT COALESCE(jsonb_agg(e - 'access' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(v_dir) WITH ORDINALITY x(e, ord))::text);
     END IF;
     RETURN immo_ok(jsonb_build_object(
-        'today', CURRENT_DATE, 'employee_id', v_emp, 'permissions', v_perm, 'settings', v_set,
+        'today', CURRENT_DATE, 'employee_id', v_emp, 'company_owner_id', immo_company_owner_id(), 'permissions', v_perm, 'settings', v_set,
         'areas', (SELECT jsonb_agg(jsonb_build_object('code', a.code, 'name', a.name, 'sort', a.sort) ORDER BY a.sort) FROM immo_gen_areas() a),
         'entities', v_dir, 'entities_version', v_ver, 'catalogs', v_cat, 'counters', immo_gen_counters(),
         'sensitive_visible', immo_gen_can_sensitive()));
@@ -62276,7 +62391,7 @@ BEGIN
     RETURN COALESCE((
         SELECT jsonb_agg(jsonb_build_object('entity_type', 'contract', 'entity_id', g.contract_id, 'reminder_type', 'charges_overdue', 'due_on', g.oldest_due,
                  'priority', CASE WHEN p_as_of - g.oldest_due > 30 THEN 'high' ELSE 'normal' END, 'amount', g.open, 'text_key', 'immo.reminder.charges_overdue',
-                 'title', 'Offene Posten überfällig', 'owner_id', g.owner_id, 'params', jsonb_build_object('contract_id', g.contract_id, 'charges', g.n, 'days_overdue', p_as_of - g.oldest_due),
+                 'title', 'Miete überfällig', 'owner_id', g.owner_id, 'params', jsonb_build_object('contract_id', g.contract_id, 'charges', g.n, 'days_overdue', p_as_of - g.oldest_due),
                  'action', jsonb_build_object('route', 'immo-contract', 'entity_type', 'contract', 'entity_id', g.contract_id)) ORDER BY g.oldest_due)
           FROM (SELECT ch.contract_id, ch.owner_id, min(ch.due_date) AS oldest_due, sum(ch.gross_amount - COALESCE(ch.allocated_amount, 0)) AS open, count(*) AS n
                   FROM charges_immo ch JOIN charge_statuses_immo st ON st.code = ch.status_code
@@ -62522,7 +62637,7 @@ BEGIN
         PERFORM immo_raise('forbidden', 'Keine Berechtigung für diesen Eigentümer', jsonb_build_object('owner_id', p_owner_id));
     END IF;
     IF EXISTS (SELECT 1 FROM period_closings_immo WHERE owner_id = p_owner_id AND status_code = 'closed' AND p_period_from <= period_to AND p_period_to >= period_from) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum überschneidet einen festgeschriebenen Zeitraum', jsonb_build_object('owner_id', p_owner_id, 'period_from', p_period_from, 'period_to', p_period_to));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum überschneidet sich mit einem abgeschlossenen Zeitraum', jsonb_build_object('owner_id', p_owner_id, 'period_from', p_period_from, 'period_to', p_period_to));
     END IF;
     SELECT count(*), COALESCE(sum(ch.gross_amount), 0) INTO v_n, v_gross FROM charges_immo ch
      WHERE ch.owner_id = p_owner_id AND ch.cancelled_at IS NULL AND ch.period_from BETWEEN p_period_from AND p_period_to;
@@ -62793,7 +62908,7 @@ BEGIN
                   FROM compliance_findings_immo f
                  WHERE f.entity_type = v_type AND f.entity_id = v_id AND f.rule_code = v_s.rule_code AND f.status_code = 'open' AND f.blocks_finalize;
                 IF jsonb_array_length(v_block) > 0 THEN
-                    PERFORM immo_raise('blocked', 'Der Schritt kann nicht erledigt werden: sperrende Rechtsbefunde sind offen',
+                    PERFORM immo_raise('blocked', 'Der Schritt kann noch nicht erledigt werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen',
                                        jsonb_build_object('step_code', p_step_code, 'rule_code', v_s.rule_code, 'findings', v_block, 'run_id', v_run ->> 'run_id'));
                 END IF;
                 v_out := v_out || jsonb_build_object('compliance', jsonb_build_object('rule_code', v_s.rule_code, 'run_id', (v_run ->> 'run_id')::bigint, 'counts', v_run -> 'counts'));
@@ -62817,7 +62932,7 @@ BEGIN
             v_pl := immo_process_target_payload(p_process_id, p_step_code, p_input);
             EXECUTE format('SELECT %I($1)', v_fn) INTO v_res USING v_pl;
             IF v_res IS NOT NULL AND jsonb_typeof(v_res) = 'object' AND v_res ->> 'ok' = 'false' THEN
-                PERFORM immo_raise('process_target_failed', 'Die Zielfunktion des Schritts meldet einen Fehler', jsonb_build_object('step_code', p_step_code, 'function', v_fn, 'response', v_res));
+                PERFORM immo_raise('process_target_failed', 'Der Schritt konnte nicht ausgeführt werden', jsonb_build_object('step_code', p_step_code, 'function', v_fn, 'response', v_res));
             END IF;
             v_out := v_out || jsonb_build_object('target_function', v_fn, 'target_result', v_res);
         END IF;
@@ -64027,7 +64142,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = p_tenant_id;
     IF NOT FOUND OR t.settlement_id <> p_settlement_id THEN PERFORM immo_raise('not_found', 'Mieterzeile gehört nicht zu dieser Abrechnung', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id)); END IF;
     IF t.contract_id IS NULL OR EXISTS (SELECT 1 FROM recipient_kinds_immo rk WHERE rk.code = t.recipient_kind_code AND rk.is_landlord_side) THEN
-        PERFORM immo_raise('state', 'Handkorrekturen gibt es nur für Mieterzeilen mit Vertrag (nicht für Leerstand oder Eigennutzung)', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id));
+        PERFORM immo_raise('state', 'Korrekturen von Hand gibt es nur für vermietete Wohnungen (nicht für Leerstand oder Eigennutzung)', jsonb_build_object('field', p_field, 'settlement_tenant_id', p_tenant_id));
     END IF;
     RETURN t;
 END
@@ -64145,7 +64260,7 @@ BEGIN
     IF v_id IS NOT NULL THEN
         SELECT * INTO a FROM settlement_adjustments_immo x WHERE x.id = v_id AND x.settlement_id = s.id;
         IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Korrektur nicht gefunden', jsonb_build_object('id', v_id)); END IF;
-        IF a.pair_key IS NOT NULL THEN PERFORM immo_raise('state', 'Die Zeile gehört zu einem Paar; Paare werden nur gemeinsam geändert oder gelöscht (immoSettlementAdjustmentPairSave)', jsonb_build_object('pair_key', a.pair_key)); END IF;
+        IF a.pair_key IS NOT NULL THEN PERFORM immo_raise('state', 'Diese Korrektur gehört zu einer zweiten Korrektur; beide lassen sich nur gemeinsam ändern oder löschen', jsonb_build_object('pair_key', a.pair_key)); END IF;
         IF immo_pj_bool(p, 'delete', false) THEN
             DELETE FROM settlement_adjustments_immo WHERE id = v_id;
             PERFORM immo_audit_event('adjustment_delete', 'settlement', s.id, 'Korrektur gelöscht', jsonb_build_object('table', 'settlement_adjustments_immo', 'id', v_id, 'amount', a.amount));
@@ -64384,7 +64499,7 @@ BEGIN
     SELECT * INTO t FROM settlement_tenants_immo WHERE id = v_tid;
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mieterzeile nicht gefunden', jsonb_build_object('settlement_tenant_id', v_tid)); END IF;
     s := immo_p1g_settlement_lock(t.settlement_id);
-    IF NOT COALESCE(s.is_imported, false) THEN PERFORM immo_raise('state', 'Nur für importierte Abrechnungen; sonst die Zustellung über die Zustellerfassung buchen', jsonb_build_object('settlement_id', s.id)); END IF;
+    IF NOT COALESCE(s.is_imported, false) THEN PERFORM immo_raise('state', 'Das geht nur bei importierten Abrechnungen; sonst bitte die Zustellung beim Versand erfassen', jsonb_build_object('settlement_id', s.id)); END IF;
     IF v_deliv IS NULL THEN PERFORM immo_raise('param', 'Das Zustelldatum fehlt', jsonb_build_object('field', 'delivered_on')); END IF;
     IF v_deliv < s.period_to THEN PERFORM immo_raise('param', 'Das Zustelldatum liegt vor dem Ende des Abrechnungszeitraums', jsonb_build_object('field', 'delivered_on')); END IF;
     IF v_sent IS NOT NULL AND v_sent > v_deliv THEN PERFORM immo_raise('param', 'Der Zugang liegt vor der Absendung', jsonb_build_object('field', 'sent_on')); END IF;
@@ -64577,7 +64692,7 @@ BEGIN
                     ELSE 'green' END AS ampel
           FROM calc c
     )
-    SELECT COALESCE(jsonb_agg(jsonb_build_object('settlement_id', m.settlement_id, 'billing_group_id', m.billing_group_id, 'building_id', m.building_id, 'building_name', bd.name, 'owner_id', m.owner_id,
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('settlement_id', m.settlement_id, 'billing_group_id', m.billing_group_id, 'building_id', m.building_id, 'building_name', COALESCE(immo_short_building(m.building_id), bd.name), 'owner_id', m.owner_id,
                'period_from', m.period_from, 'period_to', m.period_to, 'status_code', m.status_code, 'deadline_on', m.dl, 'days_left', m.days_left,
                'delivered_count', m.delivered_count, 'tenant_count', m.tenant_count, 'ampel', m.ampel, 'todo_count', m.todo_count, 'is_imported', m.is_imported,
                'deadline_state', m.deadline_state, 'late_count', m.late_count,
@@ -65401,6 +65516,278 @@ CREATE OR REPLACE FUNCTION immo_p9g_position_no(p_position text, p_name text, p_
       FROM (SELECT lower(COALESCE(NULLIF(btrim(p_position), ''), '') || ' ' || CASE WHEN COALESCE(btrim(p_position), '') = '' THEN COALESCE(p_name, '') || ' ' || COALESCE(p_floor, '') ELSE '' END) AS t) x
 $$;
 
+-- ───────── Sprechende Kurznamen: Ort-Straße-Etage-Lage (z. B. "Garzin-Dorfstr.34A-EG-links") ─────────
+
+-- Ort eines Hauses für die Anzeige: gepflegter Ortsteil, sonst der Ortsteil hinter "OT", sonst der Ort ohne Klammerzusatz
+CREATE OR REPLACE FUNCTION immo_place_name(p_city text, p_locality text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT NULLIF(btrim(regexp_replace(COALESCE(NULLIF(btrim(p_locality), ''), (regexp_match(COALESCE(p_city, ''), '\mOT\s+(.+)$'))[1], p_city, ''), '\s*\([^)]*\)', '', 'g')), '')
+$$;
+
+-- Straße und Hausnummer kurz und ohne Leerzeichen: "Dorfstraße 34 A" wird "Dorfstr.34A"
+CREATE OR REPLACE FUNCTION immo_short_street(p_street text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT NULLIF(regexp_replace(regexp_replace(regexp_replace(btrim(COALESCE(p_street, '')), 'Stra(ß|ss)e', 'Str.', 'g'), 'stra(ß|ss)e', 'str.', 'g'), '\s+', '', 'g'), '')
+$$;
+
+-- Kurzname eines Hauses: Ort-Straße ("Garzin-Dorfstr.34A"); ohne Anschrift der Name
+CREATE OR REPLACE FUNCTION immo_short_building(p_id integer) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(NULLIF(concat_ws('-', regexp_replace(immo_place_name(b.city, b.locality), '\s+', '', 'g'), immo_short_street(b.street)), ''), NULLIF(b.name, ''), b.code, '#' || b.id)
+      FROM buildings_immo b WHERE b.id = p_id
+$$;
+
+-- Namensteil je Einheit eines Hauses: Wohnungen nach Etage und Lage ("EG-links", "1.OG-rechts", "DG"), alles andere nach dem
+-- ersten Wort der Bezeichnung ("Gaststätte", "Schuppenbereich", "Haus2"); gleiche Teile im selben Haus werden durchgezählt ("-2")
+CREATE OR REPLACE FUNCTION immo_short_unit_parts(p_building_id integer) RETURNS TABLE (unit_id integer, part text) LANGUAGE sql STABLE AS $$
+    SELECT x.id, x.part || CASE WHEN x.n > 1 THEN '-' || x.n ELSE '' END
+      FROM (SELECT r.id, r.part, row_number() OVER (PARTITION BY r.part ORDER BY r.sort NULLS LAST, r.id) AS n
+              FROM (SELECT u.id, u.sort,
+                           CASE WHEN u.unit_type_code IN ('apartment', 'guest_room') AND fl.no IS NOT NULL AND position('+' IN COALESCE(u.floor_label, '')) = 0
+                                THEN concat_ws('-', CASE fl.no WHEN -1 THEN 'KG' WHEN 0 THEN 'EG' WHEN 90 THEN 'DG' ELSE fl.no || '.OG' END, pos.p)
+                                ELSE COALESCE(regexp_replace(nm.w, '\s+', '', 'g'), split_part(ut.name, ' ', 1), 'Einheit') END AS part
+                      FROM units_immo u
+                      LEFT JOIN unit_types_immo ut ON ut.code = u.unit_type_code,
+                           LATERAL (SELECT immo_p9g_floor_no(COALESCE(NULLIF(btrim(u.floor_label), ''), u.name), u.floor_number) AS no) fl,
+                           LATERAL (SELECT lower((regexp_match(concat_ws(' ', u.position_label, u.name, u.floor_label), '(?i)\m(links|rechts|mitte|nord|süd|ost|west|vorn|vorne|hinten)\M'))[1]) AS p) pos,
+                           LATERAL (SELECT NULLIF((regexp_match(btrim(regexp_replace(u.name, '\s*\([^)]*\)', '', 'g')), '^(\S+(\s+\d+)?)'))[1], '') AS w) nm
+                     WHERE u.building_id = p_building_id) r) x
+$$;
+
+-- Kurzname einer Einheit: Haus-Teil ("Garzin-Dorfstr.34A-EG-links"). Das Durchzählen gleicher Teile braucht alle Einheiten des Hauses;
+-- bei Anlagen mit mehr als 300 Einheiten (kommt bei Wohnhäusern nicht vor) steht deshalb die Bezeichnung der Einheit ohne Leerzeichen
+CREATE OR REPLACE FUNCTION immo_short_unit(p_id integer) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(NULLIF(concat_ws('-', immo_short_building(u.building_id),
+                                     CASE WHEN (SELECT count(*) FROM (SELECT 1 FROM units_immo s WHERE s.building_id = u.building_id LIMIT 301) x) <= 300
+                                          THEN (SELECT sp.part FROM immo_short_unit_parts(u.building_id) sp WHERE sp.unit_id = u.id)
+                                          ELSE NULLIF(regexp_replace(u.name, '\s+', '', 'g'), '') END), ''), NULLIF(u.name, ''), '#' || u.id)
+      FROM units_immo u WHERE u.id = p_id
+$$;
+
+-- Kurznamen der Wohnungen eines Vertrags ("Garzin-Dorfstr.34A-EG-links"), mehrere mit Komma
+CREATE OR REPLACE FUNCTION immo_short_contract(p_id integer) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT string_agg(immo_short_unit(co.unit_id), ', ' ORDER BY co.id) FROM contract_objects_immo co WHERE co.contract_id = p_id AND co.unit_id IS NOT NULL
+$$;
+
+-- Kurzname einer beliebigen Sache für Listen: Wohnung und Haus mit Kurznamen, Vertrag als "Wohnung · Mieter", sonst die übliche Bezeichnung
+CREATE OR REPLACE FUNCTION immo_short_entity(p_entity_type text, p_entity_id bigint) RETURNS text LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF p_entity_type IS NULL OR p_entity_id IS NULL THEN RETURN NULL; END IF;
+    IF p_entity_type = 'unit' THEN RETURN immo_short_unit(p_entity_id::integer); END IF;
+    IF p_entity_type = 'building' THEN RETURN immo_short_building(p_entity_id::integer); END IF;
+    IF p_entity_type = 'contract' THEN
+        RETURN (SELECT NULLIF(concat_ws(' · ', immo_short_contract(c.id), immo_p3_contract_label(c.id, LEAST(CURRENT_DATE, COALESCE(c.valid_to, CURRENT_DATE)))), '')
+                  FROM contracts_immo c WHERE c.id = p_entity_id::integer);
+    END IF;
+    RETURN immo_label_entity(p_entity_type, p_entity_id);
+EXCEPTION WHEN OTHERS THEN
+    RETURN NULL;
+END
+$$;
+COMMENT ON FUNCTION immo_short_contract(integer) IS 'Immo Kurznamen: Wohnungen eines Vertrags als Kurznamen, mehrere mit Komma';
+COMMENT ON FUNCTION immo_short_entity(text, bigint) IS 'Immo Kurznamen: Sache für Listen (Wohnung, Haus, Vertrag als Wohnung · Mieter, sonst die übliche Bezeichnung)';
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- „Heute“: was als Nächstes zu tun ist. Die Reihenfolge legt die Datenbank fest (level 3 = überfällig, 2 = steht an, 1 = bei Gelegenheit).
+-- Jede Quelle ist für sich abgesichert: fehlt das Recht oder eine Fachfunktion, fällt nur ihre Zeile weg.
+-- ---------------------------------------------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION immo_p9g_next_item(p_key text, p_n integer, p_level integer, p_sort integer, p_detail text DEFAULT NULL, p_sum numeric DEFAULT NULL, p_extra jsonb DEFAULT NULL) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+    SELECT jsonb_strip_nulls(jsonb_build_object('key', p_key, 'n', p_n, 'level', p_level, 'sort', p_sort, 'detail', NULLIF(btrim(p_detail), ''), 'sum', p_sum)) || COALESCE(p_extra, '{}'::jsonb)
+$$;
+
+-- Erinnerung als eine Zeile: Titel ohne Vertragsnummer in Klammern, bei Verträgen und Wohnungen mit Kurznamen, dazu das Datum
+CREATE OR REPLACE FUNCTION immo_p9g_reminder_text(r jsonb) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT concat_ws(' · ',
+        CASE WHEN r ->> 'entity_type' IN ('contract', 'unit') THEN regexp_replace(r ->> 'title', '\s*\([^)]*\)\s*$', '') ELSE r ->> 'title' END,
+        CASE WHEN r ->> 'entity_type' IN ('contract', 'unit') THEN immo_short_entity(r ->> 'entity_type', (r ->> 'entity_id')::bigint) END,
+        NULLIF(r ->> 'due_text', ''))
+$$;
+
+CREATE OR REPLACE FUNCTION immo_api_visual_next(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_items jsonb := '[]'::jsonb;
+    v       jsonb;
+    x       jsonb;
+    v_n     integer;
+    v_m     integer;
+    v_sum   numeric;
+    v_own   text[] := ARRAY['clarifications_open', 'recommendations_open', 'charges_overdue'];   -- stehen in eigenen Zeilen
+BEGIN
+    PERFORM immo_api_check('masterdata.read', p);
+    -- Fristen und Erinnerungen (ohne Ablesungen, die eine eigene Zeile haben)
+    BEGIN
+        v := immo_api_immo_reminders_list('{}'::jsonb) -> 'reminders';
+        SELECT count(*) INTO v_n FROM jsonb_array_elements(v) r WHERE r ->> 'state' = 'overdue' AND r ->> 'source' <> ALL (v_own) AND r ->> 'source' !~* 'reading|ablesung';
+        IF v_n > 0 THEN
+            SELECT r INTO x FROM jsonb_array_elements(v) r WHERE r ->> 'state' = 'overdue' AND r ->> 'source' <> ALL (v_own) AND r ->> 'source' !~* 'reading|ablesung' ORDER BY r ->> 'due_on' NULLS LAST LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('overdue_deadlines', v_n, 3, 10, immo_p9g_reminder_text(x));
+        END IF;
+        SELECT count(*) INTO v_n FROM jsonb_array_elements(v) r WHERE r ->> 'state' = 'due' AND r ->> 'source' <> ALL (v_own) AND r ->> 'source' !~* 'reading|ablesung';
+        IF v_n > 0 THEN
+            SELECT r INTO x FROM jsonb_array_elements(v) r WHERE r ->> 'state' = 'due' AND r ->> 'source' <> ALL (v_own) AND r ->> 'source' !~* 'reading|ablesung' ORDER BY r ->> 'due_on' NULLS LAST LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('due_deadlines', v_n, 2, 60, immo_p9g_reminder_text(x));
+        END IF;
+        SELECT count(*) INTO v_n FROM jsonb_array_elements(v) r WHERE r ->> 'state' IN ('due', 'overdue') AND r ->> 'source' ~* 'reading|ablesung';
+        IF v_n > 0 THEN
+            SELECT r INTO x FROM jsonb_array_elements(v) r WHERE r ->> 'state' IN ('due', 'overdue') AND r ->> 'source' ~* 'reading|ablesung' ORDER BY r ->> 'due_on' NULLS LAST LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('readings', v_n, 2, 80, immo_p9g_reminder_text(x));
+        END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    -- Vorgangsschritte
+    BEGIN
+        v := immo_process_today('{}'::jsonb) -> 'items';
+        SELECT count(*) FILTER (WHERE COALESCE((i ->> 'overdue_days')::integer, 0) > 0), count(*) FILTER (WHERE COALESCE((i ->> 'overdue_days')::integer, 0) <= 0) INTO v_n, v_m FROM jsonb_array_elements(v) i;
+        IF v_n > 0 THEN
+            SELECT i INTO x FROM jsonb_array_elements(v) i WHERE COALESCE((i ->> 'overdue_days')::integer, 0) > 0 ORDER BY (i ->> 'overdue_days')::integer DESC LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('overdue_steps', v_n, 3, 20, concat_ws(' · ', x ->> 'step_name', x ->> 'process_name'), NULL, jsonb_build_object('process_id', x -> 'process_id'));
+        END IF;
+        IF v_m > 0 THEN
+            SELECT i INTO x FROM jsonb_array_elements(v) i WHERE COALESCE((i ->> 'overdue_days')::integer, 0) <= 0 ORDER BY i ->> 'due_on' NULLS LAST LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('steps', v_m, 2, 50, concat_ws(' · ', x ->> 'step_name', x ->> 'process_name'), NULL, jsonb_build_object('process_id', x -> 'process_id'));
+        END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    -- Mahnvorschläge, die nicht gesperrt sind
+    BEGIN
+        v := immo_api_dunning_proposals('{}'::jsonb) -> 'items';
+        SELECT count(*), COALESCE(sum(COALESCE((d ->> 'total')::numeric, (d ->> 'open')::numeric, 0)), 0) INTO v_n, v_sum FROM jsonb_array_elements(v) d WHERE jsonb_array_length(COALESCE(d -> 'blocked', '[]'::jsonb)) = 0;
+        IF v_n > 0 THEN
+            SELECT d INTO x FROM jsonb_array_elements(v) d WHERE jsonb_array_length(COALESCE(d -> 'blocked', '[]'::jsonb)) = 0 ORDER BY COALESCE((d ->> 'total')::numeric, (d ->> 'open')::numeric, 0) DESC LIMIT 1;
+            v_items := v_items || immo_p9g_next_item('dunning', v_n, 3, 30, COALESCE(immo_short_entity('contract', (x ->> 'contract_id')::bigint), x ->> 'party'), v_sum);
+        END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    -- Bank-Eingang: Zahlungseingänge, die noch keiner Miete zugewiesen sind (Ausgänge zählen nicht mit); safe = davon mit sicherem Vorschlag
+    BEGIN
+        PERFORM immo_p3_check('payment.read', '{}'::jsonb);
+        SELECT count(*), count(*) FILTER (WHERE EXISTS (SELECT 1 FROM payment_suggestions_immo s WHERE s.bank_transaction_id = o.id AND s.status_code = 'open' AND COALESCE((s.score_details ->> 'safe')::boolean, false)))
+          INTO v_n, v_m FROM immo_p3_open_transactions(NULL, NULL, NULL, NULL, 1000000) o JOIN bank_transactions b ON b.id = o.id WHERE b.amount > 0;
+        IF v_n > 0 THEN v_items := v_items || immo_p9g_next_item('bank', v_n, 2, 40, NULL, NULL, jsonb_build_object('safe', v_m)); END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    -- Belege, die die KI gelesen hat und die auf Bestätigung warten
+    BEGIN
+        IF immo_user_can(immo_current_employee(), 'document.read') THEN
+            SELECT count(*) INTO v_n FROM ai_extractions_immo e WHERE e.status_code IN ('proposed', 'in_review');
+            IF v_n > 0 THEN
+                v_items := v_items || immo_p9g_next_item('extractions', v_n, 2, 70,
+                    (SELECT COALESCE(NULLIF(d.title, ''), d.original_name) FROM ai_extractions_immo e JOIN documents_immo d ON d.id = e.document_id WHERE e.status_code IN ('proposed', 'in_review') ORDER BY e.id LIMIT 1));
+            END IF;
+        END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    -- Offene Fragen; halten sie eine Abrechnung auf, stehen sie weiter oben
+    BEGIN
+        v := immo_api_immo_clarifications_list('{}'::jsonb);
+        v_n := COALESCE((v ->> 'total')::integer, jsonb_array_length(v -> 'clarifications'));
+        v_m := COALESCE((v ->> 'blocking')::integer, 0);
+        IF v_n > 0 THEN
+            SELECT c INTO x FROM jsonb_array_elements(v -> 'clarifications') c ORDER BY COALESCE((c ->> 'blocks_finalize')::boolean, false) DESC LIMIT 1;
+            v_items := v_items || immo_p9g_next_item(CASE WHEN v_m > 0 THEN 'clarifications_blocking' ELSE 'clarifications' END, CASE WHEN v_m > 0 THEN v_m ELSE v_n END, CASE WHEN v_m > 0 THEN 2 ELSE 1 END,
+                                                     CASE WHEN v_m > 0 THEN 45 ELSE 90 END, x ->> 'question');
+        END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    RETURN immo_ok(jsonb_build_object('items', COALESCE((SELECT jsonb_agg(i - 'sort' ORDER BY (i ->> 'level')::integer DESC, (i ->> 'sort')::integer) FROM jsonb_array_elements(v_items) i), '[]'::jsonb)));
+END
+$$;
+COMMENT ON FUNCTION immo_p9g_next_item(text, integer, integer, integer, text, numeric, jsonb) IS 'Heute: eine Zeile der Aufgabenliste (Schlüssel, Anzahl, Dringlichkeit, Reihenfolge, Beispiel, Summe)';
+COMMENT ON FUNCTION immo_p9g_reminder_text(jsonb) IS 'Heute: Erinnerung als eine Zeile mit Kurznamen der Wohnung statt Vertragsnummer';
+COMMENT ON FUNCTION immo_api_visual_next(jsonb) IS 'Immo-API (getImmoVisualNext): was als Nächstes zu tun ist, nach Dringlichkeit geordnet; die erste Zeile ist der nächste Schritt {}';
+
+-- Die Firma als einziger Vermieter: der eine Eigentümer-Datensatz, an dem intern alle Geldflüsse hängen (die Oberfläche fragt nie danach)
+CREATE OR REPLACE FUNCTION immo_company_owner_id() RETURNS integer LANGUAGE sql STABLE AS $$
+    SELECT o.id FROM owners_immo o WHERE o.valid_from <= CURRENT_DATE AND (o.valid_to IS NULL OR o.valid_to >= CURRENT_DATE)
+     ORDER BY (o.management_type_code = 'own') DESC, o.id LIMIT 1
+$$;
+
+-- Voller Name aus Vor- und Nachname (wird nie von Hand eingegeben)
+CREATE OR REPLACE FUNCTION immo_p9g_full_name(p_first text, p_last text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT NULLIF(btrim(COALESCE(btrim(p_first), '') || ' ' || COALESCE(btrim(p_last), '')), '')
+$$;
+
+-- Steckt in einem Namen mehr als eine Person ("Anna Beispiel / Bernd Muster", "Anna und Bernd Muster")? Dann der Vorschlag zum Aufteilen, sonst NULL
+CREATE OR REPLACE FUNCTION immo_p9g_guess_persons(p_name text) RETURNS jsonb LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+    v_parts text[] := regexp_split_to_array(btrim(COALESCE(p_name, '')), '\s*/\s*|\s*&\s*|\s+und\s+|\s+u\.\s+');
+    v_tok   text[];
+    v_last  text[];
+    v_multi boolean;
+    v_res   jsonb := '[]'::jsonb;
+    v_p     text;
+BEGIN
+    v_parts := ARRAY(SELECT btrim(x) FROM unnest(v_parts) x WHERE btrim(x) <> '');
+    IF COALESCE(cardinality(v_parts), 0) < 2 THEN RETURN NULL; END IF;
+    v_last := regexp_split_to_array(v_parts[cardinality(v_parts)], '\s+');
+    v_multi := cardinality(v_last) > 1;
+    FOREACH v_p IN ARRAY v_parts LOOP
+        v_tok := regexp_split_to_array(v_p, '\s+');
+        IF cardinality(v_tok) = 1 AND v_multi THEN
+            v_res := v_res || jsonb_build_object('first_name', v_tok[1], 'last_name', v_last[cardinality(v_last)]);
+        ELSIF cardinality(v_tok) = 1 THEN
+            v_res := v_res || jsonb_build_object('first_name', NULL, 'last_name', v_tok[1]);
+        ELSE
+            v_res := v_res || jsonb_build_object('first_name', array_to_string(v_tok[1:cardinality(v_tok) - 1], ' '), 'last_name', v_tok[cardinality(v_tok)]);
+        END IF;
+    END LOOP;
+    RETURN v_res;
+END
+$$;
+
+-- Telefon oder E-Mail einer Person setzen: leer lässt alles, wie es ist; sonst den vorhandenen Eintrag der Art ändern oder einen anlegen
+CREATE OR REPLACE FUNCTION immo_p9g_contact_set(p_party_id integer, p_type text, p_value text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+    v_val text := NULLIF(btrim(COALESCE(p_value, '')), '');
+    v_id  integer;
+BEGIN
+    IF v_val IS NULL THEN RETURN; END IF;
+    SELECT pc.id INTO v_id FROM party_contacts_immo pc
+     WHERE pc.party_id = p_party_id AND pc.anonymized_on IS NULL AND (pc.valid_to IS NULL OR pc.valid_to >= CURRENT_DATE)
+       AND (pc.contact_type_code = p_type OR (p_type = 'phone' AND pc.contact_type_code = 'mobile'))
+     ORDER BY COALESCE(pc.is_preferred, false) DESC, pc.id LIMIT 1;
+    IF v_id IS NULL THEN
+        INSERT INTO party_contacts_immo (party_id, contact_type_code, value, valid_from) VALUES (p_party_id, p_type, v_val, CURRENT_DATE);
+    ELSE
+        UPDATE party_contacts_immo SET value = v_val WHERE id = v_id AND value IS DISTINCT FROM v_val;
+    END IF;
+END
+$$;
+
+-- Neue natürliche Person mit Vor- und Nachname anlegen
+CREATE OR REPLACE FUNCTION immo_p9g_person_create(p_first text, p_last text, p_from date) RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer;
+    v_name text := immo_p9g_full_name(p_first, p_last);
+BEGIN
+    IF NULLIF(btrim(COALESCE(p_last, '')), '') IS NULL THEN PERFORM immo_raise('param', 'Nachname fehlt', jsonb_build_object('field', 'last_name')); END IF;
+    INSERT INTO parties_immo (party_type_code) VALUES ('natural_person') RETURNING id INTO v_id;
+    INSERT INTO party_names_immo (party_id, name, last_name, first_name, valid_from)
+    VALUES (v_id, v_name, btrim(p_last), NULLIF(btrim(COALESCE(p_first, '')), ''), COALESCE(p_from, CURRENT_DATE));
+    RETURN v_id;
+END
+$$;
+
+-- Bewohner eines Vertrags am Stichtag, einzeln, mit Einzug und Vorschlag zum Aufteilen eines Doppelnamens
+CREATE OR REPLACE FUNCTION immo_p9g_residents(p_contract_id integer, p_on date DEFAULT CURRENT_DATE) RETURNS jsonb LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+               'party_id', cp.party_id, 'name', immo_party_name(cp.party_id, p_on), 'since', cp.valid_from, 'since_unsure', COALESCE(cp.valid_from_unsure, false),
+               'is_primary', COALESCE(cp.is_primary, false), 'role', cp.role_type_code, 'until', cp.valid_to,
+               'split', CASE WHEN pt.party_type_code IN ('natural_person', 'person_group') THEN immo_p9g_guess_persons(immo_party_name(cp.party_id, p_on)) END)
+               ORDER BY COALESCE(cp.is_primary, false) DESC, cp.valid_from, cp.id), '[]'::jsonb)
+      FROM contract_parties_immo cp JOIN contracts_immo c ON c.id = cp.contract_id JOIN parties_immo pt ON pt.id = cp.party_id
+      LEFT JOIN owners_immo ow ON ow.id = c.owner_id
+     WHERE cp.contract_id = p_contract_id AND cp.role_type_code NOT IN ('landlord', 'lessor') AND cp.party_id IS DISTINCT FROM ow.party_id
+       AND cp.valid_from <= p_on AND (cp.valid_to IS NULL OR cp.valid_to >= p_on)
+$$;
+
+-- Mülltonnen eines Hauses (Gemeinschaft, p_unit_id leer) oder einer Einheit
+CREATE OR REPLACE FUNCTION immo_p9g_bins(p_building_id integer, p_unit_id integer, p_on date DEFAULT CURRENT_DATE) RETURNS jsonb LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('id', a.id, 'asset_type_code', a.asset_type_code, 'type_name', t.name, 'name', a.name, 'litres', a.capacity_value, 'number', a.serial_no,
+                                                 'location', a.location_text, 'note', a.note) ORDER BY t.sort, a.id), '[]'::jsonb)
+      FROM assets_immo a JOIN asset_types_immo t ON t.code = a.asset_type_code AND t.group_code = 'waste'
+     WHERE a.valid_from <= p_on AND (a.valid_to IS NULL OR a.valid_to >= p_on)
+       AND EXISTS (SELECT 1 FROM asset_units_immo au WHERE au.asset_id = a.id AND au.valid_from <= p_on AND (au.valid_to IS NULL OR au.valid_to >= p_on)
+                      AND ((p_unit_id IS NOT NULL AND au.unit_id = p_unit_id) OR (p_unit_id IS NULL AND au.building_id = p_building_id)))
+$$;
+
 -- Jüngstes Foto eines Hauses (Dokumentart Foto, Bilddatei, am Haus abgelegt)
 CREATE OR REPLACE FUNCTION immo_p9g_photo(p_building_id integer) RETURNS bigint LANGUAGE sql STABLE AS $$
     SELECT d.id FROM documents_immo d
@@ -65415,7 +65802,9 @@ CREATE OR REPLACE FUNCTION immo_p9g_meters(p_building_id integer, p_unit_id inte
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
                'id', mp.id, 'name', mp.name, 'medium_code', mp.medium_code, 'medium_name', md.name, 'point_kind_code', mp.point_kind_code, 'location', mp.location_text,
                'serial_no', dv.serial_no, 'calibration_valid_until', dv.calibration_valid_until,
-               'last_value', lr.value, 'last_date', lr.reading_date, 'unit_code', COALESCE(lr.unit_code, mp.unit_code), 'is_estimated', lr.is_estimated
+               'last_value', lr.value, 'last_date', lr.reading_date, 'unit_code', COALESCE(lr.unit_code, mp.unit_code), 'is_estimated', lr.is_estimated,
+               'unit_symbol', (SELECT mu.symbol FROM measure_units_immo mu WHERE mu.code = COALESCE(lr.unit_code, mp.unit_code)),
+               'has_tariff', EXISTS (SELECT 1 FROM supply_contract_points_immo sl WHERE sl.meter_point_id = mp.id AND (sl.valid_to IS NULL OR sl.valid_to >= p_on))
            ) ORDER BY md.sort NULLS LAST, mp.sort NULLS LAST, mp.id), '[]'::jsonb)
       FROM meter_points_immo mp
       LEFT JOIN media_immo md ON md.code = mp.medium_code
@@ -65428,7 +65817,11 @@ $$;
 -- Einheiten eines Hauses mit Belegung am Stichtag, Mietern, Fläche, laufender Miete und Zählern (als JSON-Liste)
 CREATE OR REPLACE FUNCTION immo_p9g_units(p_building_id integer, p_on date DEFAULT CURRENT_DATE, p_with_meters boolean DEFAULT true) RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
-               'id', u.id, 'unit_no', u.unit_no, 'name', u.name, 'unit_type_code', u.unit_type_code, 'unit_type_name', ut.name,
+               'id', u.id, 'unit_no', u.unit_no, 'name', u.name, 'part', sp.part, 'short', concat_ws('-', immo_short_building(u.building_id), sp.part),
+               'open_due', (SELECT COALESCE(sum(ch.gross_amount - COALESCE(ch.allocated_amount, 0)), 0) FROM charges_immo ch
+                             WHERE ch.contract_id = oc.contract_id AND ch.direction_code = 'income' AND ch.cancelled_at IS NULL AND ch.status_code = 'open' AND ch.due_date <= p_on),
+               'bin_count', (SELECT count(*) FROM asset_units_immo au JOIN assets_immo a ON a.id = au.asset_id JOIN asset_types_immo t ON t.code = a.asset_type_code AND t.group_code = 'waste'
+                              WHERE au.unit_id = u.id AND (a.valid_to IS NULL OR a.valid_to >= p_on) AND (au.valid_to IS NULL OR au.valid_to >= p_on)), 'unit_type_code', u.unit_type_code, 'unit_type_name', ut.name,
                'is_ancillary', COALESCE(ut.is_ancillary, false), 'is_rentable', COALESCE(ut.is_rentable, true),
                'floor', immo_p9g_floor_no(u.floor_label, u.floor_number), 'floor_label', u.floor_label, 'floor_number', u.floor_number,
                'position_label', u.position_label, 'position', immo_p9g_position_no(u.position_label, u.name, u.floor_label),
@@ -65436,10 +65829,7 @@ CREATE OR REPLACE FUNCTION immo_p9g_units(p_building_id integer, p_on date DEFAU
                'persons', (SELECT m.value FROM unit_metrics_current_immo m WHERE m.unit_id = u.id AND m.metric_type_code = 'persons' ORDER BY m.valid_from DESC LIMIT 1),
                'status', COALESCE(oc.occupancy_status_code, 'vacant'), 'vacant_since', CASE WHEN oc.id IS NULL THEN lo.valid_to + 1 END,
                'contract_id', oc.contract_id, 'contract_no', c.contract_no, 'since', COALESCE(c.valid_from, oc.valid_from), 'until', COALESCE(c.valid_to, oc.valid_to),
-               'tenants', COALESCE((SELECT jsonb_agg(jsonb_build_object('party_id', cp.party_id, 'name', immo_party_name(cp.party_id, p_on)) ORDER BY COALESCE(cp.is_primary, false) DESC, cp.id)
-                                      FROM contract_parties_immo cp LEFT JOIN owners_immo ow ON ow.id = c.owner_id
-                                     WHERE cp.contract_id = oc.contract_id AND cp.role_type_code <> 'landlord' AND cp.party_id IS DISTINCT FROM ow.party_id
-                                       AND cp.valid_from <= p_on AND (cp.valid_to IS NULL OR cp.valid_to >= p_on)), '[]'::jsonb),
+               'tenants', immo_p9g_residents(oc.contract_id, p_on),
                'rent_total', (SELECT sum(round(it.amount * (1 + COALESCE(it.tax_rate, 0) / 100), 2)) FROM contract_items_immo it
                                WHERE it.contract_id = oc.contract_id AND it.valid_from <= p_on AND (it.valid_to IS NULL OR it.valid_to >= p_on) AND COALESCE(it.interval_code, 'monthly') = 'monthly'),
                'meter_count', (SELECT count(*) FROM meter_points_immo mp WHERE mp.unit_id = u.id AND (mp.valid_to IS NULL OR mp.valid_to >= p_on)),
@@ -65447,6 +65837,7 @@ CREATE OR REPLACE FUNCTION immo_p9g_units(p_building_id integer, p_on date DEFAU
            ) ORDER BY immo_p9g_floor_no(u.floor_label, u.floor_number) NULLS LAST, immo_p9g_position_no(u.position_label, u.name, u.floor_label), u.sort NULLS LAST, u.id), '[]'::jsonb)
       FROM units_immo u
       LEFT JOIN unit_types_immo ut ON ut.code = u.unit_type_code
+      LEFT JOIN immo_short_unit_parts(p_building_id) sp ON sp.unit_id = u.id
       LEFT JOIN LATERAL (SELECT o.* FROM occupancies_immo o WHERE o.unit_id = u.id AND o.valid_from <= p_on AND (o.valid_to IS NULL OR o.valid_to >= p_on)
                           ORDER BY (o.occupancy_status_code = 'let') DESC, o.valid_from DESC LIMIT 1) oc ON true
       LEFT JOIN LATERAL (SELECT o.valid_to FROM occupancies_immo o WHERE o.unit_id = u.id AND o.valid_to < p_on ORDER BY o.valid_to DESC LIMIT 1) lo ON true
@@ -65502,8 +65893,10 @@ DECLARE
 BEGIN
     PERFORM immo_api_check('masterdata.read', p);
     SELECT COALESCE(jsonb_agg(x.j ORDER BY x.name), '[]'::jsonb) INTO v_items FROM (
-        SELECT b.name, jsonb_build_object(
-                   'id', b.id, 'code', b.code, 'name', b.name, 'street', b.street, 'zipcode', b.zipcode, 'city', b.city, 'year_built', b.year_built, 'storeys', b.storeys,
+        SELECT immo_short_building(b.id) AS name, jsonb_build_object(
+                   'id', b.id, 'code', b.code, 'name', b.name, 'short', immo_short_building(b.id), 'place', COALESCE(immo_place_name(b.city, b.locality), ''),
+                   'street', b.street, 'zipcode', b.zipcode, 'city', b.city, 'year_built', b.year_built, 'storeys', b.storeys,
+                   'open_due', (SELECT sum((e ->> 'open_due')::numeric) FROM jsonb_array_elements(u.units) e),
                    'photo_document_id', immo_p9g_photo(b.id),
                    'plot_id', (SELECT pb.plot_id FROM plot_buildings_immo pb WHERE pb.building_id = b.id ORDER BY pb.id LIMIT 1),
                    'units', u.units,
@@ -65540,12 +65933,13 @@ BEGIN
     IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', v_id)); END IF;
     RETURN immo_ok(jsonb_build_object(
         'on', v_on,
-        'building', jsonb_build_object('id', b.id, 'code', b.code, 'name', b.name, 'building_type_code', b.building_type_code, 'street', b.street, 'zipcode', b.zipcode, 'city', b.city,
+        'building', jsonb_build_object('id', b.id, 'code', b.code, 'name', b.name, 'short', immo_short_building(b.id), 'place', COALESCE(immo_place_name(b.city, b.locality), ''), 'building_type_code', b.building_type_code, 'street', b.street, 'zipcode', b.zipcode, 'city', b.city,
                                        'year_built', b.year_built, 'storeys', b.storeys, 'has_basement', b.has_basement, 'photo_document_id', immo_p9g_photo(b.id),
                                        'plot_id', (SELECT pb.plot_id FROM plot_buildings_immo pb WHERE pb.building_id = b.id ORDER BY pb.id LIMIT 1),
                                        'plot_building_count', (SELECT count(*) FROM plot_buildings_immo pb WHERE pb.plot_id IN (SELECT plot_id FROM plot_buildings_immo WHERE building_id = b.id))),
         'units', immo_p9g_units(b.id, v_on, true),
         'common_meters', immo_p9g_meters(b.id, NULL, v_on),
+        'common_bins', immo_p9g_bins(b.id, NULL, v_on),
         'checks', immo_p9g_checks(b.id, v_on)));
 END
 $$;
@@ -65569,7 +65963,7 @@ BEGIN
                                FROM contract_parties_immo cp LEFT JOIN owners_immo ow ON ow.id = c.owner_id
                               WHERE cp.contract_id = c.id AND cp.role_type_code <> 'landlord' AND cp.party_id IS DISTINCT FROM ow.party_id
                                 AND cp.valid_from <= v_on AND (cp.valid_to IS NULL OR cp.valid_to >= v_on)), '[]'::jsonb),
-        'units', COALESCE((SELECT jsonb_agg(jsonb_build_object('unit_id', u.id, 'name', u.name, 'building_id', u.building_id) ORDER BY co.id)
+        'units', COALESCE((SELECT jsonb_agg(jsonb_build_object('unit_id', u.id, 'name', u.name, 'short', immo_short_unit(u.id), 'building_id', u.building_id) ORDER BY co.id)
                              FROM contract_objects_immo co JOIN units_immo u ON u.id = co.unit_id WHERE co.contract_id = c.id), '[]'::jsonb),
         'items', COALESCE((SELECT jsonb_agg(jsonb_build_object('item_type_code', it.item_type_code, 'name', COALESCE(it.label, t.name), 'net', it.amount, 'tax_rate', COALESCE(it.tax_rate, 0),
                                                                 'gross', round(it.amount * (1 + COALESCE(it.tax_rate, 0) / 100), 2), 'is_prepayment', COALESCE(t.is_prepayment, false),
@@ -65615,6 +66009,111 @@ BEGIN
 END
 $$;
 
+-- Eine Einheit mit allem, was zu ihr gehört: Stammdaten, wer sie bewohnt (mit Erreichbarkeit), Zähler, Mülltonnen, Schlüssel, frühere Bewohner
+CREATE OR REPLACE FUNCTION immo_api_visual_unit(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'unit_id');
+    v_on date := COALESCE(immo_pj_date(p, 'on'), CURRENT_DATE);
+    u units_immo%ROWTYPE;
+    v_unit jsonb;
+BEGIN
+    IF v_id IS NULL THEN PERFORM immo_raise('param', 'Einheit fehlt'); END IF;
+    PERFORM immo_api_check('masterdata.read', immo_entity_scope('unit', v_id::bigint));
+    SELECT * INTO u FROM units_immo WHERE id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Einheit nicht gefunden', jsonb_build_object('unit_id', v_id)); END IF;
+    SELECT e INTO v_unit FROM jsonb_array_elements(immo_p9g_units(u.building_id, v_on, true)) e WHERE (e ->> 'id')::integer = v_id;
+    RETURN immo_ok(jsonb_build_object(
+        'on', v_on,
+        'unit', COALESCE(v_unit, jsonb_build_object('id', u.id, 'name', u.name, 'short', immo_short_unit(u.id), 'status', 'ended', 'tenants', '[]'::jsonb, 'meters', immo_p9g_meters(NULL, u.id, v_on)))
+                || jsonb_build_object('note', u.note, 'valid_to', u.valid_to,
+                                      'rooms', (SELECT m.value FROM unit_metrics_current_immo m WHERE m.unit_id = u.id AND m.metric_type_code = 'rooms' ORDER BY m.valid_from DESC LIMIT 1)),
+        'building', (SELECT jsonb_build_object('id', b.id, 'short', immo_short_building(b.id), 'name', b.name, 'street', b.street, 'zipcode', b.zipcode, 'city', b.city) FROM buildings_immo b WHERE b.id = u.building_id),
+        'contacts', COALESCE((SELECT jsonb_agg(jsonb_build_object('party_id', pc.party_id, 'type', pc.contact_type_code, 'value', pc.value, 'label', pc.label) ORDER BY COALESCE(pc.is_preferred, false) DESC, pc.id)
+                                FROM party_contacts_immo pc
+                               WHERE pc.anonymized_on IS NULL AND (pc.valid_to IS NULL OR pc.valid_to >= v_on)
+                                 AND pc.party_id IN (SELECT (t ->> 'party_id')::integer FROM jsonb_array_elements(COALESCE(v_unit -> 'tenants', '[]'::jsonb)) t)), '[]'::jsonb),
+        'bins', immo_p9g_bins(u.building_id, u.id, v_on),
+        'keys', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', k.id, 'type_name', kt.name, 'key_no', k.key_no, 'status_name', ks.name, 'status_code', k.status_code) ORDER BY kt.sort, k.id)
+                            FROM keys_immo k JOIN key_types_immo kt ON kt.code = k.key_type_code LEFT JOIN key_statuses_immo ks ON ks.code = k.status_code
+                           WHERE k.unit_id = u.id AND (k.valid_to IS NULL OR k.valid_to >= v_on)), '[]'::jsonb),
+        'former', COALESCE((SELECT jsonb_agg(q.j) FROM (
+                      SELECT jsonb_build_object('contract_id', c.id, 'contract_no', c.contract_no, 'from', c.valid_from, 'until', c.valid_to,
+                                                'names', (SELECT string_agg(immo_party_name(cp.party_id, c.valid_to), ', ' ORDER BY COALESCE(cp.is_primary, false) DESC, cp.id)
+                                                            FROM contract_parties_immo cp LEFT JOIN owners_immo ow ON ow.id = c.owner_id
+                                                           WHERE cp.contract_id = c.id AND cp.role_type_code <> 'landlord' AND cp.party_id IS DISTINCT FROM ow.party_id)) AS j
+                        FROM contracts_immo c
+                       WHERE c.valid_to IS NOT NULL AND c.valid_to < v_on AND c.id IS DISTINCT FROM (v_unit ->> 'contract_id')::integer
+                         AND EXISTS (SELECT 1 FROM contract_objects_immo co WHERE co.contract_id = c.id AND co.unit_id = u.id)
+                       ORDER BY c.valid_to DESC LIMIT 12) q), '[]'::jsonb)));
+END
+$$;
+
+-- Mülltonne anlegen oder ändern {unit_id | building_id, asset_type_code, litres?, number?, location?, note?, id?}; an der Einheit oder (ohne Einheit) am Haus für alle
+CREATE OR REPLACE FUNCTION immo_api_visual_bin_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'id');
+    v_unit integer := immo_pj_int(p, 'unit_id');
+    v_building integer := immo_pj_int(p, 'building_id');
+    v_type text := immo_pj_text(p, 'asset_type_code');
+    v_name text;
+BEGIN
+    IF v_id IS NOT NULL THEN
+        SELECT a.building_id INTO v_building FROM assets_immo a JOIN asset_types_immo t ON t.code = a.asset_type_code AND t.group_code = 'waste' WHERE a.id = v_id;
+        IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mülltonne nicht gefunden', jsonb_build_object('id', v_id)); END IF;
+    ELSIF v_unit IS NOT NULL THEN
+        SELECT building_id INTO v_building FROM units_immo WHERE id = v_unit;
+    END IF;
+    IF v_building IS NULL THEN PERFORM immo_raise('param', 'Haus oder Einheit fehlt'); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_building::bigint));
+    SELECT t.name INTO v_name FROM asset_types_immo t WHERE t.code = v_type AND t.group_code = 'waste' AND t.active;
+    IF v_name IS NULL THEN PERFORM immo_raise('param', 'Art der Tonne fehlt', jsonb_build_object('field', 'asset_type_code')); END IF;
+    IF v_id IS NOT NULL THEN
+        UPDATE assets_immo SET asset_type_code = v_type, name = v_name, capacity_value = (p ->> 'litres')::numeric, serial_no = NULLIF(btrim(COALESCE(p ->> 'number', '')), ''),
+                               location_text = NULLIF(btrim(COALESCE(p ->> 'location', '')), ''), note = NULLIF(btrim(COALESCE(p ->> 'note', '')), '')
+         WHERE id = v_id;
+    ELSE
+        INSERT INTO assets_immo (building_id, asset_type_code, name, capacity_value, serial_no, location_text, note, valid_from)
+        VALUES (v_building, v_type, v_name, (p ->> 'litres')::numeric, NULLIF(btrim(COALESCE(p ->> 'number', '')), ''), NULLIF(btrim(COALESCE(p ->> 'location', '')), ''),
+                NULLIF(btrim(COALESCE(p ->> 'note', '')), ''), CURRENT_DATE)
+        RETURNING id INTO v_id;
+        INSERT INTO asset_units_immo (asset_id, unit_id, building_id, valid_from)
+        VALUES (v_id, v_unit, CASE WHEN v_unit IS NULL THEN v_building END, CURRENT_DATE);
+    END IF;
+    RETURN immo_ok(jsonb_build_object('id', v_id));
+END
+$$;
+
+-- Mülltonne abmelden {id}: endet heute (bleibt für frühere Abrechnungen erhalten)
+CREATE OR REPLACE FUNCTION immo_api_visual_bin_remove(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'id');
+    v_building integer;
+BEGIN
+    SELECT a.building_id INTO v_building FROM assets_immo a JOIN asset_types_immo t ON t.code = a.asset_type_code AND t.group_code = 'waste' WHERE a.id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Mülltonne nicht gefunden', jsonb_build_object('id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_building::bigint));
+    UPDATE assets_immo SET valid_to = GREATEST(CURRENT_DATE - 1, valid_from) WHERE id = v_id;
+    UPDATE asset_units_immo SET valid_to = GREATEST(CURRENT_DATE - 1, valid_from) WHERE asset_id = v_id AND valid_to IS NULL;
+    RETURN immo_ok(jsonb_build_object('id', v_id));
+END
+$$;
+
+-- Stellt sicher, dass es den einen Vermieter-Datensatz der Firma gibt (neue Firma: wird aus dem Firmennamen angelegt)
+CREATE OR REPLACE FUNCTION immo_api_company_owner_ensure(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_company_owner_id();
+    v_name text;
+BEGIN
+    IF v_id IS NULL THEN
+        PERFORM immo_api_check('masterdata.write', '{}'::jsonb, true);
+        SELECT NULLIF(btrim(d.company), '') INTO v_name FROM defaults d LIMIT 1;
+        PERFORM immo_owner_save(jsonb_build_object('name', COALESCE(v_name, 'Firma'), 'party_kind', 'company'));
+        v_id := immo_company_owner_id();
+    END IF;
+    RETURN immo_ok(jsonb_build_object('owner_id', v_id));
+END
+$$;
+
 COMMENT ON FUNCTION immo_p9g_floor_no(text, integer) IS 'Immo Bildansicht: Etage als Zahl (gepflegte Nummer, sonst aus der Bezeichnung gelesen)';
 COMMENT ON FUNCTION immo_p9g_position_no(text, text, text) IS 'Immo Bildansicht: Lage in der Etage als Reihenfolge von links nach rechts';
 COMMENT ON FUNCTION immo_p9g_photo(integer) IS 'Immo Bildansicht: jüngstes Foto eines Hauses (Dokument)';
@@ -65625,6 +66124,606 @@ COMMENT ON FUNCTION immo_api_visual_portfolio(jsonb) IS 'Immo-API (getImmoVisual
 COMMENT ON FUNCTION immo_api_visual_building(jsonb) IS 'Immo-API (getImmoVisualBuilding): Haus im Schnitt mit Einheiten, Mietern, Zählern, Prüfliste {building_id | unit_id | plot_id, on?}';
 COMMENT ON FUNCTION immo_api_visual_tenant(jsonb) IS 'Immo-API (getImmoVisualTenant): Mietverhältnis auf einen Blick {contract_id, on?}';
 COMMENT ON FUNCTION immo_api_visual_units_save(jsonb) IS 'Immo-API (saveImmoVisualUnits): Etage und Lage der Einheiten eines Hauses speichern {building_id, units:[{id, floor_number, position_label}]}';
+COMMENT ON FUNCTION immo_place_name(text, text) IS 'Immo Kurznamen: Ort eines Hauses für die Anzeige (Ortsteil vor Ort)';
+COMMENT ON FUNCTION immo_short_street(text) IS 'Immo Kurznamen: Straße und Hausnummer kurz und ohne Leerzeichen';
+COMMENT ON FUNCTION immo_short_building(integer) IS 'Immo Kurznamen: Haus als Ort-Straße (Garzin-Dorfstr.34A)';
+COMMENT ON FUNCTION immo_short_unit_parts(integer) IS 'Immo Kurznamen: Namensteil je Einheit eines Hauses (Etage-Lage oder erstes Wort der Bezeichnung, durchgezählt)';
+COMMENT ON FUNCTION immo_short_unit(integer) IS 'Immo Kurznamen: Einheit als Ort-Straße-Etage-Lage (Garzin-Dorfstr.34A-EG-links)';
+COMMENT ON FUNCTION immo_company_owner_id() IS 'Immo: der eine Eigentümer-Datensatz der Firma (die Oberfläche kennt keine Eigentümerwahl)';
+COMMENT ON FUNCTION immo_p9g_bins(integer, integer, date) IS 'Immo Bildansicht: Mülltonnen eines Hauses (Gemeinschaft) oder einer Einheit';
+COMMENT ON FUNCTION immo_api_visual_unit(jsonb) IS 'Immo-API (getImmoVisualUnit): Einheit mit Bewohnern, Zählern, Mülltonnen, Schlüsseln und früheren Bewohnern {unit_id, on?}';
+COMMENT ON FUNCTION immo_api_visual_bin_save(jsonb) IS 'Immo-API (saveImmoVisualBin): Mülltonne an Einheit oder Haus anlegen oder ändern {unit_id | building_id, asset_type_code, litres?, number?, location?, note?, id?}';
+COMMENT ON FUNCTION immo_api_visual_bin_remove(jsonb) IS 'Immo-API (removeImmoVisualBin): Mülltonne abmelden {id}';
+COMMENT ON FUNCTION immo_api_company_owner_ensure(jsonb) IS 'Immo-API (ensureImmoCompanyOwner): liefert den Vermieter-Datensatz der Firma und legt ihn bei einer neuen Firma aus dem Firmennamen an';
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Bewohner: einzelne Personen je Mietverhältnis (Einzug, Auszug, Trennung, Todesfall), Namen ohne Doppeleingabe
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Person für den Dialog {party_id}: Vor- und Nachname, Telefon, E-Mail, frühere Namen, wo sie wohnt
+CREATE OR REPLACE FUNCTION immo_api_visual_person(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'party_id');
+    pt parties_immo%ROWTYPE;
+    n party_names_immo%ROWTYPE;
+BEGIN
+    PERFORM immo_api_check('masterdata.read', immo_entity_scope('party', v_id::bigint));
+    SELECT * INTO pt FROM parties_immo WHERE id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Person nicht gefunden', jsonb_build_object('party_id', v_id)); END IF;
+    SELECT * INTO n FROM party_names_immo x WHERE x.party_id = v_id AND x.name_kind_code = 'legal' AND x.valid_from <= CURRENT_DATE AND (x.valid_to IS NULL OR x.valid_to >= CURRENT_DATE)
+     ORDER BY x.valid_from DESC LIMIT 1;
+    RETURN immo_ok(jsonb_build_object('person', jsonb_build_object(
+        'party_id', pt.id, 'is_person', pt.party_type_code IN ('natural_person', 'person_group'), 'name', COALESCE(n.name, immo_party_name(pt.id)),
+        'first_name', n.first_name, 'last_name', n.last_name, 'name_since', n.valid_from, 'death_date', pt.death_date,
+        'guess', CASE WHEN n.last_name IS NULL AND pt.party_type_code IN ('natural_person', 'person_group') THEN
+                          COALESCE(immo_p9g_guess_persons(n.name) -> 0,
+                                   CASE WHEN position(' ' IN btrim(COALESCE(n.name, ''))) > 0
+                                        THEN jsonb_build_object('first_name', regexp_replace(btrim(n.name), '\s+\S+$', ''), 'last_name', regexp_replace(btrim(n.name), '^.*\s+', ''))
+                                        ELSE jsonb_build_object('first_name', NULL, 'last_name', btrim(n.name)) END) END,
+        'phone', (SELECT pc.value FROM party_contacts_immo pc WHERE pc.party_id = pt.id AND pc.contact_type_code IN ('phone', 'mobile') AND pc.anonymized_on IS NULL
+                     AND (pc.valid_to IS NULL OR pc.valid_to >= CURRENT_DATE) ORDER BY COALESCE(pc.is_preferred, false) DESC, pc.id LIMIT 1),
+        'email', (SELECT pc.value FROM party_contacts_immo pc WHERE pc.party_id = pt.id AND pc.contact_type_code = 'email' AND pc.anonymized_on IS NULL
+                     AND (pc.valid_to IS NULL OR pc.valid_to >= CURRENT_DATE) ORDER BY COALESCE(pc.is_preferred, false) DESC, pc.id LIMIT 1),
+        'former_names', COALESCE((SELECT jsonb_agg(jsonb_build_object('name', x.name, 'from', x.valid_from, 'until', x.valid_to, 'reason', x.reason) ORDER BY x.valid_from DESC)
+                                    FROM party_names_immo x WHERE x.party_id = pt.id AND x.id IS DISTINCT FROM n.id AND x.anonymized_on IS NULL), '[]'::jsonb),
+        'homes', COALESCE((SELECT jsonb_agg(jsonb_build_object('contract_id', cp.contract_id, 'unit_id', co.unit_id, 'building_id', u.building_id, 'short', immo_short_unit(co.unit_id),
+                                                                'since', cp.valid_from, 'until', LEAST(cp.valid_to, c.valid_to)) ORDER BY COALESCE(cp.valid_to, 'infinity'::date) DESC, cp.valid_from DESC)
+                             FROM contract_parties_immo cp JOIN contracts_immo c ON c.id = cp.contract_id
+                             JOIN contract_objects_immo co ON co.contract_id = c.id AND co.unit_id IS NOT NULL JOIN units_immo u ON u.id = co.unit_id
+                            WHERE cp.party_id = pt.id AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee', 'subtenant', 'occupant')), '[]'::jsonb))));
+END
+$$;
+
+-- Person speichern {party_id, first_name, last_name | name, phone?, email?, changed_on?, reason?}: der volle Name entsteht aus Vor- und Nachname.
+-- Mit changed_on ist es ein Namenswechsel (z. B. Heirat): der alte Name bleibt bis zum Vortag in der Historie. Ohne ist es eine Berichtigung.
+CREATE OR REPLACE FUNCTION immo_api_visual_person_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id    integer := immo_pj_int(p, 'party_id');
+    v_first text := NULLIF(btrim(COALESCE(p ->> 'first_name', '')), '');
+    v_last  text := NULLIF(btrim(COALESCE(p ->> 'last_name', '')), '');
+    v_name  text;
+    v_on    date := immo_pj_date(p, 'changed_on');
+    pt parties_immo%ROWTYPE;
+    n party_names_immo%ROWTYPE;
+BEGIN
+    IF v_id IS NULL THEN
+        -- neue Person oder Firma: {first_name, last_name} oder {is_company: true, name}
+        PERFORM immo_api_check('masterdata.write', immo_entity_scope('owner', immo_company_owner_id()::bigint));
+        IF COALESCE((p ->> 'is_company')::boolean, false) THEN
+            v_name := NULLIF(btrim(COALESCE(p ->> 'name', '')), '');
+            IF v_name IS NULL THEN PERFORM immo_raise('param', 'Name fehlt', jsonb_build_object('field', 'name')); END IF;
+            INSERT INTO parties_immo (party_type_code) VALUES ('company') RETURNING id INTO v_id;
+            INSERT INTO party_names_immo (party_id, name, valid_from) VALUES (v_id, v_name, CURRENT_DATE);
+        ELSE
+            v_id := immo_p9g_person_create(v_first, v_last, CURRENT_DATE);
+            v_name := immo_p9g_full_name(v_first, v_last);
+        END IF;
+        PERFORM immo_p9g_contact_set(v_id, 'phone', p ->> 'phone');
+        PERFORM immo_p9g_contact_set(v_id, 'email', p ->> 'email');
+        RETURN immo_ok(jsonb_build_object('party_id', v_id, 'name', v_name, 'created', true));
+    END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('party', v_id::bigint));
+    SELECT * INTO pt FROM parties_immo WHERE id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Person nicht gefunden', jsonb_build_object('party_id', v_id)); END IF;
+    IF pt.party_type_code IN ('natural_person', 'person_group') THEN
+        IF v_last IS NULL THEN PERFORM immo_raise('param', 'Nachname fehlt', jsonb_build_object('field', 'last_name')); END IF;
+        v_name := immo_p9g_full_name(v_first, v_last);
+    ELSE
+        v_name := NULLIF(btrim(COALESCE(p ->> 'name', '')), '');
+        v_first := NULL; v_last := NULL;
+        IF v_name IS NULL THEN PERFORM immo_raise('param', 'Name fehlt', jsonb_build_object('field', 'name')); END IF;
+    END IF;
+    SELECT * INTO n FROM party_names_immo x WHERE x.party_id = v_id AND x.name_kind_code = 'legal' AND x.valid_from <= CURRENT_DATE AND (x.valid_to IS NULL OR x.valid_to >= CURRENT_DATE)
+     ORDER BY x.valid_from DESC LIMIT 1;
+    IF n.id IS NULL THEN
+        INSERT INTO party_names_immo (party_id, name, last_name, first_name, valid_from) VALUES (v_id, v_name, v_last, v_first, COALESCE(v_on, CURRENT_DATE));
+    ELSIF v_on IS NOT NULL AND v_on > n.valid_from AND n.name IS DISTINCT FROM v_name THEN
+        IF v_on > CURRENT_DATE THEN PERFORM immo_raise('param', 'Das Datum des Namenswechsels liegt in der Zukunft', jsonb_build_object('field', 'changed_on')); END IF;
+        UPDATE party_names_immo SET valid_to = v_on - 1 WHERE id = n.id;
+        INSERT INTO party_names_immo (party_id, name, last_name, first_name, title, reason, valid_from)
+        VALUES (v_id, v_name, v_last, v_first, n.title, NULLIF(btrim(COALESCE(p ->> 'reason', '')), ''), v_on);
+    ELSE
+        UPDATE party_names_immo SET name = v_name, last_name = v_last, first_name = v_first WHERE id = n.id;
+    END IF;
+    PERFORM immo_p9g_contact_set(v_id, 'phone', p ->> 'phone');
+    PERFORM immo_p9g_contact_set(v_id, 'email', p ->> 'email');
+    RETURN immo_ok(jsonb_build_object('party_id', v_id, 'name', v_name));
+END
+$$;
+
+-- Person zieht ein {contract_id, party_id | first_name + last_name, phone?, email?, from?}: weiterer Mieter im selben Mietverhältnis
+CREATE OR REPLACE FUNCTION immo_api_visual_tenant_add(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_contract integer := immo_pj_int(p, 'contract_id');
+    v_party    integer := immo_pj_int(p, 'party_id');
+    v_from     date := COALESCE(immo_pj_date(p, 'from'), CURRENT_DATE);
+    c contracts_immo%ROWTYPE;
+    v_has boolean;
+BEGIN
+    IF v_contract IS NULL THEN PERFORM immo_raise('param', 'Vertrag fehlt'); END IF;
+    PERFORM immo_api_check('contract.write', immo_entity_scope('contract', v_contract::bigint));
+    SELECT * INTO c FROM contracts_immo WHERE id = v_contract;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Vertrag nicht gefunden', jsonb_build_object('contract_id', v_contract)); END IF;
+    IF v_from < c.valid_from THEN v_from := c.valid_from; END IF;
+    IF c.valid_to IS NOT NULL AND v_from > c.valid_to THEN PERFORM immo_raise('conflict', 'Das Mietverhältnis ist an diesem Tag schon beendet', jsonb_build_object('field', 'from')); END IF;
+    IF v_party IS NULL THEN
+        v_party := immo_p9g_person_create(p ->> 'first_name', p ->> 'last_name', v_from);
+    ELSIF NOT EXISTS (SELECT 1 FROM parties_immo WHERE id = v_party) THEN
+        PERFORM immo_raise('not_found', 'Person nicht gefunden', jsonb_build_object('party_id', v_party));
+    END IF;
+    IF EXISTS (SELECT 1 FROM contract_parties_immo cp WHERE cp.contract_id = v_contract AND cp.party_id = v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee')
+                  AND (cp.valid_to IS NULL OR cp.valid_to >= v_from)) THEN
+        PERFORM immo_raise('conflict', 'Diese Person steht schon im Mietverhältnis', jsonb_build_object('party_id', v_party));
+    END IF;
+    PERFORM immo_p9g_contact_set(v_party, 'phone', p ->> 'phone');
+    PERFORM immo_p9g_contact_set(v_party, 'email', p ->> 'email');
+    SELECT EXISTS (SELECT 1 FROM contract_parties_immo cp WHERE cp.contract_id = v_contract AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee')
+                      AND cp.valid_from <= v_from AND (cp.valid_to IS NULL OR cp.valid_to >= v_from)) INTO v_has;
+    INSERT INTO contract_parties_immo (contract_id, party_id, role_type_code, is_primary, is_joint_liable, receives_mail, valid_from)
+    VALUES (v_contract, v_party, CASE WHEN v_has THEN 'co_tenant' ELSE 'tenant' END, NOT v_has, true, true, v_from);
+    RETURN immo_ok(jsonb_build_object('party_id', v_party, 'residents', immo_p9g_residents(v_contract, GREATEST(v_from, CURRENT_DATE))));
+END
+$$;
+
+-- Person scheidet aus {contract_id, party_id, on?, reason: left | deceased}: der Vertrag läuft mit den übrigen Mietern weiter.
+-- Der letzte Mieter kann so nicht ausscheiden: dann endet das Mietverhältnis (Kündigung).
+CREATE OR REPLACE FUNCTION immo_api_visual_tenant_leave(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_contract integer := immo_pj_int(p, 'contract_id');
+    v_party    integer := immo_pj_int(p, 'party_id');
+    v_on       date := COALESCE(immo_pj_date(p, 'on'), CURRENT_DATE);
+    v_reason   text := COALESCE(immo_pj_text(p, 'reason'), 'left');
+    v_primary  boolean;
+    v_n        integer;
+BEGIN
+    IF v_contract IS NULL OR v_party IS NULL THEN PERFORM immo_raise('param', 'Vertrag oder Person fehlt'); END IF;
+    IF v_reason NOT IN ('left', 'deceased') THEN PERFORM immo_raise('param', 'Unbekannter Grund', jsonb_build_object('field', 'reason')); END IF;
+    PERFORM immo_api_check('contract.write', immo_entity_scope('contract', v_contract::bigint));
+    IF NOT EXISTS (SELECT 1 FROM contract_parties_immo cp WHERE cp.contract_id = v_contract AND cp.party_id = v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee')
+                      AND cp.valid_from <= v_on AND (cp.valid_to IS NULL OR cp.valid_to > v_on)) THEN
+        PERFORM immo_raise('conflict', 'Die Person steht an diesem Tag nicht im Mietverhältnis', jsonb_build_object('field', 'on'));
+    END IF;
+    SELECT count(*) INTO v_n FROM contract_parties_immo cp WHERE cp.contract_id = v_contract AND cp.party_id <> v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee')
+       AND cp.valid_from <= v_on AND (cp.valid_to IS NULL OR cp.valid_to > v_on);
+    IF v_n = 0 THEN
+        PERFORM immo_raise('conflict', 'Das ist der letzte Mieter. Scheidet er aus, endet das Mietverhältnis: bitte den Vertrag kündigen oder beenden.', jsonb_build_object('code', 'last_tenant'));
+    END IF;
+    SELECT bool_or(COALESCE(cp.is_primary, false)) INTO v_primary FROM contract_parties_immo cp
+     WHERE cp.contract_id = v_contract AND cp.party_id = v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee') AND (cp.valid_to IS NULL OR cp.valid_to > v_on);
+    UPDATE contract_parties_immo cp
+       SET valid_to = v_on, note = concat_ws(' · ', NULLIF(cp.note, ''), CASE v_reason WHEN 'deceased' THEN 'verstorben' ELSE 'aus dem Mietverhältnis ausgeschieden' END)
+     WHERE cp.contract_id = v_contract AND cp.party_id = v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee') AND cp.valid_from <= v_on AND (cp.valid_to IS NULL OR cp.valid_to > v_on);
+    IF v_reason = 'deceased' THEN UPDATE parties_immo SET death_date = v_on WHERE id = v_party AND death_date IS NULL; END IF;
+    IF v_primary THEN
+        UPDATE contract_parties_immo SET is_primary = true
+         WHERE id = (SELECT cp.id FROM contract_parties_immo cp WHERE cp.contract_id = v_contract AND cp.party_id <> v_party AND cp.role_type_code IN ('tenant', 'co_tenant', 'lessee')
+                        AND cp.valid_from <= v_on AND (cp.valid_to IS NULL OR cp.valid_to > v_on) ORDER BY (cp.role_type_code = 'co_tenant'), cp.valid_from, cp.id LIMIT 1);
+    END IF;
+    RETURN immo_ok(jsonb_build_object('party_id', v_party, 'residents', immo_p9g_residents(v_contract, GREATEST(v_on + 1, CURRENT_DATE))));
+END
+$$;
+
+-- Doppelnamen aufteilen {party_id, persons: [{first_name, last_name}, ...]}: aus "Anna Beispiel / Bernd Muster" werden einzelne Personen.
+-- Die erste Person behält den bisherigen Datensatz (Mietkonto, Schriftverkehr), die weiteren werden Mitmieter in denselben laufenden Verträgen ab demselben Tag.
+CREATE OR REPLACE FUNCTION immo_api_visual_tenant_split(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_party integer := immo_pj_int(p, 'party_id');
+    v_list  jsonb := COALESCE(p -> 'persons', '[]'::jsonb);
+    v_first jsonb;
+    e       jsonb;
+    r       record;
+    v_new   integer;
+    v_ids   integer[] := ARRAY[]::integer[];
+    n party_names_immo%ROWTYPE;
+BEGIN
+    PERFORM immo_api_check('contract.write', immo_entity_scope('party', v_party::bigint));
+    IF jsonb_typeof(v_list) <> 'array' OR jsonb_array_length(v_list) < 2 THEN PERFORM immo_raise('param', 'Zum Aufteilen braucht es mindestens zwei Personen'); END IF;
+    IF NOT EXISTS (SELECT 1 FROM parties_immo WHERE id = v_party AND party_type_code IN ('natural_person', 'person_group')) THEN
+        PERFORM immo_raise('not_found', 'Person nicht gefunden', jsonb_build_object('party_id', v_party));
+    END IF;
+    FOR e IN SELECT x FROM jsonb_array_elements(v_list) x LOOP
+        IF NULLIF(btrim(COALESCE(e ->> 'last_name', '')), '') IS NULL THEN PERFORM immo_raise('param', 'Nachname fehlt', jsonb_build_object('field', 'last_name')); END IF;
+    END LOOP;
+    v_first := v_list -> 0;
+    SELECT * INTO n FROM party_names_immo x WHERE x.party_id = v_party AND x.name_kind_code = 'legal' AND x.valid_from <= CURRENT_DATE AND (x.valid_to IS NULL OR x.valid_to >= CURRENT_DATE)
+     ORDER BY x.valid_from DESC LIMIT 1;
+    IF n.id IS NULL THEN PERFORM immo_raise('conflict', 'Die Person hat keinen gültigen Namen'); END IF;
+    UPDATE party_names_immo SET name = immo_p9g_full_name(v_first ->> 'first_name', v_first ->> 'last_name'), last_name = btrim(v_first ->> 'last_name'),
+                                first_name = NULLIF(btrim(COALESCE(v_first ->> 'first_name', '')), '')
+     WHERE id = n.id;
+    UPDATE parties_immo SET party_type_code = 'natural_person' WHERE id = v_party AND party_type_code = 'person_group';
+    FOR e IN SELECT x FROM jsonb_array_elements(v_list) WITH ORDINALITY q(x, i) WHERE q.i > 1 ORDER BY q.i LOOP
+        v_new := immo_p9g_person_create(e ->> 'first_name', e ->> 'last_name', n.valid_from);
+        v_ids := v_ids || v_new;
+        -- gleiche Anschrift (gemeinsamer Haushalt), damit Schreiben an beide gehen können
+        INSERT INTO party_addresses_immo
+        SELECT (jsonb_populate_record(NULL::party_addresses_immo, to_jsonb(a) - 'created_at' - 'updated_at' - 'created_by' - 'updated_by'
+                || jsonb_build_object('id', nextval(pg_get_serial_sequence('party_addresses_immo', 'id')), 'party_id', v_new))).*
+          FROM party_addresses_immo a WHERE a.party_id = v_party AND (a.valid_to IS NULL OR a.valid_to >= CURRENT_DATE);
+        FOR r IN SELECT cp.contract_id, min(cp.valid_from) AS valid_from, bool_or(cp.is_joint_liable) AS joint FROM contract_parties_immo cp
+                  WHERE cp.party_id = v_party AND cp.role_type_code IN ('tenant', 'co_tenant') AND (cp.valid_to IS NULL OR cp.valid_to >= CURRENT_DATE) GROUP BY cp.contract_id LOOP
+            INSERT INTO contract_parties_immo (contract_id, party_id, role_type_code, is_primary, is_joint_liable, receives_mail, valid_from)
+            VALUES (r.contract_id, v_new, 'co_tenant', false, COALESCE(r.joint, true), true, r.valid_from);
+        END LOOP;
+    END LOOP;
+    RETURN immo_ok(jsonb_build_object('party_id', v_party, 'new_party_ids', to_jsonb(v_ids)));
+END
+$$;
+
+COMMENT ON FUNCTION immo_p9g_full_name(text, text) IS 'Voller Name aus Vor- und Nachname';
+COMMENT ON FUNCTION immo_p9g_guess_persons(text) IS 'Vorschlag, einen Doppelnamen (mit /, &, und) in einzelne Personen aufzuteilen; NULL bei einer Person';
+COMMENT ON FUNCTION immo_p9g_contact_set(integer, text, text) IS 'Telefon oder E-Mail einer Person setzen (leer lässt den Bestand unverändert)';
+COMMENT ON FUNCTION immo_p9g_person_create(text, text, date) IS 'Legt eine natürliche Person mit Vor- und Nachname an';
+COMMENT ON FUNCTION immo_p9g_residents(integer, date) IS 'Bewohner eines Vertrags am Stichtag, einzeln, mit Einzugstag und Vorschlag zum Aufteilen eines Doppelnamens';
+COMMENT ON FUNCTION immo_api_visual_person(jsonb) IS 'Immo-API (getImmoVisualPerson): Person mit Vor- und Nachname, Telefon, E-Mail, früheren Namen und Wohnungen {party_id}';
+COMMENT ON FUNCTION immo_api_visual_person_save(jsonb) IS 'Immo-API (saveImmoVisualPerson): Person speichern, voller Name entsteht aus Vor- und Nachname; mit changed_on als Namenswechsel {party_id?, first_name, last_name | is_company + name, phone?, email?, changed_on?, reason?}; ohne party_id wird die Person angelegt';
+COMMENT ON FUNCTION immo_api_visual_tenant_add(jsonb) IS 'Immo-API (addImmoVisualTenant): weitere Person zieht in ein Mietverhältnis ein {contract_id, party_id | first_name, last_name, phone?, email?, from?}';
+COMMENT ON FUNCTION immo_api_visual_tenant_leave(jsonb) IS 'Immo-API (leaveImmoVisualTenant): Person scheidet aus dem Mietverhältnis aus (Auszug, Trennung, Todesfall) {contract_id, party_id, on?, reason}';
+COMMENT ON FUNCTION immo_api_visual_tenant_split(jsonb) IS 'Immo-API (splitImmoVisualTenant): Doppelnamen in einzelne Personen aufteilen {party_id, persons: [{first_name, last_name}]}';
+
+-- Bewohner eines Vertrags für die Vertragsakte {contract_id}: Personen einzeln mit Telefon und E-Mail
+CREATE OR REPLACE FUNCTION immo_api_visual_residents(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'contract_id');
+    v_res jsonb;
+BEGIN
+    IF v_id IS NULL THEN PERFORM immo_raise('param', 'Vertrag fehlt'); END IF;
+    PERFORM immo_api_check('contract.read', immo_entity_scope('contract', v_id::bigint));
+    v_res := immo_p9g_residents(v_id, CURRENT_DATE);
+    RETURN immo_ok(jsonb_build_object(
+        'residents', v_res,
+        'contacts', COALESCE((SELECT jsonb_agg(jsonb_build_object('party_id', pc.party_id, 'type', pc.contact_type_code, 'value', pc.value) ORDER BY COALESCE(pc.is_preferred, false) DESC, pc.id)
+                                FROM party_contacts_immo pc
+                               WHERE pc.anonymized_on IS NULL AND (pc.valid_to IS NULL OR pc.valid_to >= CURRENT_DATE)
+                                 AND pc.party_id IN (SELECT (t ->> 'party_id')::integer FROM jsonb_array_elements(v_res) t)), '[]'::jsonb)));
+END
+$$;
+COMMENT ON FUNCTION immo_api_visual_residents(jsonb) IS 'Immo-API (getImmoVisualResidents): Bewohner eines Vertrags einzeln mit Telefon und E-Mail {contract_id}';
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Steckbrief eines Hauses: freie Beschreibung, daraus Angaben zum Haus und ein Vorschlag zur Verteilung der Nebenkosten
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Verteilarten in Alltagssprache (Werte, die die Auswertung verwenden darf)
+CREATE OR REPLACE FUNCTION immo_p9g_alloc_keys() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+    SELECT jsonb_build_array(
+        jsonb_build_object('key', 'area', 'name', 'nach Wohnfläche'),
+        jsonb_build_object('key', 'persons', 'name', 'nach Personen'),
+        jsonb_build_object('key', 'units', 'name', 'zu gleichen Teilen je Wohnung'),
+        jsonb_build_object('key', 'consumption', 'name', 'nach Verbrauch (Zähler)'),
+        jsonb_build_object('key', 'heating_70_30', 'name', '70 % nach Verbrauch, 30 % nach Wohnfläche'),
+        jsonb_build_object('key', 'heating_50_50', 'name', '50 % nach Verbrauch, 50 % nach Wohnfläche'),
+        jsonb_build_object('key', 'direct', 'name', 'direkt einer Wohnung zugeordnet'),
+        jsonb_build_object('key', 'not_allocable', 'name', 'trägt der Vermieter'))
+$$;
+
+-- Verteilart einer bestehenden Verteilregel in Alltagssprache (Schlüssel aus immo_p9g_alloc_keys; other = zusammengesetzt, NULL = ohne Teile)
+CREATE OR REPLACE FUNCTION immo_p9g_rule_key(p_rule integer) RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT CASE
+        WHEN count(*) = 0 THEN NULL
+        WHEN count(*) = 1 THEN (array_agg(CASE pt.key_type_code
+                 WHEN 'metric' THEN CASE WHEN pt.metric_type_code IN ('persons', 'persons_official') THEN 'persons'
+                                         WHEN pt.metric_type_code IN ('billing_area', 'living_area', 'living_area_contract', 'usable_area', 'heated_area') THEN 'area' ELSE 'other' END
+                 WHEN 'equal' THEN 'units' WHEN 'consumption' THEN 'consumption' WHEN 'direct' THEN 'direct' ELSE 'other' END))[1]
+        WHEN count(*) = 2 AND count(*) FILTER (WHERE pt.key_type_code = 'consumption' AND pt.share_kind_code = 'pct_of_original') = 1 AND count(*) FILTER (WHERE pt.key_type_code = 'metric') = 1
+            THEN CASE max(pt.share_value) FILTER (WHERE pt.key_type_code = 'consumption') WHEN 70 THEN 'heating_70_30' WHEN 50 THEN 'heating_50_50' ELSE 'other' END
+        ELSE 'other' END
+      FROM alloc_rule_parts_immo pt WHERE pt.rule_id = p_rule
+$$;
+
+-- Verteilregel, die für ein Haus und eine Kostenart ab einem Tag gilt (Haus vor Abrechnungskreis vor Grundstück; gibt es am Tag keine, die nächste spätere)
+CREATE OR REPLACE FUNCTION immo_p9g_rule_current(p_building integer, p_group integer, p_cost_type text, p_from date) RETURNS integer LANGUAGE sql STABLE AS $$
+    SELECT r.id FROM alloc_rules_immo r
+     WHERE r.cost_type_code = p_cost_type AND r.parent_rule_id IS NULL AND r.calc_profile_code = 'legal' AND (r.valid_to IS NULL OR r.valid_to >= p_from)
+       AND (r.building_id = p_building OR r.billing_group_id = p_group OR r.plot_id IN (SELECT pb.plot_id FROM plot_buildings_immo pb WHERE pb.building_id = p_building))
+     ORDER BY (r.valid_from <= p_from) DESC, (r.building_id IS NOT NULL) DESC, (r.billing_group_id IS NOT NULL) DESC,
+              CASE WHEN r.valid_from <= p_from THEN r.valid_from END DESC NULLS LAST, r.valid_from, r.id DESC LIMIT 1
+$$;
+
+-- Plan der Übernahme: vergleicht den Verteilvorschlag des Steckbriefs mit den Verteilregeln der Abrechnung.
+-- from = Tag nach der letzten abgeschlossenen Abrechnung (abgeschlossene Abrechnungen bleiben unberührt), sonst Beginn der ältesten Regel, sonst Jahresbeginn.
+-- Je Kostenart: state same (gilt schon so), new, change oder skip mit why (no_group, heating, direct, landlord, no_meter, no_persons, not_allocated, unknown).
+CREATE OR REPLACE FUNCTION immo_p9g_profile_plan(p_building integer) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    v_grp   integer := immo_s3_chg_group_of(p_building, CURRENT_DATE);
+    v_from  date;
+    v_sole  boolean := false;
+    v_rules jsonb := '[]'::jsonb;
+    r       jsonb;
+    ct      cost_types_immo%ROWTYPE;
+    v_cur   integer;
+    v_ck    text;
+    v_key   text;
+    v_state text;
+    v_why   text;
+    v_heat  boolean;
+BEGIN
+    IF v_grp IS NOT NULL THEN
+        SELECT max(s.period_to) + 1 INTO v_from FROM settlements_immo s JOIN settlement_statuses_immo st ON st.code = s.status_code WHERE s.billing_group_id = v_grp AND st.is_final;
+        IF v_from IS NULL THEN SELECT min(a.valid_from) INTO v_from FROM alloc_rules_immo a WHERE a.billing_group_id = v_grp OR a.building_id = p_building; END IF;
+        v_sole := NOT EXISTS (SELECT 1 FROM billing_group_members_immo m WHERE m.billing_group_id = v_grp AND (m.valid_to IS NULL OR m.valid_to >= CURRENT_DATE) AND m.building_id IS DISTINCT FROM p_building);
+    END IF;
+    v_from := COALESCE(v_from, date_trunc('year', CURRENT_DATE)::date);
+    FOR r IN SELECT value FROM jsonb_array_elements(COALESCE((SELECT bp.alloc_proposal FROM building_profiles_immo bp WHERE bp.building_id = p_building), '[]'::jsonb)) LOOP
+        v_key := r ->> 'key';
+        SELECT * INTO ct FROM cost_types_immo WHERE code = r ->> 'cost_type_code';
+        IF ct.code IS NULL THEN CONTINUE; END IF;
+        v_cur := NULL; v_ck := NULL; v_why := NULL;
+        IF v_grp IS NULL THEN
+            v_state := 'skip'; v_why := 'no_group';
+        ELSE
+            v_cur := immo_p9g_rule_current(p_building, v_grp, ct.code, v_from);
+            v_ck := immo_p9g_rule_key(v_cur);
+            v_heat := v_key LIKE 'heating\_%'
+                      OR EXISTS (SELECT 1 FROM alloc_rule_parts_immo pt WHERE pt.rule_id = v_cur AND pt.part_role_code NOT IN ('general', 'pre_deduction'))
+                      OR (v_cur IS NULL AND ct.heating_role_code IS NOT NULL AND ct.default_key_type_code = 'consumption');
+            IF v_key = 'not_allocable' THEN
+                IF COALESCE(ct.is_landlord_cost, false) OR ct.billing_mode_code = 'info_only' THEN v_state := 'same'; ELSE v_state := 'skip'; v_why := 'landlord'; END IF;
+            ELSIF v_ck IS NOT DISTINCT FROM v_key THEN v_state := 'same';
+            ELSIF v_heat THEN v_state := 'skip'; v_why := 'heating';
+            ELSIF v_key = 'direct' THEN v_state := 'skip'; v_why := 'direct';
+            ELSIF v_key NOT IN ('area', 'persons', 'units', 'consumption') THEN v_state := 'skip'; v_why := 'unknown';
+            ELSIF ct.billing_mode_code <> 'allocate' THEN v_state := 'skip'; v_why := 'not_allocated';
+            ELSIF v_key = 'consumption' AND NOT EXISTS (SELECT 1 FROM meter_points_immo mp WHERE mp.meter_class_code = ct.default_meter_class_code AND (mp.valid_to IS NULL OR mp.valid_to >= CURRENT_DATE)
+                        AND (mp.building_id = p_building OR mp.unit_id IN (SELECT u.id FROM units_immo u WHERE u.building_id = p_building)
+                             OR mp.plot_id IN (SELECT pb.plot_id FROM plot_buildings_immo pb WHERE pb.building_id = p_building))) THEN v_state := 'skip'; v_why := 'no_meter';
+            ELSIF v_key = 'persons' AND NOT EXISTS (SELECT 1 FROM units_immo u WHERE u.building_id = p_building AND (u.valid_to IS NULL OR u.valid_to >= CURRENT_DATE)
+                        AND immo_metric_value('persons', CURRENT_DATE, u.id) IS NOT NULL) THEN v_state := 'skip'; v_why := 'no_persons';
+            ELSE v_state := CASE WHEN v_cur IS NULL THEN 'new' ELSE 'change' END;
+            END IF;
+        END IF;
+        v_rules := v_rules || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('cost_type_code', ct.code, 'key', v_key, 'state', v_state, 'why', v_why, 'rule_id', v_cur, 'current_key', v_ck,
+            'current_name', CASE WHEN v_ck IS NULL THEN NULL WHEN v_ck = 'other' THEN (SELECT a.key_text FROM alloc_rules_immo a WHERE a.id = v_cur)
+                                 ELSE (SELECT k ->> 'name' FROM jsonb_array_elements(immo_p9g_alloc_keys()) k WHERE k ->> 'key' = v_ck) END)));
+    END LOOP;
+    RETURN jsonb_build_object('from', v_from, 'group_id', v_grp, 'sole', v_sole, 'rules', v_rules);
+END
+$$;
+
+-- Steckbrief als JSON für die Oberfläche (ohne Rechteprüfung)
+CREATE OR REPLACE FUNCTION immo_p9g_profile(p_building_id integer) RETURNS jsonb LANGUAGE sql STABLE AS $$
+    SELECT jsonb_build_object(
+        'building_id', p_building_id,
+        'description', bp.description, 'summary', bp.summary,
+        'facts', COALESCE(bp.facts, '[]'::jsonb),
+        'rules', COALESCE((SELECT jsonb_agg(r || jsonb_build_object(
+                                 'cost_name', COALESCE((SELECT ct.name FROM cost_types_immo ct WHERE ct.code = r ->> 'cost_type_code'), r ->> 'cost_type_code'),
+                                 'key_name', COALESCE((SELECT k ->> 'name' FROM jsonb_array_elements(immo_p9g_alloc_keys()) k WHERE k ->> 'key' = r ->> 'key'), r ->> 'key'))
+                                 || COALESCE((SELECT x - 'cost_type_code' - 'key' FROM jsonb_array_elements(pl.plan -> 'rules') x WHERE x ->> 'cost_type_code' = r ->> 'cost_type_code' AND x ->> 'key' = r ->> 'key' LIMIT 1), '{}'::jsonb))
+                             FROM jsonb_array_elements(COALESCE(bp.alloc_proposal, '[]'::jsonb)) r), '[]'::jsonb),
+        'apply', jsonb_build_object('from', pl.plan -> 'from',
+                                    'open', (SELECT count(*) FROM jsonb_array_elements(pl.plan -> 'rules') x WHERE x ->> 'state' IN ('new', 'change')),
+                                    'same', (SELECT count(*) FROM jsonb_array_elements(pl.plan -> 'rules') x WHERE x ->> 'state' = 'same'),
+                                    'skip', (SELECT count(*) FROM jsonb_array_elements(pl.plan -> 'rules') x WHERE x ->> 'state' = 'skip')),
+        'questions', COALESCE(bp.open_questions, '[]'::jsonb),
+        'analysed_at', bp.analysed_at,
+        'outdated', bp.analysed_at IS NOT NULL AND bp.analysed_hash IS DISTINCT FROM md5(COALESCE(bp.description, '')),
+        'job', (SELECT jsonb_build_object('id', j.id, 'status', j.status_code, 'message', j.message, 'error_code', j.error_code)
+                  FROM ai_jobs_immo j WHERE j.id = bp.ai_job_id))
+      FROM (SELECT immo_p9g_profile_plan(p_building_id) AS plan) pl LEFT JOIN building_profiles_immo bp ON bp.building_id = p_building_id
+$$;
+
+-- Steckbrief lesen {building_id}; dazu, ob die KI-Auswertung bereitsteht und was dafür fehlt
+CREATE OR REPLACE FUNCTION immo_api_visual_profile(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'building_id');
+    v_owner integer := immo_company_owner_id();
+    v_ai jsonb;
+    v_missing jsonb;
+    v_ext text;
+    v_key boolean;
+BEGIN
+    IF v_id IS NULL OR NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = v_id) THEN PERFORM immo_raise('not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.read', immo_entity_scope('building', v_id::bigint));
+    BEGIN
+        v_ai := immo_ai_consent_status(v_owner, 'context_analysis', NULL);
+    EXCEPTION WHEN OTHERS THEN
+        v_ai := jsonb_build_object('ok', false, 'missing', jsonb_build_array('provider'));
+    END;
+    v_missing := COALESCE(v_ai -> 'missing', '[]'::jsonb);
+    -- Schalter und Zugangsschlüssel des Programms (defaults_oserp, nur lesend): ohne sie bleibt jeder Auftrag in der Warteschlange liegen
+    IF to_regclass('defaults_oserp') IS NOT NULL THEN
+        EXECUTE 'SELECT (SELECT lower(btrim(d.value)) FROM defaults_oserp d WHERE d.key = ''ai_external_enabled''),
+                        EXISTS (SELECT 1 FROM defaults_oserp d WHERE d.key = ''anthropic_api_key'' AND btrim(COALESCE(d.value, '''')) <> '''')'
+           INTO v_ext, v_key;
+        IF v_ext IS NOT NULL AND v_ext NOT IN ('1', 'true', 't') THEN v_missing := v_missing || '["AI-EXTERNAL-DISABLED"]'::jsonb; END IF;
+        IF NOT COALESCE(v_key, false) THEN v_missing := v_missing || '["AI-NO-KEY"]'::jsonb; END IF;
+    END IF;
+    RETURN immo_ok(jsonb_build_object('profile', immo_p9g_profile(v_id), 'owner_id', v_owner,
+                                      'ai', jsonb_build_object('ok', jsonb_array_length(v_missing) = 0 AND COALESCE((v_ai ->> 'ok')::boolean, false), 'missing', v_missing)));
+END
+$$;
+
+-- Steckbrief speichern {building_id, description?, facts?: [{label, value}]}; von Hand geänderte Angaben gelten als eigene (source manual)
+CREATE OR REPLACE FUNCTION immo_api_visual_profile_save(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'building_id');
+    v_facts jsonb;
+BEGIN
+    IF v_id IS NULL OR NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = v_id) THEN PERFORM immo_raise('not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_id::bigint));
+    INSERT INTO building_profiles_immo (building_id) VALUES (v_id) ON CONFLICT (building_id) DO NOTHING;
+    IF jsonb_exists(p, 'description') THEN
+        UPDATE building_profiles_immo SET description = NULLIF(btrim(COALESCE(p ->> 'description', '')), '') WHERE building_id = v_id;
+    END IF;
+    IF jsonb_typeof(p -> 'facts') = 'array' THEN
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('label', btrim(q.f ->> 'label'), 'value', btrim(q.f ->> 'value'),
+                                                     'source', CASE WHEN o.old IS NOT NULL AND o.old ->> 'source' = 'ai' THEN 'ai' ELSE 'manual' END) ORDER BY q.i), '[]'::jsonb)
+          INTO v_facts
+          FROM jsonb_array_elements(p -> 'facts') WITH ORDINALITY q(f, i)
+          LEFT JOIN LATERAL (SELECT x AS old FROM building_profiles_immo bp, jsonb_array_elements(COALESCE(bp.facts, '[]'::jsonb)) x
+                              WHERE bp.building_id = v_id AND x ->> 'label' = btrim(q.f ->> 'label') AND x ->> 'value' = btrim(q.f ->> 'value') LIMIT 1) o ON true
+         WHERE NULLIF(btrim(COALESCE(q.f ->> 'label', '')), '') IS NOT NULL AND NULLIF(btrim(COALESCE(q.f ->> 'value', '')), '') IS NOT NULL;
+        UPDATE building_profiles_immo SET facts = v_facts WHERE building_id = v_id;
+    END IF;
+    RETURN immo_ok(jsonb_build_object('profile', immo_p9g_profile(v_id)));
+END
+$$;
+
+-- Beschreibung auswerten lassen {building_id}: reiht einen KI-Auftrag ein. Mitgegeben werden die Beschreibung, die Hausdaten (Wohnungen, Flächen, Zähler)
+-- und die Kataloge der Kostenarten und Verteilarten. Namen von Mietern werden nicht mitgegeben.
+CREATE OR REPLACE FUNCTION immo_api_visual_profile_analyse(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'building_id');
+    v_owner integer := immo_company_owner_id();
+    b buildings_immo%ROWTYPE;
+    v_desc text;
+    v_ctx jsonb;
+    v_res jsonb;
+BEGIN
+    SELECT * INTO b FROM buildings_immo WHERE id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_id::bigint));
+    PERFORM immo_api_check('ai.use', jsonb_build_object('owner_id', v_owner));
+    SELECT bp.description INTO v_desc FROM building_profiles_immo bp WHERE bp.building_id = v_id;
+    IF NULLIF(btrim(COALESCE(v_desc, '')), '') IS NULL THEN PERFORM immo_raise('param', 'Bitte zuerst das Haus beschreiben', jsonb_build_object('field', 'description')); END IF;
+    v_ctx := jsonb_build_object(
+        'description', left(v_desc, 8000),
+        'building', jsonb_build_object(
+            'name', immo_short_building(b.id), 'street', b.street, 'zipcode', b.zipcode, 'city', b.city, 'year_built', b.year_built, 'storeys', b.storeys,
+            'units', (SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', u ->> 'part', 'kind', u ->> 'unit_type_name', 'area_m2', u -> 'area', 'persons', u -> 'persons',
+                                                'let', (u ->> 'contract_id') IS NOT NULL, 'meters', (SELECT jsonb_agg(m ->> 'name') FROM jsonb_array_elements(COALESCE(u -> 'meters', '[]'::jsonb)) m)))), '[]'::jsonb)
+                        FROM jsonb_array_elements(immo_p9g_units(b.id, CURRENT_DATE, true)) u),
+            'house_meters', (SELECT COALESCE(jsonb_agg(m ->> 'name'), '[]'::jsonb) FROM jsonb_array_elements(immo_p9g_meters(b.id, NULL, CURRENT_DATE)) m)),
+        'cost_types', (SELECT jsonb_agg(jsonb_build_object('code', ct.code, 'name', ct.name) ORDER BY ct.sort, ct.code) FROM cost_types_immo ct WHERE COALESCE(ct.active, true)),
+        'allocation_keys', immo_p9g_alloc_keys());
+    v_res := immo_ai_enqueue('building_profile', ARRAY[]::integer[], jsonb_build_object('owner_id', v_owner, 'entity_type', 'building', 'entity_id', v_id, 'params', v_ctx), NULL);
+    INSERT INTO building_profiles_immo (building_id, ai_job_id) VALUES (v_id, (v_res ->> 'job_id')::bigint)
+    ON CONFLICT (building_id) DO UPDATE SET ai_job_id = EXCLUDED.ai_job_id;
+    RETURN immo_ok(jsonb_build_object('job_id', (v_res ->> 'job_id')::bigint, 'profile', immo_p9g_profile(v_id)));
+END
+$$;
+
+-- Ergebnis der Auswertung übernehmen {building_id}: solange der Auftrag läuft, nur der Stand; ist er fertig, kommen Kurzfassung, Angaben und Verteilvorschlag
+-- an das Haus. Von Hand eingetragene Angaben bleiben und gehen vor. Die Verteilregeln der Abrechnung werden nicht verändert.
+CREATE OR REPLACE FUNCTION immo_api_visual_profile_take(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id integer := immo_pj_int(p, 'building_id');
+    bp building_profiles_immo%ROWTYPE;
+    j ai_jobs_immo%ROWTYPE;
+    v_raw jsonb;
+    v_manual jsonb;
+    v_facts jsonb;
+    v_rules jsonb;
+BEGIN
+    SELECT * INTO bp FROM building_profiles_immo WHERE building_id = v_id;
+    IF NOT FOUND THEN PERFORM immo_raise('not_found', 'Für dieses Haus gibt es noch keine Beschreibung', jsonb_build_object('building_id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_id::bigint));
+    SELECT * INTO j FROM ai_jobs_immo WHERE id = bp.ai_job_id;
+    IF j.id IS NULL OR j.status_code <> 'done' THEN
+        RETURN immo_ok(jsonb_build_object('taken', false, 'profile', immo_p9g_profile(v_id)));
+    END IF;
+    SELECT e.raw_response INTO v_raw FROM ai_extractions_immo e WHERE e.job_id = j.id ORDER BY e.id DESC LIMIT 1;
+    IF v_raw IS NULL OR (bp.analysed_at IS NOT NULL AND bp.analysed_at >= j.finished_at) THEN
+        RETURN immo_ok(jsonb_build_object('taken', false, 'profile', immo_p9g_profile(v_id)));
+    END IF;
+    SELECT COALESCE(jsonb_agg(f), '[]'::jsonb) INTO v_manual FROM jsonb_array_elements(COALESCE(bp.facts, '[]'::jsonb)) f WHERE f ->> 'source' = 'manual';
+    SELECT v_manual || COALESCE(jsonb_agg(jsonb_build_object('label', btrim(f ->> 'label'), 'value', btrim(f ->> 'value'), 'source', 'ai')), '[]'::jsonb) INTO v_facts
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(v_raw -> 'facts') = 'array' THEN v_raw -> 'facts' ELSE '[]'::jsonb END) f
+     WHERE NULLIF(btrim(COALESCE(f ->> 'label', '')), '') IS NOT NULL AND NULLIF(btrim(COALESCE(f ->> 'value', '')), '') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_manual) m WHERE lower(m ->> 'label') = lower(btrim(f ->> 'label')));
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('cost_type_code', r ->> 'cost_type_code', 'key', r ->> 'key', 'text', r ->> 'text', 'reason', r ->> 'reason')), '[]'::jsonb) INTO v_rules
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(v_raw -> 'rules') = 'array' THEN v_raw -> 'rules' ELSE '[]'::jsonb END) r
+     WHERE EXISTS (SELECT 1 FROM cost_types_immo ct WHERE ct.code = r ->> 'cost_type_code');
+    UPDATE building_profiles_immo
+       SET summary = NULLIF(btrim(COALESCE(v_raw ->> 'text', '')), ''), facts = v_facts, alloc_proposal = v_rules,
+           open_questions = CASE WHEN jsonb_typeof(v_raw -> 'questions') = 'array' THEN v_raw -> 'questions' ELSE '[]'::jsonb END,
+           analysed_at = now(), analysed_hash = md5(COALESCE(description, ''))
+     WHERE building_id = v_id;
+    RETURN immo_ok(jsonb_build_object('taken', true, 'profile', immo_p9g_profile(v_id)));
+END
+$$;
+
+-- Verteilvorschlag übernehmen {building_id, cost_type_codes?: [..]}: setzt die Verteilregeln der Abrechnung nach dem Steckbrief, ab dem Tag nach der letzten
+-- abgeschlossenen Abrechnung. Eine Regel, die schon früher galt, endet am Vortag und bekommt eine Nachfolgerin; Ausschlüsse einzelner Wohnungen laufen weiter.
+-- Gehört das Haus allein zu seinem Abrechnungskreis, gilt die Regel für den Kreis, sonst nur für dieses Haus. Heizkostenanteile, Direktzuordnungen und
+-- Vermieterkosten werden nicht automatisch geändert (siehe immo_p9g_profile_plan).
+CREATE OR REPLACE FUNCTION immo_api_visual_profile_apply(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+    v_id     integer := immo_pj_int(p, 'building_id');
+    v_plan   jsonb;
+    v_from   date;
+    v_grp    integer;
+    v_sole   boolean;
+    x        jsonb;
+    ct       cost_types_immo%ROWTYPE;
+    old      alloc_rules_immo%ROWTYPE;
+    v_own    boolean;
+    v_key    text;
+    v_text   text;
+    v_note   text := 'Aus der Beschreibung des Hauses übernommen am ' || to_char(CURRENT_DATE, 'DD.MM.YYYY');
+    v_scopes jsonb;
+    v_rule   integer;
+    v_part   integer;
+    v_start  date;
+    v_n      integer := 0;
+BEGIN
+    IF v_id IS NULL OR NOT EXISTS (SELECT 1 FROM buildings_immo WHERE id = v_id) THEN PERFORM immo_raise('not_found', 'Haus nicht gefunden', jsonb_build_object('building_id', v_id)); END IF;
+    PERFORM immo_api_check('masterdata.write', immo_entity_scope('building', v_id::bigint));
+    PERFORM immo_api_check('meter.write', immo_entity_scope('building', v_id::bigint));
+    v_plan := immo_p9g_profile_plan(v_id);
+    v_from := (v_plan ->> 'from')::date;
+    v_grp := (v_plan ->> 'group_id')::integer;
+    v_sole := COALESCE((v_plan ->> 'sole')::boolean, false);
+    FOR x IN SELECT value FROM jsonb_array_elements(v_plan -> 'rules')
+              WHERE value ->> 'state' IN ('new', 'change')
+                AND (jsonb_typeof(p -> 'cost_type_codes') IS DISTINCT FROM 'array' OR jsonb_exists(p -> 'cost_type_codes', value ->> 'cost_type_code')) LOOP
+        SELECT * INTO ct FROM cost_types_immo WHERE code = x ->> 'cost_type_code';
+        v_key := x ->> 'key';
+        v_text := (SELECT k ->> 'name' FROM jsonb_array_elements(immo_p9g_alloc_keys()) k WHERE k ->> 'key' = v_key);
+        old := NULL;
+        SELECT * INTO old FROM alloc_rules_immo WHERE id = (x ->> 'rule_id')::integer;
+        v_own := old.id IS NOT NULL AND (old.building_id = v_id OR (old.billing_group_id = v_grp AND v_sole));
+        SELECT COALESCE(jsonb_agg(DISTINCT jsonb_build_object('unit_id', sc.unit_id, 'unit_type_code', sc.unit_type_code, 'usage_class_code', sc.usage_class_code, 'contract_id', sc.contract_id,
+                                                              'is_included', sc.is_included, 'factor', sc.factor, 'reason', sc.reason)), '[]'::jsonb) INTO v_scopes
+          FROM alloc_rule_part_scopes_immo sc JOIN alloc_rule_parts_immo pt ON pt.id = sc.part_id
+         WHERE pt.rule_id = old.id AND (sc.valid_to IS NULL OR sc.valid_to >= v_from);
+        IF v_own AND old.valid_from >= v_from THEN
+            -- die Regel beginnt erst im offenen Zeitraum: an Ort und Stelle umstellen
+            DELETE FROM alloc_rule_parts_immo WHERE rule_id = old.id;
+            UPDATE alloc_rules_immo SET key_text = v_text, note = v_note WHERE id = old.id;
+            v_rule := old.id;
+            v_start := old.valid_from;
+        ELSE
+            IF v_own THEN UPDATE alloc_rules_immo SET valid_to = v_from - 1 WHERE id = old.id; END IF;
+            INSERT INTO alloc_rules_immo (billing_group_id, building_id, cost_type_code, name, calc_profile_code, time_basis_code, vacancy_mode_code, cost_principle_code, rounding_scale, key_text, valid_from, valid_to, note)
+            VALUES (CASE WHEN v_sole THEN v_grp END, CASE WHEN NOT v_sole THEN v_id END, ct.code, COALESCE(old.name, ct.name), 'legal', COALESCE(old.time_basis_code, ct.default_time_basis_code, 'days'),
+                    COALESCE(old.vacancy_mode_code, 'landlord_bears'), old.cost_principle_code, COALESCE(old.rounding_scale, 2), v_text, v_from, CASE WHEN v_own THEN old.valid_to END, v_note)
+            RETURNING id INTO v_rule;
+            v_start := v_from;
+        END IF;
+        INSERT INTO alloc_rule_parts_immo (rule_id, sort, part_role_code, share_kind_code, key_type_code, metric_type_code, meter_class_code, tenancy_split_code, time_weighted)
+        VALUES (v_rule, 10, 'general', 'remainder', CASE v_key WHEN 'units' THEN 'equal' WHEN 'consumption' THEN 'consumption' ELSE 'metric' END,
+                CASE v_key WHEN 'area' THEN 'billing_area' WHEN 'persons' THEN 'persons' END, CASE WHEN v_key = 'consumption' THEN ct.default_meter_class_code END, 'by_days', false)
+        RETURNING id INTO v_part;
+        IF old.id IS NOT NULL THEN
+            INSERT INTO alloc_rule_part_scopes_immo (part_id, unit_id, unit_type_code, usage_class_code, contract_id, is_included, factor, reason, valid_from)
+            SELECT v_part, (sc ->> 'unit_id')::integer, sc ->> 'unit_type_code', sc ->> 'usage_class_code', (sc ->> 'contract_id')::integer, (sc ->> 'is_included')::boolean, (sc ->> 'factor')::numeric, sc ->> 'reason', v_start
+              FROM jsonb_array_elements(v_scopes) sc;
+        ELSE
+            -- neue Regel: nicht umlagefähig für eine Nutzungsklasse laut Kostenartenkatalog
+            INSERT INTO alloc_rule_part_scopes_immo (part_id, usage_class_code, is_included, factor, reason, valid_from)
+            SELECT v_part, c.cls, false, 0, 'Nicht umlagefähig laut Kostenartenkatalog (' || COALESCE(ct.legal_ref, 'BetrKV') || ')', v_start
+              FROM (VALUES ('residential', ct.allocable_residential), ('commercial', ct.allocable_commercial)) c(cls, ok)
+             WHERE NOT COALESCE(c.ok, true)
+               AND EXISTS (SELECT 1 FROM units_immo u JOIN unit_types_immo ut ON ut.code = u.unit_type_code WHERE u.building_id = v_id AND u.valid_to IS NULL AND ut.usage_class_code = c.cls);
+        END IF;
+        v_n := v_n + 1;
+    END LOOP;
+    RETURN immo_ok(jsonb_build_object('applied', v_n, 'from', v_from, 'profile', immo_p9g_profile(v_id)));
+END
+$$;
+
+COMMENT ON FUNCTION immo_p9g_alloc_keys() IS 'Verteilarten der Nebenkosten in Alltagssprache (für den Steckbrief eines Hauses)';
+COMMENT ON FUNCTION immo_p9g_profile(integer) IS 'Steckbrief eines Hauses als JSON: Beschreibung, Kurzfassung, Angaben, Verteilvorschlag, Rückfragen, Stand der Auswertung';
+COMMENT ON FUNCTION immo_api_visual_profile(jsonb) IS 'Immo-API (getImmoVisualProfile): Steckbrief eines Hauses und ob die KI-Auswertung bereitsteht {building_id}';
+COMMENT ON FUNCTION immo_api_visual_profile_save(jsonb) IS 'Immo-API (saveImmoVisualProfile): Beschreibung und Angaben eines Hauses speichern {building_id, description?, facts?}';
+COMMENT ON FUNCTION immo_api_visual_profile_analyse(jsonb) IS 'Immo-API (analyseImmoVisualProfile): Beschreibung eines Hauses per KI auswerten lassen (ohne Mieternamen) {building_id}';
+COMMENT ON FUNCTION immo_api_visual_profile_take(jsonb) IS 'Immo-API (takeImmoVisualProfile): Ergebnis der Auswertung an das Haus übernehmen; ändert keine Verteilregeln (das macht applyImmoVisualProfile) {building_id}';
+COMMENT ON FUNCTION immo_p9g_rule_key(integer) IS 'Verteilart einer bestehenden Verteilregel in Alltagssprache (area, persons, units, consumption, heating_70_30, heating_50_50, direct, other)';
+COMMENT ON FUNCTION immo_p9g_rule_current(integer, integer, text, date) IS 'Verteilregel, die für ein Haus und eine Kostenart ab einem Tag gilt (Haus vor Abrechnungskreis vor Grundstück)';
+COMMENT ON FUNCTION immo_p9g_profile_plan(integer) IS 'Vergleich des Verteilvorschlags im Steckbrief mit den Verteilregeln der Abrechnung: je Kostenart gleich, neu, ändern oder nicht automatisch übernehmbar';
+COMMENT ON FUNCTION immo_api_visual_profile_apply(jsonb) IS 'Immo-API (applyImmoVisualProfile): Verteilvorschlag des Steckbriefs als Verteilregeln der Abrechnung übernehmen, ab dem Tag nach der letzten abgeschlossenen Abrechnung {building_id, cost_type_codes?}';
 
 -- ============================================================================
 -- TEIL 5: STAMMDATEN (Kataloge und Rechtsdaten, in DO-Blöcken gebündelt)
@@ -65716,7 +66815,7 @@ INSERT INTO entity_types_immo (code, name, sort, is_system, table_name, pk_colum
     ('viewing', 'Besichtigung', 680, true, 'viewings_immo', 'id', NULL, 'listing', true, true, true, true, true),
     ('ap_invoice', 'Eingangsrechnung (ERP)', 600, true, 'ap', 'id', 'invnumber', NULL, true, true, true, false, true),
     ('bank_transaction', 'Bankumsatz (ERP)', 610, true, 'bank_transactions', 'id', NULL, NULL, true, true, true, false, false),
-    ('clarification', 'Klärungspunkt', 620, true, 'clarifications_immo', 'id', NULL, NULL, true, true, true, true, true),
+    ('clarification', 'Offene Frage', 620, true, 'clarifications_immo', 'id', NULL, NULL, true, true, true, true, true),
     ('generated_document', 'Erzeugtes Dokument', 630, true, 'generated_documents_immo', 'id', NULL, NULL, false, true, false, true, false),
     ('letter_template', 'Vorlage', 640, true, 'letter_templates_immo', 'id', 'name', NULL, true, true, false, false, true),
     ('wizard_session', 'Assistentensitzung', 600, true, 'setup_drafts_immo', 'id', 'title', NULL, true, true, false, false, true),
@@ -66421,7 +67520,7 @@ ON CONFLICT (code) DO NOTHING;
 END
 $immo_seed$;
 
--- document_types_immo (70), media_immo (12), measure_modes_immo (4), meter_classes_immo (16), register_types_immo (20), estimate_methods_immo (6), negative_policies_immo (3), supply_parties_immo (4), meter_point_kinds_immo (2), billing_modes_immo (3), heating_roles_immo (10), tax35a_types_immo (2), alloc_key_types_immo (6), time_bases_immo (3), cost_types_immo (53), asset_groups_immo (12), asset_types_immo (33), rent_models_immo (8), index_threshold_kinds_immo (3), index_effective_rules_immo (5), declaration_forms_immo (4), increase_kinds_immo (9), increase_statuses_immo (14), justification_means_immo (11), limit_reasons_immo (9)
+-- document_types_immo (70), media_immo (12), measure_modes_immo (4), meter_classes_immo (16), register_types_immo (20), estimate_methods_immo (6), negative_policies_immo (3), supply_parties_immo (4), meter_point_kinds_immo (2), billing_modes_immo (3), heating_roles_immo (10), tax35a_types_immo (2), alloc_key_types_immo (6), time_bases_immo (3), cost_types_immo (53), asset_groups_immo (13), asset_types_immo (38), rent_models_immo (8), index_threshold_kinds_immo (3), index_effective_rules_immo (5), declaration_forms_immo (4), increase_kinds_immo (9), increase_statuses_immo (14), justification_means_immo (11), limit_reasons_immo (9)
 DO $immo_seed$
 BEGIN
 INSERT INTO document_types_immo (code, name, sort, is_system, category_code, ai_allowed, contains_personal_data, retention_years, retention_anchor_code, retention_basis, extraction_assistant, classification_hint, can_be_structured, creates_entity_type, default_deadline_type_code, default_link_role_code, default_visibility_code, apply_function, source, verified_on, note, needs_extra_confirmation) VALUES
@@ -66511,10 +67610,10 @@ INSERT INTO media_immo (code, name, sort, is_system, quantity_kind_code, default
     ('waste', 'Müll (Leerungen, Schleusungen)', 120, true, 'count', 'piece', NULL, false, false, false, false, false)
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO measure_modes_immo (code, name, sort, is_system, uses_differences, needs_device, description) VALUES
-    ('cumulative', 'Zählwerk (Verbrauch als Differenz der Stände)', 10, true, true, true, 'Stand steigt, Verbrauch = Stand am Ende minus Stand am Anfang; Überlauf und Tausch werden aufgelöst'),
-    ('increment', 'Ereigniszähler (Ablesung ist der Verbrauch)', 20, true, false, true, 'Ablesung gilt für period_from bis reading_date, z. B. Leerungen oder Schleusungen'),
-    ('stock', 'Bestandsmessung (Tank, Lager)', 30, true, false, false, 'Verbrauch = Anfangsbestand plus Lieferungen minus Endbestand; Lieferungen in fuel_deliveries_immo'),
-    ('manual_total', 'Summenwert je Zeitraum (Fremdabrechnung, Messdienst)', 40, true, false, false, 'Verbrauch je Zeitraum direkt erfasst, z. B. Ergebnis eines Messdienstes oder Gesamtverbrauch laut Rechnung')
+    ('cumulative', 'Zählerstand (Verbrauch = neuer Stand minus alter Stand)', 10, true, true, true, 'Stand steigt, Verbrauch = Stand am Ende minus Stand am Anfang; Überlauf und Tausch werden aufgelöst'),
+    ('increment', 'Verbrauch direkt (die Ablesung ist der Verbrauch)', 20, true, false, true, 'Ablesung gilt für period_from bis reading_date, z. B. Leerungen oder Schleusungen'),
+    ('stock', 'Füllstand (Tank, Lager)', 30, true, false, false, 'Verbrauch = Anfangsbestand plus Lieferungen minus Endbestand; Lieferungen in fuel_deliveries_immo'),
+    ('manual_total', 'Summe je Zeitraum (fremde Abrechnung, Messdienst)', 40, true, false, false, 'Verbrauch je Zeitraum direkt erfasst, z. B. Ergebnis eines Messdienstes oder Gesamtverbrauch laut Rechnung')
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO meter_classes_immo (code, name, sort, is_system, medium_code, is_heating_related) VALUES
     ('electricity_main', 'Strom Hauptzähler', 10, true, 'electricity', false),
@@ -66680,7 +67779,8 @@ INSERT INTO asset_groups_immo (code, name, sort, active, is_system) VALUES
     ('outdoors', 'Außenanlagen', 90, true, true),
     ('communication', 'Antenne, Sat-Anlage, Klingel und Kommunikation', 100, true, true),
     ('building_shell', 'Gebäudehülle', 110, true, true),
-    ('other', 'Sonstiges', 120, true, true)
+    ('other', 'Sonstiges', 120, true, true),
+    ('waste', 'Müll und Entsorgung', 95, true, true)
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO asset_types_immo (code, name, sort, active, is_system, group_code, default_lifetime_years, power_unit_code, capacity_unit_code, is_energy_producer, is_energy_consumer, hint) VALUES
     ('gas_boiler', 'Gas-Heizkessel oder Gastherme', 10, true, true, 'heating', 20, 'kw', NULL, false, true, NULL),
@@ -66715,7 +67815,12 @@ INSERT INTO asset_types_immo (code, name, sort, active, is_system, group_code, d
     ('sat_system', 'Satellitenanlage oder Gemeinschaftsantenne', 300, true, true, 'communication', 15, NULL, NULL, false, true, NULL),
     ('tree_stock', 'Baumbestand', 310, true, true, 'outdoors', 50, NULL, NULL, false, false, 'Verkehrssicherung'),
     ('playground', 'Spielplatz', 320, true, true, 'outdoors', 20, NULL, NULL, false, false, NULL),
-    ('other', 'Sonstige Anlage', 330, true, true, 'other', NULL, NULL, NULL, false, false, NULL)
+    ('other', 'Sonstige Anlage', 330, true, true, 'other', NULL, NULL, NULL, false, false, NULL),
+    ('bin_residual', 'Restmülltonne', 910, true, true, 'waste', NULL, NULL, 'l', false, false, NULL),
+    ('bin_paper', 'Papiertonne', 920, true, true, 'waste', NULL, NULL, 'l', false, false, NULL),
+    ('bin_bio', 'Biotonne', 930, true, true, 'waste', NULL, NULL, 'l', false, false, NULL),
+    ('bin_recycling', 'Gelbe Tonne', 940, true, true, 'waste', NULL, NULL, 'l', false, false, NULL),
+    ('bin_glass', 'Glastonne', 950, true, true, 'waste', NULL, NULL, 'l', false, false, NULL)
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO rent_models_immo (code, name, sort, is_system, usage_class_code, legal_basis, allows_sec_558, is_automatic, needs_declaration, has_schedule, has_index_clause) VALUES
     ('free', 'Freie Miete (Anpassung an die ortsübliche Vergleichsmiete)', 10, true, 'residential', '§§ 558 bis 558e BGB', true, false, true, false, false),
@@ -66799,7 +67904,7 @@ ON CONFLICT (code) DO NOTHING;
 END
 $immo_seed$;
 
--- comparative_rent_sources_immo (9), rent_bases_immo (4), modernization_types_immo (10), modernization_procedures_immo (3), hardship_statuses_immo (6), deposit_kinds_immo (6), deposit_statuses_immo (9), index_series_immo (1), ai_job_kinds_immo (9), extraction_statuses_immo (7), form_definitions_immo (6), ai_job_statuses_immo (7), ai_providers_immo (2), ai_consent_scopes_immo (4), ai_consent_texts_immo (4), energy_certificate_kinds_immo (2), energy_certificate_reasons_immo (5), energy_certificate_scopes_immo (4), energy_sources_immo (14), hot_water_kinds_immo (5), legal_statuses_immo (4), energy_scales_immo (2), ventilation_kinds_immo (5), fixed_split_modes_immo (5), cost_principles_immo (3)
+-- comparative_rent_sources_immo (9), rent_bases_immo (4), modernization_types_immo (10), modernization_procedures_immo (3), hardship_statuses_immo (6), deposit_kinds_immo (6), deposit_statuses_immo (9), index_series_immo (1), ai_job_kinds_immo (10), extraction_statuses_immo (7), form_definitions_immo (6), ai_job_statuses_immo (7), ai_providers_immo (2), ai_consent_scopes_immo (4), ai_consent_texts_immo (4), energy_certificate_kinds_immo (2), energy_certificate_reasons_immo (5), energy_certificate_scopes_immo (4), energy_sources_immo (14), hot_water_kinds_immo (5), legal_statuses_immo (4), energy_scales_immo (2), ventilation_kinds_immo (5), fixed_split_modes_immo (5), cost_principles_immo (3)
 DO $immo_seed$
 BEGIN
 INSERT INTO comparative_rent_sources_immo (code, name, sort, is_system, legal_basis, is_legal_means, is_orientation_only, justification_means_code) VALUES
@@ -66875,7 +67980,8 @@ INSERT INTO ai_job_kinds_immo (code, name, sort, is_system, default_assistant, u
     ('advice', 'Empfehlungen analysieren', 60, true, 'immo_advice', false, true),
     ('letter_draft', 'Schreiben entwerfen', 70, true, 'immo_advice', false, false),
     ('summarize', 'Dokument zusammenfassen', 80, true, 'immo_advice', true, true),
-    ('transcribe', 'Text erkennen (Scan)', 90, true, 'immo_extract', true, true)
+    ('transcribe', 'Text erkennen (Scan)', 90, true, 'immo_extract', true, true),
+    ('building_profile', 'Haus-Steckbrief aus Beschreibung', 100, true, 'immo_advice', false, true)
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO extraction_statuses_immo (code, name, sort, is_system, is_final) VALUES
     ('proposed', 'Vorschlag, Prüfung offen', 10, true, false),
@@ -66986,9 +68092,9 @@ INSERT INTO fixed_split_modes_immo (code, name, sort, is_system) VALUES
     ('landlord', 'Beim Vermieter', 50, true)
 ON CONFLICT (code) DO NOTHING;
 INSERT INTO cost_principles_immo (code, name, sort, is_system) VALUES
-    ('accrual_by_period', 'Leistungsprinzip: Rechnung zeitanteilig dem Zeitraum zugeordnet', 10, true),
-    ('cash_basis', 'Abflussprinzip: nach Zahlung im Zeitraum', 20, true),
-    ('consumption', 'Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand', 30, true)
+    ('accrual_by_period', 'Nach Leistung: zählt anteilig in dem Jahr, für das geliefert oder gearbeitet wurde', 10, true),
+    ('cash_basis', 'Nach Zahlung: zählt in dem Jahr, in dem bezahlt wurde', 20, true),
+    ('consumption', 'Nach Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand', 30, true)
 ON CONFLICT (code) DO NOTHING;
 END
 $immo_seed$;
@@ -67022,7 +68128,7 @@ INSERT INTO settlement_statuses_immo (code, name, sort, is_system, is_locked, is
     ('draft', 'Entwurf', 10, true, false, false, true, true),
     ('calculated', 'Berechnet', 20, true, false, false, true, true),
     ('confirmed', 'Prüfung bestätigt', 30, true, false, false, true, true),
-    ('final', 'Finalisiert', 40, true, true, true, false, true),
+    ('final', 'Fertiggestellt', 40, true, true, true, false, true),
     ('sent', 'Versendet', 50, true, true, true, false, true),
     ('delivered', 'Zugegangen', 60, true, true, true, false, true),
     ('superseded', 'Ersetzt durch spätere Fassung', 70, true, true, true, false, false),
@@ -71147,7 +72253,7 @@ ON CONFLICT (code) DO NOTHING;
 END
 $immo_seed$;
 
--- erasure_statuses_immo (7), audit_actions_immo (25), wizard_modes_immo (2), legal_params_immo (170), setting_definitions_immo (61), role_permissions_immo (200), retention_rules_immo (12), audit_tables_immo (125), number_ranges_immo (9), import_mappings_immo (4), setup_templates_immo (5), legal_notices_immo (7), api_functions_immo (374), process_areas_immo (19), process_trigger_kinds_immo (10), process_statuses_immo (7), process_step_kinds_immo (14), process_step_statuses_immo (9), process_results_immo (9), process_link_roles_immo (5), process_scope_kinds_immo (8), process_templates_immo (40), process_template_scopes_immo (2), process_template_triggers_immo (49), deadline_units_immo (6)
+-- erasure_statuses_immo (7), audit_actions_immo (25), wizard_modes_immo (2), legal_params_immo (170), setting_definitions_immo (61), role_permissions_immo (200), retention_rules_immo (12), audit_tables_immo (125), number_ranges_immo (9), import_mappings_immo (4), setup_templates_immo (5), legal_notices_immo (7), api_functions_immo (390), process_areas_immo (19), process_trigger_kinds_immo (10), process_statuses_immo (7), process_step_kinds_immo (14), process_step_statuses_immo (9), process_results_immo (9), process_link_roles_immo (5), process_scope_kinds_immo (8), process_templates_immo (40), process_template_scopes_immo (2), process_template_triggers_immo (49), deadline_units_immo (6)
 DO $immo_seed$
 BEGIN
 INSERT INTO erasure_statuses_immo (code, name, sort, active, is_system, is_final) VALUES
@@ -72125,6 +73231,22 @@ INSERT INTO api_functions_immo (function_name, name, min_role_code, writes, sort
     ('immo_api_visual_building', 'getImmoVisualBuilding', 'readonly', false, 9702, true, true, 'Bildansicht: Haus im Schnitt mit Einheiten, Mietern, Zählern und Prüfliste'),
     ('immo_api_visual_tenant', 'getImmoVisualTenant', 'readonly', false, 9703, true, true, 'Bildansicht: Mietverhältnis auf einen Blick'),
     ('immo_api_visual_units_save', 'saveImmoVisualUnits', 'manager', true, 9704, true, true, 'Haus-Assistent: Etage und Lage der Einheiten speichern'),
+    ('immo_api_visual_unit', 'getImmoVisualUnit', 'readonly', false, 9705, true, true, 'Bildansicht: Einheit mit Bewohnern, Zählern, Mülltonnen und Schlüsseln'),
+    ('immo_api_visual_bin_save', 'saveImmoVisualBin', 'manager', true, 9706, true, true, 'Bildansicht: Mülltonne anlegen oder ändern'),
+    ('immo_api_visual_bin_remove', 'removeImmoVisualBin', 'manager', true, 9707, true, true, 'Bildansicht: Mülltonne abmelden'),
+    ('immo_api_company_owner_ensure', 'ensureImmoCompanyOwner', 'manager', true, 9708, true, true, 'Vermieter-Datensatz der Firma sicherstellen'),
+    ('immo_api_visual_person', 'getImmoVisualPerson', 'readonly', false, 9709, true, true, 'Bildansicht: Person mit Name, Telefon, E-Mail und Wohnungen'),
+    ('immo_api_visual_person_save', 'saveImmoVisualPerson', 'manager', true, 9710, true, true, 'Bildansicht: Person speichern oder Namenswechsel eintragen'),
+    ('immo_api_visual_tenant_add', 'addImmoVisualTenant', 'manager', true, 9711, true, true, 'Bildansicht: weitere Person zieht in ein Mietverhältnis ein'),
+    ('immo_api_visual_tenant_leave', 'leaveImmoVisualTenant', 'manager', true, 9712, true, true, 'Bildansicht: Person scheidet aus dem Mietverhältnis aus (Auszug, Todesfall)'),
+    ('immo_api_visual_tenant_split', 'splitImmoVisualTenant', 'manager', true, 9713, true, true, 'Bildansicht: Doppelnamen in einzelne Personen aufteilen'),
+    ('immo_api_visual_residents', 'getImmoVisualResidents', 'readonly', false, 9714, true, true, 'Bildansicht: Bewohner eines Vertrags einzeln'),
+    ('immo_api_visual_profile', 'getImmoVisualProfile', 'readonly', false, 9715, true, true, 'Bildansicht: Steckbrief eines Hauses (Beschreibung, Angaben, Verteilvorschlag)'),
+    ('immo_api_visual_profile_save', 'saveImmoVisualProfile', 'manager', true, 9716, true, true, 'Bildansicht: Beschreibung und Angaben eines Hauses speichern'),
+    ('immo_api_visual_profile_analyse', 'analyseImmoVisualProfile', 'manager', true, 9717, true, true, 'Bildansicht: Beschreibung eines Hauses per KI auswerten lassen'),
+    ('immo_api_visual_profile_take', 'takeImmoVisualProfile', 'manager', true, 9718, true, true, 'Bildansicht: Ergebnis der KI-Auswertung an das Haus übernehmen'),
+    ('immo_api_visual_profile_apply', 'applyImmoVisualProfile', 'manager', true, 9719, true, true, 'Bildansicht: Verteilvorschlag des Steckbriefs als Verteilregeln der Abrechnung übernehmen'),
+    ('immo_api_visual_next', 'getImmoVisualNext', 'readonly', false, 9730, true, true, 'Heute: was als Nächstes zu tun ist, nach Dringlichkeit geordnet'),
     ('immo_api_calculate_settlement', 'Abrechnung berechnen', 'clerk', true, 7200, true, true, 'Berechnet die Abrechnung neu über das Abrechnungsgerüst (idempotent)'),
     ('immo_api_get_supply_contracts', 'getSupplyContracts', 'readonly', false, 1050, true, true, NULL),
     ('immo_api_get_supply_contract', 'getSupplyContract', 'readonly', false, 1051, true, true, NULL),
@@ -73529,3 +74651,45 @@ BEGIN
     IF to_regprocedure('immo_attach_audit_all()') IS NOT NULL THEN PERFORM immo_attach_audit_all(); END IF;
 END
 $$;
+
+-- Klärungspunkte aus der Einrichtung trugen den alten Einheitennamen in Anführungszeichen ("1. OG Links").
+-- Einmalig auf den sprechenden Kurznamen umschreiben; danach passt kein Muster mehr, der Block ändert dann nichts.
+DO $$
+BEGIN
+    IF to_regprocedure('immo_short_unit(integer)') IS NULL THEN RETURN; END IF;
+    UPDATE clarifications_immo c
+       SET question = CASE
+               WHEN c.question = 'Mieterstand der Einheit "' || u.name || '" ungeklärt (vermietet, leer, Eigennutzung?)'
+                   THEN 'Ist ' || immo_short_unit(u.id) || ' vermietet, leer oder selbst genutzt?'
+               WHEN c.question = 'Für die Einheit "' || u.name || '" fehlt jede Flächenangabe (Wohn-, Nutz- oder Abrechnungsfläche)'
+                   THEN 'Für ' || immo_short_unit(u.id) || ' fehlt die Fläche (Wohn-, Nutz- oder Abrechnungsfläche)'
+               WHEN c.question = 'Umsatzsteuer-Option für die Gewerbeeinheit "' || u.name || '" ungeklärt'
+                   THEN 'Wird ' || immo_short_unit(u.id) || ' mit Umsatzsteuer vermietet?'
+               ELSE replace(c.question, '"' || u.name || '"', immo_short_unit(u.id)) END
+      FROM units_immo u
+     WHERE c.entity_type = 'unit' AND c.entity_id = u.id AND NULLIF(u.name, '') IS NOT NULL
+       AND c.question LIKE '%"' || replace(replace(u.name, '%', '\%'), '_', '\_') || '"%' AND immo_short_unit(u.id) IS NOT NULL;
+END
+$$;
+
+-- Offene (noch nicht festgeschriebene) Abrechnungen zeigen die Wohnung mit dem sprechenden Kurznamen; festgeschriebene bleiben unverändert.
+DO $$
+BEGIN
+    IF to_regprocedure('immo_short_unit(integer)') IS NULL THEN RETURN; END IF;
+    UPDATE settlement_tenants_immo t SET unit_label = immo_short_unit(t.unit_id)
+      FROM settlements_immo s
+     WHERE s.id = t.settlement_id AND s.status_code IN ('draft', 'calculated') AND t.unit_id IS NOT NULL
+       AND immo_short_unit(t.unit_id) IS NOT NULL AND t.unit_label IS DISTINCT FROM immo_short_unit(t.unit_id);
+END
+$$;
+
+-- Katalognamen in Alltagssprache: nur Zeilen, die noch den alten Standardtext tragen (eigene Umbenennungen der Firma bleiben).
+UPDATE settlement_statuses_immo SET name = 'Fertiggestellt' WHERE code = 'final' AND name = 'Finalisiert';
+UPDATE cost_principles_immo SET name = 'Nach Leistung: zählt anteilig in dem Jahr, für das geliefert oder gearbeitet wurde' WHERE code = 'accrual_by_period' AND name = 'Leistungsprinzip: Rechnung zeitanteilig dem Zeitraum zugeordnet';
+UPDATE cost_principles_immo SET name = 'Nach Zahlung: zählt in dem Jahr, in dem bezahlt wurde' WHERE code = 'cash_basis' AND name = 'Abflussprinzip: nach Zahlung im Zeitraum';
+UPDATE cost_principles_immo SET name = 'Nach Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand' WHERE code = 'consumption' AND name = 'Verbrauch: Anfangsbestand plus Zukäufe minus Endbestand';
+UPDATE measure_modes_immo SET name = 'Zählerstand (Verbrauch = neuer Stand minus alter Stand)' WHERE code = 'cumulative' AND name = 'Zählwerk (Verbrauch als Differenz der Stände)';
+UPDATE measure_modes_immo SET name = 'Verbrauch direkt (die Ablesung ist der Verbrauch)' WHERE code = 'increment' AND name = 'Ereigniszähler (Ablesung ist der Verbrauch)';
+UPDATE measure_modes_immo SET name = 'Füllstand (Tank, Lager)' WHERE code = 'stock' AND name = 'Bestandsmessung (Tank, Lager)';
+UPDATE measure_modes_immo SET name = 'Summe je Zeitraum (fremde Abrechnung, Messdienst)' WHERE code = 'manual_total' AND name = 'Summenwert je Zeitraum (Fremdabrechnung, Messdienst)';
+UPDATE entity_types_immo SET name = 'Offene Frage' WHERE code = 'clarification' AND name = 'Klärungspunkt';

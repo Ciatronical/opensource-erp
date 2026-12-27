@@ -400,6 +400,10 @@
     "CarScanView": {
         "title": "Fahrzeug vom Scan anlegen",
         "anprPlateHint": "Erkanntes Kennzeichen {plate} – wird übernommen, wenn der Scan kein Kennzeichen enthält.",
+        "contactHint": {
+            "email": "Scan aus einer E-Mail von {email} – die Adresse wird beim Halter eingetragen, wenn dort noch keine steht.",
+            "whatsapp": "Scan aus WhatsApp von {phone} – die Nummer wird beim Halter eingetragen; steht dort schon eine andere, kommt sie als weitere Nummer dazu."
+        },
         "scanList": {
             "title": "Letzte Fahrzeugschein-Scans",
             "loading": "Scans werden geladen...",

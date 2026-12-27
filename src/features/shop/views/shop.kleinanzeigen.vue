@@ -21,6 +21,17 @@
             :subtitle="untertitel"
             :back-to="{ name: 'shop-overview' }"
         >
+            <!-- Name des Kanals führt zu seinen Einstellungen -->
+            <template v-if="board && darfKanaele" #subtitle>
+                <router-link
+                    :to="{ name: 'shop-channels', query: { channel: kanalId } }"
+                    :title="t('ShopView.channelConfig.settings', { name: board.channel.name || t('ShopView.kleinanzeigen.title') })"
+                    class="kanal-link"
+                >
+                    {{ untertitel }}
+                    <v-icon size="x-small" icon="mdi-cog-outline" />
+                </router-link>
+            </template>
             <v-chip v-if="board && !board.channel.active" size="small" color="warning" variant="flat">
                 {{ t('ShopView.kleinanzeigen.channelOff') }}
             </v-chip>
@@ -680,6 +691,8 @@ onMounted(laden)
 </script>
 
 <style scoped>
+.kanal-link { color: inherit; text-decoration: none; }
+.kanal-link:hover, .kanal-link:focus-visible { text-decoration: underline; }
 .anzeige-karte { cursor: pointer; }
 .anzeige-karte--todo { border-color: rgb(var(--v-theme-warning)); }
 .nachricht { white-space: pre-wrap; max-height: 9em; overflow: hidden; }

@@ -13,6 +13,7 @@
         "description": "Beskrivning",
         "qty": "Antal",
         "price": "Pris",
+        "discount": "Rabatt",
         "total": "Totalt",
         "grossTotal": "Totalbelopp",
         "allDay": "Heldag",

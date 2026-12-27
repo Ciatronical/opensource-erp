@@ -19,7 +19,7 @@
                 <tariff-ampel v-if="check" :ampel="check.ampel" />
                 <v-chip v-if="contract.valid_to" size="small" variant="tonal" color="warning">{{ t('immo.tariff.detail.ends', { date: formatDate(contract.valid_to) }) }}</v-chip>
                 <template #actions>
-                    <v-btn v-if="check" class="tf-labelled" color="primary" variant="flat" size="small" prepend-icon="mdi-scale-balance" data-test="to-compare" @click="tab = 'compare'">{{ t('immo.tariff.detail.compare_now') }}</v-btn>
+                    <v-btn v-if="check" class="tf-labelled" color="primary" variant="flat" prepend-icon="mdi-scale-balance" data-test="to-compare" @click="tab = 'compare'">{{ t('immo.tariff.detail.compare_now') }}</v-btn>
                     <v-btn v-if="store.can('contract.write')" class="tf-labelled" variant="tonal" size="small" prepend-icon="mdi-pencil-outline" data-test="edit-contract" @click="edit_open = true">{{ t('immo.edit') }}</v-btn>
                 </template>
             </page-header>
@@ -67,7 +67,7 @@
                 <v-window-item value="prices">
                     <section-card :title="t('immo.tariff.detail.prices')" icon="mdi-cash-multiple">
                         <template #actions>
-                            <v-btn v-if="store.can('contract.write')" class="tf-labelled" size="small" color="primary" variant="flat" prepend-icon="mdi-plus" data-test="new-price" @click="open_price(null)">{{ t('immo.tariff.detail.new_price') }}</v-btn>
+                            <v-btn v-if="store.can('contract.write')" class="tf-labelled" color="primary" variant="flat" prepend-icon="mdi-plus" data-test="new-price" @click="open_price(null)">{{ t('immo.tariff.detail.new_price') }}</v-btn>
                         </template>
                         <p class="tf-muted">{{ t('immo.tariff.detail.prices_help') }}</p>
                         <div v-if="!prices.length" class="tf-empty"><v-icon icon="mdi-cash-remove" size="large" /><p>{{ t('immo.tariff.detail.no_prices') }}</p></div>

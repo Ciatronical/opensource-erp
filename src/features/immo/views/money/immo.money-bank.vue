@@ -11,7 +11,7 @@
         <page-header :title="t('immo.money.bank.title')" :subtitle="t('immo.money.bank.subtitle')">
             <template #actions>
                 <v-btn variant="tonal" size="small" prepend-icon="mdi-refresh" :loading="loading" @click="load(true)">{{ t('immo.money.bank.refresh') }}</v-btn>
-                <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-check-all" :disabled="!safe_count || !store.can('payment.book')" @click="openBatch">
+                <v-btn color="primary" variant="flat" prepend-icon="mdi-check-all" :disabled="!safe_count || !store.can('payment.book')" @click="openBatch">
                     {{ t('immo.money.bank.book_safe', { n: safe_count }) }}
                 </v-btn>
             </template>
@@ -23,6 +23,11 @@
             <template v-else>
                 <money-bank-accounts @synced="afterSync" @changed="load(true)" />
 
+                <!-- Eingänge sind die Mieten; Ausgänge (Rückbuchungen, Erstattungen) stehen getrennt, damit sie die Liste nicht füllen -->
+                <v-btn-toggle v-model="direction" mandatory density="comfortable" variant="outlined" color="primary" rounded="lg" class="immo-money-bank__dir" data-immo-bank="direction" :aria-label="t('immo.money.bank.dir_label')">
+                    <v-btn value="in" prepend-icon="mdi-arrow-down-bold-circle-outline">{{ t('immo.money.bank.dir_in') }} <b v-if="data" class="immo-money-bank__count">{{ data.total_in ?? '' }}</b></v-btn>
+                    <v-btn value="out" prepend-icon="mdi-arrow-up-bold-circle-outline">{{ t('immo.money.bank.dir_out') }} <b v-if="data" class="immo-money-bank__count">{{ data.total_out ?? '' }}</b></v-btn>
+                </v-btn-toggle>
                 <tx-filter-bar v-model:search="search" v-model:from="from_date" v-model:to="to_date">
                     <v-btn-toggle v-model="filter" mandatory density="compact" variant="outlined" rounded="lg" :aria-label="t('immo.money.bank.filter_label')">
                         <v-btn v-for="f in filters" :key="f.key" :value="f.key" size="small" :color="f.color">
@@ -77,7 +82,7 @@
                                 <template v-if="current(it)">
                                     <div class="immo-money-bank__who">
                                         <v-icon size="small" :color="current(it).safe ? 'success' : 'warning'">{{ current(it).safe ? 'mdi-shield-check-outline' : 'mdi-help-circle-outline' }}</v-icon>
-                                        <router-link :to="{ name: 'immo-money-account', params: { id: String(current(it).contract_id) } }" class="immo-money-bank__link" @click.stop>{{ current(it).party }}</router-link>
+                                        <router-link :to="{ name: 'immo-money-account', params: { id: String(current(it).contract_id) } }" class="immo-money-bank__link" @click.stop>{{ who(current(it)) }}</router-link>
                                         <v-chip size="x-small" variant="tonal" :color="confColor(current(it).confidence)">{{ Math.round(Number(current(it).confidence) * 100) }} %</v-chip>
                                     </div>
                                     <div class="immo-money-bank__why">{{ t('immo.money.bank.because') }}: {{ catLabel('match_methods_immo', current(it).method, current(it).method) }}</div>
@@ -95,7 +100,7 @@
                                     </div>
                                     <div v-if="(it.suggestions || []).length > 1" class="immo-money-bank__alts">
                                         <span>{{ t('immo.money.bank.others') }}:</span>
-                                        <v-chip v-for="(s, k) in it.suggestions.slice(0, 5)" :key="s.suggestion_id" size="x-small" :variant="alt[it.bank_transaction_id] === k || (alt[it.bank_transaction_id] === undefined && k === 0) ? 'flat' : 'outlined'" :title="s.party" @click.stop="alt[it.bank_transaction_id] = k">{{ s.party }} · {{ Math.round(Number(s.confidence) * 100) }} %</v-chip>
+                                        <v-chip v-for="(s, k) in it.suggestions.slice(0, 5)" :key="s.suggestion_id" size="x-small" :variant="alt[it.bank_transaction_id] === k || (alt[it.bank_transaction_id] === undefined && k === 0) ? 'flat' : 'outlined'" :title="who(s)" @click.stop="alt[it.bank_transaction_id] = k">{{ s.place || s.party }} · {{ Math.round(Number(s.confidence) * 100) }} %</v-chip>
                                         <span v-if="it.suggestions.length > 5" class="immo-money-bank__more">{{ t('immo.money.bank.more_others', { n: it.suggestions.length - 5 }) }}</span>
                                     </div>
                                     <v-expand-transition>
@@ -106,7 +111,7 @@
                             </div>
 
                             <div class="immo-money-bank__act">
-                                <v-btn v-if="current(it)" color="primary" variant="flat" size="small" prepend-icon="mdi-check" :loading="busy_tx === it.bank_transaction_id" :disabled="!!busy_tx || !store.can('payment.book')" @click.stop="book(it)">
+                                <v-btn v-if="current(it)" color="primary" variant="flat" prepend-icon="mdi-check" :loading="busy_tx === it.bank_transaction_id" :disabled="!!busy_tx || !store.can('payment.book')" @click.stop="book(it)">
                                     {{ current(it).safe ? t('immo.money.book') : t('immo.money.book_anyway') }}
                                 </v-btn>
                                 <v-btn variant="tonal" size="small" prepend-icon="mdi-pencil-outline" :disabled="!store.can('payment.book')" @click.stop="openAssign(it)">{{ t('immo.money.bank.assign') }}</v-btn>
@@ -137,7 +142,7 @@
 
         <v-dialog v-model="batch_open" max-width="720" scrollable :fullscreen="display.smAndDown.value">
             <v-card>
-                <v-card-title>{{ t('immo.money.bank.batch_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.bank.batch_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="batch_open = false" /></v-card-title>
                 <v-card-text>
                     <p>{{ t('immo.money.bank.batch_text', { n: batch?.booked_count || 0 }) }}</p>
                     <v-progress-linear v-if="batch_loading" indeterminate />
@@ -148,7 +153,7 @@
                                 <td>{{ formatDate(byTx(b.bank_transaction_id)?.transdate) }}</td>
                                 <td>{{ byTx(b.bank_transaction_id)?.remote_name }}</td>
                                 <td class="text-end"><money-amount :value="byTx(b.bank_transaction_id)?.amount" /></td>
-                                <td>{{ byTx(b.bank_transaction_id)?.best?.party }}</td>
+                                <td>{{ who(byTx(b.bank_transaction_id)?.best) }}</td>
                             </tr>
                         </tbody>
                     </v-table>
@@ -165,7 +170,7 @@
 
         <v-dialog v-model="reject_open" max-width="520">
             <v-card>
-                <v-card-title>{{ t('immo.money.bank.reject_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.bank.reject_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="reject_open = false" /></v-card-title>
                 <v-card-text>
                     <p v-if="reject_tx">{{ formatMoney(reject_tx.amount) }} · {{ reject_tx.remote_name }}</p>
                     <v-textarea v-model="reject_reason" rows="2" auto-grow :label="t('immo.money.reason_optional')" />
@@ -183,7 +188,7 @@
 
         <v-dialog v-model="undo_open" max-width="480">
             <v-card>
-                <v-card-title>{{ t('immo.money.undo_title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.money.undo_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="undo_open = false" /></v-card-title>
                 <v-card-text>
                     <v-text-field v-model="undo_reason" :label="t('immo.money.reason')" autofocus @keydown.enter="undo" />
                     <p class="immo-money-bank__hint">{{ t('immo.money.undo_hint') }}</p>
@@ -239,6 +244,7 @@ const busy_tx = ref(null)
 const recent = ref([])
 const list_el = ref(null)
 
+const direction = ref('in')
 const items = computed(() => data.value?.items || [])
 const current = (it) => (it.suggestions?.[alt[it.bank_transaction_id] ?? 0]) || it.best || null
 const rowKind = (it) => { const c = current(it); return !c ? 'unmatched' : c.safe ? 'safe' : 'check' }
@@ -251,7 +257,9 @@ const counts = computed(() => ({
 const safe_count = computed(() => counts.value.safe)
 const FILTER_COLORS = { safe: 'success', check: 'warning' }
 const filters = computed(() => ['all', 'safe', 'check', 'unmatched'].map(key => ({ key, count: counts.value[key], color: FILTER_COLORS[key] })))
-const haystack = (it) => [it.remote_name, it.purpose, current(it)?.party, String(it.amount ?? '')].filter(Boolean).join(' ').toLowerCase()
+// Wer zahlt: Kurzname der Wohnung und Mieter (beides aus der Datenbank)
+const who = (s) => [s?.place, s?.party].filter(Boolean).join(' · ')
+const haystack = (it) => [it.remote_name, it.purpose, who(current(it)), String(it.amount ?? '')].filter(Boolean).join(' ').toLowerCase()
 const shown = computed(() => items.value.filter(i => (filter.value === 'all' || rowKind(i) === filter.value) && matchesTxSearch(search.value, haystack(i), i.amount)))
 const period_set = computed(() => !!(from_date.value || to_date.value))
 const more_count = computed(() => Math.max(0, Number(data.value?.total || 0) - items.value.length))
@@ -284,7 +292,7 @@ async function load(refresh = false) {
     error.value = null
     try {
         data.value = await store.immoCall('immo_api_payment_inbox', {
-            owner_id: store.owner_id, limit: 200, refresh, from: from_date.value || undefined, to: to_date.value || undefined
+            owner_id: store.owner_id, limit: 200, refresh, direction: direction.value, from: from_date.value || undefined, to: to_date.value || undefined
         })
         for (const k of Object.keys(alt)) delete alt[k]
         if (sel.value >= shown.value.length) sel.value = Math.max(0, shown.value.length - 1)
@@ -307,8 +315,8 @@ async function book(it) {
     busy_tx.value = it.bank_transaction_id
     try {
         const res = await store.immoCall('immo_api_payment_book', { suggestion_id: s.suggestion_id })
-        toast.success(t('immo.money.bank.booked_one', { amount: formatMoney(it.amount), party: s.party }))
-        if (res.payment_id) recent.value = [{ payment_id: res.payment_id, amount: it.amount, party: s.party }, ...recent.value].slice(0, 8)
+        toast.success(t('immo.money.bank.booked_one', { amount: formatMoney(it.amount), party: who(s) }))
+        if (res.payment_id) recent.value = [{ payment_id: res.payment_id, amount: it.amount, party: who(s) }, ...recent.value].slice(0, 8)
         removeLocal(it.bank_transaction_id)
         store.refreshCounters?.()
     } catch (e) {
@@ -338,7 +346,7 @@ function openAssign(it) {
     const s = current(it)
     assign_tx.value = it
     assign_contract.value = s?.contract_id ?? null
-    assign_label.value = s?.party || ''
+    assign_label.value = who(s)
     assign_open.value = true
 }
 function afterManual(res) {
@@ -456,6 +464,7 @@ async function afterSync() {
     await load(true)
 }
 watch(() => store.owner_id, () => load())
+watch(direction, () => { sel.value = 0; load() })
 onMounted(() => {
     ;['match_methods_immo', 'charge_kinds_immo', 'payer_roles_immo', 'remainder_handlings_immo'].forEach(ensureCatalog)
     load()
@@ -466,6 +475,7 @@ onMounted(() => {
 .immo-money-bank__more-hint { margin-bottom: var(--oserp-gap); }
 .immo-money-bank__count { margin-left: var(--oserp-gap-xs); }
 .immo-money-bank__keys { margin: 0 0 var(--oserp-gap); font-size: 0.8125rem; color: var(--oserp-text-muted); }
+.immo-money-bank__dir { margin-bottom: var(--oserp-gap); }
 .immo-money-bank__list { display: flex; flex-direction: column; gap: var(--oserp-gap); outline: none; border-radius: var(--oserp-radius); }
 .immo-money-bank__list:focus-visible { box-shadow: 0 0 0 2px var(--oserp-primary); }
 .immo-money-bank__row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(260px, 2fr) auto; gap: var(--oserp-gap-lg); padding: var(--oserp-gap-lg); background: var(--oserp-surface); border: 1px solid var(--oserp-border); border-radius: var(--oserp-radius); cursor: pointer; }

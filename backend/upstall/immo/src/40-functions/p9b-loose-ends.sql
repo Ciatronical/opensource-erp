@@ -88,7 +88,7 @@ BEGIN
                   FROM compliance_findings_immo f
                  WHERE f.entity_type = v_type AND f.entity_id = v_id AND f.rule_code = v_s.rule_code AND f.status_code = 'open' AND f.blocks_finalize;
                 IF jsonb_array_length(v_block) > 0 THEN
-                    PERFORM immo_raise('blocked', 'Der Schritt kann nicht erledigt werden: sperrende Rechtsbefunde sind offen',
+                    PERFORM immo_raise('blocked', 'Der Schritt kann noch nicht erledigt werden: Die Rechtsprüfung hat Punkte gefunden, die zuerst behoben werden müssen',
                                        jsonb_build_object('step_code', p_step_code, 'rule_code', v_s.rule_code, 'findings', v_block, 'run_id', v_run ->> 'run_id'));
                 END IF;
                 v_out := v_out || jsonb_build_object('compliance', jsonb_build_object('rule_code', v_s.rule_code, 'run_id', (v_run ->> 'run_id')::bigint, 'counts', v_run -> 'counts'));
@@ -112,7 +112,7 @@ BEGIN
             v_pl := immo_process_target_payload(p_process_id, p_step_code, p_input);
             EXECUTE format('SELECT %I($1)', v_fn) INTO v_res USING v_pl;
             IF v_res IS NOT NULL AND jsonb_typeof(v_res) = 'object' AND v_res ->> 'ok' = 'false' THEN
-                PERFORM immo_raise('process_target_failed', 'Die Zielfunktion des Schritts meldet einen Fehler', jsonb_build_object('step_code', p_step_code, 'function', v_fn, 'response', v_res));
+                PERFORM immo_raise('process_target_failed', 'Der Schritt konnte nicht ausgeführt werden', jsonb_build_object('step_code', p_step_code, 'function', v_fn, 'response', v_res));
             END IF;
             v_out := v_out || jsonb_build_object('target_function', v_fn, 'target_result', v_res);
         END IF;

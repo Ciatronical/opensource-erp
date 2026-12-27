@@ -69,6 +69,8 @@
                     :show-gutachten-button="!!gutachtenImport"
                     @import-gutachten="onImportGutachten"
                     @weroni-review="onWeroniReview"
+                    :show-abtretung-button="!!gutachtenImport"
+                    @abtretung="abtretungDialogVisible = true"
                     @open-special="openSpecialDialog"
                     :sent-email-count="sentCounts.email"
                     :sent-whatsapp-count="sentCounts.whatsapp"
@@ -337,6 +339,17 @@
                 class="faktura-section"
                 :ar-id="fakturaId"
             />
+
+            <!-- Online-Teilesuche (LxCars, Schalter feature_part_search, nur Auftrag) -->
+            <section class="faktura-section" v-if="partSearchVisible" :class="{ 'section-disabled': !hasCustomer }">
+                <PartSearchSectionCard
+                    :car-id="vehicle?.selectedCarId.value"
+                    :taxzone-id="faktura.data.common?.taxzone_id"
+                    :transdate="faktura.data.common?.transdate || ''"
+                    :reqdate="String(faktura.data.common?.reqdate || '').slice(0, 10)"
+                    @take="onPartSearchTake"
+                />
+            </section>
 
             <!-- Positionen -->
             <section class="faktura-section" v-if="faktura.data" :class="{ 'section-disabled': !hasCustomer }">
@@ -1155,6 +1168,16 @@
             @clear-error="weroniError = ''"
         />
 
+        <!-- Abtretungserklärung (Unfallschaden): Unfalldaten abfragen, Formular als PDF oder auf den Drucker -->
+        <abtretung-dialog
+            v-if="gutachtenImport"
+            v-model="abtretungDialogVisible"
+            :oe-id="fakturaId"
+            :ordnumber="faktura.data?.common?.ordnumber || ''"
+            :customer-name="(customerName || faktura.data?.customer?.name || '').trim()"
+            :printer="selectedPrinter"
+        />
+
         <!-- KI-Positionsvorschläge Dialog -->
         <suggest-positions-dialog
             v-model="aiDialogVisible"
@@ -1312,6 +1335,7 @@ import OrderImagesSectionCard from '@/features/lxcars/components/order-images.se
 import MaintenanceSectionCard from '@/features/lxcars/components/maintenance.section.card.vue'
 import { maintenanceMissingFields } from '@/features/lxcars/utils/maintenanceDue.js'
 import SuggestPositionsDialog from '@/features/lxcars/components/suggest-positions-dialog.vue'
+import AbtretungDialog from '@/features/lxcars/components/abtretung.dialog.vue'
 import PhoneActionBar from '@/core/components/phone-action-bar.vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import FollowUpDialog from '@/core/views/follow-up/components/follow-up-dialog.vue'
@@ -1336,6 +1360,7 @@ import { useDiagPortals } from '@/features/lxcars/composables/useDiagPortals.js'
 import { parseMonthYear, formatMonthYear } from '@/features/lxcars/utils/validation.js'
 
 // Shop-Erweiterung: Bestell- und Lieferstatus der Rechnung, nur bei aktiver Erweiterung geladen
+const PartSearchSectionCard = defineAsyncComponent(() => import('@/features/part-search/components/part-search.section.card.vue'))
 const InvoiceShopStatusCard = defineAsyncComponent(() => import('@/features/shop/components/invoice-shop-status.card.vue'))
 
 const specialDialogModules = import.meta.glob('../special/special.dialog.vue')
@@ -1365,8 +1390,10 @@ export default defineComponent({
         SilverdatImportDialog,
         GutachtenImportDialog,
         WeroniReviewDialog,
+        AbtretungDialog,
         PaymentSectionCard,
         InvoiceShopStatusCard,
+        PartSearchSectionCard,
         RecurringSectionCard,
         HtmlEditorComponent,
         InstructionsSectionCard,
@@ -1650,6 +1677,22 @@ export default defineComponent({
             try {
                 partsRequestsList.value = await carsStore.getPartsRequestsByOrder(fakturaId.value)
             } catch { partsRequestsList.value = [] }
+        }
+
+        // ── Online-Teilesuche ──
+        const partSearchVisible = computed(() =>
+            oserp.isPartSearchEnabled() && fakturaType.value === 'order' && !isVendor.value && !!faktura.data && oserp.checkPermission('sales_order_edit'))
+
+        /** Gefundenes Teil wie einen ausgewählten Artikel in die letzte leere Zeile setzen */
+        async function onPartSearchTake(article, placed) {
+            const list = fakturaItems.value
+            const last = list[list.length - 1]
+            if (!last || last.id || last.parts_id || last.description) list.push(items.createEmptyItem())
+            // Position merken: nach dem Speichern trägt sie ihre id
+            const item = list[list.length - 1]
+            await items.onArticleSelect(item, list.length - 1, article)
+            // Ohne gespeicherte Position (onArticleSelect hat den Fehler schon gemeldet) gibt es nichts zu bestellen
+            await placed?.(item.id && fakturaId.value ? { oe_id: fakturaId.value, orderitem_id: item.id } : null)
         }
 
         async function onRequestPart(item) {
@@ -2893,6 +2936,9 @@ export default defineComponent({
         }
 
         // ===== Weroni Rechtsprüfung (Gutachten) =====
+
+        // Abtretungserklärung (LxCars): der Dialog lädt und druckt selbst
+        const abtretungDialogVisible = ref(false)
 
         const weroniDialogVisible = ref(false)
         const weroniLoading = ref(false)
@@ -4477,6 +4523,7 @@ export default defineComponent({
             onGutachtenImport,
             onGutachtenClose,
             weroniDialogVisible,
+            abtretungDialogVisible,
             weroniLoading,
             weroniSending,
             weroniError,
@@ -4499,6 +4546,8 @@ export default defineComponent({
             wallDisplayEnabled,
             mechanicModeEnabled,
             wartungEnabled,
+            partSearchVisible,
+            onPartSearchTake,
             partsRequestsList,
             recentVendorsList,
             onRequestPart,

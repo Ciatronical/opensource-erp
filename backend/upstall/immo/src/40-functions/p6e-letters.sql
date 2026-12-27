@@ -925,7 +925,7 @@ BEGIN
     v_rule := CASE WHEN pt.code IS NOT NULL AND pt.code <> 'none' THEN COALESCE(pt.receipt_rule_code, ch.receipt_rule_code) ELSE ch.receipt_rule_code END;
     SELECT * INTO pr FROM receipt_rule_params_immo WHERE rule_code = v_rule;
     IF v_rule IS NULL OR pr.rule_code IS NULL OR pr.anchor_code = 'none' THEN
-        PERFORM immo_raise('proof_missing', 'Der Zugang ist nicht belegbar: Nachweis oder Kanal liefern keine Regel', jsonb_build_object('dispatch_id', p_dispatch_id, 'channel_code', d.channel_code, 'proof_code', v_proof));
+        PERFORM immo_raise('proof_missing', 'Der Zugang lässt sich so nicht belegen: bitte Versandweg und Nachweis prüfen', jsonb_build_object('dispatch_id', p_dispatch_id, 'channel_code', d.channel_code, 'proof_code', v_proof));
     END IF;
     v_override := COALESCE(immo_pj_ts(p_override, 'receipt_on'), immo_pj_ts(p_override, 'receipt_at'));
     v_anchor := CASE pr.anchor_code WHEN 'sent_at' THEN d.sent_at

@@ -5,13 +5,14 @@
 const colors = {
     person: 'red', car: 'blue', dog: 'orange', cat: 'purple',
     motorcycle: 'teal', bicycle: 'cyan', truck: 'indigo',
-    bird: 'lime', horse: 'brown',
+    bird: 'lime', horse: 'brown', headlight_flash: 'amber',
 }
 
 const icons = {
     person: 'mdi-account', car: 'mdi-car', dog: 'mdi-dog',
     cat: 'mdi-cat', motorcycle: 'mdi-motorbike', bicycle: 'mdi-bicycle',
     truck: 'mdi-truck', bus: 'mdi-bus', bird: 'mdi-bird', horse: 'mdi-horse',
+    headlight_flash: 'mdi-car-light-high',
 }
 
 export function labelColor(label) {

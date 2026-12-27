@@ -14,7 +14,7 @@
                 <v-expansion-panel-text>
                     <p v-if="r.description" class="immo-set__muted mb-2">{{ r.description }}</p>
                     <v-autocomplete v-model="draft[r.code]" :items="all_actions" multiple chips closable-chips :disabled="r.is_system" :label="t('immo.settings.rights')" />
-                    <v-btn v-if="!r.is_system" color="primary" variant="flat" size="small" :loading="saving === r.code" @click="saveRole(r)">{{ t('immo.save') }}</v-btn>
+                    <v-btn v-if="!r.is_system" color="primary" variant="flat" :loading="saving === r.code" @click="saveRole(r)">{{ t('immo.save') }}</v-btn>
                 </v-expansion-panel-text>
             </v-expansion-panel>
         </v-expansion-panels>

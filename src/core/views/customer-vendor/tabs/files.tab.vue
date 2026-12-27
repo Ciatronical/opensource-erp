@@ -1,16 +1,22 @@
 <!-- src/core/views/customer-vendor/tabs/files.tab.vue -->
 <template>
     <div class="vuefinder-wrapper pa-2 pa-sm-3">
-        <VueFinder
-            id="cv-files"
-            :driver="driver"
-            locale="de"
-            :features="features"
-            :config="vfConfig"
-            :context-menu-items="contextMenuItems"
-            :custom-uploader="customUploader"
-            @notify="onNotify"
-        />
+        <FileDropPaste :upload-file="uploadFile" :get-path="getPath" :upload-label="uploadLabel" :accept="vfConfig.accept" @uploaded="refresh">
+            <VueFinder
+                :id="VF_ID"
+                :driver="driver"
+                locale="de"
+                :features="features"
+                :config="vfConfig"
+                :context-menu-items="contextMenuItems"
+                :custom-uploader="customUploader"
+                @notify="onNotify"
+            />
+            <template #actions>
+                <FileOffice ref="office" :target="officeTarget" :get-path="getPath" @changed="refresh" />
+                <FileEditor ref="editor" :target="officeTarget" :get-path="getPath" @changed="refresh" @open-office="openInOffice" />
+            </template>
+        </FileDropPaste>
         <DocChatDialog
             v-model="docChatOpen"
             :file-path="docChatPath"
@@ -22,14 +28,22 @@
 
 <script>
 import { provide, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { VueFinder, contextMenuItems as defaultMenuItems } from 'vuefinder'
 import 'vuefinder/dist/vuefinder.css'
 import * as toast from '@/core/utils/toasts.js'
 import deLocale from 'vuefinder/dist/locales/de.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import DocChatDialog from './doc-chat.dialog.vue'
+import FileDropPaste from '@/core/components/filemanager/file-drop-paste.vue'
+import FileOffice from '@/core/components/filemanager/file-office.vue'
+import FileEditor from '@/core/components/filemanager/file-editor.vue'
+import { editorKind, entryExtension, PREVIEW_FIRST_KINDS } from '@/core/components/filemanager/editor/editor-types.js'
+import { officeStore } from '@/core/stores/office.store.js'
+import { vueFinderPath, vueFinderRefresh } from '@/core/components/filemanager/vuefinder-handle.js'
 
 const API_URL = '/api/customer_vendor/'
+const VF_ID = 'cv-files'
 
 /**
  * CRM-Dateimanager-Driver fuer Vuefinder.
@@ -76,7 +90,9 @@ class CrmFileDriver {
         formData.append('cv_id', this.cvId)
         formData.append('src', this.cvSrc)
         if (params.path) formData.append('path', params.path)
-        formData.append('file', params.file)
+        // unique: vorhandene Dateien nicht überschreiben (Einfügen/Hineinziehen)
+        if (params.unique) formData.append('unique', '1')
+        formData.append('file', params.file, params.file.name)
 
         const response = await fetch(API_URL, { method: 'POST', body: formData })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -145,14 +161,21 @@ class CrmFileDriver {
 
 export default {
     name: 'FilesTab',
-    components: { VueFinder, DocChatDialog },
+    components: { VueFinder, DocChatDialog, FileDropPaste, FileOffice, FileEditor },
     props: {
         cvId: { type: [String, Number], required: true },
         src: { type: String, default: 'C' },
         cvName: { type: String, default: '' },
     },
     setup(props) {
+        const { t } = useI18n()
         const store = oserpStore()
+        const officeInfo = officeStore()
+        const office = ref(null)
+        const editor = ref(null)
+        /** Aus dem eingebauten Editor in Collabora wechseln */
+        const openInOffice = (path) => office.value?.open(path)
+        const officeTarget = { cv_id: props.cvId, src: props.src }
         const docChatOpen = ref(false)
         const docChatPath = ref('')
         const fmDefaultView = store.getClientDefaultValue('fm_default_view', 'list')
@@ -165,6 +188,13 @@ export default {
         })
 
         const driver = new CrmFileDriver(props.cvId, props.src)
+
+        // Einfügen/Hineinziehen/Hochladen (FileDropPaste): direkt in den geöffneten Ordner hochladen
+        // „Hochladen" des Dateimanagers wird an seiner Beschriftung erkannt und öffnet gleich die Dateiauswahl
+        const uploadLabel = deLocale.Upload
+        const uploadFile = (file, path) => driver.upload({ file, path, unique: true })
+        const getPath = () => vueFinderPath(VF_ID)
+        const refresh = () => vueFinderRefresh(VF_ID)
 
         const features = {
             search: true,
@@ -273,8 +303,69 @@ export default {
             order: 6,
         }
 
-        // "Oeffnen" VOR den Default-Items, damit Doppelklick die Datei im neuen Tab oeffnet
-        const contextMenuItems = [openItem, kiItem, ...defaultMenuItems, duplicateItem]
+        // "Bearbeiten" — Office-Dokument öffnen: in Collabora (file-office.vue), wenn es
+        // eingerichtet ist, sonst im eingebauten Editor (file-editor.vue). Mit der
+        // Einstellung „Eingebaute Editoren zuerst" ist es umgekehrt. Der jeweils andere
+        // Editor steht als eigener Eintrag im Menü.
+        const builtinKind = (target) => (target?.type === 'file' ? editorKind(entryExtension(target)) : null)
+        const isBuiltinDocument = (target) => {
+            const kind = builtinKind(target)
+            return !!kind && !PREVIEW_FIRST_KINDS.includes(kind)
+        }
+        const collaboraFirst = (target) => officeInfo.handles(target) && !(officeInfo.builtin_first && isBuiltinDocument(target))
+        const officeItem = {
+            id: 'officeEdit',
+            title: () => t('FileOffice.edit'),
+            action: (vfStore, items) => {
+                const item = items[0]
+                if (!item) return
+                if (collaboraFirst(item)) office.value?.open(item.path)
+                else editor.value?.open(item.path)
+            },
+            show: (vfStore, { target }) => officeInfo.handles(target) || isBuiltinDocument(target),
+            order: 4,
+        }
+        const editBuiltinItem = {
+            id: 'editBuiltin',
+            title: () => t('FileEditor.editBuiltin'),
+            action: (vfStore, items) => {
+                if (items[0]) editor.value?.open(items[0].path)
+            },
+            show: (vfStore, { target }) => collaboraFirst(target) && isBuiltinDocument(target),
+            order: 5,
+        }
+        const editFullItem = {
+            id: 'editFull',
+            title: () => t('FileEditor.editFull'),
+            action: (vfStore, items) => {
+                if (items[0]) office.value?.open(items[0].path)
+            },
+            show: (vfStore, { target }) => officeInfo.handles(target) && isBuiltinDocument(target) && !collaboraFirst(target),
+            order: 5,
+        }
+        // Bilder: Doppelklick bleibt die Vorschau, der Bildeditor steht im Menü
+        const editImageItem = {
+            id: 'editImage',
+            title: () => t('FileEditor.editImage'),
+            action: (vfStore, items) => {
+                if (items[0]) editor.value?.open(items[0].path)
+            },
+            show: (vfStore, { target }) => builtinKind(target) === 'image',
+            order: 5,
+        }
+        // PDF: Doppelklick bleibt die Vorschau; markieren, beschriften und Seiten ordnen steht im Menü
+        const editPdfItem = {
+            id: 'editPdf',
+            title: () => t('FileEditor.editPdf'),
+            action: (vfStore, items) => {
+                if (items[0]) editor.value?.open(items[0].path)
+            },
+            show: (vfStore, { target }) => builtinKind(target) === 'pdf',
+            order: 5,
+        }
+        // Doppelklick führt den ersten passenden Eintrag aus: Office-Dokumente gehen
+        // in den Editor, alles andere öffnet "Oeffnen" im neuen Tab
+        const contextMenuItems = [officeItem, openItem, editBuiltinItem, editFullItem, editImageItem, editPdfItem, kiItem, ...defaultMenuItems, duplicateItem]
 
         /**
          * Custom Uploader fuer VueFinder/Uppy.
@@ -348,7 +439,7 @@ export default {
             })
         }
 
-        return { driver, features, vfConfig, contextMenuItems, customUploader, onNotify, docChatOpen, docChatPath }
+        return { VF_ID, driver, features, vfConfig, contextMenuItems, customUploader, onNotify, uploadLabel, docChatOpen, docChatPath, uploadFile, getPath, refresh, office, officeTarget, editor, openInOffice }
     },
 }
 </script>

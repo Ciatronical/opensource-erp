@@ -14,6 +14,7 @@
 //   Abgleich    Für zugeordnete Angebote ändert shopEbayReviseLegacy() Menge,
 //               Preis und Text des bestehenden Angebots (ReviseInventoryStatus,
 //               ReviseFixedPriceItem) — je nach legacy_sync des Kanals.
+//               Varianten ohne SKU: shopEbayReviseVariation().
 //
 // Die Trading-API nimmt dasselbe OAuth-Token wie die REST-Aufrufe.
 
@@ -363,10 +364,7 @@ function shopEbayListingRows(SimpleXMLElement $item): array {
 
     $zeilen = [];
     foreach ($item->Variations->Variation as $variante) {
-        $text = [];
-        foreach ($variante->VariationSpecifics->NameValueList ?? [] as $nv) {
-            $text[] = (string)$nv->Name.': '.(string)$nv->Value;
-        }
+        $text = shopEbayVariationText($variante);
         $verkauft = (int)($variante->SellingStatus->QuantitySold ?? 0);
         $sku = trim((string)$variante->SKU);
         $zeilen[] = array_merge($basis, [
@@ -379,6 +377,23 @@ function shopEbayListingRows(SimpleXMLElement $item): array {
         ]);
     }
     return $zeilen;
+}
+
+/**
+ * Merkmale einer Variante als Texte „Name: Wert“
+ *
+ * Mit ' / ' verbunden sind sie die Kennung (variation_sku) einer Variante
+ * ohne SKU, mit ', ' ihre Anzeige (variation_text).
+ *
+ * @param SimpleXMLElement $variante Variation
+ * @return array
+ */
+function shopEbayVariationText(SimpleXMLElement $variante): array {
+    $text = [];
+    foreach ($variante->VariationSpecifics->NameValueList ?? [] as $nv) {
+        $text[] = (string)$nv->Name.': '.(string)$nv->Value;
+    }
+    return $text;
 }
 
 /**
@@ -420,6 +435,167 @@ function shopEbayStoreListings($db, int $kanal, array $zeilen): void {
                 status = 'active', raw = EXCLUDED.raw, seen_at = now(), mtime = now()",
         [':kanal' => $kanal, ':zeilen' => json_encode($zeilen, JSON_UNESCAPED_UNICODE)]
     );
+}
+
+/**
+ * Trägt ein eben von OSERP eingestelltes Angebot in die Angebotsliste ein
+ *
+ * Sonst stünde es dort erst nach dem nächsten Einlesen (bis zu sechs Stunden
+ * später). Ein schon gelistetes Angebot bekommt Titel, Preis und Menge; ein
+ * neues wird einmal bei eBay abgefragt (Adresse, Kategorie, Laufzeit). Nennt
+ * eBay es noch nicht, stehen die Werte da, die OSERP gesendet hat.
+ *
+ * Das Angebot läuft zu diesem Zeitpunkt schon: Ein Fehler hier lässt das
+ * Einstellen nicht scheitern, das nächste Einlesen holt den Eintrag nach.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @param string $itemId eBay-Artikelnummer
+ * @param array $werte gesendet: sku, title, price, currency, quantity (in Losen), lot_size, category_id, image_url
+ * @return void
+ */
+function shopEbayListPublished($db, int $kanal, int $partsId, string $itemId, array $werte): void {
+    try {
+        $bekannt = $db->getOne(
+            "UPDATE ebay_listing_shop
+                SET title = :title, price = CAST(:price AS numeric), quantity = CAST(:quantity AS integer),
+                    lot_size = CAST(:lot_size AS integer), status = 'active', seen_at = now(), mtime = now()
+              WHERE channel_id = CAST(:kanal AS integer) AND item_id = :item_id AND variation_sku = ''
+             RETURNING id",
+            [':title' => $werte['title'], ':price' => $werte['price'], ':quantity' => $werte['quantity'],
+             ':lot_size' => $werte['lot_size'], ':kanal' => $kanal, ':item_id' => $itemId]
+        );
+        if (!$bekannt) {
+            $zeilen = [];
+            try {
+                $xml = shopEbayTrading($db, $kanal, 'GetItem',
+                    '<ItemID>'.shopEbayXml($itemId).'</ItemID><IncludeItemSpecifics>true</IncludeItemSpecifics>');
+                $zeilen = isset($xml->Item->ItemID) ? shopEbayListingRows($xml->Item) : [];
+            } catch (ApiError $e) {
+                // eBay nennt ein neues Angebot womöglich erst später
+            }
+            shopEbayStoreListings($db, $kanal, $zeilen ?: [$werte + [
+                'item_id' => $itemId, 'variation_sku' => '', 'quantity_sold' => 0, 'listing_type' => 'FixedPriceItem',
+                'watch_count' => 0, 'raw' => ['specifics' => (object)[]],
+            ]]);
+        }
+        $db->getOne(
+            "SELECT ebay_listing_link(l.id, CAST(:parts_id AS integer), 'inventory') AS ergebnis
+               FROM ebay_listing_shop l
+              WHERE l.channel_id = CAST(:kanal AS integer) AND l.item_id = :item_id AND l.variation_sku = ''
+                AND l.parts_id IS DISTINCT FROM CAST(:parts_id_alt AS integer)",
+            [':parts_id' => $partsId, ':parts_id_alt' => $partsId, ':kanal' => $kanal, ':item_id' => $itemId]
+        );
+    } catch (Throwable $e) {
+        error_log('eBay-Angebot '.$itemId.' nicht in die Angebotsliste eingetragen: '.$e->getMessage());
+    }
+}
+
+/**
+ * Kennzeichnet das von OSERP beendete Angebot eines Artikels in der Angebotsliste
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @return void
+ */
+function shopEbayListEnded($db, int $kanal, int $partsId): void {
+    $db->execute(
+        "UPDATE ebay_listing_shop l SET status = 'ended', mtime = now()
+           FROM parts_channel_shop pc
+          WHERE pc.parts_id = :parts_id AND pc.channel_id = CAST(:kanal AS integer)
+            AND l.channel_id = pc.channel_id AND l.item_id = pc.external_id AND l.status = 'active'",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+}
+
+// ── Doppelte Angebote verhindern ──
+
+/**
+ * Hält das Einstellen an, wenn der Artikel schon in einem nicht zugeordneten
+ * Angebot läuft (dev/shop-ebay.md, E13)
+ *
+ * Gilt nur für neue und wieder eingestellte Angebote; ein laufendes Angebot
+ * von OSERP wird weiter aktualisiert. Verglichen wird wie in
+ * ebay_listing_autolink(): SKU, EAN, Herstellernummer. Ein für diesen Artikel
+ * abgelehntes Angebot zählt nicht. Geprüft wird gegen die eingelesenen
+ * Angebote — fehlen sie oder sind sie älter als sechs Stunden (Takt des
+ * Cronjobs), werden sie vorher gelesen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param int $partsId Artikel
+ * @return bool true = das Einlesen hat dem Artikel sein Angebot zugeordnet
+ * @throws ApiError EBAY_LISTING_FAILED
+ */
+function shopEbayCheckForeignListing($db, int $kanal, int $partsId): bool {
+    $eigen = $db->getOne(
+        "SELECT 1 AS laeuft
+           FROM parts_channel_shop pc
+          WHERE pc.parts_id = :parts_id AND pc.channel_id = CAST(:kanal AS integer)
+            AND COALESCE(pc.external_id, '') <> '' AND COALESCE(pc.sync_status, '') <> 'ended'
+            AND pc.sync_data ->> 'withdrawn' IS NULL
+            AND NOT EXISTS (SELECT 1 FROM ebay_listing_shop l
+                             WHERE l.channel_id = pc.channel_id AND l.item_id = pc.external_id AND l.status = 'ended')",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+    if ($eigen) {
+        return false;
+    }
+
+    $gelesen = shopChannelValue($db, $kanal, 'listings_last_sync');
+    if ('' === $gelesen || strtotime($gelesen) < time() - 6 * 3600) {
+        try {
+            shopEbaySyncListings($db, $kanal);
+        } catch (ApiError $e) {
+            shopEbayFail($db, $kanal, $partsId,
+                'Nicht eingestellt: Die laufenden eBay-Angebote ließen sich nicht lesen, ein doppeltes Angebot ist nicht auszuschließen. '.$e->getMessage());
+        }
+    }
+
+    $z = $db->getOne(
+        "SELECT COALESCE(pc.sync_data ->> 'legacy_item_id', '') AS zugeordnet, f.item_id, f.title, f.merkmal
+           FROM parts p
+           JOIN parts_channel_shop pc ON pc.parts_id = p.id AND pc.channel_id = CAST(:kanal AS integer)
+           LEFT JOIN LATERAL (
+                SELECT l.item_id, l.title, m.merkmal
+                  FROM ebay_listing_shop l
+                 CROSS JOIN LATERAL (SELECT CASE
+                       WHEN btrim(COALESCE(NULLIF(l.variation_sku, ''), l.sku, '')) = btrim(p.partnumber) THEN 'SKU'
+                       WHEN length(regexp_replace(COALESCE(l.ean, ''), '\D', '', 'g')) >= 8
+                            AND regexp_replace(l.ean, '\D', '', 'g') = regexp_replace(p.ean, '\D', '', 'g') THEN 'EAN'
+                       WHEN length(regexp_replace(COALESCE(l.mpn, ''), '[^A-Za-z0-9]', '', 'g')) >= 4
+                            AND lower(regexp_replace(l.mpn, '[^A-Za-z0-9]', '', 'g'))
+                              = lower(regexp_replace(p.partnumber, '[^A-Za-z0-9]', '', 'g')) THEN 'Herstellernummer'
+                       END AS merkmal) m
+                 WHERE l.channel_id = pc.channel_id AND l.status = 'active' AND l.parts_id IS NULL
+                   AND l.item_id IS DISTINCT FROM pc.external_id
+                   AND l.dismissed_parts_id IS DISTINCT FROM p.id
+                   AND m.merkmal IS NOT NULL
+                 ORDER BY array_position(ARRAY['SKU', 'EAN', 'Herstellernummer'], m.merkmal), l.id
+                 LIMIT 1) f ON true
+          WHERE p.id = :parts_id",
+        [':kanal' => $kanal, ':parts_id' => $partsId]
+    );
+    if ('' !== (string)($z['zugeordnet'] ?? '')) {
+        return true;
+    }
+    if (empty($z['item_id'])) {
+        return false;
+    }
+
+    // Die Nummer eines beendeten eigenen Angebots stünde dem Zuordnen im Weg
+    // (ebay_listing_link: EBAY_PART_HAS_OFFER)
+    $db->execute(
+        "UPDATE parts_channel_shop SET external_id = NULL
+          WHERE parts_id = :parts_id AND channel_id = CAST(:kanal AS integer)",
+        [':parts_id' => $partsId, ':kanal' => $kanal]
+    );
+    shopEbayFail($db, $kanal, $partsId, sprintf(
+        'Nicht eingestellt: Bei eBay läuft schon das Angebot %s „%s“ mit derselben %s. Bitte im eBay-Board unter „Angebote“ diesem Artikel zuordnen, sonst entstünde ein zweites Angebot.',
+        $z['item_id'], $z['title'], $z['merkmal']
+    ));
 }
 
 // ── Übernommene Angebote ändern ──
@@ -479,6 +655,56 @@ function shopEbayUnitAspects(array $merkmale, array $inhalt, int $los, string $m
 }
 
 /**
+ * Ändert Menge und Preis einer Variante ohne SKU
+ *
+ * ReviseInventoryStatus kennt Varianten nur über ihre SKU. Ohne SKU geht es
+ * über ReviseFixedPriceItem mit den Merkmalen der Variante. Sie kommen frisch
+ * aus GetItem statt aus dem gemerkten Text: so stimmen Namen und Werte genau,
+ * und ohne neuen Preis geht der jetzige mit — eBay verlangt ihn je Variante,
+ * der gemerkte könnte eine Änderung im Seller Hub zurücknehmen. Gesendet wird
+ * nur diese Variante, die übrigen bleiben, wie sie sind.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal eBay-Kanal
+ * @param string $itemId eBay-Artikelnummer
+ * @param string $kennung variation_sku des Angebots („Farbe: Rot / Größe: XL“)
+ * @param int $menge neue Menge
+ * @param string|null $preis neuer Preis, null = unverändert
+ * @return void
+ * @throws ApiError EBAY_VARIATION_NOT_FOUND, EBAY_API_ERROR
+ */
+function shopEbayReviseVariation($db, int $kanal, string $itemId, string $kennung, int $menge, ?string $preis): void {
+    $item = '<ItemID>'.shopEbayXml($itemId).'</ItemID>';
+    $xml = shopEbayTrading($db, $kanal, 'GetItem', $item.'<DetailLevel>ReturnAll</DetailLevel>'
+        .'<OutputSelector>Item.Variations</OutputSelector><OutputSelector>Ack</OutputSelector><OutputSelector>Errors</OutputSelector>');
+
+    $gefunden = null;
+    foreach ($xml->Item->Variations->Variation ?? [] as $variante) {
+        if (implode(' / ', shopEbayVariationText($variante)) === $kennung) {
+            $gefunden = $variante;
+            break;
+        }
+    }
+    if (null === $gefunden) {
+        throw new ApiError('EBAY_VARIATION_NOT_FOUND', 'Variante „'.$kennung.'“ gibt es im Angebot '.$itemId
+            .' nicht mehr — Angebote neu abgleichen und die Variante wieder zuordnen');
+    }
+
+    $merkmale = '';
+    foreach ($gefunden->VariationSpecifics->NameValueList as $nv) {
+        $merkmale .= '<NameValueList><Name>'.shopEbayXml((string)$nv->Name).'</Name><Value>'.shopEbayXml((string)$nv->Value).'</Value></NameValueList>';
+    }
+    // Hat die Variante inzwischen eine SKU, geht sie mit — sonst verlöre sie sie
+    $sku = trim((string)$gefunden->SKU);
+    shopEbayTrading($db, $kanal, 'ReviseFixedPriceItem', '<Item>'.$item.'<Variations><Variation>'
+        .('' !== $sku ? '<SKU>'.shopEbayXml($sku).'</SKU>' : '')
+        .'<StartPrice>'.($preis ?? shopEbayXml((string)$gefunden->StartPrice)).'</StartPrice>'
+        .'<Quantity>'.$menge.'</Quantity>'
+        .'<VariationSpecifics>'.$merkmale.'</VariationSpecifics>'
+        .'</Variation></Variations></Item>');
+}
+
+/**
  * Gleicht ein übernommenes Angebot mit dem Artikel ab
  *
  * Was geschrieben wird, sagt legacy_sync des Kanals:
@@ -506,6 +732,8 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
                 pe.content_qty, pe.content_unit,
                 COALESCE(NULLIF(c.settings ->> 'marketplace_id', ''), 'EBAY_DE') AS markt,
                 COALESCE(NULLIF(c.settings ->> 'legacy_sync', ''), 'off') AS modus,
+                -- Variante ohne SKU: als Kennung dient der Text ihrer Merkmale
+                l.variation_sku <> '' AND replace(l.variation_sku, ' / ', ', ') = replace(l.variation_text, ' / ', ', ') AS ohne_sku,
                 COALESCE(l.lot_size, 1) AS los, l.listing_type, l.quantity AS menge_ebay, l.price AS preis_ebay, l.id AS listing_id,
                 CASE WHEN shop_part_available(p.id, c.id) AND NOT COALESCE(p.obsolete, false)
                      THEN FLOOR(shop_part_offer_quantity(p.id) / GREATEST(COALESCE(l.lot_size, 1), 1)::numeric)::int ELSE 0 END AS menge,
@@ -524,17 +752,20 @@ function shopEbayReviseLegacy($db, int $kanal, int $partsId): string {
     }
 
     $teile = [];
-    $itemXml = '<ItemID>'.shopEbayXml((string)$z['item_id']).'</ItemID>'
-        .('' !== $z['variante'] ? '<SKU>'.shopEbayXml((string)$z['variante']).'</SKU>' : '');
-
     // Menge und Preis — nur bei Festpreisangeboten
     $festpreis = in_array($z['listing_type'] ?? 'FixedPriceItem', ['FixedPriceItem', 'StoresFixedPrice', null, ''], true);
     if ('off' !== $z['modus'] && $festpreis) {
         $preis = 'stock_price' === $z['modus'] ? number_format((float)$z['preis'], 2, '.', '') : null;
-        $xml = '<InventoryStatus>'.$itemXml.'<Quantity>'.(int)$z['menge'].'</Quantity>'
-            .(null !== $preis ? '<StartPrice>'.$preis.'</StartPrice>' : '').'</InventoryStatus>';
         try {
-            shopEbayTrading($db, $kanal, 'ReviseInventoryStatus', $xml);
+            if (in_array($z['ohne_sku'], [true, 't', 1, '1'], true)) {
+                shopEbayReviseVariation($db, $kanal, (string)$z['item_id'], (string)$z['variante'], (int)$z['menge'], $preis);
+            } else {
+                shopEbayTrading($db, $kanal, 'ReviseInventoryStatus',
+                    '<InventoryStatus><ItemID>'.shopEbayXml((string)$z['item_id']).'</ItemID>'
+                    .('' !== $z['variante'] ? '<SKU>'.shopEbayXml((string)$z['variante']).'</SKU>' : '')
+                    .'<Quantity>'.(int)$z['menge'].'</Quantity>'
+                    .(null !== $preis ? '<StartPrice>'.$preis.'</StartPrice>' : '').'</InventoryStatus>');
+            }
         } catch (ApiError $e) {
             $hinweis = 0 === (int)$z['menge']
                 ? ' — Menge 0 nimmt eBay nur mit der Option „Nicht vorrätige Artikel weiter anzeigen“ im eBay-Konto an'

@@ -1,10 +1,10 @@
 #!/usr/bin/env php
 <?php
 /**
- * CLI-Script: Aktion einer Kamera-Regel ausführen (WhatsApp, E-Mail)
+ * CLI-Script: Aktion einer Kamera-Regel ausführen (WhatsApp, E-Mail, Gerät schalten)
  *
  * Wird vom Kamera-Monitor (backend/services/camera-monitor/camera_monitor.py)
- * aufgerufen, sobald eine Regel mit der Aktion "whatsapp" oder "email" auslöst.
+ * aufgerufen, sobald eine Regel mit der Aktion "whatsapp", "email" oder "switch_device" auslöst.
  * Der Versand läuft bewusst über die vorhandenen Module, damit Zugangsdaten,
  * 24h-Fenster, Vorlagen und SMTP-Einstellungen an genau einer Stelle liegen.
  *
@@ -43,6 +43,7 @@ require_once $baseDir.'/database.php';
 require_once $baseDir.'/session.php';
 require_once $baseDir.'/whatsapp/whatsapp.php';
 require_once $baseDir.'/email/mailer.php';
+require_once $baseDir.'/camera/device.php';
 
 /**
  * WhatsApp über das WhatsApp-Modul senden (inkl. Vorlagen-Rückfall außerhalb
@@ -117,8 +118,12 @@ try {
     $prop->setValue(null, new ApiDatabase($pdo));
     $db = DbhCompany::begin();
 
+    // device_id über to_jsonb lesen: in einer Firmendatenbank, in der das Schema-Update mit den
+    // Schaltgeräten noch nicht gelaufen ist, fehlt die Spalte — WhatsApp und E-Mail müssen
+    // trotzdem weiter versendet werden.
     $rule = $db->getOne(
-        "SELECT name, action, action_config FROM camera_rule WHERE id = :id AND active",
+        "SELECT r.name, r.action, r.action_config, (to_jsonb(r)->>'device_id')::int AS device_id
+         FROM camera_rule r WHERE r.id = :id AND r.active",
         [':id' => $ruleId]
     );
     if (!$rule) {
@@ -136,6 +141,22 @@ try {
             $label = 'E-Mail';
             $error = cameraRuleSendEmail($rule, $config, $message, $eventId);
             break;
+        case 'switch_device':
+            $device = ($rule['device_id'] && _cameraDeviceSchemaReady($db))
+                ? $db->getOne("SELECT * FROM camera_device WHERE id = :id", [':id' => (int)$rule['device_id']])
+                : null;
+            if (!$device) {
+                echo "Regel '{$rule['name']}': kein Gerät hinterlegt\n";
+                exit(1);
+            }
+            // Protokollzeile und alle Sperren (Test-Klon, 10 Sekunden) erledigt _cameraSwitchDevice
+            $result = _cameraSwitchDevice($device, 'rule', $ruleId, $eventId !== '' ? $eventId : null);
+            if ($result['success']) {
+                echo "Regel '{$rule['name']}': Gerät '{$device['name']}' geschaltet\n";
+                exit(0);
+            }
+            echo "Regel '{$rule['name']}': Gerät '{$device['name']}' nicht geschaltet — {$result['message']}\n";
+            exit(1);
         default:
             echo "Regel '{$rule['name']}': Aktion '{$rule['action']}' wird hier nicht versendet\n";
             exit(1);

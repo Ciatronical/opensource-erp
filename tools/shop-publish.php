@@ -15,7 +15,16 @@
 //                              [--no-build] [--quiet] [--reconcile-payments]
 //                              [--no-cleanup] [--ids=<nr>,<nr>,...] [--only-jobs]
 //                              [--auto]
+//   php tools/shop-publish.php --all-clients [weitere Optionen]
 //   php tools/shop-publish.php --list-clients
+//
+// --all-clients führt den Lauf nacheinander für jeden Mandanten mit aktiver
+// Shop-Erweiterung aus, je Mandant in einem eigenen Prozess (Cron-Einträge aus
+// install/install.sh). Übersprungen werden Mandanten, deren Hintergrunddienste
+// gesperrt sind (background_services_disabled, Test-Datenbanken) oder bei denen
+// shop_job_autorun = 0 steht: Die Kopie einer Firmen-Datenbank veröffentlichte
+// sonst auf die Webseite des Originals. Wer für einen solchen Mandanten
+// trotzdem einen Cron will, trägt ihn mit --client=<id> ein.
 //
 // --auto ist der Start von selbst: Legt eine Anfrage im ERP einen Auftrag an,
 // startet sie diesen Läufer im Hintergrund (backend/api/shop/lib/autorun.php).
@@ -49,8 +58,8 @@
 // Abruf der Kleinanzeigen-Anfragen aus dem Postfach (import_leads) als
 // Auftrag an und arbeitet ihn im selben Lauf ab. Gedacht für einen eigenen,
 // selteneren Cron-Eintrag:
-//   */5 * * * *  php tools/shop-publish.php --client=1 --quiet
-//   17 * * * *   php tools/shop-publish.php --client=1 --quiet --reconcile-payments
+//   */5 * * * *  php tools/shop-publish.php --all-clients --quiet
+//   17 * * * *   php tools/shop-publish.php --all-clients --quiet --reconcile-payments
 
 if ('cli' !== PHP_SAPI) {
     fwrite(STDERR, "Nur auf der Kommandozeile.\n");
@@ -62,6 +71,7 @@ OserpConfig::init();
 require_once __DIR__.'/../backend/api/error.php';
 require_once __DIR__.'/../backend/api/logging.php';
 require_once __DIR__.'/../backend/api/database.php';
+require_once __DIR__.'/../backend/api/lib/extensions.php';
 // Die ganze Fachschicht des Shops samt Kundenportal (Webseiten, Paket,
 // HugoCMS-Transport) und den Haken, über die der Shop am Portal hängt
 require_once __DIR__.'/../backend/api/shop/lib/portal_hooks.php';
@@ -124,6 +134,70 @@ if (isset($argumente['list-clients'])) {
     exit(0);
 }
 
+// ── Alle Mandanten ──
+//
+// Je Mandant ein eigener Prozess: Verbindung, Sperre und Zwischenspeicher der
+// Fachschicht gelten für genau einen, und ein Abbruch trifft nur ihn.
+
+if (isset($argumente['all-clients'])) {
+    foreach (['client', 'db', 'ids', 'auto'] as $option) {
+        if (isset($argumente[$option])) {
+            fwrite(STDERR, "--all-clients und --$option schließen sich aus.\n");
+            exit(1);
+        }
+    }
+
+    $weitere = array_values(array_filter(array_slice($argv, 1), fn($arg) => !str_starts_with($arg, '--all-clients')));
+    $gesamt = 0;
+    $erledigt = [];
+    foreach ($mandanten as $m) {
+        // Zwei Einträge auf dieselbe Datenbank: ein Lauf genügt
+        $ziel = $m['dbhost'].':'.$m['dbport'].'/'.$m['dbname'];
+        if (isset($erledigt[$ziel])) {
+            continue;
+        }
+        $erledigt[$ziel] = true;
+
+        try {
+            $pdo = new PDO(
+                sprintf('pgsql:host=%s;port=%s;dbname=%s', $m['dbhost'], $m['dbport'], $m['dbname']),
+                $m['dbuser'], $m['dbpasswd'],
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
+            $firma = new ApiDatabase($pdo);
+            if (!isExtensionActive($firma, 'shop')) {
+                continue;
+            }
+            $zeile = $firma->getOne(
+                "SELECT COALESCE((SELECT lower(btrim(value)) FROM defaults_oserp WHERE key = 'shop_job_autorun'), '1') AS an"
+            );
+            if (backgroundServicesDisabled($pdo)
+                || !in_array((string)($zeile['an'] ?? '1'), ['1', 't', 'true', 'y', 'yes', ''], true)) {
+                $melden('Mandant '.$m['name'].' ('.$m['dbname'].') übersprungen: Hintergrunddienste oder shop_job_autorun abgeschaltet.');
+                continue;
+            }
+        } catch (Throwable $e) {
+            if (companyDbMissing($e)) {
+                continue; // Firma ohne Datenbank: still überspringen
+            }
+            fwrite(STDERR, date('Y-m-d H:i:s').'  Mandant '.$m['dbname'].': '.get_class($e).': '.$e->getMessage()."\n");
+            $gesamt = 1;
+            continue;
+        } finally {
+            $firma = $pdo = null;
+        }
+
+        $lauf = proc_open([PHP_BINARY, __FILE__, '--client='.$m['id'], ...$weitere], [STDIN, STDOUT, STDERR], $rohre);
+        $ergebnis = is_resource($lauf) ? proc_close($lauf) : -1;
+        if (0 !== $ergebnis) {
+            fwrite(STDERR, date('Y-m-d H:i:s').'  Mandant '.$m['dbname'].': Lauf mit Fehlern beendet (Rückgabewert '
+                .$ergebnis."), siehe Auftragsliste des Shops.\n");
+            $gesamt = 1;
+        }
+    }
+    exit($gesamt);
+}
+
 $mandant = null;
 if (isset($argumente['client'])) {
     foreach ($mandanten as $m) {
@@ -138,7 +212,7 @@ if (isset($argumente['client'])) {
 }
 
 if (null === $mandant) {
-    fwrite(STDERR, "Mandant angeben: --client=<id> oder --db=<name>. Liste: --list-clients\n");
+    fwrite(STDERR, "Mandant angeben: --client=<id>, --db=<name> oder --all-clients. Liste: --list-clients\n");
     exit(1);
 }
 
@@ -185,6 +259,23 @@ if (!is_dir($sperrVerzeichnis)) {
 }
 $dateien = shopPublishStateFiles($db);
 
+// Öffnet eine Sperrdatei. Scheitert das, fehlen Schreibrechte — das ist ein
+// Fehler und nicht dasselbe wie ein laufender Lauf. Für Gruppe schreibbar,
+// damit Cron und Webserver sich abwechseln können.
+$sperrdatei = function (string $endung) use ($sperrVerzeichnis, $mandant) {
+    $pfad = $sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].$endung;
+    $datei = @fopen($pfad, 'c');
+    if (false === $datei) {
+        $text = 'Sperrdatei nicht beschreibbar: '.(realpath($pfad) ?: $pfad)
+              .' — der Läufer muss unter demselben Benutzer laufen wie der Webserver (dev/shop-betrieb.md).';
+        fwrite(STDERR, date('Y-m-d H:i:s').'  '.$text."\n");
+        writeLog('[SHOP] '.$text, true, DLOG_ERR);
+        exit(1);
+    }
+    @chmod($pfad, 0664);
+    return $datei;
+};
+
 // Start von selbst (--auto): Es wartet höchstens einer. Der sammelt kurz, was
 // an Aufträgen noch dazukommt (Artikelmaske und Shop-Karte speichern
 // nacheinander), stellt sich hinter einen laufenden Lauf und gibt seinen
@@ -193,23 +284,22 @@ $dateien = shopPublishStateFiles($db);
 $auto = isset($argumente['auto']);
 $warteplatz = null;
 if ($auto) {
-    $warteplatz = fopen($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.wait', 'c');
-    if (false === $warteplatz || !flock($warteplatz, LOCK_EX | LOCK_NB)) {
+    $warteplatz = $sperrdatei('.wait');
+    if (!flock($warteplatz, LOCK_EX | LOCK_NB)) {
         exit(0);
     }
-    @chmod($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.wait', 0664);
     sleep(SHOP_AUTORUN_SAMMELN);
 }
 
-$sperre = fopen($sperrVerzeichnis.'/shop-publish-'.$mandant['dbname'].'.lock', 'c');
-if ($auto && false !== $sperre) {
+$sperre = $sperrdatei('.lock');
+if ($auto) {
     $frei = flock($sperre, LOCK_EX);
     flock($warteplatz, LOCK_UN);
     fclose($warteplatz);
     if (!$frei) {
         exit(1);
     }
-} elseif (false === $sperre || !flock($sperre, LOCK_EX | LOCK_NB)) {
+} elseif (!flock($sperre, LOCK_EX | LOCK_NB)) {
     $melden('Ein Lauf für '.$mandant['dbname'].' ist noch unterwegs — nichts zu tun.');
     // Hatte das Panel diesen Prozess angefordert, gilt der Start als erledigt:
     // der laufende Lauf nimmt die Aufträge mit

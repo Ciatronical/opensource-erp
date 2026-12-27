@@ -412,7 +412,7 @@
                 "collateral_hint": "Hier stehen Grundschulden und weitere Sicherheiten.",
                 "count": "{n} Darlehen",
                 "create": "Neues Darlehen",
-                "create_hint": "Legen Sie ein Darlehen mit erster Zinsphase und Auszahlung an.",
+                "create_hint": "Es genügen Name, Darlehenssumme, Zins und Tilgung. Den Tilgungsplan rechnet das Programm daraus.",
                 "days_left": "noch {n} Tage",
                 "disbursed_on": "Auszahlung am",
                 "disbursements": "Auszahlungen",
@@ -456,7 +456,14 @@
                 "title": "Darlehen",
                 "total_debt": "Gesamtschuld",
                 "type": "Art",
-                "instalment_calculated": "aus Zins und Tilgung berechnet"
+                "instalment_calculated": "aus Zins und Tilgung berechnet",
+                "name_hint": "Zum Beispiel „Sparkasse Dorfstraße 34A“",
+                "rate_year": "Zins im Jahr",
+                "repayment_year": "Tilgung im Jahr (am Anfang)",
+                "start": "Beginn",
+                "more_hint": "Art, Tilgungsart, Zinsmethode, Auszahlung, erste Rate",
+                "interest_method_hint": "Steht im Darlehensvertrag; die Vorgabe passt für die meisten Bankdarlehen.",
+                "disbursed_hint": "Leer lassen, wenn das Geld noch nicht ausgezahlt ist."
             },
             "ops": {
                 "title": "Betrieb",

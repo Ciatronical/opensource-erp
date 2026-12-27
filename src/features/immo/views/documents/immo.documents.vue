@@ -9,7 +9,7 @@
         <page-header :title="t('immo.documents.title')" :subtitle="t('immo.documents.subtitle')">
             <template #actions>
                 <v-btn variant="text" size="small" icon="mdi-refresh" :aria-label="t('immo.refresh')" @click="reload" />
-                <v-btn v-if="store.can('document.write')" color="primary" variant="flat" size="small" prepend-icon="mdi-tray-arrow-down" data-test="open-intake" @click="intake_open = !intake_open; tab = 'inbox'">{{ t('immo.documents.add') }}</v-btn>
+                <v-btn v-if="store.can('document.write')" color="primary" variant="flat" prepend-icon="mdi-tray-arrow-down" data-test="open-intake" @click="intake_open = !intake_open; tab = 'inbox'">{{ t('immo.documents.add') }}</v-btn>
             </template>
         </page-header>
 
@@ -54,7 +54,9 @@
                                 <span class="immo-docs__meta">
                                     {{ catLabel('document_types_immo', r.values.document_type_code, r.labels?.document_type_code || r.values.document_type_code) }}
                                     · {{ formatDateTime(r.values.created_at) }}
-                                    <template v-if="r.values.main_entity_type"> · {{ r.labels?.main_entity_type || r.values.main_entity_type }}</template>
+                                </span>
+                                <span v-if="r.values.main_entity_type" class="immo-docs__place">
+                                    <v-icon icon="mdi-home-outline" size="16" /> {{ r.labels?.main_entity_id || r.labels?.main_entity_type || r.values.main_entity_type }}
                                 </span>
                             </span>
                         </router-link>
@@ -142,7 +144,7 @@ async function load_list() {
         if (stage.value) filter.push({ column: 'status_code', op: 'in', value: stages.find(s => s.key === stage.value).states })
         const payload = {
             entity: 'documents_immo', filter, limit: per_page, offset: (page.value - 1) * per_page, sort: [{ column: 'created_at', dir: 'desc' }],
-            columns: ['title', 'original_name', 'document_type_code', 'status_code', 'created_at', 'mime_type', 'main_entity_type'],
+            columns: ['title', 'original_name', 'document_type_code', 'status_code', 'created_at', 'mime_type', 'main_entity_type', 'main_entity_id'],
         }
         if (search.value) payload.search = search.value
         const res = await store.immoCall('entityList', payload)
@@ -177,6 +179,7 @@ onMounted(() => { loadTypes(); load_list() })
 .immo-docs__link:hover .immo-docs__name { text-decoration: underline; color: var(--oserp-primary); }
 .immo-docs__main { display: flex; flex-direction: column; min-width: 0; }
 .immo-docs__name { font-weight: 600; overflow-wrap: anywhere; }
+.immo-docs__place { display: flex; align-items: center; gap: var(--oserp-gap-xs); color: var(--oserp-primary-strong); font-weight: 600; font-size: 0.95em; overflow-wrap: anywhere; }
 .immo-docs__meta, .immo-docs__hint { color: var(--oserp-text-muted); font-size: 0.85em; }
 .immo-docs__empty { text-align: center; padding: var(--oserp-gap-xl); color: var(--oserp-text-muted); }
 .immo-docs__pager { display: flex; justify-content: center; margin-top: var(--oserp-gap); }

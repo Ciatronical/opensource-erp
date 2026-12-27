@@ -22,7 +22,7 @@
         <v-card-item class="pb-1">
             <div class="d-flex flex-wrap align-center ga-2">
                 <v-chip size="small" :color="grundFarbe" variant="tonal" :prepend-icon="grundIcon">{{ grundText }}</v-chip>
-                <a :href="ebayBestellung" target="_blank" rel="noopener" class="text-body-2 text-decoration-none">
+                <a :href="orderUrl" target="_blank" rel="noopener" class="text-body-2 text-decoration-none">
                     {{ order.ebay_order_id }} <v-icon size="x-small">mdi-open-in-new</v-icon>
                 </a>
                 <span class="text-caption text-medium-emphasis">{{ zeit(order.ordered_at) }}</span>
@@ -191,6 +191,8 @@ import { formatNumber } from '@/core/utils/numberFormat.js'
 const props = defineProps({
     /** Eintrag aus board.review: id, ebay_order_id, buyer, match, items, error */
     order: { type: Object, required: true },
+    /** Bestellung im Seller Hub, je nach Umgebung des Kanals */
+    orderUrl: { type: String, required: true },
     busy: { type: Boolean, default: false },
 })
 const emit = defineEmits(['entscheiden', 'zurueckstellen', 'zuordnen'])
@@ -205,7 +207,6 @@ const grund = computed(() => (props.order.error ? 'error' : props.order.match?.r
 const grundText = computed(() => t(`ShopView.ebay.review.reason.${grund.value}`))
 const grundFarbe = computed(() => ({ error: 'error', address_changed: 'info', several: 'warning' }[grund.value] || 'warning'))
 const grundIcon = computed(() => ({ error: 'mdi-alert-circle-outline', address_changed: 'mdi-home-export-outline', several: 'mdi-account-multiple-outline' }[grund.value] || 'mdi-help-circle-outline'))
-const ebayBestellung = computed(() => `https://www.ebay.de/sh/ord/details?orderid=${encodeURIComponent(props.order.ebay_order_id)}`)
 const positionenKlar = computed(() => (props.order.items || []).every(p => p.parts_id))
 const lieferungAnders = computed(() => {
     const s = buyer.value.ship || {}

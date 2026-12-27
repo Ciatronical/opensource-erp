@@ -24,7 +24,7 @@
             "obsolete": "Aegunud / Ei kasutata enam",
             "partnumberHint": "Jäta tühjaks, et määrata järgmine vaba number",
             "stockable": "Laotav",
-            "stockableHint": "Laoseisu peetakse ainult laotavatel toodetel",
+            "stockableHint": "Tähistab oma laoseisuga kaupa. Lülitub laokande tegemisel automaatselt sisse.",
             "rop": "Tellimispunkt",
             "ropHint": "Tühi = ei jälgita",
             "defaultWarehouse": "Vaikeladu",

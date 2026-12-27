@@ -76,6 +76,16 @@ const userConfig = [
         tooltip: "user_fields.accountingEasymode_help"
     },
 
+    { name: "postfach", type: "headline", icon: "mdi-account-circle-outline", label: "user_fields.ownMailbox" },
+
+    // Eigenes Postfach für das E-Mail-Programm: eigener Baustein, speichert selbst
+    { name: "own_mailbox", type: "own-mailbox" },
+
+    { name: "email", type: "headline", icon: "mdi-email-outline", label: "user_fields.emailSignature" },
+
+    // Signatur mit Impressum: eigener Baustein, speichert selbst
+    { name: "email_signature", type: "email-signature" },
+
     { name: "briefe", type: "headline", icon: "mdi-email-newsletter", label: "user_fields.letters" },
 
     // Eigene Unterschrift (Bild): eigene Tabelle, nicht employee_config_oserp

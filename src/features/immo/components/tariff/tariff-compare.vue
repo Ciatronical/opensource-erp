@@ -61,7 +61,7 @@
 
         <v-dialog v-model="switch_open" :fullscreen="display.smAndDown.value" max-width="520">
             <v-card class="tf">
-                <v-card-title>{{ t('immo.tariff.switch.title') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.tariff.switch.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="switch_open = false" /></v-card-title>
                 <v-card-text>
                     <p class="tf-cmp__muted">{{ t('immo.tariff.switch.help') }}</p>
                     <v-text-field v-model="sw.date" type="date" :label="t('immo.tariff.compare.switch_date')" :error-messages="sw_errors.switch_date" data-test="switch-date" />

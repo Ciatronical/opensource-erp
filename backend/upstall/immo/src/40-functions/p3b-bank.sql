@@ -237,7 +237,7 @@ BEGIN
 
     IF v_left > 0 THEN
         IF v_rem = 'refuse' THEN
-            PERFORM immo_raise('overpayment', 'Der Betrag übersteigt die offenen Posten und die Restbehandlung lehnt ab', jsonb_build_object('remainder', v_left));
+            PERFORM immo_raise('overpayment', 'Der Betrag ist höher als die offenen Forderungen; bitte festlegen, was mit dem Rest geschehen soll', jsonb_build_object('remainder', v_left));
         END IF;
         v_role := CASE WHEN v_rem = 'credit' THEN 'tenant_credit' ELSE 'transit' END;
         v_cr := immo_posting_resolve(jsonb_build_object('owner_id', c.owner_id, 'account_role_code', v_role, 'on', p_on, 'contract_id', c.id));
@@ -293,10 +293,10 @@ BEGIN
     v_dir := (SELECT cty.direction_code FROM contract_types_immo cty WHERE cty.code = c.contract_type_code);
     v_sign := CASE WHEN COALESCE(v_dir, 'income') = 'expense' THEN -1 ELSE 1 END;
     SELECT chart_id INTO v_chart_bank FROM bank_accounts WHERE id = bt.local_bank_account_id;
-    IF v_chart_bank IS NULL THEN PERFORM immo_raise('no_bank_chart', 'Das Bankkonto des Umsatzes hat kein Sachkonto', jsonb_build_object('bank_transaction_id', bt.id)); END IF;
+    IF v_chart_bank IS NULL THEN PERFORM immo_raise('no_bank_chart', 'Dem Bankkonto ist kein Buchhaltungskonto zugewiesen', jsonb_build_object('bank_transaction_id', bt.id)); END IF;
     SELECT COALESCE(sum((x ->> 'amount')::numeric * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END * v_sign), 0) INTO v_sum FROM jsonb_array_elements(p_plan -> 'lines') x;
     IF abs(v_sum - p_money) > 0.005 THEN
-        PERFORM immo_raise('plan_sum', 'Die Zuordnungen ergeben nicht den Zahlungsbetrag', jsonb_build_object('plan_money', v_sum, 'money', p_money));
+        PERFORM immo_raise('plan_sum', 'Die zugewiesenen Beträge ergeben nicht den Betrag der Zahlung', jsonb_build_object('plan_money', v_sum, 'money', p_money));
     END IF;
     SELECT COALESCE(sum((x ->> 'amount')::numeric), 0) INTO v_remainder FROM jsonb_array_elements(p_plan -> 'lines') x WHERE (x ->> 'remainder_handling') = 'open';
 
@@ -323,7 +323,7 @@ BEGIN
     FOR l IN SELECT * FROM jsonb_to_recordset(p_plan -> 'lines') AS t(charge_id bigint, kind text, amount numeric, chart_id integer, tax_id integer, net numeric, tax numeric,
                                                                       allocation_kind text, pl_category_code text, period_from date, period_to date, due_date date, remainder_handling text) LOOP
         IF l.chart_id IS NULL THEN
-            PERFORM immo_raise('no_account', 'Für die Zuordnung ist kein Konto bestimmt (Kontenfindung)', jsonb_build_object('charge_id', l.charge_id, 'kind', l.kind));
+            PERFORM immo_raise('no_account', 'Für diese Zahlung ist kein Buchhaltungskonto hinterlegt; bitte die Konten in den Einstellungen prüfen', jsonb_build_object('charge_id', l.charge_id, 'kind', l.kind));
         END IF;
         v_net := COALESCE(l.net, l.amount) * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END;
         v_tax := COALESCE(l.tax, 0) * CASE WHEN p_is_chargeback THEN -1 ELSE 1 END;
@@ -344,7 +344,7 @@ BEGIN
         INSERT INTO bank_transaction_acc_trans (bank_transaction_id, acc_trans_id, gl_id) VALUES (bt.id, v_acc, v_gl);
         IF l.tax_id IS NOT NULL AND v_tax <> 0 THEN
             SELECT t.chart_id INTO v_tax_chart FROM tax t WHERE t.id = l.tax_id;
-            IF v_tax_chart IS NULL THEN PERFORM immo_raise('no_tax_account', 'Der Steuerschlüssel hat kein Steuerkonto', jsonb_build_object('tax_id', l.tax_id)); END IF;
+            IF v_tax_chart IS NULL THEN PERFORM immo_raise('no_tax_account', 'Für den Steuersatz ist kein Steuerkonto hinterlegt', jsonb_build_object('tax_id', l.tax_id)); END IF;
             INSERT INTO acc_trans (trans_id, chart_id, amount, transdate, gldate, source, cleared, chart_link, tax_id, taxkey, memo)
             VALUES (v_gl, v_tax_chart, v_tax, v_on, CURRENT_DATE, v_beleg, false, (SELECT link FROM chart WHERE id = v_tax_chart), l.tax_id, COALESCE(v_taxkey, 0),
                     'Beleg ' || v_beleg || ' · Steuer')
@@ -355,7 +355,7 @@ BEGIN
     END LOOP;
     -- Summe je Beleg muss null sein
     IF (SELECT abs(sum(amount)) FROM acc_trans WHERE trans_id = v_gl) > 0.005 THEN
-        PERFORM immo_raise('gl_unbalanced', 'Die Hauptbuchbuchung geht nicht auf', jsonb_build_object('gl_id', v_gl, 'sum', (SELECT sum(amount) FROM acc_trans WHERE trans_id = v_gl)));
+        PERFORM immo_raise('gl_unbalanced', 'Die Buchung für die Buchhaltung geht nicht auf (Soll und Haben sind ungleich)', jsonb_build_object('gl_id', v_gl, 'sum', (SELECT sum(amount) FROM acc_trans WHERE trans_id = v_gl)));
     END IF;
     UPDATE payments_immo SET gl_id = v_gl, bank_booking_ref = v_beleg WHERE id = v_pay;
     RETURN v_pay;
@@ -416,7 +416,7 @@ BEGIN
     IF COALESCE((SELECT cleared FROM bank_transactions WHERE id = p_bank_transaction_id), false)
        OR EXISTS (SELECT 1 FROM bank_transaction_acc_trans WHERE bank_transaction_id = p_bank_transaction_id)
        OR EXISTS (SELECT 1 FROM payments_immo WHERE bank_transaction_id = p_bank_transaction_id AND status_code <> 'reversed') THEN
-        PERFORM immo_raise('bank_transaction_booked', 'Der Bankumsatz ist bereits gebucht oder einem anderen Vertrag zugeordnet', jsonb_build_object('bank_transaction_id', p_bank_transaction_id));
+        PERFORM immo_raise('bank_transaction_booked', 'Der Bankumsatz ist bereits verbucht oder einem anderen Vertrag zugewiesen', jsonb_build_object('bank_transaction_id', p_bank_transaction_id));
     END IF;
 END
 $$;
@@ -453,16 +453,16 @@ BEGIN
     PERFORM immo_p3_assert_bank_owner(bt.local_bank_account_id, bt.transdate, c.owner_id);
     SELECT closedto INTO v_closed FROM defaults LIMIT 1;
     IF v_closed IS NOT NULL AND bt.transdate <= v_closed THEN
-        PERFORM immo_raise('period_closed', 'Die Buchführung ist bis zu diesem Datum abgeschlossen (defaults.closedto)', jsonb_build_object('transdate', bt.transdate, 'closedto', v_closed));
+        PERFORM immo_raise('period_closed', 'Die Buchführung ist bis zu diesem Datum abgeschlossen', jsonb_build_object('transdate', bt.transdate, 'closedto', v_closed));
     END IF;
     IF immo_p3_period_locked(c.owner_id, bt.transdate) THEN
-        PERFORM immo_raise('period_closed', 'Der Zeitraum ist für den Eigentümer festgeschrieben', jsonb_build_object('transdate', bt.transdate));
+        PERFORM immo_raise('period_closed', 'Der Zeitraum ist bereits abgeschlossen', jsonb_build_object('transdate', bt.transdate));
     END IF;
 
     v_dir := COALESCE((SELECT cty.direction_code FROM contract_types_immo cty WHERE cty.code = c.contract_type_code), 'income');
     IF v_plan IS NULL THEN
         IF (bt.amount > 0 AND v_dir = 'expense') OR (bt.amount < 0 AND v_dir = 'income') THEN
-            PERFORM immo_raise('direction_mismatch', 'Die Richtung des Umsatzes passt nicht zum Vertrag (Einzahlung bei Ausgabenvertrag oder umgekehrt)', jsonb_build_object('amount', bt.amount, 'direction', v_dir));
+            PERFORM immo_raise('direction_mismatch', 'Der Umsatz passt nicht zum Vertrag: Ein Geldeingang lässt sich keinem Vertrag zuweisen, aus dem Sie zahlen, und umgekehrt', jsonb_build_object('amount', bt.amount, 'direction', v_dir));
         END IF;
         IF p_payer_account_id IS NOT NULL THEN
             SELECT array_agg(charge_kind_code) INTO v_kinds FROM payer_account_charge_kinds_immo WHERE payer_account_id = p_payer_account_id;
@@ -496,7 +496,7 @@ BEGIN
         END IF;
     END LOOP;
     SELECT COALESCE(sum(immo_p3_num(e, 'amount')), 0) INTO v_sum FROM jsonb_array_elements(p_parts) e;
-    IF v_sum > abs(bt.amount) + 0.005 THEN PERFORM immo_raise('multi_sum', 'Die Teile übersteigen den Umsatz', jsonb_build_object('parts', v_sum, 'amount', bt.amount)); END IF;
+    IF v_sum > abs(bt.amount) + 0.005 THEN PERFORM immo_raise('multi_sum', 'Die Teilbeträge sind zusammen höher als der Umsatz', jsonb_build_object('parts', v_sum, 'amount', bt.amount)); END IF;
     IF EXISTS (SELECT 1 FROM payments_immo WHERE bank_transaction_id = bt.id AND status_code <> 'reversed') THEN
         RETURN jsonb_build_object('already_booked', true, 'payment_ids', (SELECT jsonb_agg(id) FROM payments_immo WHERE bank_transaction_id = bt.id AND status_code <> 'reversed'));
     END IF;
@@ -528,7 +528,7 @@ BEGIN
             v_pay := immo_p3_post_part(bt.id, v_first, CASE WHEN bt.amount < 0 THEN -v_abs ELSE v_abs END, v_plan, p_payer_role, NULL, 'manual', 1, NULL, false, NULL, p_employee_id);
             v_ids := v_ids || to_jsonb(v_pay);
         ELSE
-            PERFORM immo_raise('multi_remainder', 'Die Teile ergeben nicht den Umsatzbetrag; Rest bitte einem Vertrag zuordnen', jsonb_build_object('remainder', v_abs));
+            PERFORM immo_raise('multi_remainder', 'Die Teilbeträge ergeben nicht den Betrag des Umsatzes; bitte den Rest einem Vertrag zuweisen', jsonb_build_object('remainder', v_abs));
         END IF;
     END IF;
     PERFORM immo_p3_bank_finalize(bt.id);
@@ -549,7 +549,7 @@ BEGIN
     IF p.status_code = 'reversed' THEN RETURN jsonb_build_object('payment_id', p.id, 'already_reversed', true); END IF;
     SELECT closedto INTO v_closed FROM defaults LIMIT 1;
     IF v_closed IS NOT NULL AND p.transdate <= v_closed THEN PERFORM immo_raise('period_closed', 'Die Buchführung ist abgeschlossen, die Zahlung kann nicht rückgängig gemacht werden', jsonb_build_object('closedto', v_closed)); END IF;
-    IF immo_p3_period_locked(p.owner_id, p.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist festgeschrieben', jsonb_build_object('transdate', p.transdate)); END IF;
+    IF immo_p3_period_locked(p.owner_id, p.transdate) THEN PERFORM immo_raise('period_closed', 'Der Zeitraum ist abgeschlossen und lässt sich nicht mehr ändern', jsonb_build_object('transdate', p.transdate)); END IF;
     IF EXISTS (SELECT 1 FROM payments_immo x WHERE x.reversal_of_payment_id = p.id AND x.status_code <> 'reversed') THEN
         PERFORM immo_raise('has_chargeback', 'Zur Zahlung gibt es eine Rücklastschrift', jsonb_build_object('payment_id', p.id));
     END IF;

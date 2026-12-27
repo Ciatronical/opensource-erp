@@ -3,6 +3,12 @@
         "title": "关于 OSERP",
         "subtitle": "OpensourceERP——自由、开放，源于实践，服务实践",
         "version": "版本 {version}",
+        "versionHint": "滚动发布：版本号随每次更改递增。安装包的名称中带有相同的数字。",
+        "changelog": {
+            "title": "更新内容",
+            "all": "显示全部 {count} 个版本",
+            "less": "收起"
+        },
         "history": {
             "title": "OSERP 的由来",
             "roots": "OSERP 并非诞生于图纸之上，而是源自真实企业的日常工作。多年来，我们一直使用 kivitendo，并为其编写扩展——一套 CRM、面向汽车维修厂的 LxCars，以及电话、电子邮件和 WhatsApp 的集成。我们乐于做这些工作，公开分享成果，为许多用户的日常工作带来了便利——直到今天，我们仍把自己视为这个社区的一员。",

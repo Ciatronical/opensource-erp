@@ -9,7 +9,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="560" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.upload.title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.upload.title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <v-file-input v-model="file" :label="t('immo.upload.file')" prepend-icon="" prepend-inner-icon="mdi-paperclip" accept="application/pdf,image/*,text/plain" show-size :error-messages="errors.file" capture="environment" />
                 <v-autocomplete v-model="document_type_code" :items="types" item-title="title" item-value="value" :label="t('immo.upload.type')" clearable :loading="types_loading" />

@@ -1,0 +1,53 @@
+{{Infobox Software
+| Name                 = OSERP
+| Logo                 = [[Datei:OSERP-Logo.svg|80px|Logo von OSERP]]
+| Screenshot           = [[Datei:OSERP-Kundenansicht.png|300px]]
+| Beschreibung         = Kundenansicht mit Kontaktdaten, Aufträgen und Kontakthistorie (Beispieldaten der Demo-Installation)
+| Maintainer           = Inter-Data
+| Hersteller           = Inter-Data
+| Erscheinungsjahr     = 2026
+| AktuelleVersion      = 125
+| Betriebssystem       = [[Linux]] (Server), plattformunabhängig (Client über [[Webbrowser]])
+| Programmiersprache   = [[PHP]], [[JavaScript]], [[SQL]]
+| Kategorie            = [[Enterprise-Resource-Planning|ERP-System]]
+| Lizenz               = [[GNU Affero General Public License|AGPL]] 3.0 oder später
+| Deutsch              = ja
+| Website              = [https://opensourceerp.dev opensourceerp.dev]
+}}
+
+'''OSERP''' (Abkürzung für ''Opensource ERP'') ist eine webbasierte [[Freie Software|freie]] [[Enterprise-Resource-Planning|ERP-Software]] für kleine und mittlere Unternehmen. Sie wird von der Firma Inter-Data entwickelt und steht unter der [[GNU Affero General Public License]]. OSERP arbeitet mit dem Datenbankschema von [[Kivitendo]] und kann bestehende Kivitendo-Datenbanken ohne Umwandlung weiterverwenden.<ref name="readme">{{Internetquelle |url=https://github.com/Ciatronical/opensource-erp |titel=opensource-erp – README |werk=GitHub |abruf=2026-12-11}}</ref> Mit der Erweiterung '''LxCars''' dient OSERP als Branchenlösung für Kfz-Werkstätten und den Kfz-Handel.
+
+== Geschichte ==
+Inter-Data entwickelte seit mehreren Jahren die Werkstattlösung LxCars als Zusatz zu [[Kivitendo]] und dessen Vorgänger Lx-Office. Nach Angaben des Herstellers stieß die bisherige Codebasis technisch an ihre Grenzen. LxCars wurde deshalb neu geschrieben und in ein eigenständiges ERP-System eingebettet, das zunächst als Oberfläche für Kivitendo-Datenbanken entstand.<ref name="lxcars-repo">{{Internetquelle |url=https://github.com/kivitendo/kivitendo-crm |titel=kivitendo-crm – README |werk=GitHub |abruf=2026-12-11}}</ref>
+
+Der Quelltext von OSERP ist seit März 2026 öffentlich auf [[GitHub]] verfügbar.<ref name="readme" /> Im Oktober 2026 wurde das alte LxCars-Repository mit dem Hinweis eingestellt, dass OSERP der offizielle Nachfolger sei.<ref name="lxcars-repo" /> Neuere Versionen lassen sich auch ohne bestehende Kivitendo-Installation betreiben: Ein Einrichtungsassistent legt Benutzerdatenbank, Administrator und Firmen selbst an.<ref name="readme" />
+
+== Funktionen ==
+OSERP deckt die üblichen kaufmännischen Abläufe eines kleineren Betriebs ab. Dazu gehören die Verwaltung von Kunden und Lieferanten, Artikeln und Lagerbeständen sowie die Belegkette aus Angebot, Auftrag, Lieferschein, Rechnung und Gutschrift. Auf der Einkaufsseite kommen Anfragen, Bestellungen und die Erfassung von Eingangsrechnungen hinzu. Die Buchhaltung umfasst Hauptbuch, Bankabgleich und eine [[Umsatzsteuer-Voranmeldung]], deren Kennzahlen aus den gebuchten Vorgängen berechnet werden; für den Steuerberater gibt es einen Export im Format von [[DATEV]].<ref name="readme" />
+
+Daneben enthält das System Werkzeuge, die in ERP-Programmen sonst als eigene Anwendungen laufen: einen E-Mail-Client über [[Internet Message Access Protocol|IMAP]] und [[Simple Mail Transfer Protocol|SMTP]], eine Anbindung an die [[WhatsApp]]-Business-Schnittstelle, Kalender, Wiedervorlagen, ein internes Wiki und eine Anrufliste mit Anbindung an Telefonanlagen. Gesprächsaufzeichnungen können per Spracherkennung verschriftlicht und zusammengefasst werden.<ref name="readme" />
+
+Mehrere Firmen lassen sich mit getrennten Datenbanken in einer Installation führen. Die Oberfläche ist in 21 Sprachen übersetzt, darunter Deutsch, Englisch, Polnisch, Ukrainisch und Chinesisch.<ref name="readme" />
+
+== LxCars ==
+LxCars ist eine Erweiterung von OSERP für Kfz-Werkstätten. Sie wird in den Einstellungen eingeschaltet; die Daten bleiben beim Abschalten erhalten. Kern der Erweiterung ist die Fahrzeugverwaltung: Zu jedem Kunden werden Fahrzeuge mit Kennzeichen, [[Fahrzeug-Identifizierungsnummer]], Herstellerschlüssel und Typschlüssel, Erstzulassung und Termin der nächsten [[Hauptuntersuchung]] geführt. Die technischen Daten lassen sich über die Schlüsselnummern aus einer Fahrzeugdatenbank nach Angaben des [[Kraftfahrt-Bundesamt]]s übernehmen oder aus einem Foto der Zulassungsbescheinigung auslesen.<ref name="lxcars-doku">{{Internetquelle |url=https://github.com/Ciatronical/opensource-erp/blob/main/docs/features/lxcars.md |titel=LxCars – Werkstattverwaltung |werk=GitHub |abruf=2026-12-11}}</ref>
+
+Werkstattaufträge sind gewöhnliche Aufträge von OSERP, die um Fahrzeug, Kilometerstand, Auftragsstatus und Arbeitsanweisungen ergänzt werden. Für jede Arbeitsanweisung werden geplante und tatsächlich benötigte Zeit erfasst. Ein vereinfachter Mechanikermodus zeigt den Werkstattmitarbeitern nur die für sie wichtigen Teile des Auftrags. Fällige Wartungen wie Zahnriemenwechsel oder Bremsflüssigkeit werden am Fahrzeug vermerkt und im Auftrag angezeigt. Die Reparaturdauer eines Auftrags wird aus Abgabetermin und letzter erledigter Arbeitsanweisung ermittelt und kann auf Auftrag und Rechnung gedruckt werden, etwa als Nachweis gegenüber einer Versicherung.<ref name="lxcars-doku" />
+
+== Technik ==
+Die Oberfläche ist eine [[Single-Page-Webanwendung]] auf Grundlage von [[Vue.js]] und der Komponentenbibliothek Vuetify. Das Backend ist in [[PHP]] geschrieben, als Datenbank dient [[PostgreSQL]]. Ein Großteil der Geschäftslogik liegt nicht im PHP-Code, sondern in SQL-Abfragen und Funktionen der Datenbank. Benachrichtigungen, etwa über neue E-Mails oder Nachrichten, übermittelt ein auf [[Node.js]] laufender Dienst per [[Server-Sent Events]] an den Browser.<ref name="readme" />
+
+OSERP wird auf einem Linux-Server mit [[Apache HTTP Server|Apache]] installiert; alternativ steht eine Konfiguration für [[Docker (Software)|Docker]] bereit.<ref name="readme" />
+
+== Weblinks ==
+* [https://opensourceerp.dev Offizielle Website]
+* [https://github.com/Ciatronical/opensource-erp Quelltext auf GitHub]
+* [https://demo.opensourceerp.dev Demo-Installation]
+
+== Einzelnachweise ==
+<references />
+
+[[Kategorie:Freie betriebswirtschaftliche Software]]
+[[Kategorie:ERP-Software]]
+[[Kategorie:Webanwendung]]
+[[Kategorie:PHP]]

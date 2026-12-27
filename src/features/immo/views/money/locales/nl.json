@@ -7,7 +7,6 @@
             "money_accounts": "/vastgoed/geld/huurrekeningen",
             "money_dunning": "/vastgoed/geld/aanmaningen",
             "money_outlook": "/vastgoed/geld/vooruitzicht",
-            "money_owner": "/vastgoed/geld/eigenaar",
             "money_close": "/vastgoed/geld/afsluiting",
             "money_account": "/vastgoed/geld/huurrekening"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Huurrekeningen",
                 "dunning": "Aanmaningen",
                 "outlook": "Vooruitzicht",
-                "owner": "Eigenaar",
                 "close": "Afsluiting"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Meer aangehouden dan overeengekomen",
                 "overdue_payment": "Termijn waarborgsom achterstallig",
                 "no_separate_account": "Geen aparte waarborgrekening"
-            },
-            "owner": {
-                "calc": "Berekenen",
-                "calculated": "Afrekening berekend.",
-                "closing": "Eindsaldo",
-                "cost": "Kosten",
-                "fee": "Beheervergoeding",
-                "fee_basis": "Grondslag",
-                "fee_calc": "Vergoeding berekenen",
-                "fee_contract": "Beheerovereenkomst",
-                "fee_gross": "Bruto",
-                "fee_hint": "De vergoeding volgt de vastgelegde beheerovereenkomst.",
-                "fee_net": "Saldo",
-                "fee_no_rule": "Voor deze eigenaar is geen vergoedingsregel vastgelegd.",
-                "fee_rate": "Tarief",
-                "fee_tax": "Btw",
-                "fee_title": "Beheervergoeding",
-                "hint": "De afrekening vat de inkomsten, kosten en vergoeding van een periode samen.",
-                "income": "Inkomsten",
-                "none": "Nog geen eigenaarsafrekening.",
-                "opening": "Beginsaldo",
-                "payout": "Uitbetaling",
-                "statement": "Eigenaarsafrekening",
-                "subtitle": "Afrekening en vergoeding voor de eigenaar.",
-                "title": "Eigenaarsafrekening",
-                "set_final": "Definitief maken",
-                "set_sent": "Als verzonden markeren",
-                "set_paid": "Als uitbetaald markeren",
-                "final_title": "Afrekening definitief maken?",
-                "final_text": "Een definitieve afrekening wordt niet meer gewijzigd (GoBD). Controleer periode en bedragen voordat u doorgaat."
             },
             "page_of": "{from}–{to} van {total}",
             "picker": {

@@ -163,7 +163,17 @@ show_info() {
     echo ""
 }
 
-git pull
+# Schlägt der Pull fehl, hier abbrechen: Ein Commit auf dem alten Stand würde
+# beim Push abgelehnt und zöge einen Merge nach sich. Zweige ohne Upstream
+# haben nichts zu holen und laufen ohne Pull weiter.
+if git rev-parse --abbrev-ref '@{upstream}' > /dev/null 2>&1 && ! git pull; then
+    echo "" >&2
+    echo -e "${C_RED}${C_BOLD}Abbruch: git pull ist fehlgeschlagen — es wurde nichts committet.${C_RESET}" >&2
+    echo "  Lokale Änderungen im Weg:  git stash && git pull && git stash pop" >&2
+    echo "  Offener Merge/Konflikt:    Konflikt lösen, dann git add <datei> && git commit" >&2
+    echo "  Danach fix-ws.sh erneut aufrufen." >&2
+    exit 1
+fi
 show_info
 
 # --- Optionen parsen ---
@@ -251,4 +261,21 @@ case "$confirm" in
 esac
 git commit
 
-git push
+# --- Änderungsprotokoll (nur in Repositories mit tools/changelog-update.mjs) ---
+# Die neue Version kommt mit den Punkten aus der Commit-Nachricht in changelog.json;
+# die Datei wird demselben Commit mitgegeben (vor dem Push, deshalb gefahrlos).
+CHANGELOG_UPDATE="$(git rev-parse --show-toplevel 2>/dev/null)/tools/changelog-update.mjs"
+if [ -f "$CHANGELOG_UPDATE" ] && command -v node >/dev/null 2>&1; then
+    if [ -n "$(node "$CHANGELOG_UPDATE")" ]; then
+        git add "$(git rev-parse --show-toplevel)/changelog.json" && git commit -q --amend --no-edit && echo "Änderungsprotokoll: changelog.json ergänzt"
+    fi
+fi
+
+# --- Git-Tag zur Versionsnummer (nur in Repositories mit tools/version-tag.sh) ---
+# Der Tag heißt wie die Nummer (125, 126, …) und geht mit --follow-tags im selben Push mit.
+VERSION_TAG="$(git rev-parse --show-toplevel 2>/dev/null)/tools/version-tag.sh"
+if [ -x "$VERSION_TAG" ]; then
+    new_tag=$("$VERSION_TAG") && [ -n "$new_tag" ] && echo "Git-Tag: $new_tag"
+fi
+
+git push --follow-tags

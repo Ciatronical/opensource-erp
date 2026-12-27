@@ -17,7 +17,7 @@
         </section-card>
         <v-dialog v-model="dlg" max-width="460">
             <v-card>
-                <v-card-title>{{ current?.name }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ current?.name }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="dlg = false" /></v-card-title>
                 <v-card-text>
                     <v-switch v-if="current?.data_type_code === 'boolean'" v-model="bool" :label="current.name" color="primary" />
                     <v-select v-else-if="current?.allowed_values?.length" v-model="value" :items="allowedItems(current)" :label="t('immo.settings.value')" />

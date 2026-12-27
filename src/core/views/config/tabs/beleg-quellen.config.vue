@@ -209,7 +209,7 @@ function icon(type) {
 }
 function detail(s) {
     const c = s.config || {}
-    if (s.type === 'imap') return c.use_company_mailbox ? t('crm_fields.belegQuellen.useCompanyMailbox') : `${c.username || ''}@${c.host || ''} · ${c.folder || 'INBOX'}`
+    if (s.type === 'imap') return c.use_company_mailbox ? t('crm_fields.belegQuellen.useCompanyMailbox') : `${c.email || `${c.username || ''}@${c.host || ''}`} · ${c.folder || 'INBOX'}`
     if (s.type === 'folder') return c.path || ''
     if (s.type === 'portal') return [s.vendor_name, c.url, s.has_recording ? t('crm_fields.belegQuellen.recording.short', { steps: c.recording_steps }) : t('crm_fields.belegQuellen.recording.none')].filter(Boolean).join(' · ')
     return ''

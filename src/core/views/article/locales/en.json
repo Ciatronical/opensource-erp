@@ -24,7 +24,7 @@
       "obsolete": "Obsolete / Do not use",
       "partnumberHint": "Leave empty to assign the next free number",
       "stockable": "Stockable",
-      "stockableHint": "Stock is only tracked for stockable items",
+      "stockableHint": "Marks goods with their own stock. Switched on automatically by a stock transaction.",
       "rop": "Reorder point",
       "ropHint": "Empty = no monitoring",
       "defaultWarehouse": "Default warehouse",

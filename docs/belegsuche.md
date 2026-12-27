@@ -52,6 +52,48 @@ Einstellungen › CRM-Vorgaben › Abschnitt **Belegsuche**.
 Passwörter werden verschlüsselt gespeichert (AES-256-GCM, `backend/api/lib/secrets.php`)
 und nie an den Browser zurückgegeben.
 
+## Weitere E-Mail-Adressen der Firma
+
+Wer Rechnungen an eine eigene Adresse schicken lässt (etwa `rechnung@…` für
+E-Rechnungen) oder ein gemeinsames Postfach wie `info@…` hat, hinterlegt die
+Adresse unter Firmenkonfiguration › E-Mail › **Weitere E-Mail-Adressen**.
+Einzutragen sind nur Adresse und Passwort des Postfachs: Der Server wird wie
+beim Firmenpostfach automatisch ermittelt, die Anmeldung vor dem Speichern
+geprüft. Findet sich der Server nicht, klappen die Servereinstellungen zum
+Eintragen von Hand auf.
+
+**Im E-Mail-Programm.** Jede weitere Adresse steht im E-Mail-Programm unter
+„Postfächer" neben dem Hauptpostfach der Firma, mit der Zahl der ungelesenen
+Nachrichten — einzustellen ist dafür nichts. Das Hauptpostfach heißt dort so,
+wie es unter Firmenkonfiguration › E-Mail › „Bezeichnung des Postfachs"
+benannt ist (ohne Bezeichnung steht die Adresse da). Hat ein Mitarbeiter in
+seinen Benutzereinstellungen unter „Mein Postfach" ein eigenes Postfach
+eingerichtet, steht es bei ihm als „Mein Postfach" zuoberst; nur er sieht es.
+Rechnungen, Mahnungen und andere Belege gehen immer über das Hauptpostfach. Dort wird gelesen, beantwortet und
+von dieser Adresse gesendet; beim Verfassen lässt sich der Absender wählen.
+Alle Mitarbeiter mit Zugang zum E-Mail-Programm sehen das Postfach. Es zählt
+überall wie das Firmenpostfach: Die Kontakthistorie am Kunden und der Reiter
+„E-Mails" zeigen auch die Post dieser Adresse, die Infoleiste meldet neue
+Nachrichten, und der Dienst `oserp-email-eingang` überwacht es mit (Spamfilter,
+Filterregeln, Erkennung von Auftragsbestätigungen — neue Adressen erkennt er
+binnen einer Minute).
+
+Der Postausgangsserver (SMTP) wird beim Speichern mit ermittelt und geprüft. Er
+darf fehlen: Liegt das Postfach auf demselben Server wie das Firmenpostfach,
+gilt dessen Postausgang, sonst wird er beim ersten Senden ermittelt und an der
+Adresse gemerkt.
+
+**Rechnungen abholen.** Mit dem Haken „Eingangsrechnungen abholen" ist die
+Adresse zusätzlich eine Quelle der Belegsuche (Typ „E-Mail-Postfach (IMAP)" mit
+eigenen Zugangsdaten) und steht in deren Quellenliste. Die Liste zeigt den
+letzten Abruf und die Zahl der abgeholten Belege, „Jetzt abrufen" durchsucht das
+Postfach sofort. Der Abruf einer einzelnen Quelle ersetzt den täglichen Lauf
+nicht. Ohne den Haken fasst die Belegsuche das Postfach nicht an.
+
+Der Schalter in der Liste schaltet die Adresse ganz aus: kein Abruf, nicht mehr
+im E-Mail-Programm. Gespeichert wird in `beleg_quellen`; `config.purposes`
+enthält `invoices`, wenn Rechnungen abgeholt werden.
+
 ## Portal einmal vormachen
 
 Für Portale gibt es keinen allgemeinen Abruf, jedes sieht anders aus. Deshalb

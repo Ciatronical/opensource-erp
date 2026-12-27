@@ -76,7 +76,6 @@
                 "legal_ref": "Base giuridica",
                 "needs_review": "Questo testo è un progetto e dovrebbe essere sottoposto a revisione giuridica prima dell'uso produttivo.",
                 "read": "Ho letto il testo e sono autorizzato ad autorizzare il trasferimento.",
-                "tenant_wide": "Concessione per l'intero cliente (non solo il proprietario scelto)",
                 "accept": "Dai il consenso",
                 "accepted": "Il consenso è dato.",
                 "agreement_hint": "Inserire l'accordo di trattamento dei dati (art. 28 GDPR) concluso con il fornitore.",

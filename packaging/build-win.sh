@@ -82,7 +82,7 @@ cp "$PKG_DIR/windows/oserp.ico" "$STAGE/"
 sed 's/\r$//; s/$/\r/' "$REPO/LICENSE" > "$STAGE/LICENSE.txt"
 
 mkdir -p "$OUT"
-NAME="OpensourceERP-Setup-${VERSION//+/-}"
+NAME="OpensourceERP-Setup-${VERSION}"
 
 if [[ "$ZIP" = 1 ]]; then
     step "ZIP"

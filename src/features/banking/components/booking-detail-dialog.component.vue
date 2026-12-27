@@ -173,11 +173,12 @@ async function load() {
     }
 }
 
-// Änderbar: Dialogbuchungen immer, Eingangsrechnungen aus dem Bankmodul
+// Änderbar: Dialogbuchungen (wenn sie den ganzen Umsatz ausmachen), Eingangsrechnungen aus dem Bankmodul
 // (Positionen bei festem Bruttobetrag). Ausgangsrechnungen über die Faktura.
 function canEdit(b) {
     if (b.closed_error || b.head.storno) return false
-    if (b.head.type === 'gl') return true
+    // Teil eines aufgeteilten Umsatzes: nur gemeinsam rückgängig zu machen
+    if (b.head.type === 'gl') return props.mode !== 'bank' || bookings.value.length === 1
     return b.head.type === 'ap' && props.mode === 'bank'
 }
 

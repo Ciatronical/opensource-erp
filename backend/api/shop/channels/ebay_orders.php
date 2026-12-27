@@ -53,7 +53,8 @@ function shopEbayActiveChannels($db): array {
 }
 
 /**
- * Mitarbeiter für eBay-Rechnungen: employee_login des Kanals, sonst der erste
+ * Mitarbeiter für eBay-Rechnungen: employee_login des Kanals, sonst der erste —
+ * nur aktive, ausgeschiedene (deleted) zählen nicht
  *
  * @param object $db Company-Datenbankverbindung
  * @param array $cfg Ergebnis von shopEbayConfig()
@@ -62,8 +63,8 @@ function shopEbayActiveChannels($db): array {
 function shopEbayEmployeeId($db, array $cfg): ?int {
     $zeile = $db->getOne(
         "SELECT COALESCE(
-                    (SELECT id FROM employee WHERE login = :login AND :login_gesetzt = 1 LIMIT 1),
-                    (SELECT id FROM employee ORDER BY id LIMIT 1)) AS id",
+                    (SELECT id FROM employee WHERE login = :login AND :login_gesetzt = 1 AND NOT deleted LIMIT 1),
+                    (SELECT id FROM employee WHERE NOT deleted ORDER BY id LIMIT 1)) AS id",
         [':login' => trim((string)($cfg['employee_login'] ?? '')), ':login_gesetzt' => '' !== trim((string)($cfg['employee_login'] ?? '')) ? 1 : 0]
     );
     return isset($zeile['id']) ? (int)$zeile['id'] : null;
@@ -116,6 +117,10 @@ function shopEbayCreateCustomer($db, string $roh): int {
  * Transaktion. Danach Buchung und Lager wie bisher. Fehlt einer Position der
  * Artikel, bricht es ab, bevor etwas entsteht.
  *
+ * Die Transaktion sperrt die Bestellung: Rechnen Cron und Board dieselbe
+ * gleichzeitig ab, wartet der zweite Lauf und bricht dann mit
+ * EBAY_ORDER_INVOICED ab, statt eine zweite Rechnung anzulegen.
+ *
  * @param object $db Company-Datenbankverbindung
  * @param int $bestellung ebay_orders.id
  * @param int|null $kunde Kunde, null = aus den Käuferdaten neu anlegen
@@ -128,7 +133,9 @@ function shopEbayInvoiceOrder($db, int $bestellung, ?int $kunde, bool $anschrift
     $zeile = $db->getOne(
         "SELECT e.id, e.ebay_order_id, e.channel_id, e.ar_id, e.total, e.raw::text AS roh,
                 ebay_order_items(e.channel_id, e.raw) AS positionen,
-                COALESCE((e.raw -> 'pricingSummary' -> 'deliveryCost' ->> 'value')::numeric, 0) AS versand,
+                -- deliveryCost steht vor dem Versandrabatt; dessen Vorzeichen egal
+                GREATEST(COALESCE((e.raw -> 'pricingSummary' -> 'deliveryCost' ->> 'value')::numeric, 0)
+                         - abs(COALESCE((e.raw -> 'pricingSummary' -> 'deliveryDiscount' ->> 'value')::numeric, 0)), 0) AS versand,
                 COALESCE(NULLIF(btrim(c.settings ->> 'default_parts_id'), '')::integer,
                          (SELECT m.parts_id FROM shipping_method_shop m WHERE m.active ORDER BY m.rank DESC, m.id LIMIT 1)) AS versandartikel
            FROM ebay_orders e
@@ -157,6 +164,14 @@ function shopEbayInvoiceOrder($db, int $bestellung, ?int $kunde, bool $anschrift
 
     $db->beginTransaction();
     try {
+        $gesperrt = $db->getOne("SELECT ar_id FROM ebay_orders WHERE id = :id FOR UPDATE", [':id' => $bestellung]);
+        if (!$gesperrt) {
+            throw new ApiError('EBAY_ORDER_NOT_FOUND', 'eBay-Bestellung nicht gefunden');
+        }
+        if (!empty($gesperrt['ar_id'])) {
+            throw new ApiError('EBAY_ORDER_INVOICED', 'Für diese Bestellung gibt es schon eine Rechnung');
+        }
+
         if (null === $kunde) {
             $kunde = shopEbayCreateCustomer($db, (string)$zeile['roh']);
         } elseif ($anschrift) {
@@ -179,7 +194,7 @@ function shopEbayInvoiceOrder($db, int $bestellung, ?int $kunde, bool $anschrift
         $arId = (int)$rechnung['id'];
 
         foreach ($positionen as $position) {
-            // lineItemCost ist der Betrag der ganzen Zeile, Stück = Menge × Los
+            // total ist der Betrag der ganzen Zeile nach Rabatt, Stück = Menge × Los
             createFakturaItemCore($db, 'invoice', $arId, [
                 'parts_id'        => (int)$position['parts_id'],
                 'description'     => (string)($position['title'] ?: $position['description']),
@@ -272,15 +287,16 @@ function shopEbayInvoiceOrder($db, int $bestellung, ?int $kunde, bool $anschrift
  * @param object $db Company-Datenbankverbindung
  * @param int $kanal eBay-Kanal
  * @param array $bestellung Bestellung von eBay
- * @return string invoiced, review, waiting_payment, cancelled, history, ignored oder error
+ * @return string invoiced, review, waiting_payment, cancelled, history, ignored,
+ *                error oder skipped (ohne Nummer, oder ein anderer Lauf war schneller)
  */
 function shopEbayImportOrder($db, int $kanal, array $bestellung): string {
     if ('' === trim($bestellung['orderId'] ?? '')) {
         return 'skipped';
     }
     $zeile = $db->getOne(
-        "SELECT ebay_order_upsert(CAST(:kanal AS integer), CAST(:roh AS jsonb)) AS r",
-        [':kanal' => $kanal, ':roh' => json_encode($bestellung, JSON_UNESCAPED_UNICODE)]
+        "SELECT ebay_order_upsert(CAST(:kanal AS integer), CAST(:roh AS jsonb), CAST(:zeitzone AS text)) AS r",
+        [':kanal' => $kanal, ':roh' => json_encode($bestellung, JSON_UNESCAPED_UNICODE), ':zeitzone' => date_default_timezone_get()]
     );
     $ergebnis = json_decode((string)($zeile['r'] ?? '{}'), true) ?: [];
     if ('invoice' !== ($ergebnis['action'] ?? '')) {
@@ -291,7 +307,10 @@ function shopEbayImportOrder($db, int $kanal, array $bestellung): string {
                              isset($ergebnis['customer_id']) ? (int)$ergebnis['customer_id'] : null, false, 'auto');
         return 'invoiced';
     } catch (\Throwable $e) {
-        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler, mtime = now() WHERE id = :id",
+        if ($e instanceof ApiError && 'EBAY_ORDER_INVOICED' === $e->getId()) {
+            return 'skipped';
+        }
+        $db->execute("UPDATE ebay_orders SET state = 'review', error = :fehler, mtime = now() WHERE id = :id AND ar_id IS NULL",
                      [':fehler' => $e->getMessage(), ':id' => (int)$ergebnis['id']]);
         return 'error';
     }

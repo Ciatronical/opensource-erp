@@ -143,6 +143,31 @@
                     </v-text-field>
                 </v-col>
 
+                <!-- Nachfolgeartikel (parts_ext.successor_parts_id): Ist dieser Artikel
+                     veraltet, leitet seine Produktseite dorthin weiter -->
+                <v-col cols="12" class="py-1">
+                    <v-autocomplete
+                        v-model="daten.successor"
+                        v-model:search="nachfolgerSuche"
+                        :items="nachfolgerAuswahl"
+                        :item-title="nachfolgerText"
+                        item-value="id"
+                        return-object
+                        :loading="nachfolgerLaedt"
+                        :label="t('ShopView.partCard.successor')"
+                        :hint="t('ShopView.partCard.successorHint')"
+                        persistent-hint
+                        :readonly="!darfBearbeiten"
+                        clearable
+                        no-filter
+                        hide-no-data
+                        variant="outlined"
+                        density="compact"
+                        hide-details="auto"
+                        autocomplete="off"
+                    />
+                </v-col>
+
                 <!-- Einordnung im Sortiment (parts_ext.hugoshop_breadcrumbs): Kurzbeschreibung
                      der Produktseite und Suchbegriffe, keine Navigation der Webseite -->
                 <v-col cols="12" class="py-1">
@@ -599,6 +624,18 @@
                                         clearable
                                         auto-select-first
                                     />
+                                    <!-- eBay: Suche nach Begriff oder Nummer, leer = Kanalvorgabe -->
+                                    <EbayCategoryField
+                                        v-else-if="feld.ebayCategory"
+                                        v-model="kanal.settings[feld.name]"
+                                        :channel-id="Number(kanal.channel_id)"
+                                        :label="t(feld.label)"
+                                        :hint="t(feld.hint)"
+                                        :readonly="!darfBearbeiten"
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details="auto"
+                                    />
                                     <v-text-field
                                         v-else
                                         v-model="kanal.settings[feld.name]"
@@ -753,29 +790,40 @@
                                             · {{ t('ShopView.partCard.listingId', { id: kanal.external_id }) }}
                                         </span>
                                         <div v-if="kanal.sync_error" class="text-caption">{{ kanal.sync_error }}</div>
-                                        <!-- eBay: Produktseite im eBay-Board gestalten (dev/shop-ebay.md) -->
-                                        <div v-if="kanal.type === 'ebay'" class="mt-2">
-                                            <v-btn
-                                                size="small"
-                                                variant="tonal"
-                                                prepend-icon="mdi-palette-outline"
-                                                :to="{ name: 'shop-ebay', query: { channel: kanal.channel_id, tab: 'offered', page: partsId } }"
-                                            >
-                                                {{ t('ShopView.ebay.designPage') }}
-                                            </v-btn>
-                                        </div>
-                                        <!-- Kleinanzeigen: eingestellt wird im Board (dev/shop-kleinanzeigen.md) -->
-                                        <div v-if="kanal.type === 'kleinanzeigen'" class="mt-2">
-                                            <v-btn
-                                                size="small"
-                                                variant="tonal"
-                                                prepend-icon="mdi-bullhorn-outline"
-                                                :to="{ name: 'shop-kleinanzeigen', query: { channel: kanal.channel_id, tab: kanal.sync_status === 'active' || kanal.sync_status === 'reserved' ? 'online' : 'drafts' } }"
-                                            >
-                                                {{ t('ShopView.kleinanzeigen.openBoard') }}
-                                            </v-btn>
-                                        </div>
                                     </v-alert>
+                                    <!-- eBay: nur diesen Kanal veröffentlichen; Produktseite im
+                                         eBay-Board gestalten (dev/shop-ebay.md) -->
+                                    <div v-if="kanal.type === 'ebay'" class="mt-2 d-flex flex-wrap ga-2">
+                                        <v-btn
+                                            v-if="kanal.active && veroeffentlichbar"
+                                            color="primary"
+                                            variant="flat"
+                                            prepend-icon="mdi-cloud-upload-outline"
+                                            :loading="veroeffentlicht"
+                                            @click="veroeffentlichenUeberall(kanal.channel_id)"
+                                        >
+                                            {{ t('ShopView.partCard.publish') }}
+                                        </v-btn>
+                                        <v-btn
+                                            color="primary"
+                                            variant="tonal"
+                                            prepend-icon="mdi-palette-outline"
+                                            :to="{ name: 'shop-ebay', query: { channel: kanal.channel_id, tab: 'offered', page: partsId } }"
+                                        >
+                                            {{ t('ShopView.ebay.designPage') }}
+                                        </v-btn>
+                                    </div>
+                                    <!-- Kleinanzeigen: eingestellt wird im Board (dev/shop-kleinanzeigen.md) -->
+                                    <div v-if="kanal.type === 'kleinanzeigen'" class="mt-2">
+                                        <v-btn
+                                            color="primary"
+                                            variant="tonal"
+                                            prepend-icon="mdi-bullhorn-outline"
+                                            :to="{ name: 'shop-kleinanzeigen', query: { channel: kanal.channel_id, tab: kanal.sync_status === 'active' || kanal.sync_status === 'reserved' ? 'online' : 'drafts' } }"
+                                        >
+                                            {{ t('ShopView.kleinanzeigen.openBoard') }}
+                                        </v-btn>
+                                    </div>
                                 </v-col>
                             </v-row>
                         </v-expansion-panel-text>
@@ -798,6 +846,7 @@ import { useShop } from '@/features/shop/composables/useShop.js'
 import { mediaPreviewUrl } from '@/features/shop/composables/shopMediaApi.js'
 import * as toasts from '@/core/utils/toasts.js'
 import ShopKeyValueEditor from './shop-key-value.editor.vue'
+import EbayCategoryField from './ebay-category.field.vue'
 import ShopPartMedia from './shop-part-media.vue'
 import ShopDeliveryTermDialog from './shop-delivery-term.dialog.vue'
 
@@ -903,6 +952,7 @@ function leer() {
         shipping: leererVersand(),
         content_qty: '',
         content_unit: null,
+        successor: null,
     }
 }
 
@@ -917,6 +967,41 @@ const zahlOderNull = wert => (wert === null || wert === undefined || String(wert
 const groesserNull = wert => zahlOderNull(wert) === null || zahlOderNull(wert) > 0 || t('ShopView.partCard.greaterZero')
 const versandGueltig = () => ['length', 'width', 'height', 'min_qty']
     .every(feld => groesserNull(daten.value.shipping?.[feld]) === true)
+
+// ── Nachfolgeartikel ──
+
+const nachfolgerSuche = ref('')
+const nachfolgerTreffer = ref([])
+const nachfolgerLaedt = ref(false)
+const nachfolgerText = teil => (teil?.partnumber ? `${teil.partnumber} — ${teil.description}` : '')
+/** Treffer der Suche; der gewählte Artikel bleibt immer dabei */
+const nachfolgerAuswahl = computed(() => {
+    const gewaehlt = daten.value.successor
+    const treffer = nachfolgerTreffer.value.filter(p => p.id !== Number(props.partsId) && p.id !== gewaehlt?.id)
+    return gewaehlt ? [gewaehlt, ...treffer] : treffer
+})
+let nachfolgerUhr = null
+let nachfolgerAnfrage = 0
+watch(nachfolgerSuche, begriff => {
+    clearTimeout(nachfolgerUhr)
+    const gesucht = (begriff || '').trim()
+    // Nach der Wahl steht der Text des Artikels im Feld — das ist keine Suche
+    if (gesucht.length < 2 || gesucht === nachfolgerText(daten.value.successor)) return
+    nachfolgerUhr = setTimeout(async () => {
+        const nummer = ++nachfolgerAnfrage
+        nachfolgerLaedt.value = true
+        try {
+            const antwort = await axios.post('/api/parts/', { action: 'findParts', term: gesucht, limit: 20 })
+            if (nummer !== nachfolgerAnfrage) return
+            nachfolgerTreffer.value = (antwort.data?.payload?.parts || [])
+                .map(p => ({ id: Number(p.id), partnumber: p.partnumber, description: p.description }))
+        } catch {
+            if (nummer === nachfolgerAnfrage) nachfolgerTreffer.value = []
+        } finally {
+            if (nummer === nachfolgerAnfrage) nachfolgerLaedt.value = false
+        }
+    }, 300)
+})
 
 // ── Gebindeware ──
 
@@ -1048,7 +1133,7 @@ const KLEINANZEIGEN_VERSAND = ['pickup', 'shipping', 'both']
 const KLEINANZEIGEN_ZUSTAENDE = ['new', 'like_new', 'very_good', 'good', 'ok', 'defective']
 const KANAL_FELDER = {
     ebay: [
-        { name: 'category_id', label: 'ShopView.partCard.ebayCategory', hint: 'ShopView.partCard.channelDefaultHint' },
+        { name: 'category_id', ebayCategory: true, label: 'ShopView.partCard.ebayCategory', hint: 'ShopView.partCard.channelDefaultHint' },
         { name: 'condition', label: 'ShopView.partCard.ebayCondition', items: EBAY_ZUSTAENDE, prefix: 'ShopView.ebayCondition.' },
     ],
     // Kleinanzeigen (dev/shop-kleinanzeigen.md): Preis in ganzen Euro, leer = Kanalpreis
@@ -1371,6 +1456,7 @@ function nutzdaten(partsId) {
         downloads: zuObjekt(d.downloads),
         content_qty: zahlOderNull(d.content_qty),
         content_unit: zahlOderNull(d.content_qty) === null ? null : d.content_unit || null,
+        successor_parts_id: d.successor?.id || null,
         shipping: {
             shipping_method_ids: (d.shipping.shipping_method_ids || []).map(Number),
             together_only_ids: (d.shipping.together_only_ids || []).map(Number)
@@ -1390,8 +1476,9 @@ function nutzdaten(partsId) {
             title: k.title.trim(),
             description: k.description.trim(),
             unavailable: !!k.unavailable,
+            // ohne die eBay-Produktseite (page): sie speichert nur das eBay-Board
             settings: Object.fromEntries(Object.entries(k.settings || {})
-                .filter(([, wert]) => wert !== undefined && wert !== null && String(wert).trim() !== '')
+                .filter(([name, wert]) => name !== 'page' && wert !== undefined && wert !== null && String(wert).trim() !== '')
                 .map(([name, wert]) => [name, String(wert).trim()])),
         })),
     }
@@ -1610,6 +1697,8 @@ async function laden() {
         downloads: zuPaaren(lies(zeile?.hugoshop_downloads)),
         content_qty: zahlText(zeile?.content_qty),
         content_unit: zeile?.content_unit || null,
+        // „Als neu verwenden“: der Nachfolger gehört zur Vorlage
+        successor: props.partsId && zeile?.successor ? { ...zeile.successor, id: Number(zeile.successor.id) } : null,
         channels: kanaele.map(alsKanal),
         shipping: versand.part ? {
             shipping_method_ids: (versand.method_ids || []).map(Number),
@@ -1768,17 +1857,19 @@ const veroeffentlichbar = computed(() =>
     !!props.partsId && daten.value.listed && aktiveKanaele.value.length > 0 && darfBearbeiten.value && !laedt.value)
 
 /**
- * Veröffentlicht den Artikel sofort in allen Verkaufskanälen
+ * Veröffentlicht den Artikel sofort in allen Verkaufskanälen oder in einem
  *
- * Für den Knopf am Ende der Artikelmaske. Legt je Kanal den Auftrag an und
+ * Für den Knopf am Ende der Artikelmaske (alle) und den im Bereich eines
+ * eBay-Kanals (nur dieser). Legt je Kanal den Auftrag an und
  * startet den Läufer dafür (publishShopPartAll). Ausstehende Änderungen der
  * Karte gehen vorher raus, sonst entstünde die Seite aus altem Stand. Die
  * Meldung nennt die Kanäle, in denen es losgeht, und die übersprungenen mit
  * dem Grund — etwa ein HugoShop ohne passende Versandart.
  *
+ * @param {number} nurKanal nur dieser Kanal, 0 = alle
  * @returns {Promise<boolean>} false, wenn in keinem Kanal ein Auftrag entstand
  */
-async function veroeffentlichenUeberall() {
+async function veroeffentlichenUeberall(nurKanal = 0) {
     if (!veroeffentlichbar.value) return false
     if (timer) {
         clearTimeout(timer)
@@ -1788,7 +1879,7 @@ async function veroeffentlichenUeberall() {
     }
 
     veroeffentlicht.value = true
-    const ergebnis = await shop.publishPartAll(Number(props.partsId))
+    const ergebnis = await shop.publishPartAll(Number(props.partsId), Number(nurKanal))
     veroeffentlicht.value = false
 
     if (shop.error.value) {

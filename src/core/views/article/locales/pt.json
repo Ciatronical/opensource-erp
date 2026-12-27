@@ -24,7 +24,7 @@
             "obsolete": "Obsoleto / Não utilizar",
             "partnumberHint": "Deixar vazio para atribuir o próximo número livre",
             "stockable": "Armazenável",
-            "stockableHint": "O stock só é controlado para artigos armazenáveis",
+            "stockableHint": "Identifica artigos com stock próprio. É ativado automaticamente com um movimento de armazém.",
             "rop": "Stock mínimo",
             "ropHint": "Vazio = sem controlo",
             "defaultWarehouse": "Armazém predefinido",

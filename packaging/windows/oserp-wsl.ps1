@@ -77,7 +77,13 @@ function Test-WslCommand($Arguments) {
     cmd.exe /c "wsl.exe $Arguments >nul 2>&1"
     return ($LASTEXITCODE -eq 0)
 }
-function Test-WslReady { return (Test-WslCommand '--status') }
+# "wsl --status" gelingt schon, sobald das WSL-Paket installiert ist. Starten lässt sich
+# eine Umgebung aber erst, wenn auch die Windows-Komponente VirtualMachinePlatform aktiv
+# ist — und die wird es erst nach einem Neustart. Erkennbar am Dienst vmcompute
+# (ohne ihn scheitert der Import mit HCS_E_SERVICE_NOT_AVAILABLE).
+function Test-WslReady {
+    return ((Test-WslCommand '--status') -and [bool](Get-Service -Name 'vmcompute' -ErrorAction SilentlyContinue))
+}
 
 function Get-WslList($Arguments) {
     $out = cmd.exe /c "wsl.exe $Arguments 2>nul"
@@ -336,7 +342,7 @@ function Invoke-Uninstall {
 function Invoke-Status {
     $state = Read-State
     Say "WSL bereit:          $(Test-WslReady)"
-    Say "Umgebung $Distro:      $(Test-DistroExists)"
+    Say "Umgebung $($Distro):      $(Test-DistroExists)"
     Say "läuft:               $(Test-DistroRunning)"
     Say "http://localhost:$($state.Port)/  antwortet: $(Test-Http $state.Port)"
 }

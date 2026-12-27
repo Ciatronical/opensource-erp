@@ -8,7 +8,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="560" scrollable @update:model-value="$emit('update:modelValue', $event)">
         <v-card data-test="wz-owner-dialog">
-            <v-card-title>{{ t('immo.wizard.owner.new_title') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.wizard.owner.new_title') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="$emit('update:modelValue', false)" /></v-card-title>
             <v-card-text>
                 <p class="wz-od__hint">{{ t('immo.wizard.owner.new_text') }}</p>
                 <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3">{{ store.errorText(error) }}</v-alert>

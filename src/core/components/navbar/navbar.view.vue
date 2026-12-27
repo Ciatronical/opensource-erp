@@ -168,6 +168,10 @@
         <v-list-item :to="{ name: 'about' }" @click="clientMenuOpen = false">
           <template #prepend><v-icon size="small" class="me-2">mdi-information-outline</v-icon></template>
           <v-list-item-title class="text-body-2">{{ t('SystemMenu.about') }}</v-list-item-title>
+          <!-- Versionsnummer (version.json) gleich im Menü, ohne die Seite öffnen zu müssen -->
+          <template v-if="oserp_version" #append>
+            <v-chip size="small" variant="tonal" color="primary" class="ms-3 font-weight-bold">{{ oserp_version }}</v-chip>
+          </template>
         </v-list-item>
       </v-list>
     </v-menu>
@@ -663,7 +667,11 @@ export default {
       return list
     })
 
+    // Fortlaufende Versionsnummer aus version.json, von Vite beim Bau eingesetzt
+    const oserp_version = __OSERP_VERSION__
+
     return {
+      oserp_version,
       oserpData,
       route,
       schemaUpdateRunning,

@@ -3,7 +3,7 @@
 <template>
     <v-dialog :model-value="modelValue" max-width="620" :fullscreen="display.xs.value" @update:model-value="emit('update:modelValue', $event)">
         <v-card>
-            <v-card-title>{{ t('immo.finance.acq.create') }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ t('immo.finance.acq.create') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="emit('update:modelValue', false)" /></v-card-title>
             <v-card-text class="u4-stack">
                 <p class="u4-muted u4-small">{{ t('immo.finance.acq.create_hint') }}</p>
                 <v-text-field v-model="form.title" :label="t('immo.finance.acq.f_title')" :error-messages="errors.title" autofocus />
@@ -18,7 +18,7 @@
                     <v-text-field v-model="form.units_count" type="number" min="0" :label="t('immo.finance.acq.f_units')" />
                     <v-text-field v-model="form.rent_net_cold_yearly" type="number" min="0" step="100" :label="t('immo.finance.acq.f_rent')" suffix="€" />
                 </div>
-                <immo-field v-model="form.owner_id" :column="owner_column" entity="prospects_immo" :error="errors.owner_id" :label_text="t('immo.finance.acq.f_owner')" />
+                <immo-field v-if="!store.owner_id" v-model="form.owner_id" :column="owner_column" entity="prospects_immo" :error="errors.owner_id" :label_text="t('immo.finance.acq.f_owner')" />
                 <v-alert v-if="error" type="error" variant="tonal" density="compact">{{ store.errorText(error) }}</v-alert>
             </v-card-text>
             <v-card-actions>

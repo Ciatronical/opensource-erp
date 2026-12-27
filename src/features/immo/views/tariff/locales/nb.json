@@ -221,7 +221,6 @@
                 "work_unit": "Unit",
                 "base_price": "Base price per month",
                 "base_price_hint": "gross, including VAT",
-                "more": "More details (term, notice, prepayment)",
                 "name": "Name (optional)",
                 "customer_no": "Customer number",
                 "contract_no": "Kontraktsnummer",

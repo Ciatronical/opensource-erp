@@ -36,7 +36,7 @@
 
         <v-dialog v-model="form_open" max-width="560" :fullscreen="display.xs.value">
             <v-card>
-                <v-card-title>{{ t('immo.finance.ptax.add') }}</v-card-title>
+                <v-card-title class="d-flex align-center">{{ t('immo.finance.ptax.add') }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="form_open = false" /></v-card-title>
                 <v-card-text class="u4-stack">
                     <immo-field v-model="form.plot_id" :column="plot_column" entity="property_tax_assessments_immo" :label_text="t('immo.finance.ptax.plot')" :error="errors.plot_id" />
                     <div class="u4-fields">

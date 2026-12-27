@@ -218,6 +218,16 @@ const LxCarsPlannerView = () => {
     }
 }
 
+// Bestellkorb der Online-Teilesuche: nur mit eingeschalteter Teilesuche
+const PartSearchBasketView = () => {
+    const oserp = oserpStore()
+    if (oserp.isPartSearchEnabled()) {
+        return import('@/features/part-search/views/part-search-basket.view.vue')
+    } else {
+        return Promise.resolve(NotFoundView)
+    }
+}
+
 // Shop — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite. Ohne
 // diese Prüfung stünde die Adresse jedem offen, der sie kennt.
 const ShopHubView = () => {
@@ -1030,12 +1040,13 @@ function buildRoutes() {
             component: immoView('immo.layout'),
             meta: { hideCustomerBar: true },
             children: [
-                { path: '', name: 'immo', component: immoView('immo.dashboard') },
-                { ...routePath('immo.routes.objects'), name: 'immo-objects', component: immoView('immo.objects') },
-                { ...routePath('immo.routes.owner', '/:id(\\d+)'), name: 'immo-owner', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'owner' } },
-                { ...routePath('immo.routes.plot', '/:id(\\d+)'), name: 'immo-plot', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'plot' } },
-                { ...routePath('immo.routes.building', '/:id(\\d+)'), name: 'immo-building', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'building' } },
-                { ...routePath('immo.routes.unit', '/:id(\\d+)'), name: 'immo-unit', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo-objects', immo_level: 'unit' } },
+                { path: '', name: 'immo', component: immoView('immo.objects') },
+                { ...routePath('immo.routes.objects'), name: 'immo-objects', redirect: { name: 'immo' } },
+                { ...routePath('immo.routes.today'), name: 'immo-today', component: immoView('immo.dashboard') },
+                { ...routePath('immo.routes.owner', '/:id(\\d+)'), name: 'immo-owner', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo', immo_level: 'owner' } },
+                { ...routePath('immo.routes.plot', '/:id(\\d+)'), name: 'immo-plot', component: immoView('immo.object-detail'), meta: { immo_nav: 'immo', immo_level: 'plot' } },
+                { ...routePath('immo.routes.building', '/:id(\\d+)'), name: 'immo-building', component: immoView('immo.place'), meta: { immo_nav: 'immo', immo_level: 'building' } },
+                { ...routePath('immo.routes.unit', '/:id(\\d+)'), name: 'immo-unit', component: immoView('immo.place'), meta: { immo_nav: 'immo', immo_level: 'unit' } },
                 { ...routePath('immo.routes.parties'), name: 'immo-parties', component: immoView('immo.parties') },
                 { ...routePath('immo.routes.party', '/:id(\\d+)'), name: 'immo-party', component: immoView('immo.party-detail'), meta: { immo_nav: 'immo-parties' } },
                 { ...routePath('immo.routes.processes'), name: 'immo-processes', component: immoProcessesView },
@@ -1152,6 +1163,13 @@ function buildRoutes() {
             ...routePath('routes.lxcarsPlanner'),
             name: 'lxcars-planner',
             component: LxCarsPlannerView,
+            meta: { hideCustomerBar: true },
+        },
+        // ── Bestellkorb der Online-Teilesuche (LxCars) ──
+        {
+            ...routePath('routes.partSearchBasket'),
+            name: 'part-search-basket',
+            component: PartSearchBasketView,
             meta: { hideCustomerBar: true },
         },
         // ── Dokumentation ──

@@ -24,7 +24,7 @@
             "obsolete": "Novecojis / Vairs neizmantot",
             "partnumberHint": "Atstājiet tukšu, lai piešķirtu nākamo brīvo numuru",
             "stockable": "Uzskaitāms noliktavā",
-            "stockableHint": "Atlikums tiek uzskaitīts tikai noliktavā uzskaitāmām precēm",
+            "stockableHint": "Apzīmē preces ar savu noliktavas atlikumu. Noliktavas kustības brīdī ieslēdzas automātiski.",
             "rop": "Minimālais atlikums",
             "ropHint": "Tukšs = bez uzraudzības",
             "defaultWarehouse": "Noklusētā noliktava",

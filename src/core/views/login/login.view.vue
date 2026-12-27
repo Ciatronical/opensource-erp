@@ -54,6 +54,11 @@
             <router-link :to="{ name: 'about' }" class="text-caption text-grey text-decoration-none">
               {{ t('AboutView.title') }}
             </router-link>
+            <div v-if="oserp_version" class="mt-2">
+              <v-chip :to="{ name: 'about' }" variant="flat" color="primary" class="font-weight-bold">
+                {{ t('AboutView.version', { version: oserp_version }) }}
+              </v-chip>
+            </div>
             <v-alert v-if="updateLoading" type="info" variant="tonal" density="compact" class="mt-3">
               <v-progress-linear indeterminate color="info" class="mb-1" />
               {{ t('LoginView.updateButton') }}…
@@ -261,8 +266,11 @@ export default {
       }
     }
 
+    // Fortlaufende Versionsnummer aus version.json, von Vite beim Bau eingesetzt
+    const oserp_version = __OSERP_VERSION__
+
     return {
-      t, username, password, clientCode, clientItems, rememberMe,
+      t, oserp_version, username, password, clientCode, clientItems, rememberMe,
       loading, errorMessage, errorType, clearError, login,
       updateLoading, updateSuccess, updateError, runUpdate
     }

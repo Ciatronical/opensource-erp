@@ -92,7 +92,7 @@ require_once __DIR__.'/inc.php';  // ohne Klammern
 ### Git
 - Kleine, saubere Commits mit aussagekraeftigen Messages
 - `fix-ws` vor Commits ausfuehren (tools/fix-ws.sh)
-- Versionsnummer (Rolling Release, fortlaufende Zahl in `version.json`): steigt mit jedem Push in den Hauptzweig um eins — `fix-ws.sh` erhoeht sie vor dem Commit ueber `tools/version-bump.sh`, der Hook `tools/hooks/pre-push` holt es bei einem Push ohne `fix-ws.sh` nach (einschalten: `git config core.hooksPath tools/hooks`). Nie von Hand aendern
+- Versionsnummer (Rolling Release, fortlaufende Zahl in `version.json`): steigt mit jedem Push in den Hauptzweig um eins — `fix-ws.sh` erhoeht sie vor dem Commit ueber `tools/version-bump.sh`, der Hook `tools/hooks/pre-push` holt es bei einem Push ohne `fix-ws.sh` nach (einschalten: `git config core.hooksPath tools/hooks`). Zu jeder Nummer gehoert ein gleichnamiger Git-Tag (`148`, ohne `v`), den `tools/version-tag.sh` setzt und `fix-ws.sh` mit `git push --follow-tags` uebertraegt. Pakete und Releases heissen ebenfalls nur nach dieser Zahl. Das Aenderungsprotokoll `changelog.json` (Anzeige unter „Über OSERP“ und auf der Website) entsteht aus den Commit-Nachrichten (`tools/changelog-update.mjs`): Betreffzeile mit „; “ getrennt = einzelne Punkte, verstaendlich fuer Anwender schreiben. Nie von Hand aendern
 
 ### Gendern und Umlaute
 - keine z.B. oe, ae, etc verwenden, sondern die echten deutschen Umlaute ä ü ö usw. beim schreiben von Dateien wie i18n-Übesetzungen und bei Antworten im Prompt

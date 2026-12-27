@@ -9,12 +9,12 @@ import { catItems, ensureCatalog } from '../../composables/useImmoCatalog.js'
 // Schritte der Oberfläche -> Schritt-Codes des Entwurfs (setup_steps_immo), die dabei gespeichert werden
 export const WIZARD_STEPS = [
     { key: 'owner', icon: 'mdi-account-tie-outline', saves: [] },
-    { key: 'plot', icon: 'mdi-map-outline', saves: ['plot'] },
     { key: 'building', icon: 'mdi-home-city-outline', saves: ['master'] },
     { key: 'units', icon: 'mdi-door', saves: ['units'] },
     { key: 'heating', icon: 'mdi-radiator', saves: ['heating', 'hot_water'] },
     { key: 'meters', icon: 'mdi-counter', saves: ['media', 'more_meters'] },
     { key: 'costs', icon: 'mdi-format-list-bulleted-type', saves: ['cost_types'] },
+    { key: 'plot', icon: 'mdi-map-outline', saves: ['plot'] },
     { key: 'tenants', icon: 'mdi-account-key-outline', saves: [] },
     { key: 'summary', icon: 'mdi-clipboard-check-outline', saves: [] },
 ]

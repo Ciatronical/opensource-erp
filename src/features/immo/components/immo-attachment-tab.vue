@@ -28,11 +28,11 @@
             </v-alert>
             <template v-else-if="!loading">
                 <div v-if="kind === 'documents' && store.entityInfo('documents_immo')" class="immo-att__bar">
-                    <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-upload" data-test="att-upload" @click="upload_open = true">{{ t('immo.upload.title') }}</v-btn>
+                    <v-btn color="primary" variant="tonal" prepend-icon="mdi-upload" data-test="att-upload" @click="upload_open = true">{{ t('immo.upload.title') }}</v-btn>
                 </div>
                 <div v-if="kind === 'notes'" class="immo-att__new">
                     <v-textarea v-model="note_body" :label="t('immo.attachment.new_note')" rows="2" auto-grow />
-                    <v-btn color="primary" variant="flat" size="small" :disabled="!note_body" :loading="saving" @click="addNote">{{ t('immo.save') }}</v-btn>
+                    <v-btn color="primary" variant="flat" :disabled="!note_body" :loading="saving" @click="addNote">{{ t('immo.save') }}</v-btn>
                 </div>
                 <div v-if="!items.length" class="immo-att__empty">
                     <v-icon size="large">{{ icon }}</v-icon>
@@ -56,7 +56,7 @@ import { computed, ref, watch } from 'vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
 import { immoStore } from '../stores/immo.store.js'
-import { formatDateTime, formatDate, catalogLabel } from '../composables/useImmoFormat.js'
+import { formatDateTime, formatDate, catalogLabel, fieldLabel } from '../composables/useImmoFormat.js'
 import ImmoEntityList from './immo-entity-list.vue'
 import ImmoUploadDialog from './immo-upload-dialog.vue'
 
@@ -114,7 +114,7 @@ function item_title(it) {
 }
 function item_subtitle(it) {
     if (props.kind === 'history') {
-        const cols = Array.isArray(it.changed_columns) ? ' · ' + it.changed_columns.join(', ') : ''
+        const cols = Array.isArray(it.changed_columns) ? ' · ' + it.changed_columns.map(c => fieldLabel(it.table_name || `${props.entity_type}s_immo`, c, c.replace(/_(code|id)$/, '').split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '))).join(', ') : ''
         return [formatDateTime(it.occurred_at), it.employee_name].filter(Boolean).join(' · ') + cols
     }
     const when = it.created_at ? formatDateTime(it.created_at) : (it.doc_date ? formatDate(it.doc_date) : '')

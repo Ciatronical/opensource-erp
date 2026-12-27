@@ -7,7 +7,6 @@
             "money_accounts": "/fastigheter/pengar/hyreskonton",
             "money_dunning": "/fastigheter/pengar/paminnelser",
             "money_outlook": "/fastigheter/pengar/prognos",
-            "money_owner": "/fastigheter/pengar/agare",
             "money_close": "/fastigheter/pengar/avslut",
             "money_account": "/fastigheter/pengar/hyreskonto"
         },
@@ -22,7 +21,6 @@
                 "accounts": "Hyreskonton",
                 "dunning": "Påminnelser",
                 "outlook": "Prognos",
-                "owner": "Ägare",
                 "close": "Avslut"
             },
             "account": {
@@ -372,36 +370,6 @@
                 "held_above_agreed": "Deponerat mer än överenskommet",
                 "overdue_payment": "Delbetalning av deposition förfallen",
                 "no_separate_account": "Inget separat depositionskonto"
-            },
-            "owner": {
-                "calc": "Beräkna",
-                "calculated": "Avräkningen har beräknats.",
-                "closing": "Utgående saldo",
-                "cost": "Kostnader",
-                "fee": "Förvaltararvode",
-                "fee_basis": "Beräkningsgrund",
-                "fee_calc": "Beräkna arvode",
-                "fee_contract": "Förvaltaravtal",
-                "fee_gross": "Brutto",
-                "fee_hint": "Arvodet följer det sparade förvaltaravtalet.",
-                "fee_net": "Netto",
-                "fee_no_rule": "Ingen arvodesregel är sparad för denna ägare.",
-                "fee_rate": "Sats",
-                "fee_tax": "Moms",
-                "fee_title": "Förvaltararvode",
-                "hint": "Avräkningen sammanfattar intäkter, kostnader och arvode för en period.",
-                "income": "Intäkter",
-                "none": "Ännu ingen ägaravräkning.",
-                "opening": "Ingående saldo",
-                "payout": "Utbetalning",
-                "statement": "Ägaravräkning",
-                "subtitle": "Avräkning och arvode för ägaren.",
-                "title": "Ägaravräkning",
-                "set_final": "Slutför",
-                "set_sent": "Markera som skickad",
-                "set_paid": "Markera som utbetald",
-                "final_title": "Slutföra avräkningen?",
-                "final_text": "En slutförd avräkning ändras inte längre (GoBD). Kontrollera period och belopp innan Ni fortsätter."
             },
             "page_of": "{from}–{to} av {total}",
             "picker": {

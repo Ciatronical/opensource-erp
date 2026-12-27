@@ -9,7 +9,7 @@
 <template>
     <v-dialog :model-value="modelValue" :fullscreen="display.smAndDown.value" max-width="760" scrollable persistent @update:model-value="close">
         <v-card data-bill="send-dialog">
-            <v-card-title>{{ single ? t('immo.bill.send.title_one', { name: (rows[0]?.recipient_name || rows[0]?.contract_no || rows[0]?.unit_label) }) : t('immo.bill.send.title_all', { n: rows.length }) }}</v-card-title>
+            <v-card-title class="d-flex align-center">{{ single ? t('immo.bill.send.title_one', { name: (rows[0]?.recipient_name || rows[0]?.contract_no || rows[0]?.unit_label) }) : t('immo.bill.send.title_all', { n: rows.length }) }}<v-spacer /><v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="t('immo.close')" @click="close(false)" /></v-card-title>
             <v-card-text>
                 <v-alert v-if="test_mode" type="warning" variant="tonal" icon="mdi-test-tube" class="mb-3" data-bill="test-mode">
                     <strong>{{ t('immo.bill.send.test_title') }}</strong>

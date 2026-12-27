@@ -557,6 +557,8 @@ const templateTypeOptions = computed(() => [
     { title: t('crm_fields.whatsappTpl.type_general'), value: 'general' },
     { title: t('crm_fields.whatsappTpl.type_chat'), value: 'chat' },
     { title: t('crm_fields.whatsappTpl.type_document'), value: 'document' },
+    { title: t('crm_fields.whatsappTpl.type_chat_document'), value: 'chat_document' },
+    { title: t('crm_fields.whatsappTpl.type_chat_image'), value: 'chat_image' },
     { title: t('crm_fields.whatsappTpl.type_hu'), value: 'hu' },
     { title: t('crm_fields.whatsappTpl.type_reminder'), value: 'reminder' },
     { title: t('crm_fields.whatsappTpl.type_appointment_confirm'), value: 'appointment_confirm' },
