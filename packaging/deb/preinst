@@ -1,0 +1,18 @@
+#!/bin/bash
+# OpensourceERP — preinst: nicht über eine Installation aus install/install.sh legen
+set -e
+
+if [ "$1" = "install" ] && [ -z "$2" ]; then
+    if [ -e /etc/systemd/system/oserp-sse.service ] || [ -e /etc/apache2/sites-enabled/apacheOpensourceErp.conf ]; then
+        cat >&2 <<'MSG'
+opensource-erp: Auf diesem Rechner ist OpensourceERP bereits über
+  install/install.sh eingerichtet (vHost "apacheOpensourceErp" bzw. Dienst
+  "oserp-sse"). Das Paket würde denselben Port und denselben SSE-Dienst
+  belegen und wird deshalb nicht installiert.
+  Entweder bei der bisherigen Installation bleiben oder sie zuerst abschalten:
+    sudo a2dissite apacheOpensourceErp && sudo systemctl disable --now oserp-sse
+MSG
+        exit 1
+    fi
+fi
+exit 0

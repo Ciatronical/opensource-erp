@@ -1,0 +1,72 @@
+OpensourceERP als DEB-Paket
+===========================
+
+Erster Start
+------------
+Im Browser http://localhost/ öffnen. Der Setup-Assistent legt Administrator
+und erste Firma an; den Datenbankzugang kennt er schon. Ohne eigene Angabe
+gilt zunächst der Zugang admin / admin — bitte gleich ändern.
+
+Wo liegt was
+------------
+  /opt/opensource-erp                       Programm
+  /opt/opensource-erp/backend/config        settings.ini (Datenbankzugang)
+  /opt/opensource-erp/backend/data          hochgeladene Dokumente
+  /opt/opensource-erp/backend/templates     Druckvorlagen
+  /opt/opensource-erp/backups               Datenbanksicherungen vor Updates
+  /opt/opensource-erp/backend/log, log      Protokolle
+  /etc/default/opensource-erp               Port und Hostname
+  /etc/opensource-erp/db-password           Passwort der PostgreSQL-Rolle "oserp"
+  /etc/apache2/sites-available/opensource-erp.conf   vHost
+  /etc/cron.d/opensource-erp                Cronjobs (laufen als www-data)
+
+Dienste
+-------
+  systemctl status apache2 postgresql opensource-erp-sse
+  journalctl -u opensource-erp-sse -f
+
+Port oder Hostname ändern
+-------------------------
+  sudo nano /etc/default/opensource-erp
+  sudo dpkg-reconfigure opensource-erp
+
+PDF-Druck (LaTeX)
+-----------------
+Angebote, Rechnungen und Briefe werden mit LaTeX gesetzt. Die Pakete stehen
+als Empfehlung im Paket und kommen mit "apt install ./opensource-erp_*.deb"
+automatisch mit (gut 1 GB). Wer mit --no-install-recommends installiert hat:
+
+  sudo apt install latexmk texlive-latex-base texlive-latex-recommended \
+      texlive-latex-extra texlive-fonts-recommended texlive-pictures \
+      texlive-lang-german texlive-plain-generic lmodern cm-super
+
+HTTPS
+-----
+Mit öffentlichem Hostnamen in /etc/default/opensource-erp (OSERP_SERVER_NAME)
+und Portfreigabe 80/443 am Router:
+
+  sudo apt install certbot
+  sudo mkdir -p /var/lib/oserp/acme
+  sudo certbot certonly --webroot -w /var/lib/oserp/acme -d <hostname>
+  sudo dpkg-reconfigure opensource-erp      # schaltet den :443-vHost frei
+
+Aktualisieren
+-------------
+  sudo apt install ./opensource-erp_<neu>_all.deb
+Schema-Änderungen der Datenbank spielt OpensourceERP bei der nächsten
+Anmeldung selbst ein.
+
+Entfernen
+---------
+  sudo apt remove opensource-erp     Programm weg, Daten und Konfiguration bleiben
+  sudo apt purge opensource-erp      zusätzlich Konfiguration und Protokolle
+Dokumente, Druckvorlagen, Sicherungen und die PostgreSQL-Datenbanken werden
+nie automatisch gelöscht.
+
+Weitere Dienste
+---------------
+Whisper, Kennzeichenerkennung, Kameras, Fahrzeugscheinscanner, Telefonie und
+Borg-Backup gehören nicht zum Paket. Wie sie eingerichtet werden, steht in
+installationsanleitung.md in diesem Verzeichnis; die Pfade dort beziehen sich
+auf eine Installation aus dem Quelltext und sind auf /opt/opensource-erp
+anzupassen.

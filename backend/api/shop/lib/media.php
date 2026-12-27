@@ -19,6 +19,7 @@
 //
 // Der Dateimanager (VueFinder) spricht die Bereiche als „Speicher“ an:
 // images://name, downloads://name, thumbnails://name.
+require_once __DIR__.'/../../lib/platform.php';
 
 /** Bereiche des Dateimanagers => Art in media_shop (thumbnails hat keine Zeile) */
 const SHOP_MEDIA_STORAGES = ['images' => 'image', 'downloads' => 'download', 'thumbnails' => 'thumbnail'];
@@ -392,20 +393,13 @@ function shopMediaFfmpeg(): ?string {
         return $pfad;
     }
     $pfad = null;
-    if (!function_exists('exec')) {
+    $kandidat = Platform::bin('ffmpeg');
+    if ('' === $kandidat) {
         return null;
     }
-    $kandidaten = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', trim((string)@shell_exec('command -v ffmpeg 2>/dev/null'))];
-    foreach (array_unique(array_filter($kandidaten)) as $kandidat) {
-        if (!is_executable($kandidat)) {
-            continue;
-        }
-        $zeilen = [];
-        @exec(escapeshellarg($kandidat).' -hide_banner -encoders 2>/dev/null', $zeilen, $rc);
-        if (0 === $rc && preg_grep('/\slibaom-av1\s/', $zeilen)) {
-            $pfad = $kandidat;
-            break;
-        }
+    $lauf = Platform::run([$kandidat, '-hide_banner', '-encoders']);
+    if (0 === $lauf['code'] && preg_grep('/\slibaom-av1\s/', preg_split('/\r?\n/', $lauf['stdout']))) {
+        $pfad = $kandidat;
     }
     return $pfad;
 }
@@ -429,10 +423,12 @@ function shopMediaFfmpegRun(string $eingabe, array $argumente, ?string &$fehler 
         $fehler = 'ffmpeg mit libaom-av1 fehlt';
         return false;
     }
-    $befehl = escapeshellarg($ffmpeg).' -nostdin -hide_banner -loglevel error -y -i '.escapeshellarg($eingabe).' '
-        .implode(' ', array_map('escapeshellarg', $argumente)).' 2>&1';
-    $ausgabe = [];
-    exec($befehl, $ausgabe, $rc);
+    $lauf = Platform::run(array_merge(
+        [$ffmpeg, '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', $eingabe],
+        array_map('strval', $argumente)
+    ));
+    $ausgabe = $lauf['lines'];
+    $rc = $lauf['code'];
     if (0 !== $rc) {
         $fehler = trim(implode(' ', array_slice($ausgabe, -3))) ?: 'ffmpeg endete mit '.$rc;
         return false;

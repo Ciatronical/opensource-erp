@@ -1,5 +1,6 @@
 <?php
 // backend/api/developer-tools/database-backup.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * Erstellt ein automatisches Backup einer Datenbank (ohne API-Ausgabe)
@@ -39,19 +40,10 @@ function createAutoBackup($database = 'company', $backupName = null) {
 
     $filepath = $backupDir . $filename;
 
-    putenv("PGPASSWORD=$dbPass");
-
-    $command = sprintf(
-        'pg_dump -h %s -p %s -U %s -d %s | gzip > %s 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        escapeshellarg($dbName),
-        escapeshellarg($filepath)
-    );
-
-    exec($command, $output, $returnCode);
-    putenv("PGPASSWORD");
+    $zugang = ['host' => $dbHost, 'port' => $dbPort, 'user' => $dbUser, 'pass' => $dbPass, 'dbname' => $dbName];
+    $lauf = Platform::pgDumpGz($zugang, $filepath);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         $errorDetails = implode("\n", $output);
@@ -99,19 +91,10 @@ function createAutoBackupForClient($dbCredentials, $backupName = null) {
 
     $filepath = $backupDir . $filename;
 
-    putenv("PGPASSWORD=$dbPass");
-
-    $command = sprintf(
-        'pg_dump -h %s -p %s -U %s -d %s | gzip > %s 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        escapeshellarg($dbName),
-        escapeshellarg($filepath)
-    );
-
-    exec($command, $output, $returnCode);
-    putenv("PGPASSWORD");
+    $zugang = ['host' => $dbHost, 'port' => $dbPort, 'user' => $dbUser, 'pass' => $dbPass, 'dbname' => $dbName];
+    $lauf = Platform::pgDumpGz($zugang, $filepath);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         $errorDetails = implode("\n", $output);
@@ -283,21 +266,10 @@ function createDatabaseBackup($data) {
 
     $filepath = $backupDir . $filename;
 
-    // Setze Passwort als Umgebungsvariable
-    putenv("PGPASSWORD=$dbPass");
-
-    // pg_dump Befehl (mit gzip Kompression)
-    $command = sprintf(
-        'pg_dump -h %s -p %s -U %s -d %s | gzip > %s 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        escapeshellarg($dbName),
-        escapeshellarg($filepath)
-    );
-
-    exec($command, $output, $returnCode);
-    putenv("PGPASSWORD");
+    $zugang = ['host' => $dbHost, 'port' => $dbPort, 'user' => $dbUser, 'pass' => $dbPass, 'dbname' => $dbName];
+    $lauf = Platform::pgDumpGz($zugang, $filepath);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         $errorDetails = implode("\n", $output);
@@ -363,97 +335,48 @@ function restoreDatabaseBackup($data) {
         return;
     }
 
-    putenv("PGPASSWORD=$dbPass");
+    $zugang = ['host' => $dbHost, 'port' => $dbPort, 'user' => $dbUser, 'pass' => $dbPass, 'dbname' => $dbName];
+    // Verwaltungsbefehle laufen gegen die Datenbank "postgres"
+    $verwaltung = ['dbname' => 'postgres'] + $zugang;
+    // Bezeichner maskieren: der Name steht in SQL, nicht in einem Parameter
+    $dbIdent = '"' . str_replace('"', '""', $dbName) . '"';
 
     // SCHRITT 0: Automatisches Backup VOR Wiederherstellung
     $autoBackupFilename = 'automatisches_vor_dem_restore_' . $dbName . '_' . date('Y-m-d_H-i-s') . '.sql.gz';
     $autoBackupPath = $backupDir . $autoBackupFilename;
 
-    $autoBackupCommand = sprintf(
-        'pg_dump -h %s -p %s -U %s -d %s | gzip > %s 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        escapeshellarg($dbName),
-        escapeshellarg($autoBackupPath)
-    );
-
-    exec($autoBackupCommand, $autoBackupOutput, $autoBackupCode);
+    $autoBackupCode = Platform::pgDumpGz($zugang, $autoBackupPath)['code'];
 
     if ($autoBackupCode !== 0 || !file_exists($autoBackupPath) || filesize($autoBackupPath) == 0) {
-        putenv("PGPASSWORD");
         resultInfo(false, 'Automatisches Backup vor Wiederherstellung fehlgeschlagen');
         return;
     }
 
     // SCHRITT 1: Terminiere alle Verbindungen
-    $terminateCommand = sprintf(
-        "psql -h %s -p %s -U %s -d postgres -c \"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '%s' AND pid <> pg_backend_pid();\" 2>&1",
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        $dbName
-    );
-
-    exec($terminateCommand, $terminateOutput, $terminateCode);
+    Platform::psql($verwaltung, ['commands' => [
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '" . str_replace("'", "''", $dbName) . "' AND pid <> pg_backend_pid();",
+    ]]);
 
     // SCHRITT 2: Lösche Datenbank
-    $dropCommand = sprintf(
-        'psql -h %s -p %s -U %s -d postgres -c "DROP DATABASE IF EXISTS %s;" 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        $dbName
-    );
-
-    exec($dropCommand, $dropOutput, $dropCode);
+    $dropCode = Platform::psql($verwaltung, ['commands' => ['DROP DATABASE IF EXISTS ' . $dbIdent . ';']])['code'];
 
     if ($dropCode !== 0) {
-        putenv("PGPASSWORD");
         resultInfo(false, 'Datenbank konnte nicht gelöscht werden');
         return;
     }
 
     // SCHRITT 3: Erstelle neue Datenbank
-    $createCommand = sprintf(
-        'psql -h %s -p %s -U %s -d postgres -c "CREATE DATABASE %s;" 2>&1',
-        escapeshellarg($dbHost),
-        escapeshellarg($dbPort),
-        escapeshellarg($dbUser),
-        $dbName
-    );
-
-    exec($createCommand, $createOutput, $createCode);
+    $createCode = Platform::psql($verwaltung, ['commands' => ['CREATE DATABASE ' . $dbIdent . ';']])['code'];
 
     if ($createCode !== 0) {
-        putenv("PGPASSWORD");
         resultInfo(false, 'Datenbank konnte nicht erstellt werden');
         return;
     }
 
-    // SCHRITT 4: Restore Backup
-    if (strpos($filename, '.gz') !== false) {
-        $command = sprintf(
-            'gunzip -c %s | psql -h %s -p %s -U %s -d %s 2>&1',
-            escapeshellarg($filepath),
-            escapeshellarg($dbHost),
-            escapeshellarg($dbPort),
-            escapeshellarg($dbUser),
-            escapeshellarg($dbName)
-        );
-    } else {
-        $command = sprintf(
-            'psql -h %s -p %s -U %s -d %s -f %s 2>&1',
-            escapeshellarg($dbHost),
-            escapeshellarg($dbPort),
-            escapeshellarg($dbUser),
-            escapeshellarg($dbName),
-            escapeshellarg($filepath)
-        );
-    }
-
-    exec($command, $output, $returnCode);
-    putenv("PGPASSWORD");
+    // SCHRITT 4: Restore Backup (.gz wird in Platform::psql entpackt)
+    $lauf = Platform::psql($zugang, ['file' => $filepath]);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         // writeLog("ERROR: Restore fehlgeschlagen (Code: $returnCode)");

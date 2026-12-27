@@ -356,7 +356,7 @@
         "countryConfig": {
             "title": "Länder",
             "intro": "Die Adressen führen das Land als Freitext. Versandkosten und Lieferländer brauchen ein eindeutiges Land: Hier steht jeder vorkommende Freitext mit seiner Zuordnung. Was nicht zugeordnet ist, ordnen Sie von Hand zu.",
-            "companyCountry": "Adressen ohne Land gelten als Mandantenland: {text} → {country}",
+            "companyCountry": "Adressen ohne Land gelten als Land der Firma: {text} → {country}",
             "unassigned": "nicht zugeordnet",
             "openCount": "{count} nicht zugeordnet",
             "onlyUnassigned": "Nur nicht zugeordnete",

@@ -1,0 +1,18 @@
+# OpensourceERP Cronjobs — Paket opensource-erp
+# Laufen als www-data, damit Protokolle und Sperrdateien dem Webserver gehören.
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+
+# WhatsApp-Erinnerungen (Termine + HU) alle 15 Minuten
+*/15 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/whatsapp-reminders.php >> log/whatsapp-reminders.log 2>&1
+# eBay-Bestellungen importieren (stündlich)
+7 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/ebay-orders.php >> log/ebay-orders.log 2>&1
+# Nicht gebuchte Rechnungen nachbuchen (nachts)
+30 2 * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/post-unbooked-invoices.php >> log/post-unbooked.log 2>&1
+# Wiederkehrende Rechnungen erzeugen (täglich morgens)
+30 5 * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/recurring-invoices.php >> log/recurring-invoices.log 2>&1
+# Belegsuche (Magisch Buchen): prüft alle 10 Minuten, ob die eingestellte Uhrzeit erreicht ist
+0,10,20,30,40,50 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/belegsuche.php >> log/belegsuche.log 2>&1
+# Rundschreiben: fällige Etappen versenden
+0-59/5 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/mailings.php >> log/mailings.log 2>&1

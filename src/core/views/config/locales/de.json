@@ -1208,7 +1208,7 @@
         "shopPayment": "Bankverbindung für Überweisungen",
         "shopPaymentAccountOwner": "Kontoinhaber",
         "shopPaymentAccountOwner_help": "Erscheint auf der Rechnungsseite, wenn der Kunde noch nicht bezahlt hat.",
-        "shopPaymentBankDetails_long": "Kontoinhaber, Bank, IBAN und BIC sind die Bankverbindung, auf die Kunden überweisen. Sie erscheint auf der Rechnungsseite im Shop, solange die Rechnung nicht bezahlt ist.\n\nDie Bankverbindung gilt für alle HugoShops des Mandanten.",
+        "shopPaymentBankDetails_long": "Kontoinhaber, Bank, IBAN und BIC sind die Bankverbindung, auf die Kunden überweisen. Sie erscheint auf der Rechnungsseite im Shop, solange die Rechnung nicht bezahlt ist.\n\nDie Bankverbindung gilt für alle HugoShops der Firma.",
         "shopPaymentBank": "Bank",
         "shopPaymentBank_help": "Erscheint auf der Rechnungsseite, wenn der Kunde noch nicht bezahlt hat.",
         "shopPaymentIban": "IBAN",

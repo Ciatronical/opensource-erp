@@ -1,5 +1,6 @@
 <?php
 // backend/api/print/template_engine.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * LaTeX Template Engine -- kompatibel mit kivitendo <%...%> Syntax
@@ -76,7 +77,11 @@ class LaTeXTemplateEngine {
      */
     public function __construct(string $templateDir, string $tmpDir = '/tmp') {
         $this->templateDir = rtrim($templateDir, '/');
-        $this->tmpDir = rtrim($tmpDir, '/');
+        // Die Vorgabe "/tmp" gibt es unter Windows nicht
+        if (Platform::isWindows() && !is_dir($tmpDir)) {
+            $tmpDir = sys_get_temp_dir();
+        }
+        $this->tmpDir = rtrim($tmpDir, '/\\');
         $this->setTagStyle('<%', '%>');
     }
 
@@ -689,17 +694,24 @@ class LaTeXTemplateEngine {
             file_put_contents($workDir . '/' . basename($name), $content);
         }
 
-        // TEXINPUTS setzen damit \input{} funktioniert
-        $texinputs = $workDir . ':' . $this->templateDir . ':';
+        // TEXINPUTS setzen damit \input{} funktioniert. Der Trenner ist unter
+        // Windows ";" (ein ":" steckt dort schon im Laufwerksbuchstaben); TeX
+        // versteht auf beiden Systemen Schrägstriche.
+        $sep = Platform::pathSeparator();
+        $texinputs = str_replace('\\', '/', $workDir) . $sep . str_replace('\\', '/', $this->templateDir) . $sep;
 
-        // latexmk ausfuehren
-        $cmd = sprintf(
-            'cd %s && PATH=/usr/local/bin:/usr/bin:/bin TEXINPUTS=%s /usr/bin/latexmk -pdf -interaction=nonstopmode document.tex 2>&1',
-            escapeshellarg($workDir),
-            escapeshellarg($texinputs)
+        // latexmk ausfuehren — ohne Shell, Pfad aus Platform::bin()
+        $umgebung = ['TEXINPUTS' => $texinputs];
+        if (!Platform::isWindows()) {
+            $umgebung['PATH'] = '/usr/local/bin:/usr/bin:/bin';
+        }
+        $latexmk = Platform::bin('latexmk');
+        $lauf = Platform::run(
+            ['' !== $latexmk ? $latexmk : 'latexmk', '-pdf', '-interaction=nonstopmode', 'document.tex'],
+            ['cwd' => $workDir, 'env' => $umgebung]
         );
-
-        exec($cmd, $output, $returnCode);
+        $output = $lauf['started'] ? $lauf['lines'] : ['latexmk: not found'];
+        $returnCode = $lauf['started'] ? $lauf['code'] : 127;
 
         $pdfFile = $workDir . '/document.pdf';
         if (!file_exists($pdfFile)) {
@@ -727,13 +739,13 @@ class LaTeXTemplateEngine {
         // firma/ Verzeichnis
         $firmaDir = $this->templateDir . '/firma';
         if (is_dir($firmaDir)) {
-            symlink($firmaDir, $workDir . '/firma');
+            $this->linkResource($firmaDir, $workDir . '/firma');
         }
 
         // images/ Verzeichnis (fuer Hintergrundbilder etc.)
         $imagesDir = $this->templateDir . '/images';
         if (is_dir($imagesDir)) {
-            symlink($imagesDir, $workDir . '/images');
+            $this->linkResource($imagesDir, $workDir . '/images');
         }
 
         // .sty Dateien und Bilder
@@ -742,9 +754,27 @@ class LaTeXTemplateEngine {
             foreach (glob($this->templateDir . '/' . $ext) as $file) {
                 $basename = basename($file);
                 if (!file_exists($workDir . '/' . $basename)) {
-                    symlink($file, $workDir . '/' . $basename);
+                    $this->linkResource($file, $workDir . '/' . $basename);
                 }
             }
+        }
+    }
+
+    /**
+     * Stellt eine Vorlagen-Ressource im Arbeitsordner bereit
+     *
+     * Linux: symbolischer Link. Windows: Dateien werden kopiert (Links brauchen
+     * dort ein eigenes Recht); Verzeichnisse werden ausgelassen — TeX findet
+     * firma/… und images/… über TEXINPUTS im Vorlagenordner. Bewusst keine
+     * Junctions: removeDir() würde ihnen beim Aufräumen in die Vorlage folgen.
+     */
+    private function linkResource(string $target, string $link): void {
+        if (!Platform::isWindows()) {
+            symlink($target, $link);
+            return;
+        }
+        if (is_file($target)) {
+            @copy($target, $link);
         }
     }
 

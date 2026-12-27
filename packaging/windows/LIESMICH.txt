@@ -1,0 +1,53 @@
+OpensourceERP unter Windows
+===========================
+
+OpensourceERP läuft in einer eigenen Linux-Umgebung (WSL 2, Ubuntu 24.04)
+mit dem Namen "OSERP". Darin arbeiten Webserver, Datenbank und alle Dienste.
+
+Öffnen
+------
+Verknüpfung "OpensourceERP" auf dem Desktop oder im Startmenü.
+Adresse im Browser: http://localhost:8080/
+
+Beim ersten Aufruf legt der Setup-Assistent Administrator und erste Firma an.
+Ohne eigene Angabe gilt zunächst der Zugang admin / admin - bitte gleich ändern.
+
+Startmenü > OpensourceERP
+-------------------------
+  OpensourceERP             startet die Umgebung und öffnet den Browser
+  OpensourceERP anhalten    beendet die Umgebung
+  Datensicherung            sichert die komplette Umgebung als .tar-Datei
+                            nach "Dokumente"
+  OpensourceERP einrichten  setzt eine unterbrochene Einrichtung fort
+  Status                    zeigt, ob alles läuft
+  Deinstallieren            entfernt OpensourceERP samt allen Daten
+
+Nach der Anmeldung an Windows startet OpensourceERP von selbst im Hintergrund.
+
+Datensicherung
+--------------
+Alle Daten (Datenbanken, Dokumente, Druckvorlagen) liegen in der Umgebung
+"OSERP", nicht in einem normalen Windows-Ordner. Bitte regelmäßig über
+"Datensicherung" sichern und die Datei auf einen anderen Datenträger kopieren.
+Die Deinstallation löscht alles.
+
+Aktualisieren
+-------------
+Den Installer der neuen Version ausführen. Daten bleiben erhalten.
+
+Grenzen
+-------
+- Erreichbar ist OpensourceERP nur an diesem Rechner (http://localhost:8080/).
+  Für den Zugriff von anderen Rechnern im Netz ist ein Linux-Server mit dem
+  DEB-Paket der bessere Weg.
+- Die Umgebung gehört dem Windows-Benutzer, der sie eingerichtet hat, und
+  läuft nur, solange er angemeldet ist.
+- Zusatzdienste (Kennzeichenerkennung, Kameras, Telefonie, Whisper) werden
+  nicht mit eingerichtet.
+
+Für Kundige
+-----------
+  Shell in der Umgebung:   wsl -d OSERP
+  Programm:                /opt/opensource-erp
+  Hinweise zum Paket:      /usr/share/doc/opensource-erp/README.Debian
+  Dienste:                 systemctl status apache2 postgresql opensource-erp-sse

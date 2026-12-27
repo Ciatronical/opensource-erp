@@ -3,6 +3,12 @@
         "title": "Apie OSERP",
         "subtitle": "OpensourceERP – laisva, atvira ir sukurta iš praktikos praktikai",
         "version": "Versija {version}",
+        "versionHint": "Nuolatinis leidimas: numeris didėja su kiekvienu pakeitimu. Tas pats skaičius yra diegimo paketų pavadinime.",
+        "changelog": {
+            "title": "Kas naujo",
+            "all": "Rodyti visas {count} versijas",
+            "less": "Rodyti mažiau"
+        },
         "history": {
             "title": "Kaip atsirado OSERP",
             "roots": "OSERP gimė ne ant braižybos lentos, o tikrų įmonių kasdieniame darbe. Daugelį metų dirbome su kivitendo ir rašėme jai plėtinius – CRM, LxCars automobilių servisams, telefonijos, el. pašto ir WhatsApp integracijas. Šį darbą dirbome mielai, juo atvirai dalijomės ir taip palengvinome kasdienybę daugeliui naudotojų – ir iki šiol jaučiamės šios bendruomenės dalimi.",

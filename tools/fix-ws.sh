@@ -261,4 +261,21 @@ case "$confirm" in
 esac
 git commit
 
-git push
+# --- Änderungsprotokoll (nur in Repositories mit tools/changelog-update.mjs) ---
+# Die neue Version kommt mit den Punkten aus der Commit-Nachricht in changelog.json;
+# die Datei wird demselben Commit mitgegeben (vor dem Push, deshalb gefahrlos).
+CHANGELOG_UPDATE="$(git rev-parse --show-toplevel 2>/dev/null)/tools/changelog-update.mjs"
+if [ -f "$CHANGELOG_UPDATE" ] && command -v node >/dev/null 2>&1; then
+    if [ -n "$(node "$CHANGELOG_UPDATE")" ]; then
+        git add "$(git rev-parse --show-toplevel)/changelog.json" && git commit -q --amend --no-edit && echo "Änderungsprotokoll: changelog.json ergänzt"
+    fi
+fi
+
+# --- Git-Tag zur Versionsnummer (nur in Repositories mit tools/version-tag.sh) ---
+# Der Tag heißt wie die Nummer (125, 126, …) und geht mit --follow-tags im selben Push mit.
+VERSION_TAG="$(git rev-parse --show-toplevel 2>/dev/null)/tools/version-tag.sh"
+if [ -x "$VERSION_TAG" ]; then
+    new_tag=$("$VERSION_TAG") && [ -n "$new_tag" ] && echo "Git-Tag: $new_tag"
+fi
+
+git push --follow-tags

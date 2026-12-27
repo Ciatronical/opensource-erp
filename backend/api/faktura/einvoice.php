@@ -1,5 +1,6 @@
 <?php
 // backend/api/faktura/einvoice.php
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/einvoice_builder.php';
 require_once __DIR__.'/../print/print.php';
@@ -118,12 +119,12 @@ function generateEInvoice($data) {
     }
 
     $flatPdfPath = $pdfPath . '.flat.pdf';
-    $gsCmd = sprintf(
-        'gs -dBATCH -dNOPAUSE -dQUIET -sDEVICE=pdfwrite -dCompatibilityLevel=1.4 -dPDFSETTINGS=/prepress -sOutputFile=%s %s 2>&1',
-        escapeshellarg($flatPdfPath),
-        escapeshellarg($pdfPath)
-    );
-    exec($gsCmd, $gsOut, $gsRc);
+    $gsLauf = Platform::run([
+        Platform::bin('gs') ?: 'gs', '-dBATCH', '-dNOPAUSE', '-dQUIET', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.4',
+        '-dPDFSETTINGS=/prepress', '-sOutputFile=' . $flatPdfPath, $pdfPath,
+    ]);
+    $gsOut = $gsLauf['lines'];
+    $gsRc = $gsLauf['code'];
     if ($gsRc !== 0 || !is_file($flatPdfPath)) {
         $engine->cleanup($pdfPath);
         resultInfo(false, 'EINVOICE_MERGE_ERROR', [

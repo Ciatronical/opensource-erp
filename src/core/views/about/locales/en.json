@@ -3,6 +3,12 @@
         "title": "About OSERP",
         "subtitle": "OpensourceERP – free, open and built from everyday practice",
         "version": "Version {version}",
+        "versionHint": "Rolling release: the number rises with every change. The installation packages carry the same number in their name.",
+        "changelog": {
+            "title": "What's new",
+            "all": "Show all {count} versions",
+            "less": "Show less"
+        },
         "history": {
             "title": "How OSERP came about",
             "roots": "OSERP was not designed on a drawing board but grew out of the daily work of real businesses. For many years we worked with kivitendo and wrote extensions for it – a CRM, LxCars for car repair shops, integrations for telephony, e-mail and WhatsApp. We enjoyed this work, shared it openly and made everyday life easier for many users – and we still see ourselves as part of this community today.",

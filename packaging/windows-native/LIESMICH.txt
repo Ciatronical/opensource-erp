@@ -1,0 +1,64 @@
+OpensourceERP unter Windows
+===========================
+
+OpensourceERP läuft auf diesem Rechner mit eigener PostgreSQL-Datenbank und
+eigenem Apache-Webserver. Beide starten als Windows-Dienste mit dem Rechner,
+auch ohne dass jemand angemeldet ist.
+
+Öffnen
+------
+Verknüpfung "OpensourceERP" auf dem Desktop oder im Startmenü.
+Die Adresse steht im Fenster der Einrichtung und unter Startmenü > Status,
+in der Regel http://localhost:8080/
+
+Beim ersten Aufruf legt der Setup-Assistent Administrator und erste Firma an.
+Ohne eigene Angabe gilt zunächst der Zugang admin / admin - bitte gleich ändern.
+
+Startmenü > OpensourceERP
+-------------------------
+  OpensourceERP             öffnet den Browser
+  Status                    zeigt, ob Datenbank, Webserver und Echtzeit-Dienst laufen
+  Datensicherung            sichert Datenbanken, Dokumente und Einstellungen
+                            in einen Ordner unter "Dokumente"
+  Dienste starten/anhalten  für Wartungsarbeiten
+  OpensourceERP einrichten  wiederholt die Einrichtung (nach einem Abbruch,
+                            oder nachdem Programme nach runtime\bin gelegt wurden)
+  Deinstallieren            entfernt OpensourceERP, auf Wunsch samt Daten
+
+Ordner (Vorgabe C:\OpensourceERP)
+---------------------------------
+  app\                      Programm
+  app\backend\config        settings.ini (Datenbankzugang), platform.ini (Programmpfade)
+  app\backend\data          hochgeladene Dokumente
+  app\backend\templates     Druckvorlagen
+  data\pgsql                Datenbank
+  runtime\                  PHP, Apache, PostgreSQL, Node, Poppler, TeX
+  runtime\bin               Platz für eigene Programme (siehe unten)
+  logs\                     Protokolle (Apache, PHP, SSE)
+  downloads\                geladene Archive - können gelöscht werden
+  db-superuser.txt          Passwort des Datenbank-Superusers (nur für Administratoren lesbar)
+
+Drucken
+-------
+PDFs entstehen mit LaTeX (Auswahl "PDF-Druck" bei der Installation).
+Für den direkten Druck aus OpensourceERP steht in der Druckerverwaltung ein
+Druckbefehl. Unter Windows zum Beispiel mit SumatraPDF:
+  "C:\Programme\SumatraPDF\SumatraPDF.exe" -print-to "Druckername" -silent {file}
+{file} wird durch die PDF-Datei ersetzt.
+
+Zusätzliche Programme
+---------------------
+Diese Programme werden nicht mitgeladen. Wer sie braucht, legt die .exe nach
+runtime\bin und führt "OpensourceERP einrichten" aus:
+  qrencode.exe   GiroCode auf Rechnungen, QR-Codes auf Aufträgen
+  gswin64c.exe   Ghostscript, für E-Rechnungen (ZUGFeRD) mit eingebettetem PDF
+  ffmpeg.exe     AVIF-Bilder im Shop
+
+Aktualisieren
+-------------
+Den Installer der neuen Version ausführen. Daten und Einstellungen bleiben.
+
+Nicht enthalten
+---------------
+Kameras, Kennzeichenerkennung, Auftragsvideos, Telefonie, Whisper und der
+Fahrzeugscheinscanner laufen nur unter Linux.

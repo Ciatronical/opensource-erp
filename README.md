@@ -266,24 +266,24 @@ Fertige Pakete gibt es auf der Release-Seite des Projekts:
 Dort unter dem jeweiligen Release den Abschnitt „Assets“ aufklappen. Die Pakete enthalten das gebaute
 Programm; Quelltext, Node und Composer werden zum Installieren nicht gebraucht.
 
-Aktuell: [Vorabversion 4.0.0-r125](https://github.com/Ciatronical/opensource-erp/releases/tag/v4.0.0-r125-vorab)
+Die Dateien tragen die Versionsnummer im Namen — dieselbe fortlaufende Zahl, die OSERP unter
+„Über OSERP“ zeigt. Das neueste Release: [releases/latest](https://github.com/Ciatronical/opensource-erp/releases/latest)
 
-| Direkter Download | System | Hinweis |
+| Datei | System | Hinweis |
 |---|---|---|
-| [OpensourceERP-Setup-4.0.0-r125.exe](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-4.0.0-r125.exe) | Windows 10/11, 64 Bit | nativ: Apache, PHP, PostgreSQL und LaTeX als Windows-Programme, ohne WSL |
-| [OpensourceERP-Setup-WSL-4.0.0-r125.exe](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-WSL-4.0.0-r125.exe) | Windows 10 (ab 2004)/11 | läuft in einer eigenen WSL2-Umgebung, mit allen Linux-Funktionen |
-| [OpensourceERP-Setup-4.0.0-r125.zip](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/OpensourceERP-Setup-4.0.0-r125.zip) | Windows 10/11, 64 Bit | Inhalt des nativen Installers; Einrichtung über `oserp-native.ps1` als Administrator |
-| [opensource-erp_4.0.0+r125_all.deb](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/opensource-erp_4.0.0%2Br125_all.deb) | Debian 12/13, Ubuntu 24.04, Linux Mint 22 | `sudo apt install ./opensource-erp_4.0.0+r125_all.deb`, danach `http://localhost:8080/` |
-| [SHA256SUMS.txt](https://github.com/Ciatronical/opensource-erp/releases/download/v4.0.0-r125-vorab/SHA256SUMS.txt) | | Prüfsummen: `sha256sum -c SHA256SUMS.txt` |
+| `OpensourceERP-Setup-<Nummer>.exe` | Windows 10/11, 64 Bit | nativ: Apache, PHP, PostgreSQL und LaTeX als Windows-Programme, ohne WSL |
+| `OpensourceERP-Setup-WSL-<Nummer>.exe` | Windows 10 (ab 2004)/11 | läuft in einer eigenen WSL2-Umgebung, mit allen Linux-Funktionen |
+| `OpensourceERP-Setup-<Nummer>.zip` | Windows 10/11, 64 Bit | Inhalt des nativen Installers; Einrichtung über `oserp-native.ps1` als Administrator |
+| `opensource-erp_<Nummer>_all.deb` | Debian 12/13, Ubuntu 24.04, Linux Mint 22 | `sudo apt install ./opensource-erp_<Nummer>_all.deb`, danach `http://localhost/` |
+| `SHA256SUMS.txt` | | Prüfsummen: `sha256sum -c SHA256SUMS.txt` |
 
 Die Windows-Setup-Programme sind nicht signiert; Windows zeigt deshalb beim Start eine Warnung
 („Weitere Informationen“ → „Trotzdem ausführen“). Nach der Installation führt der Setup-Assistent im
 Browser durch Datenbank, Administrator und erste Firma.
 
-**Stand:** Die Pakete sind Vorabversionen. Sie werden aus dem Zweig `windows-port` gebaut und sind noch
-nicht im Alltag erprobt — für den Produktivbetrieb bitte vorerst `install/install.sh` verwenden.
-Unter Windows laufen die Kernmodule nativ; Kameras, Kennzeichenerkennung, Telefonie und einige
-weitere Funktionen gibt es dort nur über die WSL-Fassung. Bau und Einzelheiten: [packaging/README.md](https://github.com/Ciatronical/opensource-erp/blob/windows-port/packaging/README.md) im Zweig `windows-port`.
+**Stand:** Installation, Aktualisierung, Einrichtung und PDF-Druck sind auf Debian 12/13, Ubuntu 24.04
+und Windows 11 getestet (Version 148). Unter Windows laufen die Kernmodule nativ; Kameras, Kennzeichenerkennung, Telefonie und einige
+weitere Funktionen gibt es dort nur über die WSL-Fassung. Bau und Einzelheiten: [packaging/README.md](packaging/README.md).
 
 ## Installation ohne Docker
 

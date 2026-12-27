@@ -1,7 +1,8 @@
 #!/bin/bash
 # tools/hooks/pre-push
 # Sichert, dass jeder Push in den Hauptzweig eine höhere Versionsnummer
-# (version.json) mitbringt als das Remote-Repository.
+# (version.json) mitbringt als das Remote-Repository, und setzt den Git-Tag
+# dazu (tools/version-tag.sh).
 #
 # Der übliche Weg ist tools/fix-ws.sh: Dort wird die Nummer vor dem Commit
 # erhöht und der Hook hat nichts zu tun. Bei einem Push ohne fix-ws.sh
@@ -21,6 +22,9 @@ set -u
 TOP=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 BUMP="$TOP/tools/version-bump.sh"
 [ -f "$TOP/version.json" ] && [ -x "$BUMP" ] || exit 0
+
+# Git übergibt Name und Adresse des Remotes als Argumente
+REMOTE_NAME="${1:-origin}"
 
 ZERO='0000000000000000000000000000000000000000'
 
@@ -44,7 +48,18 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     [ -n "$remote" ] || continue
 
     pushed=$(git show "$local_sha:version.json" 2>/dev/null | read_version)
-    [ -n "$pushed" ] && [ "$pushed" -gt "$remote" ] && continue
+    if [ -n "$pushed" ] && [ "$pushed" -gt "$remote" ]; then
+        # Git-Tag zur Nummer: Ein im Hook gesetzter Tag gehört nicht mehr zum laufenden
+        # Push, deshalb wird er gleich selbst übertragen (ohne erneute Hook-Prüfung).
+        if [ -x "$TOP/tools/version-tag.sh" ]; then
+            new_tag=$("$TOP/tools/version-tag.sh" "$local_sha" "$remote_sha")
+            if [ -n "$new_tag" ]; then
+                git push --no-verify "${REMOTE_NAME:-origin}" "refs/tags/$new_tag" >&2 \
+                    && echo "pre-push: Git-Tag $new_tag übertragen." >&2
+            fi
+        fi
+        continue
+    fi
 
     # Nachholen geht nur, wenn der ausgecheckte Stand übertragen wird
     if [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
@@ -58,8 +73,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         # version.json liegt bereits erhöht im Arbeitsverzeichnis, ist aber nicht festgeschrieben
         next=$(read_version < "$TOP/version.json")
     fi
-    # Nur diese eine Datei festschreiben, unabhängig vom übrigen Index
-    if ! git -C "$TOP" commit -q -m "Version $next" -- version.json; then
+    # Änderungsprotokoll aus den Commits dieses Pushs ergänzen
+    files=(version.json)
+    if [ -f "$TOP/tools/changelog-update.mjs" ] && command -v node >/dev/null 2>&1; then
+        [ -n "$(node "$TOP/tools/changelog-update.mjs" "$remote_sha")" ] && files+=(changelog.json)
+    fi
+    # Nur diese Dateien festschreiben, unabhängig vom übrigen Index
+    if ! git -C "$TOP" commit -q -m "Version $next" -- "${files[@]}"; then
         echo "pre-push: Commit der Versionsnummer $next ist fehlgeschlagen." >&2
         exit 1
     fi

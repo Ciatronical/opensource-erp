@@ -1,5 +1,6 @@
 <?php
 // backend/api/print/template_designer.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * Vorlageneditor: Druckvorlagen per Drag & Drop gestalten
@@ -528,7 +529,7 @@ function designerOutputPdf(string $pdfPath, LaTeXTemplateEngine $engine, array $
     // Gerasterte Seiten: fuer Browser ohne eingebaute PDF-Anzeige
     if (($data['format'] ?? '') === 'png') {
         $prefix = dirname($pdfPath) . '/page';
-        exec('/usr/bin/pdftoppm -png -r 72 -l 6 ' . escapeshellarg($pdfPath) . ' ' . escapeshellarg($prefix) . ' 2>&1');
+        Platform::run([Platform::bin('pdftoppm') ?: 'pdftoppm', '-png', '-r', '72', '-l', '6', $pdfPath, $prefix]);
         $pages = [];
         foreach (glob($prefix . '-*.png') ?: [] as $file) {
             $pages[] = base64_encode((string)file_get_contents($file));
@@ -837,7 +838,7 @@ function getTemplateDesignImage($data) {
 
     if ($ext === 'pdf') {
         $tmp = sys_get_temp_dir() . '/oserp_tplimg_' . uniqid('', true);
-        exec('/usr/bin/pdftoppm -png -r 60 -singlefile -f 1 -l 1 ' . escapeshellarg($file) . ' ' . escapeshellarg($tmp) . ' 2>&1');
+        Platform::run([Platform::bin('pdftoppm') ?: 'pdftoppm', '-png', '-r', '60', '-singlefile', '-f', '1', '-l', '1', $file, $tmp]);
         $png = $tmp . '.png';
         if (!is_file($png)) {
             resultInfo(false, 'CONVERT_ERROR', 'PDF konnte nicht gerastert werden');

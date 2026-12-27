@@ -1,5 +1,6 @@
 <?php
 // backend/api/demo/demo.php
+require_once __DIR__.'/../lib/platform.php';
 
 /**
  * Setzt die Demo-Datenbank auf den Ausgangszustand zurück
@@ -46,29 +47,23 @@ function resetDemo($data) {
         return;
     }
 
-    // Schema public leeren, in derselben Transaktion wie der Snapshot
-    $schemaLeeren = '';
-    foreach ([
-        'DROP SCHEMA public CASCADE',
-        'CREATE SCHEMA public',
-        'ALTER SCHEMA public OWNER TO pg_database_owner',
-        'GRANT USAGE ON SCHEMA public TO PUBLIC',
-    ] as $anweisung) {
-        $schemaLeeren .= ' -c '.escapeshellarg($anweisung);
-    }
-
-    // Company-DB aus Snapshot wiederherstellen
-    $cmd = sprintf(
-        'PGPASSWORD=%s psql -X -q -v ON_ERROR_STOP=1 --single-transaction -h %s -U %s -d %s%s -f %s 2>&1',
-        escapeshellarg($dbPass),
-        escapeshellarg($dbHost),
-        escapeshellarg($dbUser),
-        escapeshellarg($dbName),
-        $schemaLeeren,
-        escapeshellarg($snapshotFile)
+    // Schema public leeren, in derselben Transaktion wie der Snapshot,
+    // danach die Company-DB aus dem Snapshot wiederherstellen
+    $lauf = Platform::psql(
+        ['host' => $dbHost, 'port' => defined('DB_PORT') ? DB_PORT : '5432', 'user' => $dbUser, 'pass' => $dbPass, 'dbname' => $dbName],
+        [
+            'args' => ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction'],
+            'commands' => [
+                'DROP SCHEMA public CASCADE',
+                'CREATE SCHEMA public',
+                'ALTER SCHEMA public OWNER TO pg_database_owner',
+                'GRANT USAGE ON SCHEMA public TO PUBLIC',
+            ],
+            'file' => $snapshotFile,
+        ]
     );
-
-    exec($cmd, $output, $returnCode);
+    $output = $lauf['lines'];
+    $returnCode = $lauf['code'];
 
     if ($returnCode !== 0) {
         // Die Fehlermeldung steht am Ende; davor stehen nur NOTICE-Zeilen

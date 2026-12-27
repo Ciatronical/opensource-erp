@@ -1,7 +1,7 @@
 {
     "update": {
         "title": "Systemaktualisierung",
-        "description": "Hier werden alle Mandanten-Datenbanken sowie die Auth-Datenbank gesichert und aktualisiert.",
+        "description": "Hier werden alle Firmen-Datenbanken sowie die Auth-Datenbank gesichert und aktualisiert.",
         "messages": "Meldungen",
         "sqlStatements": "SQL-Statements",
         "errors": "Fehler",
@@ -12,13 +12,13 @@
         "gitPullFailed": "Git Pull fehlgeschlagen",
         "authDatabase": "Auth-Datenbank",
         "authBackup": "Auth-Backup",
-        "clientDatabase": "Mandant: {name}",
+        "clientDatabase": "Firma: {name}",
         "clientDbName": "Datenbank: {dbname}",
         "backupSuccess": "Backup erstellt: {filename}",
         "backupFailed": "Backup fehlgeschlagen",
         "backupSkipped": "Backup wird bei Dry-Run nicht erstellt",
         "extensions": "Erweiterungen: {extensions}",
-        "noClients": "Keine Mandanten gefunden.",
+        "noClients": "Keine Firmen gefunden.",
         "overallSuccess": "Alle Datenbanken erfolgreich aktualisiert",
         "overallFailed": "Fehler bei der Aktualisierung",
         "buttons": {

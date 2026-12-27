@@ -460,7 +460,7 @@
             "duplicateEntry": "Adresse ist doppelt"
         },
         "zugferd": {
-            "option_default": "Mandantenvorgabe verwenden",
+            "option_default": "Firmenvorgabe verwenden",
             "option_off": "Keine E-Rechnung",
             "option_zugferd": "Factur-X / ZUGFeRD 2.2 extended",
             "option_zugferd_test": "Factur-X / ZUGFeRD extended (Testmodus)",
@@ -468,7 +468,7 @@
             "option_xrechnung_test": "XRechnung 3.0 (Testmodus)",
             "help_current": "{option}",
             "help_default": "Für diesen Kunden wird das Format verwendet, das in der Firmenkonfiguration unter »E-Rechnung« eingestellt ist. Dies ist die empfohlene Einstellung, wenn alle Kunden einheitlich behandelt werden.",
-            "help_off": "Für diesen Kunden wird keine E-Rechnung erzeugt, auch wenn die Mandantenvorgabe sie vorsieht. Nur für reine B2C-Rechnungen an Endverbraucher sinnvoll.",
+            "help_off": "Für diesen Kunden wird keine E-Rechnung erzeugt, auch wenn die Firmenvorgabe sie vorsieht. Nur für reine B2C-Rechnungen an Endverbraucher sinnvoll.",
             "help_zugferd": "Hybride Rechnung: PDF/A-3 mit eingebettetem factur-x.xml im Profil EN 16931 Extended. Empfohlener B2B-Standard in Deutschland. Wird von kivitendo und allen gängigen Buchhaltungssystemen verstanden.",
             "help_zugferd_test": "Gleiche Hybrid-Rechnung wie produktiv, aber im XML als Testrechnung markiert. Für Erstabnahmen mit diesem Kunden – wird vom Empfangssystem nicht gebucht.",
             "help_xrechnung": "Reines XML (XRechnung 3.0, CIUS der EN 16931). Pflicht bei öffentlichen Auftraggebern (Behörden). Das Feld »Unsere Leitweg-ID beim Kunden« muss gepflegt sein – ohne Leitweg-ID lehnt das Empfangsportal die Rechnung ab.",

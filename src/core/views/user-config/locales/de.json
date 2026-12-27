@@ -8,7 +8,7 @@
         "locale_help": "Sprache der Benutzeroberfläche. Wird sofort angewendet.",
         "general": "Allgemein",
         "startupView": "Startansicht",
-        "startupView_help": "Welche Ansicht nach dem Login angezeigt wird. Überschreibt die Mandanteneinstellung.",
+        "startupView_help": "Welche Ansicht nach dem Login angezeigt wird. Überschreibt die Einstellung der Firma.",
         "faktura": "Faktura",
         "fakturaCompactView": "Kompaktansicht standardmäßig aktivieren",
         "fakturaCompactView_help": "Blendet die Detailkarten (Kunde, Belegdetails, Zusatzinfos) aus und zeigt nur eine kompakte Zusammenfassung.",

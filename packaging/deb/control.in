@@ -1,0 +1,26 @@
+Package: opensource-erp
+Version: @VERSION@
+Section: web
+Priority: optional
+Architecture: all
+Maintainer: @MAINTAINER@
+Installed-Size: @INSTALLED_SIZE@
+Depends: apache2, postgresql, postgresql-contrib,
+ php-fpm, php-cli, php-pgsql, php-mbstring, php-xml, php-curl, php-intl,
+ php-zip, php-gd, php-bcmath,
+ nodejs (>= 18), cron | cron-daemon, poppler-utils, qrencode, curl, unzip
+Recommends: latexmk, texlive-latex-base, texlive-latex-recommended,
+ texlive-latex-extra, texlive-fonts-recommended, texlive-pictures,
+ texlive-lang-german, texlive-plain-generic, lmodern, cm-super
+Suggests: certbot, ffmpeg, cups, borgbackup
+Homepage: https://github.com/Ciatronical/opensource-erp
+Description: OpensourceERP — Warenwirtschaft, Buchhaltung und CRM im Browser
+ OpensourceERP (OSERP) ist ein ERP-System mit Vue.js-Oberfläche und
+ PHP/PostgreSQL-Backend: Angebote, Aufträge, Rechnungen, Buchhaltung
+ (SKR03/SKR04), Kontakte, Kalender, Werkstatt und Shop.
+ .
+ Das Paket bringt die fertig gebaute Oberfläche mit und richtet Apache,
+ PHP-FPM, die PostgreSQL-Rolle und den Echtzeit-Dienst selbst ein. Danach
+ legt der Setup-Assistent im Browser Administrator und erste Firma an.
+ .
+ Die empfohlenen LaTeX-Pakete werden für den PDF-Druck gebraucht.

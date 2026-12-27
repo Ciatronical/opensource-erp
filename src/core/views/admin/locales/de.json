@@ -43,7 +43,7 @@
             "reload": "Neu laden"
         },
         "overview": {
-            "intro": "Zentrale Verwaltung Ihrer Installation. Benutzer melden sich an, Gruppen bündeln Rechte, Firmen sind getrennte Datenbanken (Mandanten).",
+            "intro": "Zentrale Verwaltung Ihrer Installation. Benutzer melden sich an, Gruppen bündeln Rechte, Firmen sind getrennte Datenbanken.",
             "usersCard": "Benutzer",
             "groupsCard": "Gruppen",
             "companiesCard": "Firmen",
@@ -217,7 +217,7 @@
         },
         "companies": {
             "title": "Firmen",
-            "intro": "Jede Firma (Mandant) hat ihre eigene Datenbank mit Kunden, Belegen und Buchhaltung. Benutzer und Gruppen werden je Firma zugeordnet.",
+            "intro": "Jede Firma hat ihre eigene Datenbank mit Kunden, Belegen und Buchhaltung. Benutzer und Gruppen werden je Firma zugeordnet.",
             "new": "Neue Firma",
             "search": "Firma suchen",
             "defaultBadge": "Standard",
@@ -418,7 +418,7 @@
             "time_recording_show_all": "Zeiterfassung aller Mitarbeiter auflisten",
             "time_recording_edit_all": "Zeiterfassung aller Mitarbeiter bearbeiten",
             "config": "Installationseinstellungen ändern (Menü System)",
-            "admin": "Mandantenadministration: Konfiguration, Druckvorlagen, Hintergrundjobs",
+            "admin": "Firmenadministration: Konfiguration, Druckvorlagen, Hintergrundjobs",
             "hr_management": "Personalverwaltung: Personalakten, Schreiben, Lohnabrechnung, Gehälter, Urlaub genehmigen",
             "developer": "Entwickler-Menüs anzeigen",
             "edit_shop_config": "Webshops anlegen und bearbeiten",
@@ -435,7 +435,7 @@
             "crm_finance": "CRM: Finanzen",
             "crm_parts": "CRM: Artikel (Bearbeiten, Lager)",
             "crm_service": "CRM: Service (Vertrag, Maschine)",
-            "crm_master": "CRM: Stammdaten (Mandant, Gruppen)",
+            "crm_master": "CRM: Stammdaten (Firma, Gruppen)",
             "crm_admin": "CRM: Administration (Etiketten, Kategorien, Nachrichten, Status, Wissensdatenbank)",
             "crm_user": "CRM: Benutzer"
         }

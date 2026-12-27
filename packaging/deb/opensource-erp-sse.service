@@ -1,0 +1,20 @@
+[Unit]
+Description=OpensourceERP SSE-Server (Echtzeit-Benachrichtigungen via pg_notify)
+After=network.target postgresql.service
+
+[Service]
+ExecStart=/usr/bin/node /opt/opensource-erp/backend/sse/sse-server.js
+WorkingDirectory=/opt/opensource-erp/backend/sse
+# Restart=always, nicht on-failure: der Server beendet sich auch sauber
+# (Exit 0), z. B. wenn die Datenbankverbindung wegbricht.
+Restart=always
+RestartSec=5
+TimeoutStopSec=8
+User=www-data
+Group=www-data
+Environment=SSE_PORT=3001
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

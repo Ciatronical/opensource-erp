@@ -23,6 +23,7 @@
 // eine Personalakte mit Abmahnungen und Steuerdaten darf nicht jeder
 // angemeldete Benutzer lesen. Das Recht „admin" taugt dafür nicht — es ist in
 // gewachsenen Installationen an fast jede Gruppe vergeben.
+require_once __DIR__.'/../lib/platform.php';
 
 require_once __DIR__.'/../customer_vendor/filemanager.php';
 require_once __DIR__.'/../print/print.php';
@@ -750,8 +751,9 @@ function getPersonnelDocumentsPdf($data) {
         $pdf = file_get_contents($files[0]);
     } else {
         $target = tempnam(sys_get_temp_dir(), 'hrpdf');
-        $command = 'pdfunite ' . implode(' ', array_map('escapeshellarg', $files)) . ' ' . escapeshellarg($target) . ' 2>&1';
-        exec($command, $output, $status);
+        $lauf = Platform::run(array_merge([Platform::bin('pdfunite') ?: 'pdfunite'], $files, [$target]));
+        $status = $lauf['code'];
+        $output = $lauf['lines'];
         $pdf = $status === 0 ? file_get_contents($target) : false;
         @unlink($target);
         if ($pdf === false || $pdf === '') {
