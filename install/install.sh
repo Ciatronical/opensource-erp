@@ -95,7 +95,7 @@ as_user() { sudo -u "$OSERP_USER" -H bash -lc "$*"; }
 #  Schrittsteuerung
 # --------------------------------------------------------------------------
 ALL_STEPS=(packages php_fpm node_build database config permissions apache \
-           portforward tls sse emaileingang whisper fsscanner fseingang ollama anpr go2rtc camera_monitor \
+           portforward tls sse update emaileingang whisper fsscanner fseingang ollama anpr go2rtc camera_monitor \
            camera_sudoers cron dyndns asterisk auftragsbestaetigung borg kivitendo healthcheck)
 
 declare -A STEP_DESC=(
@@ -109,6 +109,7 @@ declare -A STEP_DESC=(
   [portforward]="Ports 80/443 am Router per UPnP freigeben (sonst Anleitung für die FRITZ!Box)"
   [tls]="HTTPS: Let's-Encrypt-Zertifikat per certbot (nur mit öffentlichem Hostname)"
   [sse]="SSE-Echtzeitserver als systemd-Dienst"
+  [update]="Programm-Update per Knopf: systemd-Einheit, die den Auftrag aus der Oberfläche unter dem Besitzer ausführt"
   [emaileingang]="E-Mail-Eingang: neue E-Mails per IMAP IDLE live in die Kontakthistorie melden (systemd-Dienst)"
   [auftragsbestaetigung]="Auftragsbestätigung: Zusagen/Absagen in Anrufen, WhatsApp und E-Mails per KI erkennen (systemd-Dienst)"
   [whisper]="Whisper-Transkription (venv) als systemd-Dienst"
@@ -712,6 +713,25 @@ setup_sse() {
 }
 
 # =============================================================================
+#  SCHRITT: update
+# =============================================================================
+#  Der Knopf „Update“ der Systemaktualisierung legt nur einen Auftrag ab
+#  (backend/tmp/update/request) — www-data darf den Arbeitsbaum nicht ändern.
+#  Die Pfad-Einheit startet daraufhin tools/oserp-update.sh als OSERP_USER.
+setup_update() {
+    step "Programm-Update (Knopf „Update“)"
+    install_unit "$OSERP_ROOT/install/oserp-update.service" "oserp-update.service"
+    install_unit "$OSERP_ROOT/install/oserp-update.path" "oserp-update.path"
+    as_user "mkdir -p '$OSERP_ROOT/backend/tmp/update' && chmod 777 '$OSERP_ROOT/backend/tmp/update'"
+    sudo systemctl enable --now oserp-update.path
+    if systemctl is-active --quiet oserp-update.path; then
+        ok "Update-Dienst wartet auf Aufträge aus der Oberfläche"
+    else
+        warn "oserp-update.path ist nicht aktiv — journalctl -u oserp-update.path -e"
+    fi
+}
+
+# =============================================================================
 #  SCHRITT: whisper
 # =============================================================================
 setup_whisper() {
@@ -1197,7 +1217,7 @@ declare -A STEP_FN=(
   [packages]=install_packages [php_fpm]=setup_php_fpm [node_build]=node_build
   [database]=setup_database [config]=setup_config [permissions]=setup_permissions [apache]=setup_apache
   [portforward]=setup_portforward [tls]=setup_tls
-  [sse]=setup_sse [emaileingang]=setup_emaileingang [auftragsbestaetigung]=setup_auftragsbestaetigung [whisper]=setup_whisper [fsscanner]=setup_fsscanner [fseingang]=setup_fseingang [ollama]=setup_ollama [anpr]=setup_anpr
+  [sse]=setup_sse [update]=setup_update [emaileingang]=setup_emaileingang [auftragsbestaetigung]=setup_auftragsbestaetigung [whisper]=setup_whisper [fsscanner]=setup_fsscanner [fseingang]=setup_fseingang [ollama]=setup_ollama [anpr]=setup_anpr
   [go2rtc]=setup_go2rtc [camera_monitor]=setup_camera_monitor
   [camera_sudoers]=setup_camera_sudoers [cron]=setup_cron [dyndns]=setup_dyndns
   [asterisk]=setup_asterisk

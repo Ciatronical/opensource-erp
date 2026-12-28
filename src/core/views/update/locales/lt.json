@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Peržiūra",
             "checking": "Tikrinama...",
-            "update": "Vykdyti atnaujinimą",
+            "update": "Atnaujinti duomenų bazes",
             "updating": "Atnaujinama...",
             "finish": "Baigta"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV praleistas: {table} ({reason})",
             "csv_imported": "CSV importuotas: {table} ({rows_imported} eilučių)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programa",
+            "installed": "Įdiegta versija {version}.",
+            "available": "Galima versija {version}.",
+            "button": "Atnaujinti",
+            "check": "Ieškoti atnaujinimų",
+            "download": "Atsisiųsti",
+            "upToDate": "Programa yra naujausia.",
+            "checkFailed": "Nepavyko nustatyti naujausios versijos. Ar yra interneto ryšys?",
+            "packageHint": "Šis diegimas atliktas iš paketo. Norėdami atnaujinti, atsisiųskite ir įdiekite naują paketą – duomenys ir nustatymai išliks.",
+            "adminOnly": "Atnaujinimą gali paleisti tik sistemos administratorius.",
+            "running": "Vyksta atnaujinimas – palikite šį puslapį atvertą.",
+            "done": "Versija {version} įdiegta.",
+            "reload": "Įkelti iš naujo",
+            "log": "Žurnalas",
+            "changes": "Kas naujo",
+            "steps": {
+                "waiting": "Atnaujinimas paleidžiamas …",
+                "fetch": "Gaunama nauja versija …",
+                "build": "Kuriama sąsaja – tai užtrunka kelias minutes …",
+                "database": "Atnaujinamos duomenų bazės …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Serveryje pakeisti programos failai, todėl niekas nebuvo atnaujinta: {files}",
+                "DIVERGED": "Serveryje yra savų pakeitimų, kurių naujoje versijoje nėra. Niekas nebuvo atnaujinta.",
+                "NO_RUNNER": "Atnaujinimo tarnyba šiame serveryje dar nenustatyta. Vieną kartą terminale: install/install.sh --only update",
+                "BUILD_FAILED": "Nepavyko sukurti naujos versijos. Ankstesnė būsena atkurta.",
+                "FETCH_FAILED": "Nepavyko atsisiųsti naujos versijos. Ar yra interneto ryšys?",
+                "FAILED": "Atnaujinti nepavyko."
+            }
         }
     }
 }

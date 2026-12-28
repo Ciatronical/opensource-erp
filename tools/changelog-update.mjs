@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // tools/changelog-update.mjs
 // Trägt die neue Version in changelog.json ein: Nummer, Datum und die
-// Änderungen aus den Commit-Nachrichten, die mit diesem Push ins
-// Remote-Repository gehen.
+// Änderungen aus den Commit-Nachrichten seit der letzten Version (dem letzten
+// Versions-Tag) — einschließlich der Zwischenstände, die ohne neue Nummer
+// gepusht wurden.
 //
 // changelog.json liegt eingecheckt neben version.json (neueste Version zuerst).
 // Die Anwendung zeigt die Liste unter „Über OSERP“, die Website unter
@@ -11,7 +12,7 @@
 // Die Betreffzeile wird an „; “ in einzelne Punkte zerlegt, Zeilen des
 // Nachrichtentexts mit „- “ oder „* “ kommen als weitere Punkte dazu.
 //
-// Aufgerufen von tools/fix-ws.sh (nach dem Commit; die Datei wird dem Commit
+// Aufgerufen von tools/fix-ws.sh -v (nach dem Commit; die Datei wird dem Commit
 // per --amend mitgegeben) und vom Hook tools/hooks/pre-push.
 //
 // Aufruf:  node tools/changelog-update.mjs [remote-stand]
@@ -67,7 +68,13 @@ function main() {
     }
     if (Number.isInteger(remote_version) && version <= remote_version) return
 
-    const log = git('log', '--no-merges', '--reverse', '--format=%B%x00', `${remote_ref}..HEAD`)
+    // Seit der letzten Version, nicht nur seit dem Remote-Stand: Zwischenstände
+    // gehen ohne neue Nummer ins Remote (fix-ws.sh ohne -v), ihre Änderungen
+    // gehören trotzdem zur nächsten Version. Die letzte Version ist der nächste
+    // Versions-Tag unter HEAD; fehlt er, bleibt es beim Remote-Stand.
+    const last_tag = git('describe', '--tags', '--abbrev=0', '--match', '[0-9]*', '--exclude', String(version), 'HEAD')
+    const since = /^\d+$/.test(last_tag) ? last_tag : remote_ref
+    const log = git('log', '--no-merges', '--reverse', '--format=%B%x00', `${since}..HEAD`)
     const changes = []
     for (const message of log.split('\0').map(m => m.trim()).filter(Boolean)) {
         if (isNoise(message.split('\n')[0])) continue

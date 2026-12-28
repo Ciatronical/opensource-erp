@@ -163,6 +163,30 @@ show_info() {
     echo ""
 }
 
+# --- Optionen parsen (vor dem Pull: --help und Tippfehler fassen nichts an) ---
+ADD_UNTRACKED=0
+NEW_VERSION=0
+while [ $# -gt 0 ] && [ "${1:0:1}" = "-" ]; do
+    case "$1" in
+        -u|--untracked)
+            ADD_UNTRACKED=1; shift;;
+        -v|--version)
+            NEW_VERSION=1; shift;;
+        -uv|-vu)
+            ADD_UNTRACKED=1; NEW_VERSION=1; shift;;
+        -h|--help)
+            echo "Usage: fix-ws.sh [-u] [-v] [datei ...]"
+            echo "  Whitespace fixen, alle Änderungen stagen (git add -A), Statistik anzeigen, committen und pushen"
+            echo "  -u  Unversionierte Dateien/Verzeichnisse vorher einzeln per [Y/n] bestätigen (n = nicht committen)"
+            echo "  -v  Neue Version: Versionsnummer erhöhen, Änderungsprotokoll ergänzen, Git-Tag setzen."
+            echo "      Ohne -v wird nur committet und gepusht — Nummer und Tag bleiben, wie sie sind."
+            echo "      Das Update in der Anwendung holt immer den neuesten Tag, also nur Stände mit -v."
+            exit 0
+            ;;
+        *) echo "Unbekannte Option: $1" >&2; exit 1;;
+    esac
+done
+
 # Schlägt der Pull fehl, hier abbrechen: Ein Commit auf dem alten Stand würde
 # beim Push abgelehnt und zöge einen Merge nach sich. Zweige ohne Upstream
 # haben nichts zu holen und laufen ohne Pull weiter.
@@ -175,22 +199,6 @@ if git rev-parse --abbrev-ref '@{upstream}' > /dev/null 2>&1 && ! git pull; then
     exit 1
 fi
 show_info
-
-# --- Optionen parsen ---
-ADD_UNTRACKED=0
-while [ $# -gt 0 ] && [ "${1:0:1}" = "-" ]; do
-    case "$1" in
-        -u|--untracked)
-            ADD_UNTRACKED=1; shift;;
-        -h|--help)
-            echo "Usage: fix-ws.sh [-u] [datei ...]"
-            echo "  Whitespace fixen, alle Änderungen stagen (git add -A), Statistik anzeigen, committen und pushen"
-            echo "  -u  Unversionierte Dateien/Verzeichnisse vorher einzeln per [Y/n] bestätigen (n = nicht committen)"
-            exit 0
-            ;;
-        *) echo "Unbekannte Option: $1" >&2; exit 1;;
-    esac
-done
 
 # --- Unversionierte Dateien einzeln bestätigen (-u) ---
 SKIPPED=()
@@ -238,13 +246,18 @@ do
     sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$var" ##Letzte Leerzeile löschen
 done
 
-# --- Versionsnummer erhöhen (nur in Repositories mit tools/version-bump.sh) ---
-# Rolling Release: version.json liegt nach dem Push eine Nummer über dem
-# Remote-Stand. Geschieht hier vor dem Stagen, damit die Nummer im selben
-# Commit landet. Das Skript wird über den Symlink auch in anderen Repositories
-# benutzt — dort fehlt version-bump.sh und es geschieht nichts.
+# --- Versionsnummer erhöhen (nur mit -v, nur in Repositories mit tools/version-bump.sh) ---
+# Eine neue Version entsteht nur auf Wunsch (-v): version.json liegt dann nach
+# dem Push eine Nummer über dem Remote-Stand. Geschieht hier vor dem Stagen,
+# damit die Nummer im selben Commit landet. Ohne -v bleibt die Nummer stehen,
+# der Push bringt Zwischenstände ohne eigene Version. Das Skript wird über den
+# Symlink auch in anderen Repositories benutzt — dort fehlt version-bump.sh und
+# es geschieht nichts.
 VERSION_BUMP="$(git rev-parse --show-toplevel 2>/dev/null)/tools/version-bump.sh"
-if [ -x "$VERSION_BUMP" ]; then
+if [ $NEW_VERSION -eq 1 ] && [ ! -x "$VERSION_BUMP" ]; then
+    echo "Hinweis: -v hat hier keine Wirkung (tools/version-bump.sh fehlt in diesem Repository)."
+fi
+if [ $NEW_VERSION -eq 1 ] && [ -x "$VERSION_BUMP" ]; then
     new_version=$("$VERSION_BUMP") && [ -n "$new_version" ] && echo "Versionsnummer: $new_version"
 fi
 
@@ -261,21 +274,27 @@ case "$confirm" in
 esac
 git commit
 
-# --- Änderungsprotokoll (nur in Repositories mit tools/changelog-update.mjs) ---
-# Die neue Version kommt mit den Punkten aus der Commit-Nachricht in changelog.json;
-# die Datei wird demselben Commit mitgegeben (vor dem Push, deshalb gefahrlos).
+# --- Änderungsprotokoll (nur mit -v, nur in Repositories mit tools/changelog-update.mjs) ---
+# Die neue Version kommt mit den Punkten aus den Commit-Nachrichten seit der
+# letzten Version in changelog.json — also auch mit denen der Zwischenstände,
+# die ohne -v gepusht wurden. Die Datei wird demselben Commit mitgegeben (vor
+# dem Push, deshalb gefahrlos).
 CHANGELOG_UPDATE="$(git rev-parse --show-toplevel 2>/dev/null)/tools/changelog-update.mjs"
-if [ -f "$CHANGELOG_UPDATE" ] && command -v node >/dev/null 2>&1; then
+if [ $NEW_VERSION -eq 1 ] && [ -f "$CHANGELOG_UPDATE" ] && command -v node >/dev/null 2>&1; then
     if [ -n "$(node "$CHANGELOG_UPDATE")" ]; then
         git add "$(git rev-parse --show-toplevel)/changelog.json" && git commit -q --amend --no-edit && echo "Änderungsprotokoll: changelog.json ergänzt"
     fi
 fi
 
-# --- Git-Tag zur Versionsnummer (nur in Repositories mit tools/version-tag.sh) ---
+# --- Git-Tag zur Versionsnummer (nur mit -v, nur in Repositories mit tools/version-tag.sh) ---
 # Der Tag heißt wie die Nummer (125, 126, …) und geht mit --follow-tags im selben Push mit.
+# An ihm hängt das Update in der Anwendung (tools/oserp-update.sh holt den neuesten Tag).
 VERSION_TAG="$(git rev-parse --show-toplevel 2>/dev/null)/tools/version-tag.sh"
-if [ -x "$VERSION_TAG" ]; then
+if [ $NEW_VERSION -eq 1 ] && [ -x "$VERSION_TAG" ]; then
     new_tag=$("$VERSION_TAG") && [ -n "$new_tag" ] && echo "Git-Tag: $new_tag"
+    if [ -z "$new_tag" ] && [ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = "main" ]; then
+        echo "Hinweis: kein neuer Git-Tag gesetzt (Versionsnummer nicht höher als im Remote-Stand)."
+    fi
 fi
 
 git push --follow-tags

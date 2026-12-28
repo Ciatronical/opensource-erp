@@ -4,7 +4,11 @@
 # (version.json) mitbringt als das Remote-Repository, und setzt den Git-Tag
 # dazu (tools/version-tag.sh).
 #
-# Der übliche Weg ist tools/fix-ws.sh: Dort wird die Nummer vor dem Commit
+# ACHTUNG: Der Hook erzwingt mit JEDEM Push eine neue Version. Seit fix-ws.sh
+# die Nummer nur noch mit -v erhöht (Zwischenstände gehen ohne neue Version ins
+# Remote), passt er nicht mehr zum üblichen Weg und bleibt ausgeschaltet.
+#
+# Der übliche Weg ist tools/fix-ws.sh -v: Dort wird die Nummer vor dem Commit
 # erhöht und der Hook hat nichts zu tun. Bei einem Push ohne fix-ws.sh
 # (git push, Schaltfläche in VS Code) holt der Hook das nach: Er erhöht
 # version.json, schreibt nur diese Datei als eigenen Commit fest und bricht

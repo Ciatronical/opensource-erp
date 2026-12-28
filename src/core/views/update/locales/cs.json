@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Nahled",
             "checking": "Kontroluji...",
-            "update": "Provest aktualizaci",
+            "update": "Aktualizovat databáze",
             "updating": "Aktualizuji...",
             "finish": "Hotovo"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV preskoceno: {table} ({reason})",
             "csv_imported": "CSV importovano: {table} ({rows_imported} radku)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Nainstalována je verze {version}.",
+            "available": "K dispozici je verze {version}.",
+            "button": "Aktualizovat",
+            "check": "Vyhledat aktualizace",
+            "download": "Stáhnout",
+            "upToDate": "Program je aktuální.",
+            "checkFailed": "Nejnovější verzi se nepodařilo zjistit. Je k dispozici připojení k internetu?",
+            "packageHint": "Tato instalace pochází z balíčku. Pro aktualizaci stáhněte a nainstalujte nový balíček – data a nastavení zůstanou zachována.",
+            "adminOnly": "Aktualizaci může spustit pouze správce systému.",
+            "running": "Probíhá aktualizace – nechte prosím tuto stránku otevřenou.",
+            "done": "Verze {version} je nainstalována.",
+            "reload": "Načíst znovu",
+            "log": "Protokol",
+            "changes": "Co je nového",
+            "steps": {
+                "waiting": "Aktualizace se spouští …",
+                "fetch": "Stahuje se nová verze …",
+                "build": "Sestavuje se rozhraní – trvá to několik minut …",
+                "database": "Aktualizují se databáze …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Na serveru byly změněny soubory programu, proto nebylo nic aktualizováno: {files}",
+                "DIVERGED": "Server obsahuje vlastní změny, které v nové verzi chybí. Nic nebylo aktualizováno.",
+                "NO_RUNNER": "Aktualizační služba na tomto serveru ještě není nastavena. Jednorázově v terminálu: install/install.sh --only update",
+                "BUILD_FAILED": "Novou verzi se nepodařilo sestavit. Byl obnoven předchozí stav.",
+                "FETCH_FAILED": "Novou verzi se nepodařilo stáhnout. Je k dispozici připojení k internetu?",
+                "FAILED": "Aktualizace se nezdařila."
+            }
         }
     }
 }

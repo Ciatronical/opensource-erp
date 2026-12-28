@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Anteprima",
             "checking": "Verifica...",
-            "update": "Esegui aggiornamento",
+            "update": "Aggiorna i database",
             "updating": "Aggiornamento...",
             "finish": "Completato"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV saltato: {table} ({reason})",
             "csv_imported": "CSV importato: {table} ({rows_imported} righe)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programma",
+            "installed": "È installata la versione {version}.",
+            "available": "È disponibile la versione {version}.",
+            "button": "Aggiorna",
+            "check": "Cerca aggiornamenti",
+            "download": "Scarica",
+            "upToDate": "Il programma è aggiornato.",
+            "checkFailed": "Impossibile determinare l'ultima versione. C'è una connessione a Internet?",
+            "packageHint": "Questa installazione proviene da un pacchetto. Per aggiornarla, scaricare e installare il nuovo pacchetto: dati e impostazioni vengono mantenuti.",
+            "adminOnly": "Solo un amministratore di sistema può avviare l'aggiornamento.",
+            "running": "Aggiornamento in corso: lasciare aperta questa pagina.",
+            "done": "La versione {version} è installata.",
+            "reload": "Ricarica",
+            "log": "Registro",
+            "changes": "Novità",
+            "steps": {
+                "waiting": "Avvio dell'aggiornamento …",
+                "fetch": "Recupero della nuova versione …",
+                "build": "Compilazione dell'interfaccia: richiede alcuni minuti …",
+                "database": "Aggiornamento dei database …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Sul server sono stati modificati file del programma, quindi non è stato aggiornato nulla: {files}",
+                "DIVERGED": "Il server contiene modifiche proprie che mancano nella nuova versione. Non è stato aggiornato nulla.",
+                "NO_RUNNER": "Il servizio di aggiornamento non è ancora configurato su questo server. Eseguire una volta nel terminale: install/install.sh --only update",
+                "BUILD_FAILED": "Non è stato possibile compilare la nuova versione. Lo stato precedente è stato ripristinato.",
+                "FETCH_FAILED": "Non è stato possibile scaricare la nuova versione. C'è una connessione a Internet?",
+                "FAILED": "L'aggiornamento non è riuscito."
+            }
         }
     }
 }

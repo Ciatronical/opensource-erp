@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Forhaandsvisning",
             "checking": "Kontrollerer...",
-            "update": "Koer opdatering",
+            "update": "Opdater databaser",
             "updating": "Opdaterer...",
             "finish": "Faerdig"
         },
@@ -36,16 +36,47 @@
         },
         "schemaMessages": {
             "dry_run_mode": "Forhaandsvisningstilstand - Ingen aendringer foretages",
-            "columns_added": "Tabel {table}: {count} kolonne(r) ville blive tilf\u00f8jet | Tabel {table}: {count} kolonne(r) tilf\u00f8jet",
-            "column_added": "Kolonne '{column}' ville blive tilf\u00f8jet | Kolonne '{column}' tilf\u00f8jet",
+            "columns_added": "Tabel {table}: {count} kolonne(r) ville blive tilføjet | Tabel {table}: {count} kolonne(r) tilføjet",
+            "column_added": "Kolonne '{column}' ville blive tilføjet | Kolonne '{column}' tilføjet",
             "table_up_to_date": "Tabel {table}: Alle kolonner til stede",
             "table_created": "Tabel {table} ville blive oprettet | Tabel {table} oprettet",
             "version_updated": "Version {version} registreret i {schema}-database",
             "object_exists": "{object_type} {name} eksisterer allerede",
-            "statement_executed": "{statement_type} {target} udf\u00f8rt",
+            "statement_executed": "{statement_type} {target} udført",
             "csv_skipped": "CSV sprunget over: {table} ({reason})",
             "csv_imported": "CSV importeret: {table} ({rows_imported} raekker)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Version {version} er installeret.",
+            "available": "Version {version} er klar.",
+            "button": "Opdater",
+            "check": "Søg efter opdateringer",
+            "download": "Hent",
+            "upToDate": "Programmet er opdateret.",
+            "checkFailed": "Den nyeste version kunne ikke forespørges. Er der forbindelse til internettet?",
+            "packageHint": "Denne installation stammer fra en pakke. Hent og installer den nye pakke for at opdatere – data og indstillinger bevares.",
+            "adminOnly": "Kun en systemadministrator kan starte opdateringen.",
+            "running": "Opdatering i gang – lad venligst siden være åben.",
+            "done": "Version {version} er installeret.",
+            "reload": "Genindlæs",
+            "log": "Log",
+            "changes": "Nyheder",
+            "steps": {
+                "waiting": "Opdateringen startes …",
+                "fetch": "Den nye version hentes …",
+                "build": "Brugerfladen bygges – det tager nogle minutter …",
+                "database": "Databaserne opdateres …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Programfiler er ændret på serveren, derfor blev intet opdateret: {files}",
+                "DIVERGED": "Serveren indeholder egne ændringer, som mangler i den nye version. Intet blev opdateret.",
+                "NO_RUNNER": "Opdateringstjenesten er endnu ikke sat op på denne server. Én gang i terminalen: install/install.sh --only update",
+                "BUILD_FAILED": "Den nye version kunne ikke bygges. Den tidligere tilstand er gendannet.",
+                "FETCH_FAILED": "Den nye version kunne ikke hentes. Er der forbindelse til internettet?",
+                "FAILED": "Opdateringen mislykkedes."
+            }
         }
     }
 }

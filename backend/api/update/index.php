@@ -9,5 +9,6 @@
 
 // Update-Funktionen laden
 require_once __DIR__.'/update.php';
+require_once __DIR__.'/software.php';
 
 require_once __DIR__.'/../inc.php'; // muss mímmer unten stehen

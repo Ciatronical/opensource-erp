@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Onizleme",
             "checking": "Kontrol ediliyor...",
-            "update": "Guncellemeyi calistir",
+            "update": "Veritabanlarını güncelle",
             "updating": "Guncelleniyor...",
             "finish": "Tamamlandi"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV atlandi: {table} ({reason})",
             "csv_imported": "CSV iceri aktarildi: {table} ({rows_imported} satir)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "{version} sürümü kurulu.",
+            "available": "{version} sürümü hazır.",
+            "button": "Güncelle",
+            "check": "Güncellemeleri denetle",
+            "download": "İndir",
+            "upToDate": "Program güncel.",
+            "checkFailed": "En son sürüm sorgulanamadı. İnternet bağlantısı var mı?",
+            "packageHint": "Bu kurulum bir paketten yapılmıştır. Güncellemek için yeni paketi indirip kurun – veriler ve ayarlar korunur.",
+            "adminOnly": "Güncellemeyi yalnızca bir sistem yöneticisi başlatabilir.",
+            "running": "Güncelleme sürüyor – lütfen bu sayfayı açık bırakın.",
+            "done": "{version} sürümü kuruldu.",
+            "reload": "Yeniden yükle",
+            "log": "Günlük",
+            "changes": "Yenilikler",
+            "steps": {
+                "waiting": "Güncelleme başlatılıyor …",
+                "fetch": "Yeni sürüm alınıyor …",
+                "build": "Arayüz derleniyor – bu birkaç dakika sürer …",
+                "database": "Veritabanları güncelleniyor …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Sunucuda program dosyaları değiştirilmiş, bu yüzden hiçbir şey güncellenmedi: {files}",
+                "DIVERGED": "Sunucuda yeni sürümde bulunmayan kendi değişiklikleriniz var. Hiçbir şey güncellenmedi.",
+                "NO_RUNNER": "Güncelleme hizmeti bu sunucuda henüz kurulmamış. Terminalde bir kez: install/install.sh --only update",
+                "BUILD_FAILED": "Yeni sürüm derlenemedi. Önceki durum geri yüklendi.",
+                "FETCH_FAILED": "Yeni sürüm indirilemedi. İnternet bağlantısı var mı?",
+                "FAILED": "Güncelleme başarısız oldu."
+            }
         }
     }
 }

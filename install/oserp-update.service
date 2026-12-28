@@ -1,0 +1,16 @@
+[Unit]
+Description=OpensourceERP Programm-Update (neuester Versions-Tag, Bau der Oberfläche)
+After=network-online.target
+
+[Service]
+# Läuft unter dem Besitzer der Installation: Der Webserver (www-data) darf den
+# Arbeitsbaum nicht ändern, er legt nur den Auftrag ab — siehe oserp-update.path.
+# Pfade und User an die Installation anpassen!
+Type=oneshot
+ExecStart=/bin/bash /home/work/opensource-erp/tools/oserp-update.sh
+WorkingDirectory=/home/work/opensource-erp
+User=work
+Environment=HOME=/home/work
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal

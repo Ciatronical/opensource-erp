@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "预览",
             "checking": "正在检查...",
-            "update": "执行更新",
+            "update": "更新数据库",
             "updating": "正在更新...",
             "finish": "完成"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV 已跳过：{table}（{reason}）",
             "csv_imported": "CSV 已导入：{table}（{rows_imported} 行）",
             "info": "{text}"
+        },
+        "software": {
+            "title": "程序",
+            "installed": "已安装版本 {version}。",
+            "available": "版本 {version} 可用。",
+            "button": "更新",
+            "check": "检查更新",
+            "download": "下载",
+            "upToDate": "程序已是最新版本。",
+            "checkFailed": "无法查询最新版本。是否已连接互联网？",
+            "packageHint": "此安装来自安装包。如需更新，请下载并安装新的安装包——数据和设置将保留。",
+            "adminOnly": "只有系统管理员可以启动更新。",
+            "running": "正在更新——请保持此页面打开。",
+            "done": "版本 {version} 已安装。",
+            "reload": "重新加载",
+            "log": "日志",
+            "changes": "新功能",
+            "steps": {
+                "waiting": "正在启动更新 …",
+                "fetch": "正在获取新版本 …",
+                "build": "正在构建界面——需要几分钟 …",
+                "database": "正在更新数据库 …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "服务器上的程序文件已被修改，因此未进行任何更新：{files}",
+                "DIVERGED": "服务器包含新版本中没有的本地更改。未进行任何更新。",
+                "NO_RUNNER": "此服务器尚未设置更新服务。请在终端中执行一次：install/install.sh --only update",
+                "BUILD_FAILED": "无法构建新版本。已恢复到之前的状态。",
+                "FETCH_FAILED": "无法下载新版本。是否已连接互联网？",
+                "FAILED": "更新失败。"
+            }
         }
     }
 }

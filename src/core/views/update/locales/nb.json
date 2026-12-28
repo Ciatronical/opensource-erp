@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Forhaandsvisning",
             "checking": "Kontrollerer...",
-            "update": "Kjoer oppdatering",
+            "update": "Oppdater databaser",
             "updating": "Oppdaterer...",
             "finish": "Ferdig"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV hoppet over: {table} ({reason})",
             "csv_imported": "CSV importert: {table} ({rows_imported} rader)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Versjon {version} er installert.",
+            "available": "Versjon {version} er tilgjengelig.",
+            "button": "Oppdater",
+            "check": "Søk etter oppdateringer",
+            "download": "Last ned",
+            "upToDate": "Programmet er oppdatert.",
+            "checkFailed": "Den nyeste versjonen kunne ikke hentes. Er det forbindelse til internett?",
+            "packageHint": "Denne installasjonen kommer fra en pakke. Last ned og installer den nye pakken for å oppdatere – data og innstillinger beholdes.",
+            "adminOnly": "Bare en systemadministrator kan starte oppdateringen.",
+            "running": "Oppdatering pågår – la siden stå åpen.",
+            "done": "Versjon {version} er installert.",
+            "reload": "Last inn på nytt",
+            "log": "Logg",
+            "changes": "Nyheter",
+            "steps": {
+                "waiting": "Oppdateringen startes …",
+                "fetch": "Den nye versjonen hentes …",
+                "build": "Grensesnittet bygges – det tar noen minutter …",
+                "database": "Databasene oppdateres …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Programfiler er endret på serveren, derfor ble ingenting oppdatert: {files}",
+                "DIVERGED": "Serveren inneholder egne endringer som mangler i den nye versjonen. Ingenting ble oppdatert.",
+                "NO_RUNNER": "Oppdateringstjenesten er ennå ikke satt opp på denne serveren. Én gang i terminalen: install/install.sh --only update",
+                "BUILD_FAILED": "Den nye versjonen kunne ikke bygges. Den forrige tilstanden er gjenopprettet.",
+                "FETCH_FAILED": "Den nye versjonen kunne ikke lastes ned. Er det forbindelse til internett?",
+                "FAILED": "Oppdateringen mislyktes."
+            }
         }
     }
 }

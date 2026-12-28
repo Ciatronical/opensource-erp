@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Apercu",
             "checking": "Verification...",
-            "update": "Executer la mise a jour",
+            "update": "Mettre à jour les bases de données",
             "updating": "Mise a jour en cours...",
             "finish": "Termine"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV ignore : {table} ({reason})",
             "csv_imported": "CSV importe : {table} ({rows_imported} lignes)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programme",
+            "installed": "La version {version} est installée.",
+            "available": "La version {version} est disponible.",
+            "button": "Mise à jour",
+            "check": "Rechercher des mises à jour",
+            "download": "Télécharger",
+            "upToDate": "Le programme est à jour.",
+            "checkFailed": "Impossible de déterminer la dernière version. Une connexion Internet est-elle disponible ?",
+            "packageHint": "Cette installation provient d'un paquet. Pour la mettre à jour, téléchargez et installez le nouveau paquet – les données et les réglages sont conservés.",
+            "adminOnly": "Seul un administrateur système peut lancer la mise à jour.",
+            "running": "Mise à jour en cours – veuillez laisser cette page ouverte.",
+            "done": "La version {version} est installée.",
+            "reload": "Recharger",
+            "log": "Journal",
+            "changes": "Nouveautés",
+            "steps": {
+                "waiting": "Démarrage de la mise à jour …",
+                "fetch": "Récupération de la nouvelle version …",
+                "build": "Construction de l'interface – cela prend quelques minutes …",
+                "database": "Mise à jour des bases de données …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Des fichiers du programme ont été modifiés sur le serveur, rien n'a donc été mis à jour : {files}",
+                "DIVERGED": "Le serveur contient des modifications locales absentes de la nouvelle version. Rien n'a été mis à jour.",
+                "NO_RUNNER": "Le service de mise à jour n'est pas encore configuré sur ce serveur. À exécuter une fois dans un terminal : install/install.sh --only update",
+                "BUILD_FAILED": "La nouvelle version n'a pas pu être construite. L'état précédent a été rétabli.",
+                "FETCH_FAILED": "La nouvelle version n'a pas pu être téléchargée. Une connexion Internet est-elle disponible ?",
+                "FAILED": "La mise à jour a échoué."
+            }
         }
     }
 }

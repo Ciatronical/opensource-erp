@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Vorschau",
             "checking": "Prüfe...",
-            "update": "Update ausführen",
+            "update": "Datenbanken aktualisieren",
             "updating": "Aktualisiere...",
             "finish": "Fertig"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV übersprungen: {table} ({reason})",
             "csv_imported": "CSV importiert: {table} ({rows_imported} Zeilen)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programm",
+            "installed": "Installiert ist Version {version}.",
+            "available": "Version {version} steht bereit.",
+            "button": "Update",
+            "check": "Nach Updates suchen",
+            "download": "Herunterladen",
+            "upToDate": "Das Programm ist auf dem neuesten Stand.",
+            "checkFailed": "Die neueste Version ließ sich nicht abfragen. Besteht eine Internetverbindung?",
+            "packageHint": "Diese Installation stammt aus einem Paket. Zum Aktualisieren das neue Paket herunterladen und installieren – Daten und Einstellungen bleiben erhalten.",
+            "adminOnly": "Das Update kann nur ein Systemadministrator starten.",
+            "running": "Update läuft – bitte die Seite geöffnet lassen.",
+            "done": "Version {version} ist installiert.",
+            "reload": "Neu laden",
+            "log": "Protokoll",
+            "changes": "Was ist neu",
+            "steps": {
+                "waiting": "Update wird gestartet …",
+                "fetch": "Neue Version wird geholt …",
+                "build": "Oberfläche wird gebaut – das dauert einige Minuten …",
+                "database": "Datenbanken werden aktualisiert …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Auf dem Server wurden Programmdateien geändert, deshalb wurde nichts aktualisiert: {files}",
+                "DIVERGED": "Der Stand auf dem Server enthält eigene Änderungen, die in der neuen Version fehlen. Es wurde nichts aktualisiert.",
+                "NO_RUNNER": "Der Update-Dienst ist auf diesem Server noch nicht eingerichtet. Einmalig im Terminal: install/install.sh --only update",
+                "BUILD_FAILED": "Die neue Version ließ sich nicht bauen. Der bisherige Stand wurde wiederhergestellt.",
+                "FETCH_FAILED": "Die neue Version ließ sich nicht herunterladen. Besteht eine Internetverbindung?",
+                "FAILED": "Das Update ist fehlgeschlagen."
+            }
         }
     }
 }

@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Eelvaade",
             "checking": "Kontrollimine...",
-            "update": "Käivita uuendus",
+            "update": "Uuenda andmebaase",
             "updating": "Uuendamine...",
             "finish": "Valmis"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV vahele jäetud: {table} ({reason})",
             "csv_imported": "CSV imporditud: {table} ({rows_imported} rida)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programm",
+            "installed": "Paigaldatud on versioon {version}.",
+            "available": "Saadaval on versioon {version}.",
+            "button": "Uuenda",
+            "check": "Otsi uuendusi",
+            "download": "Laadi alla",
+            "upToDate": "Programm on ajakohane.",
+            "checkFailed": "Uusimat versiooni ei õnnestunud kindlaks teha. Kas internetiühendus on olemas?",
+            "packageHint": "See paigaldus pärineb paketist. Uuendamiseks laadige alla ja paigaldage uus pakett – andmed ja seaded säilivad.",
+            "adminOnly": "Uuenduse saab käivitada ainult süsteemiadministraator.",
+            "running": "Uuendamine käib – palun hoidke see leht avatud.",
+            "done": "Versioon {version} on paigaldatud.",
+            "reload": "Laadi uuesti",
+            "log": "Logi",
+            "changes": "Mis on uut",
+            "steps": {
+                "waiting": "Uuendust käivitatakse …",
+                "fetch": "Uut versiooni laaditakse …",
+                "build": "Kasutajaliidest ehitatakse – see võtab mõne minuti …",
+                "database": "Andmebaase uuendatakse …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Serveris on programmifaile muudetud, seetõttu ei uuendatud midagi: {files}",
+                "DIVERGED": "Server sisaldab oma muudatusi, mis uues versioonis puuduvad. Midagi ei uuendatud.",
+                "NO_RUNNER": "Uuendusteenus ei ole selles serveris veel seadistatud. Üks kord terminalis: install/install.sh --only update",
+                "BUILD_FAILED": "Uut versiooni ei õnnestunud ehitada. Varasem seis on taastatud.",
+                "FETCH_FAILED": "Uut versiooni ei õnnestunud alla laadida. Kas internetiühendus on olemas?",
+                "FAILED": "Uuendamine ebaõnnestus."
+            }
         }
     }
 }

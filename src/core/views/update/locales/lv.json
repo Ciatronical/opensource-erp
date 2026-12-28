@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Priekšskatījums",
             "checking": "Pārbauda...",
-            "update": "Izpildīt atjauninājumu",
+            "update": "Atjaunināt datubāzes",
             "updating": "Atjaunina...",
             "finish": "Gatavs"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV izlaists: {table} ({reason})",
             "csv_imported": "CSV importēts: {table} ({rows_imported} rindas)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programma",
+            "installed": "Instalēta versija {version}.",
+            "available": "Pieejama versija {version}.",
+            "button": "Atjaunināt",
+            "check": "Meklēt atjauninājumus",
+            "download": "Lejupielādēt",
+            "upToDate": "Programma ir atjaunināta.",
+            "checkFailed": "Jaunāko versiju neizdevās noskaidrot. Vai ir interneta savienojums?",
+            "packageHint": "Šī instalācija nāk no pakotnes. Lai atjauninātu, lejupielādējiet un instalējiet jauno pakotni – dati un iestatījumi saglabājas.",
+            "adminOnly": "Atjaunināšanu var sākt tikai sistēmas administrators.",
+            "running": "Notiek atjaunināšana – lūdzu, atstājiet šo lapu atvērtu.",
+            "done": "Versija {version} ir instalēta.",
+            "reload": "Ielādēt vēlreiz",
+            "log": "Žurnāls",
+            "changes": "Kas jauns",
+            "steps": {
+                "waiting": "Atjaunināšana tiek sākta …",
+                "fetch": "Tiek iegūta jaunā versija …",
+                "build": "Tiek būvēta saskarne – tas aizņem dažas minūtes …",
+                "database": "Tiek atjauninātas datubāzes …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Serverī ir mainīti programmas faili, tāpēc nekas netika atjaunināts: {files}",
+                "DIVERGED": "Serverī ir pašu veiktas izmaiņas, kuru jaunajā versijā nav. Nekas netika atjaunināts.",
+                "NO_RUNNER": "Atjaunināšanas pakalpojums šajā serverī vēl nav iestatīts. Vienreiz terminālī: install/install.sh --only update",
+                "BUILD_FAILED": "Jauno versiju neizdevās uzbūvēt. Iepriekšējais stāvoklis ir atjaunots.",
+                "FETCH_FAILED": "Jauno versiju neizdevās lejupielādēt. Vai ir interneta savienojums?",
+                "FAILED": "Atjaunināšana neizdevās."
+            }
         }
     }
 }

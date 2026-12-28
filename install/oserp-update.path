@@ -1,0 +1,11 @@
+[Unit]
+Description=OpensourceERP Programm-Update (wartet auf den Auftrag aus der Oberfläche)
+
+[Path]
+# Der Knopf „Update“ der Systemaktualisierung legt diese Datei ab
+# (backend/api/update/software.php). Pfad an die Installation anpassen!
+PathExists=/home/work/opensource-erp/backend/tmp/update/request
+Unit=oserp-update.service
+
+[Install]
+WantedBy=multi-user.target

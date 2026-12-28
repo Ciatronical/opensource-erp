@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Previzualizare",
             "checking": "Se verifica...",
-            "update": "Executa actualizarea",
+            "update": "Actualizează bazele de date",
             "updating": "Se actualizeaza...",
             "finish": "Finalizat"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV omis: {table} ({reason})",
             "csv_imported": "CSV importat: {table} ({rows_imported} randuri)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Este instalată versiunea {version}.",
+            "available": "Versiunea {version} este disponibilă.",
+            "button": "Actualizare",
+            "check": "Caută actualizări",
+            "download": "Descarcă",
+            "upToDate": "Programul este la zi.",
+            "checkFailed": "Cea mai nouă versiune nu a putut fi determinată. Există conexiune la internet?",
+            "packageHint": "Această instalare provine dintr-un pachet. Pentru actualizare, descărcați și instalați noul pachet – datele și setările se păstrează.",
+            "adminOnly": "Actualizarea poate fi pornită doar de un administrator de sistem.",
+            "running": "Actualizare în curs – vă rugăm să lăsați această pagină deschisă.",
+            "done": "Versiunea {version} este instalată.",
+            "reload": "Reîncarcă",
+            "log": "Jurnal",
+            "changes": "Ce este nou",
+            "steps": {
+                "waiting": "Se pornește actualizarea …",
+                "fetch": "Se preia noua versiune …",
+                "build": "Se construiește interfața – durează câteva minute …",
+                "database": "Se actualizează bazele de date …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Pe server au fost modificate fișiere ale programului, de aceea nu s-a actualizat nimic: {files}",
+                "DIVERGED": "Serverul conține modificări proprii care lipsesc din noua versiune. Nu s-a actualizat nimic.",
+                "NO_RUNNER": "Serviciul de actualizare nu este încă configurat pe acest server. O singură dată în terminal: install/install.sh --only update",
+                "BUILD_FAILED": "Noua versiune nu a putut fi construită. Starea anterioară a fost restabilită.",
+                "FETCH_FAILED": "Noua versiune nu a putut fi descărcată. Există conexiune la internet?",
+                "FAILED": "Actualizarea a eșuat."
+            }
         }
     }
 }

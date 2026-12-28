@@ -15,6 +15,102 @@
                     <v-divider></v-divider>
 
                     <v-card-text class="pa-6">
+                        <!-- Programm-Update: neuester Versions-Tag (Git-Installation) bzw.
+                             Hinweis auf das neue Paket (DEB, Windows). Backend: api/update/software.php -->
+                        <div class="software mb-6">
+                            <div class="d-flex align-center flex-wrap software__head">
+                                <div>
+                                    <div class="text-h6">{{ $t('update.software.title') }}</div>
+                                    <div class="text-body-1">
+                                        {{ $t('update.software.installed', { version: software.installed ?? '–' }) }}
+                                        <strong v-if="software.update_available" class="text-primary">
+                                            {{ $t('update.software.available', { version: software.available }) }}
+                                        </strong>
+                                    </div>
+                                </div>
+                                <v-spacer></v-spacer>
+                                <v-btn
+                                    v-if="canUpdateSoftware"
+                                    color="primary"
+                                    size="large"
+                                    :loading="softwareRunning"
+                                    :disabled="dryRunLoading || updateLoading"
+                                    @click="startSoftwareUpdate"
+                                >
+                                    <v-icon start>mdi-update</v-icon>
+                                    {{ $t('update.software.button') }}
+                                </v-btn>
+                                <v-btn
+                                    v-else-if="software.mode === 'package' && software.update_available"
+                                    color="primary"
+                                    size="large"
+                                    :href="software.download_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    <v-icon start>mdi-download</v-icon>
+                                    {{ $t('update.software.download') }}
+                                </v-btn>
+                                <v-btn
+                                    v-else-if="!softwareRunning && !softwareDone"
+                                    variant="tonal"
+                                    color="primary"
+                                    :loading="softwareChecking"
+                                    @click="loadSoftwareInfo(true)"
+                                >
+                                    <v-icon start>mdi-refresh</v-icon>
+                                    {{ $t('update.software.check') }}
+                                </v-btn>
+                            </div>
+
+                            <!-- Lauf -->
+                            <div v-if="softwareRunning" class="mt-4">
+                                <v-progress-linear indeterminate color="primary" rounded height="6"></v-progress-linear>
+                                <div class="text-body-1 mt-2">{{ softwareStepText }}</div>
+                                <div class="text-body-2 text-medium-emphasis">{{ $t('update.software.running') }}</div>
+                            </div>
+
+                            <v-alert v-if="softwareDone" type="success" variant="tonal" class="mt-4">
+                                {{ $t('update.software.done', { version: softwareDoneVersion ?? '' }) }}
+                            </v-alert>
+
+                            <v-alert v-if="softwareError" type="error" variant="tonal" class="mt-4">
+                                {{ softwareErrorText }}
+                                <details v-if="softwareLog" class="mt-2">
+                                    <summary>{{ $t('update.software.log') }}</summary>
+                                    <pre class="software__log">{{ softwareLog }}</pre>
+                                </details>
+                            </v-alert>
+
+                            <template v-if="softwareLoaded && !softwareRunning && !softwareDone && !softwareError">
+                                <v-alert v-if="software.available === null" type="warning" variant="tonal" density="compact" class="mt-4">
+                                    {{ $t('update.software.checkFailed') }}
+                                </v-alert>
+                                <v-alert v-else-if="!software.update_available" type="success" variant="tonal" density="compact" class="mt-4">
+                                    {{ $t('update.software.upToDate') }}
+                                </v-alert>
+                                <v-alert v-else-if="software.mode === 'package'" type="info" variant="tonal" density="compact" class="mt-4">
+                                    {{ $t('update.software.packageHint') }}
+                                </v-alert>
+                                <v-alert v-else-if="!software.may_update" type="info" variant="tonal" density="compact" class="mt-4">
+                                    {{ $t('update.software.adminOnly') }}
+                                </v-alert>
+                            </template>
+
+                            <!-- Was die neue Version bringt -->
+                            <div v-if="software.update_available && software.changes && software.changes.length && !softwareDone" class="mt-4">
+                                <div class="text-subtitle-1 font-weight-medium">{{ $t('update.software.changes') }}</div>
+                                <div v-for="entry in software.changes" :key="entry.version" class="mt-2">
+                                    <div class="text-body-2 text-medium-emphasis">{{ entry.version }} · {{ entry.date }}</div>
+                                    <ul class="software__changes">
+                                        <li v-for="(change, index) in entry.changes" :key="index">{{ change }}</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <v-divider class="mb-6"></v-divider>
+
                         <!-- Beschreibung -->
                         <p v-if="!updateResult" class="text-body-1 mb-4">
                             {{ $t('update.description') }}
@@ -193,13 +289,13 @@
                         </div>
 
                         <!-- Fertig-Button nach erfolgreichem Update -->
-                        <div v-if="updateCompleted" class="d-flex justify-end">
+                        <div v-if="updateCompleted || softwareDone" class="d-flex justify-end">
                             <v-btn
                                 color="primary"
                                 prepend-icon="mdi-check-all"
-                                @click="$router.push({ name: 'startup' })"
+                                @click="finish"
                             >
-                                {{ $t('update.buttons.finish') }}
+                                {{ softwareDone ? $t('update.software.reload') : $t('update.buttons.finish') }}
                             </v-btn>
                         </div>
                     </v-card-text>
@@ -339,11 +435,152 @@
                 updateResult: null,
                 errorMessage: '',
                 successMessage: '',
-                expandedPanels: []
+                expandedPanels: [],
+                // Programm-Update
+                software: { mode: '', installed: null, available: null, update_available: false, changes: [], may_update: false, download_url: '' },
+                softwareLoaded: false,
+                softwareChecking: false,
+                softwareRunning: false,
+                softwareStep: 'waiting',
+                softwareDone: false,
+                softwareDoneVersion: null,
+                softwareError: '',
+                softwareErrorDetail: '',
+                softwareLog: '',
+                softwareTimer: null
             }
         },
 
+        computed: {
+            canUpdateSoftware() {
+                return this.software.mode === 'git' && this.software.update_available
+                    && this.software.may_update && !this.softwareDone
+            },
+
+            softwareStepText() {
+                const map = { waiting: 'waiting', fetch: 'fetch', check: 'fetch', checkout: 'fetch',
+                    dependencies: 'build', build: 'build', services: 'build', database: 'database' }
+                return this.$t('update.software.steps.' + (map[this.softwareStep] || 'waiting'))
+            },
+
+            softwareErrorText() {
+                const known = ['LOCAL_CHANGES', 'DIVERGED', 'NO_RUNNER', 'BUILD_FAILED', 'FETCH_FAILED']
+                const code = known.includes(this.softwareError) ? this.softwareError : 'FAILED'
+                return this.$t('update.software.errors.' + code, { files: this.softwareErrorDetail })
+            }
+        },
+
+        mounted() {
+            this.loadSoftwareInfo(false)
+        },
+
+        beforeUnmount() {
+            clearTimeout(this.softwareTimer)
+        },
+
         methods: {
+            async softwareApi(action, params = {}) {
+                const response = await fetch('/api/update/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, ...params })
+                })
+                return response.json()
+            },
+
+            /**
+             * Installierte und neueste Programmversion laden
+             */
+            async loadSoftwareInfo(refresh) {
+                this.softwareChecking = true
+                try {
+                    const data = await this.softwareApi('softwareUpdateInfo', { refresh })
+                    if (data.success) {
+                        this.software = data.payload
+                        this.softwareLoaded = true
+                        // Ein Lauf ist schon unterwegs (Seite neu geladen): weiter beobachten
+                        const state = data.payload.status?.state
+                        if (!this.softwareRunning && (state === 'waiting' || state === 'running')) {
+                            this.softwareRunning = true
+                            this.softwareStep = data.payload.status.step || 'waiting'
+                            this.pollSoftwareUpdate()
+                        }
+                    }
+                } catch (error) {
+                    console.error('Programmversion nicht abrufbar:', error)
+                } finally {
+                    this.softwareChecking = false
+                }
+            },
+
+            /**
+             * Programm-Update anstossen (neuester Versions-Tag)
+             */
+            async startSoftwareUpdate() {
+                this.softwareError = ''
+                this.softwareLog = ''
+                this.softwareRunning = true
+                this.softwareStep = 'waiting'
+                try {
+                    const data = await this.softwareApi('softwareUpdateStart')
+                    if (!data.success) {
+                        this.softwareRunning = false
+                        this.softwareError = data.text || 'FAILED'
+                        return
+                    }
+                    this.pollSoftwareUpdate()
+                } catch (error) {
+                    this.softwareRunning = false
+                    this.softwareError = 'FAILED'
+                }
+            },
+
+            /**
+             * Stand des Laufs abfragen, bis er fertig oder gescheitert ist
+             */
+            pollSoftwareUpdate() {
+                clearTimeout(this.softwareTimer)
+                this.softwareTimer = setTimeout(async () => {
+                    let status = null
+                    try {
+                        const data = await this.softwareApi('softwareUpdateStatus')
+                        status = data.success ? data.payload : null
+                    } catch (error) {
+                        // Waehrend des Baus kann eine Abfrage scheitern — weiter versuchen
+                    }
+                    if (!status || status.state === 'waiting' || status.state === 'running') {
+                        if (status) this.softwareStep = status.step || 'waiting'
+                        this.pollSoftwareUpdate()
+                        return
+                    }
+                    if (status.state === 'done') {
+                        // Danach gleich die Datenbanken (mit Sicherung)
+                        this.softwareStep = 'database'
+                        await this.runUpdate()
+                        this.softwareRunning = false
+                        this.softwareDone = true
+                        this.softwareDoneVersion = status.to ?? this.software.available
+                        return
+                    }
+                    this.softwareRunning = false
+                    this.softwareError = status.code || 'FAILED'
+                    this.softwareErrorDetail = status.message || ''
+                    this.softwareLog = status.log || ''
+                }, 2000)
+            },
+
+            /**
+             * Nach einem Programm-Update die Seite neu laden: die geladene
+             * Oberflaeche ist noch die alte.
+             */
+            finish() {
+                if (this.softwareDone) {
+                    window.location.assign('/')
+                } else {
+                    this.$router.push({ name: 'startup' })
+                }
+            },
+
             /**
              * Status-Farbe fuer ein Update-Ergebnis
              */
@@ -458,6 +695,22 @@
     font-family: monospace;
     white-space: pre-wrap;
     word-break: break-all;
+}
+
+.software__head {
+    gap: 16px;
+}
+
+.software__changes {
+    margin: 4px 0 0 20px;
+}
+
+.software__log {
+    max-height: 320px;
+    overflow: auto;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .change-highlight {

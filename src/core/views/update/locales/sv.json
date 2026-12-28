@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Forhandsvisning",
             "checking": "Kontrollerar...",
-            "update": "Kor uppdatering",
+            "update": "Uppdatera databaser",
             "updating": "Uppdaterar...",
             "finish": "Klar"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV hoppades over: {table} ({reason})",
             "csv_imported": "CSV importerad: {table} ({rows_imported} rader)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Version {version} är installerad.",
+            "available": "Version {version} finns tillgänglig.",
+            "button": "Uppdatera",
+            "check": "Sök efter uppdateringar",
+            "download": "Ladda ner",
+            "upToDate": "Programmet är uppdaterat.",
+            "checkFailed": "Den senaste versionen kunde inte hämtas. Finns det en internetanslutning?",
+            "packageHint": "Den här installationen kommer från ett paket. Ladda ner och installera det nya paketet för att uppdatera – data och inställningar behålls.",
+            "adminOnly": "Endast en systemadministratör kan starta uppdateringen.",
+            "running": "Uppdatering pågår – låt sidan vara öppen.",
+            "done": "Version {version} är installerad.",
+            "reload": "Läs in igen",
+            "log": "Logg",
+            "changes": "Nyheter",
+            "steps": {
+                "waiting": "Uppdateringen startas …",
+                "fetch": "Den nya versionen hämtas …",
+                "build": "Gränssnittet byggs – det tar några minuter …",
+                "database": "Databaserna uppdateras …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Programfiler har ändrats på servern, därför uppdaterades ingenting: {files}",
+                "DIVERGED": "Servern innehåller egna ändringar som saknas i den nya versionen. Ingenting uppdaterades.",
+                "NO_RUNNER": "Uppdateringstjänsten är ännu inte inrättad på den här servern. En gång i terminalen: install/install.sh --only update",
+                "BUILD_FAILED": "Den nya versionen kunde inte byggas. Det tidigare läget har återställts.",
+                "FETCH_FAILED": "Den nya versionen kunde inte laddas ner. Finns det en internetanslutning?",
+                "FAILED": "Uppdateringen misslyckades."
+            }
         }
     }
 }

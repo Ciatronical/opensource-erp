@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Voorbeeld",
             "checking": "Controleren...",
-            "update": "Update uitvoeren",
+            "update": "Databases bijwerken",
             "updating": "Bijwerken...",
             "finish": "Gereed"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV overgeslagen: {table} ({reason})",
             "csv_imported": "CSV geimporteerd: {table} ({rows_imported} rijen)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Programma",
+            "installed": "Versie {version} is geïnstalleerd.",
+            "available": "Versie {version} is beschikbaar.",
+            "button": "Update",
+            "check": "Naar updates zoeken",
+            "download": "Downloaden",
+            "upToDate": "Het programma is up-to-date.",
+            "checkFailed": "De nieuwste versie kon niet worden opgevraagd. Is er een internetverbinding?",
+            "packageHint": "Deze installatie komt uit een pakket. Download en installeer het nieuwe pakket om bij te werken – gegevens en instellingen blijven behouden.",
+            "adminOnly": "Alleen een systeembeheerder kan de update starten.",
+            "running": "Update wordt uitgevoerd – houd deze pagina geopend.",
+            "done": "Versie {version} is geïnstalleerd.",
+            "reload": "Opnieuw laden",
+            "log": "Logboek",
+            "changes": "Wat is er nieuw",
+            "steps": {
+                "waiting": "Update wordt gestart …",
+                "fetch": "Nieuwe versie wordt opgehaald …",
+                "build": "Interface wordt gebouwd – dit duurt enkele minuten …",
+                "database": "Databases worden bijgewerkt …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Op de server zijn programmabestanden gewijzigd, daarom is er niets bijgewerkt: {files}",
+                "DIVERGED": "De server bevat eigen wijzigingen die in de nieuwe versie ontbreken. Er is niets bijgewerkt.",
+                "NO_RUNNER": "De updatedienst is op deze server nog niet ingericht. Eenmalig in de terminal: install/install.sh --only update",
+                "BUILD_FAILED": "De nieuwe versie kon niet worden gebouwd. De vorige toestand is hersteld.",
+                "FETCH_FAILED": "De nieuwe versie kon niet worden gedownload. Is er een internetverbinding?",
+                "FAILED": "De update is mislukt."
+            }
         }
     }
 }

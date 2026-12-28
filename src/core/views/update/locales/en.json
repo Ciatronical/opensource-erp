@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Preview",
             "checking": "Checking...",
-            "update": "Run Update",
+            "update": "Update databases",
             "updating": "Updating...",
             "finish": "Finish"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV skipped: {table} ({reason})",
             "csv_imported": "CSV imported: {table} ({rows_imported} rows)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Program",
+            "installed": "Version {version} is installed.",
+            "available": "Version {version} is available.",
+            "button": "Update",
+            "check": "Check for updates",
+            "download": "Download",
+            "upToDate": "The program is up to date.",
+            "checkFailed": "The latest version could not be determined. Is there an internet connection?",
+            "packageHint": "This installation comes from a package. To update, download and install the new package – data and settings are kept.",
+            "adminOnly": "Only a system administrator can start the update.",
+            "running": "Update in progress – please keep this page open.",
+            "done": "Version {version} is installed.",
+            "reload": "Reload",
+            "log": "Log",
+            "changes": "What's new",
+            "steps": {
+                "waiting": "Starting update …",
+                "fetch": "Fetching the new version …",
+                "build": "Building the interface – this takes a few minutes …",
+                "database": "Updating databases …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Program files were changed on the server, so nothing was updated: {files}",
+                "DIVERGED": "The server contains local changes that are missing in the new version. Nothing was updated.",
+                "NO_RUNNER": "The update service is not set up on this server yet. Run once in a terminal: install/install.sh --only update",
+                "BUILD_FAILED": "The new version could not be built. The previous state has been restored.",
+                "FETCH_FAILED": "The new version could not be downloaded. Is there an internet connection?",
+                "FAILED": "The update failed."
+            }
         }
     }
 }

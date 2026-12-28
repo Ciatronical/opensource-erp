@@ -24,7 +24,7 @@
         "buttons": {
             "dryRun": "Esikatselu",
             "checking": "Tarkistetaan...",
-            "update": "Suorita paivitys",
+            "update": "Päivitä tietokannat",
             "updating": "Paivitetaan...",
             "finish": "Valmis"
         },
@@ -46,6 +46,37 @@
             "csv_skipped": "CSV ohitettu: {table} ({reason})",
             "csv_imported": "CSV tuotu: {table} ({rows_imported} rivia)",
             "info": "{text}"
+        },
+        "software": {
+            "title": "Ohjelma",
+            "installed": "Asennettuna on versio {version}.",
+            "available": "Versio {version} on saatavilla.",
+            "button": "Päivitä",
+            "check": "Etsi päivityksiä",
+            "download": "Lataa",
+            "upToDate": "Ohjelma on ajan tasalla.",
+            "checkFailed": "Uusinta versiota ei voitu selvittää. Onko internetyhteys käytettävissä?",
+            "packageHint": "Tämä asennus on peräisin paketista. Päivitä lataamalla ja asentamalla uusi paketti – tiedot ja asetukset säilyvät.",
+            "adminOnly": "Vain järjestelmänvalvoja voi käynnistää päivityksen.",
+            "running": "Päivitys käynnissä – pidä tämä sivu avoinna.",
+            "done": "Versio {version} on asennettu.",
+            "reload": "Lataa uudelleen",
+            "log": "Loki",
+            "changes": "Uutta",
+            "steps": {
+                "waiting": "Päivitystä käynnistetään …",
+                "fetch": "Uutta versiota haetaan …",
+                "build": "Käyttöliittymää rakennetaan – tämä kestää muutaman minuutin …",
+                "database": "Tietokantoja päivitetään …"
+            },
+            "errors": {
+                "LOCAL_CHANGES": "Palvelimella on muutettu ohjelmatiedostoja, joten mitään ei päivitetty: {files}",
+                "DIVERGED": "Palvelimella on omia muutoksia, jotka puuttuvat uudesta versiosta. Mitään ei päivitetty.",
+                "NO_RUNNER": "Päivityspalvelua ei ole vielä otettu käyttöön tällä palvelimella. Kerran päätteessä: install/install.sh --only update",
+                "BUILD_FAILED": "Uutta versiota ei voitu rakentaa. Aiempi tila on palautettu.",
+                "FETCH_FAILED": "Uutta versiota ei voitu ladata. Onko internetyhteys käytettävissä?",
+                "FAILED": "Päivitys epäonnistui."
+            }
         }
     }
 }
