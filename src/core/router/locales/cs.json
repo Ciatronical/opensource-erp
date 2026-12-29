@@ -106,7 +106,9 @@
         "about": "O aplikaci",
         "docs": "Dokumentace",
         "administration": "Uživatelé a firmy",
-        "systemSettings": "Nastavení systému"
+        "systemSettings": "Nastavení systému",
+        "updateAvailable": "Dostupná verze {version}",
+        "updateFailed": "Automatická aktualizace selhala"
     },
     "DocsView": {
         "title": "Dokumentace",

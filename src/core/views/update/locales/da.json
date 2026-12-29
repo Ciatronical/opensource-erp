@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Den nye version kunne ikke bygges. Den tidligere tilstand er gendannet.",
                 "FETCH_FAILED": "Den nye version kunne ikke hentes. Er der forbindelse til internettet?",
                 "FAILED": "Opdateringen mislykkedes."
+            },
+            "auto": {
+                "title": "Automatiske opdateringer",
+                "switch": "Installer nye versioner automatisk",
+                "hour": "Klokkeslæt",
+                "delay": "Ventetid efter udgivelsen",
+                "delay0": "Straks",
+                "delay1": "1 dag",
+                "delay3": "3 dage",
+                "delay7": "7 dage",
+                "delay14": "14 dage",
+                "hint": "Før opdateringen sikkerhedskopieres alle databaser. Hvis opdateringen mislykkes, kører den hidtidige version videre, og her vises en meddelelse. Ventetiden sørger for, at der kun installeres versioner, som har vist sig stabile i nogle dage.",
+                "timerMissing": "Timeren til automatiske opdateringer kører endnu ikke på denne server. Udfør én gang på serveren:",
+                "done": "Version {version} blev installeret automatisk den {date}.",
+                "failed": "Den automatiske opdatering til version {version} mislykkedes den {date}. Den hidtidige version kører videre.",
+                "schemaLater": "Databaserne opdateres ved næste login.",
+                "ack": "Forstået"
             }
         }
     }

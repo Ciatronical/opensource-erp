@@ -106,7 +106,9 @@
         "about": "Over",
         "docs": "Documentatie",
         "administration": "Gebruikers en bedrijven",
-        "systemSettings": "Systeeminstellingen"
+        "systemSettings": "Systeeminstellingen",
+        "updateAvailable": "Versie {version} beschikbaar",
+        "updateFailed": "Automatische update mislukt"
     },
     "DocsView": {
         "title": "Documentatie",

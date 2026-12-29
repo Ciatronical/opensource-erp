@@ -106,7 +106,9 @@
         "about": "Apie",
         "docs": "Dokumentacija",
         "administration": "Vartotojai ir įmonės",
-        "systemSettings": "Sistemos nustatymai"
+        "systemSettings": "Sistemos nustatymai",
+        "updateAvailable": "Galima versija {version}",
+        "updateFailed": "Automatinis naujinimas nepavyko"
     },
     "DocsView": {
         "title": "Dokumentacija",

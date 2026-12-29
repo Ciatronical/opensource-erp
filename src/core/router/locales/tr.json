@@ -106,7 +106,9 @@
         "about": "Hakkında",
         "docs": "Belgeler",
         "administration": "Kullanıcılar ve şirketler",
-        "systemSettings": "Sistem ayarları"
+        "systemSettings": "Sistem ayarları",
+        "updateAvailable": "{version} sürümü mevcut",
+        "updateFailed": "Otomatik güncelleme başarısız oldu"
     },
     "DocsView": {
         "title": "Belgeler",

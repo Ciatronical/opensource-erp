@@ -1,0 +1,17 @@
+[Unit]
+Description=OpensourceERP automatisches Programm-Update (prüft Einstellung, Uhrzeit und Wartezeit)
+After=network-online.target
+
+[Service]
+# Läuft unter dem Besitzer der Installation, wie oserp-update.service. Ob und
+# wann wirklich aktualisiert wird, entscheidet tools/oserp-update.sh --auto
+# anhand der Einstellungen aus der Systemaktualisierung.
+# Pfade und User an die Installation anpassen!
+Type=oneshot
+ExecStart=/bin/bash /home/work/opensource-erp/tools/oserp-update.sh --auto
+WorkingDirectory=/home/work/opensource-erp
+User=work
+Environment=HOME=/home/work
+TimeoutStartSec=3600
+StandardOutput=journal
+StandardError=journal

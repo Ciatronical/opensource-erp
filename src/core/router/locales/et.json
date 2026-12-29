@@ -106,7 +106,9 @@
         "about": "Teave",
         "docs": "Dokumentatsioon",
         "administration": "Kasutajad ja ettevõtted",
-        "systemSettings": "Süsteemi seaded"
+        "systemSettings": "Süsteemi seaded",
+        "updateAvailable": "Versioon {version} on saadaval",
+        "updateFailed": "Automaatne uuendamine ebaõnnestus"
     },
     "DocsView": {
         "title": "Dokumentatsioon",

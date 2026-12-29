@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Uutta versiota ei voitu rakentaa. Aiempi tila on palautettu.",
                 "FETCH_FAILED": "Uutta versiota ei voitu ladata. Onko internetyhteys käytettävissä?",
                 "FAILED": "Päivitys epäonnistui."
+            },
+            "auto": {
+                "title": "Automaattiset päivitykset",
+                "switch": "Asenna uudet versiot automaattisesti",
+                "hour": "Kellonaika",
+                "delay": "Odotusaika julkaisun jälkeen",
+                "delay0": "Heti",
+                "delay1": "1 päivä",
+                "delay3": "3 päivää",
+                "delay7": "7 päivää",
+                "delay14": "14 päivää",
+                "hint": "Ennen päivitystä kaikki tietokannat varmuuskopioidaan. Jos päivitys epäonnistuu, aiempi versio jatkaa toimintaansa ja tässä näkyy ilmoitus. Odotusaika varmistaa, että asennetaan vain versioita, jotka ovat olleet käytössä jo muutaman päivän.",
+                "timerMissing": "Automaattisten päivitysten ajastin ei vielä ole käynnissä tällä palvelimella. Suorita kerran palvelimella:",
+                "done": "Versio {version} asennettiin automaattisesti {date}.",
+                "failed": "Automaattinen päivitys versioon {version} epäonnistui {date}. Aiempi versio jatkaa toimintaansa.",
+                "schemaLater": "Tietokannat päivitetään seuraavan kirjautumisen yhteydessä.",
+                "ack": "Selvä"
             }
         }
     }

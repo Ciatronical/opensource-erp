@@ -106,7 +106,9 @@
         "about": "关于",
         "docs": "文档",
         "administration": "用户与公司",
-        "systemSettings": "系统设置"
+        "systemSettings": "系统设置",
+        "updateAvailable": "版本 {version} 可用",
+        "updateFailed": "自动更新失败"
     },
     "DocsView": {
         "title": "文档",

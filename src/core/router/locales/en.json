@@ -122,7 +122,9 @@
         "docs": "Documentation",
         "about": "About",
         "administration": "Users and Companies",
-        "systemSettings": "System settings"
+        "systemSettings": "System settings",
+        "updateAvailable": "Version {version} available",
+        "updateFailed": "Automatic update failed"
     },
     "DocsView": {
         "title": "Documentation",

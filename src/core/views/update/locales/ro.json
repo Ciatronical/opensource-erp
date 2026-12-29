@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Noua versiune nu a putut fi construită. Starea anterioară a fost restabilită.",
                 "FETCH_FAILED": "Noua versiune nu a putut fi descărcată. Există conexiune la internet?",
                 "FAILED": "Actualizarea a eșuat."
+            },
+            "auto": {
+                "title": "Actualizări automate",
+                "switch": "Instalează automat versiunile noi",
+                "hour": "Ora",
+                "delay": "Timp de așteptare după publicare",
+                "delay0": "Imediat",
+                "delay1": "1 zi",
+                "delay3": "3 zile",
+                "delay7": "7 zile",
+                "delay14": "14 zile",
+                "hint": "Înainte de actualizare se face o copie de siguranță a tuturor bazelor de date. Dacă actualizarea eșuează, versiunea anterioară rulează în continuare, iar aici apare un mesaj. Timpul de așteptare face ca doar versiunile verificate de câteva zile să fie instalate.",
+                "timerMissing": "Temporizatorul pentru actualizări automate nu rulează încă pe acest server. Rulați o singură dată pe server:",
+                "done": "Versiunea {version} a fost instalată automat la {date}.",
+                "failed": "Actualizarea automată la versiunea {version} a eșuat la {date}. Versiunea anterioară rulează în continuare.",
+                "schemaLater": "Bazele de date vor fi actualizate la următoarea autentificare.",
+                "ack": "Am înțeles"
             }
         }
     }

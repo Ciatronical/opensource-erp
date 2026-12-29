@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Não foi possível compilar a nova versão. O estado anterior foi reposto.",
                 "FETCH_FAILED": "Não foi possível transferir a nova versão. Existe ligação à Internet?",
                 "FAILED": "A atualização falhou."
+            },
+            "auto": {
+                "title": "Atualizações automáticas",
+                "switch": "Instalar novas versões automaticamente",
+                "hour": "Hora",
+                "delay": "Tempo de espera após a publicação",
+                "delay0": "Imediatamente",
+                "delay1": "1 dia",
+                "delay3": "3 dias",
+                "delay7": "7 dias",
+                "delay14": "14 dias",
+                "hint": "Antes da atualização é feita uma cópia de segurança de todas as bases de dados. Se a atualização falhar, a versão anterior continua a funcionar e aparece aqui um aviso. O tempo de espera garante que só são instaladas versões já comprovadas há alguns dias.",
+                "timerMissing": "O temporizador das atualizações automáticas ainda não está a funcionar neste servidor. Executar uma vez no servidor:",
+                "done": "A versão {version} foi instalada automaticamente em {date}.",
+                "failed": "A atualização automática para a versão {version} falhou em {date}. A versão anterior continua a funcionar.",
+                "schemaLater": "As bases de dados serão atualizadas no próximo início de sessão.",
+                "ack": "Entendido"
             }
         }
     }

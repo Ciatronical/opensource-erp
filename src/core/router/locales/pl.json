@@ -106,7 +106,9 @@
         "about": "O programie",
         "docs": "Dokumentacja",
         "administration": "Użytkownicy i firmy",
-        "systemSettings": "Ustawienia systemu"
+        "systemSettings": "Ustawienia systemu",
+        "updateAvailable": "Dostępna wersja {version}",
+        "updateFailed": "Automatyczna aktualizacja nie powiodła się"
     },
     "DocsView": {
         "title": "Dokumentacja",

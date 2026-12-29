@@ -106,7 +106,9 @@
         "about": "Tietoja",
         "docs": "Dokumentaatio",
         "administration": "Käyttäjät ja yritykset",
-        "systemSettings": "Järjestelmäasetukset"
+        "systemSettings": "Järjestelmäasetukset",
+        "updateAvailable": "Versio {version} saatavilla",
+        "updateFailed": "Automaattinen päivitys epäonnistui"
     },
     "DocsView": {
         "title": "Dokumentaatio",

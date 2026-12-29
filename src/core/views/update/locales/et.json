@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Uut versiooni ei õnnestunud ehitada. Varasem seis on taastatud.",
                 "FETCH_FAILED": "Uut versiooni ei õnnestunud alla laadida. Kas internetiühendus on olemas?",
                 "FAILED": "Uuendamine ebaõnnestus."
+            },
+            "auto": {
+                "title": "Automaatsed uuendused",
+                "switch": "Paigalda uued versioonid automaatselt",
+                "hour": "Kellaaeg",
+                "delay": "Ooteaeg pärast avaldamist",
+                "delay0": "Kohe",
+                "delay1": "1 päev",
+                "delay3": "3 päeva",
+                "delay7": "7 päeva",
+                "delay14": "14 päeva",
+                "hint": "Enne uuendamist varundatakse kõik andmebaasid. Kui uuendamine ebaõnnestub, töötab senine versioon edasi ja siin kuvatakse teade. Ooteaeg tagab, et paigaldatakse ainult versioonid, mis on juba mõne päeva jooksul end tõestanud.",
+                "timerMissing": "Automaatsete uuenduste taimer selles serveris veel ei tööta. Käivitage serveris üks kord:",
+                "done": "Versioon {version} paigaldati automaatselt {date}.",
+                "failed": "Automaatne uuendamine versioonile {version} ebaõnnestus {date}. Senine versioon töötab edasi.",
+                "schemaLater": "Andmebaasid uuendatakse järgmisel sisselogimisel.",
+                "ack": "Selge"
             }
         }
     }

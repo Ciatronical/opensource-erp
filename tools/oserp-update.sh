@@ -14,8 +14,15 @@
 # Von Hand geht es genauso:
 #     tools/oserp-update.sh
 #
-# Aufruf:  tools/oserp-update.sh [--check]
+# Aufruf:  tools/oserp-update.sh [--check | --auto [--now]]
 #   --check   nur melden, welche Version installiert und welche die neueste ist
+#   --auto    automatischer Lauf: ruft der Zeitgeber install/oserp-update-auto.timer
+#             jede Stunde. Das Skript tut nur etwas, wenn die Automatik in der
+#             Systemaktualisierung eingeschaltet ist (backend/tmp/update/settings.json),
+#             die eingestellte Stunde erreicht ist und es eine Version gibt, die
+#             mindestens so viele Tage veröffentlicht ist wie die Wartezeit verlangt.
+#             Danach aktualisiert es auch die Datenbanken (mit Sicherung).
+#   --now     mit --auto: die Uhrzeit nicht abwarten (zum Ausprobieren)
 #
 # Der Stand des Laufs steht in backend/tmp/update/status.json (die Oberfläche
 # fragt ihn ab), die Ausgaben stehen in backend/tmp/update/update.log.
@@ -26,8 +33,9 @@
 #     eigene Anpassungen): Abbruch.
 #   - Scheitert der Bau, kommen der alte Stand und die alte Oberfläche zurück.
 #
-# Die Datenbanken aktualisiert dieses Skript nicht — das übernimmt die
-# Oberfläche gleich danach (mit Sicherung), sonst die nächste Anmeldung.
+# Die Datenbanken aktualisiert nach dem Knopf die Oberfläche (mit Sicherung).
+# Der automatische Lauf ruft dafür tools/oserp-upstall.php unter dem Benutzer
+# des Webservers; geht das nicht, holt es die nächste Anmeldung nach.
 #
 # Exit 0 = aktuell oder aktualisiert, 1 = Fehler.
 
@@ -42,8 +50,21 @@ LOG="$STATE_DIR/update.log"
 REQUEST="$STATE_DIR/request"
 DIST_BACKUP="$STATE_DIR/dist-vorher"
 
+SETTINGS="$STATE_DIR/settings.json"
+
 CHECK_ONLY=0
-[ "${1:-}" = "--check" ] && CHECK_ONLY=1
+AUTO=0
+NOW=0
+for arg in "$@"; do
+    case "$arg" in
+        --check) CHECK_ONLY=1 ;;
+        --auto)  AUTO=1 ;;
+        --now)   NOW=1 ;;
+        *) echo "Unbekannte Option: $arg" >&2; exit 1 ;;
+    esac
+done
+TRIGGER=manual
+[ $AUTO -eq 1 ] && TRIGGER=auto
 
 # node über nvm und Werkzeuge im persönlichen Verzeichnis: systemd kennt die
 # Pfade der Anmeldeshell nicht.
@@ -73,8 +94,8 @@ write_status() {
     {
         printf '{"state":"%s","step":"%s","code":"%s","message":"%s",' \
             "$1" "$2" "$(json_escape "${3:-}")" "$(json_escape "${4:-}")"
-        printf '"from":%s,"to":%s,"started":%s,"updated":%s}\n' \
-            "${FROM:-null}" "${TO:-null}" "$STARTED" "$(date +%s)"
+        printf '"trigger":"%s","from":%s,"to":%s,"started":%s,"updated":%s}\n' \
+            "$TRIGGER" "${FROM:-null}" "${TO:-null}" "$STARTED" "$(date +%s)"
     } > "$tmp" && chmod 664 "$tmp" 2>/dev/null
     mv -f "$tmp" "$STATUS"
 }
@@ -94,6 +115,20 @@ newest_tag() {
     git tag -l '[0-9]*' | grep -E '^[0-9]+$' | sort -n | tail -n1
 }
 
+# Höchster Versions-Tag, der mindestens $1 Tage alt ist. Maßgeblich ist der
+# Zeitpunkt, zu dem der Tag gesetzt wurde (bei "fix-ws.sh -v" der Push).
+settled_tag() {
+    local grenze=$(( $(date +%s) - $1 * 86400 ))
+    git for-each-ref --format='%(refname:short) %(creatordate:unix)' 'refs/tags/[0-9]*' \
+        | awk -v grenze="$grenze" '$1 ~ /^[0-9]+$/ && $2 <= grenze { print $1 }' \
+        | sort -n | tail -n1
+}
+
+# Zahl aus settings.json (eine Zeile je Wert, schreibt software.php)
+setting_number() {
+    grep -oE "\"$1\"[[:space:]]*:[[:space:]]*[0-9]+" "$SETTINGS" 2>/dev/null | grep -oE '[0-9]+$' | head -n1
+}
+
 git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "Kein Git-Repository: $ROOT" >&2; exit 1; }
 
 if [ $CHECK_ONLY -eq 1 ]; then
@@ -105,15 +140,37 @@ fi
 
 mkdir -p "$STATE_DIR" && chmod 777 "$STATE_DIR" 2>/dev/null
 
+# ── Automatischer Lauf: erst prüfen, ob überhaupt etwas zu tun ist ──
+# Bis hierher bleibt der Stand des letzten Laufs (status.json) unberührt.
+AUTO_TAG=""
+if [ $AUTO -eq 1 ]; then
+    # Lebenszeichen: daran erkennt die Oberfläche, dass der Zeitgeber läuft
+    touch "$STATE_DIR/auto.seen" 2>/dev/null
+    grep -qE '"auto"[[:space:]]*:[[:space:]]*true' "$SETTINGS" 2>/dev/null || exit 0
+    HOUR="$(setting_number hour)"; HOUR="${HOUR:-3}"
+    DELAY="$(setting_number delay_days)"; DELAY="${DELAY:-3}"
+    if [ $NOW -eq 0 ] && [ "$((10#$(date +%H)))" -ne "$HOUR" ]; then
+        exit 0
+    fi
+    # Läuft gerade ein Update (Knopf), kommt die Automatik morgen wieder
+    [ -e "$REQUEST" ] && exit 0
+    git fetch --quiet --tags origin || exit 0
+    AUTO_TAG="$(settled_tag "$DELAY")"
+    INSTALLED="$(read_version < version.json)"
+    if [ -z "$AUTO_TAG" ] || [ -z "$INSTALLED" ] || [ "$AUTO_TAG" -le "$INSTALLED" ]; then
+        exit 0
+    fi
+fi
+
 # Nur ein Lauf zur selben Zeit
 exec 9> "$STATE_DIR/lock"
 if ! flock -n 9; then
     echo "Ein Update läuft bereits." >&2
-    rm -f "$REQUEST"
+    [ $AUTO -eq 1 ] || rm -f "$REQUEST"
     exit 1
 fi
 # Der Auftrag ist angenommen — die Datei muss weg, sonst startet systemd erneut
-rm -f "$REQUEST"
+[ $AUTO -eq 1 ] || rm -f "$REQUEST"
 
 # Ab hier steht alles im Protokoll (und zusätzlich im Terminal, falls eines da ist)
 if [ -t 1 ]; then
@@ -124,17 +181,28 @@ fi
 chmod 664 "$LOG" 2>/dev/null
 
 FROM="$(read_version < version.json)"
-say "Update von Version ${FROM:-?} in $ROOT"
+if [ $AUTO -eq 1 ]; then
+    say "Automatisches Update von Version ${FROM:-?} in $ROOT (Wartezeit $DELAY Tage)"
+else
+    say "Update von Version ${FROM:-?} in $ROOT"
+fi
 
 # ── 1. Tags holen ──
 STEP=fetch
 write_status running fetch
 git fetch --tags origin || fail FETCH_FAILED "git fetch ist fehlgeschlagen (Netzwerk oder Zugang zum Repository)."
 
-TAG="$(newest_tag)"
-[ -n "$TAG" ] || fail NO_TAG "Im Repository gibt es keinen Versions-Tag."
-TO="$TAG"
-say "Neuester Versions-Tag: $TAG"
+if [ $AUTO -eq 1 ]; then
+    # Nicht der neueste Tag, sondern der neueste, der die Wartezeit hinter sich hat
+    TAG="$AUTO_TAG"
+    TO="$TAG"
+    say "Version $TAG ist seit mindestens $DELAY Tagen veröffentlicht (neuester Tag: $(newest_tag))"
+else
+    TAG="$(newest_tag)"
+    [ -n "$TAG" ] || fail NO_TAG "Im Repository gibt es keinen Versions-Tag."
+    TO="$TAG"
+    say "Neuester Versions-Tag: $TAG"
+fi
 
 # ── 2. Prüfen ──
 STEP=check
@@ -257,6 +325,34 @@ if changed_between backend/sse; then
     fi
 fi
 
+# ── 7. Datenbanken (nur automatischer Lauf) ──
+# Nach dem Knopf erledigt das die Oberfläche. Nachts ist niemand angemeldet,
+# also hier: Sicherung und Schema-Update aller Datenbanken. Das muss unter dem
+# Benutzer des Webservers laufen, sonst gehören ihm Sicherungen und
+# Sperrdateien nicht mehr. Wer das ist, zeigt der Besitzer von settings.json.
+NOTE=""
+if [ $AUTO -eq 1 ]; then
+    STEP=database
+    write_status running database
+    WEB_USER="$(stat -c %U "$SETTINGS" 2>/dev/null)"
+    # PHP des Systems mit festem Pfad — so steht es auch in der sudoers-Regel
+    SYSTEM_PHP=/usr/bin/php
+    [ -x "$SYSTEM_PHP" ] || SYSTEM_PHP=/usr/local/bin/php
+    if [ -n "$WEB_USER" ] && [ "$WEB_USER" = "$(id -un)" ]; then
+        say "Datenbanken aktualisieren ..."
+        php tools/oserp-upstall.php || NOTE=SCHEMA_FAILED
+    elif [ -n "$WEB_USER" ] && sudo -n -l -u "$WEB_USER" "$SYSTEM_PHP" "$ROOT/tools/oserp-upstall.php" >/dev/null 2>&1; then
+        # Genau dieser Aufruf steht in /etc/sudoers.d/oserp-update (install.sh --only update)
+        say "Datenbanken aktualisieren (als $WEB_USER) ..."
+        sudo -n -u "$WEB_USER" "$SYSTEM_PHP" "$ROOT/tools/oserp-upstall.php" || NOTE=SCHEMA_FAILED
+    else
+        say "HINWEIS: Die Datenbanken aktualisiert die nächste Anmeldung"
+        say "         (kein sudo ohne Kennwort für den Benutzer des Webservers — einmalig: install/install.sh --only update)."
+        NOTE=SCHEMA_LATER
+    fi
+    [ "$NOTE" = SCHEMA_FAILED ] && say "FEHLER: Das Schema-Update ist fehlgeschlagen — die nächste Anmeldung versucht es erneut."
+fi
+
 say "Version $TAG ist installiert."
-write_status done done
+write_status done done "$NOTE"
 exit 0

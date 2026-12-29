@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "La nouvelle version n'a pas pu être construite. L'état précédent a été rétabli.",
                 "FETCH_FAILED": "La nouvelle version n'a pas pu être téléchargée. Une connexion Internet est-elle disponible ?",
                 "FAILED": "La mise à jour a échoué."
+            },
+            "auto": {
+                "title": "Mises à jour automatiques",
+                "switch": "Installer automatiquement les nouvelles versions",
+                "hour": "Heure",
+                "delay": "Délai d'attente après la publication",
+                "delay0": "Immédiatement",
+                "delay1": "1 jour",
+                "delay3": "3 jours",
+                "delay7": "7 jours",
+                "delay14": "14 jours",
+                "hint": "Toutes les bases de données sont sauvegardées avant la mise à jour. Si la mise à jour échoue, la version précédente continue de fonctionner et un message s'affiche ici. Le délai d'attente garantit que seules les versions éprouvées depuis quelques jours sont installées.",
+                "timerMissing": "Le minuteur des mises à jour automatiques ne fonctionne pas encore sur ce serveur. À exécuter une fois sur le serveur :",
+                "done": "La version {version} a été installée automatiquement le {date}.",
+                "failed": "La mise à jour automatique vers la version {version} a échoué le {date}. La version précédente continue de fonctionner.",
+                "schemaLater": "Les bases de données seront mises à jour à la prochaine connexion.",
+                "ack": "Compris"
             }
         }
     }

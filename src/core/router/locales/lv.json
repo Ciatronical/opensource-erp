@@ -106,7 +106,9 @@
         "about": "Par",
         "docs": "Dokumentācija",
         "administration": "Lietotāji un uzņēmumi",
-        "systemSettings": "Sistēmas iestatījumi"
+        "systemSettings": "Sistēmas iestatījumi",
+        "updateAvailable": "Pieejama versija {version}",
+        "updateFailed": "Automātiskā atjaunināšana neizdevās"
     },
     "DocsView": {
         "title": "Dokumentācija",

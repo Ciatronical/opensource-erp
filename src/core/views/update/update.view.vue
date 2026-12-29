@@ -63,6 +63,32 @@
                                 </v-btn>
                             </div>
 
+                            <!-- Ergebnis des letzten automatischen Updates, bis es bestätigt ist -->
+                            <v-alert
+                                v-if="autoResult && software.may_update"
+                                :type="autoResult.state === 'failed' ? 'error' : 'success'"
+                                variant="tonal"
+                                class="mt-4"
+                            >
+                                <div class="d-flex align-center flex-wrap software__head">
+                                    <div class="software__grow">
+                                        <template v-if="autoResult.state === 'failed'">
+                                            {{ $t('update.software.auto.failed', { version: autoResult.to ?? '', date: autoResultDate }) }}
+                                            {{ autoResultErrorText }}
+                                        </template>
+                                        <template v-else>
+                                            {{ $t('update.software.auto.done', { version: autoResult.to ?? '', date: autoResultDate }) }}
+                                            <template v-if="autoResult.code === 'SCHEMA_LATER' || autoResult.code === 'SCHEMA_FAILED'">
+                                                {{ $t('update.software.auto.schemaLater') }}
+                                            </template>
+                                        </template>
+                                    </div>
+                                    <v-btn variant="flat" :color="autoResult.state === 'failed' ? 'error' : 'success'" height="40" @click="acknowledgeAutoResult">
+                                        {{ $t('update.software.auto.ack') }}
+                                    </v-btn>
+                                </div>
+                            </v-alert>
+
                             <!-- Lauf -->
                             <div v-if="softwareRunning" class="mt-4">
                                 <v-progress-linear indeterminate color="primary" rounded height="6"></v-progress-linear>
@@ -106,6 +132,50 @@
                                         <li v-for="(change, index) in entry.changes" :key="index">{{ change }}</li>
                                     </ul>
                                 </div>
+                            </div>
+
+                            <!-- Automatik: nur Git-Installationen, nur Systemadministratoren.
+                                 Der Zeitgeber install/oserp-update-auto.timer führt sie aus. -->
+                            <div v-if="softwareLoaded && software.auto && software.auto.supported && software.may_update" class="mt-6">
+                                <div class="text-h6">{{ $t('update.software.auto.title') }}</div>
+                                <v-switch
+                                    v-model="autoSettings.auto"
+                                    color="primary"
+                                    inset
+                                    hide-details
+                                    :label="$t('update.software.auto.switch')"
+                                    :loading="autoSaving"
+                                    @update:model-value="saveAutoSettings"
+                                ></v-switch>
+                                <v-row v-if="autoSettings.auto" dense class="mt-1">
+                                    <v-col cols="12" sm="4" md="3">
+                                        <v-select
+                                            v-model="autoSettings.hour"
+                                            :items="autoHourItems"
+                                            :label="$t('update.software.auto.hour')"
+                                            variant="outlined"
+                                            color="primary"
+                                            hide-details
+                                            @update:model-value="saveAutoSettings"
+                                        ></v-select>
+                                    </v-col>
+                                    <v-col cols="12" sm="8" md="5">
+                                        <v-select
+                                            v-model="autoSettings.delay_days"
+                                            :items="autoDelayItems"
+                                            :label="$t('update.software.auto.delay')"
+                                            variant="outlined"
+                                            color="primary"
+                                            hide-details
+                                            @update:model-value="saveAutoSettings"
+                                        ></v-select>
+                                    </v-col>
+                                </v-row>
+                                <p class="text-body-1 mt-3 mb-0">{{ $t('update.software.auto.hint') }}</p>
+                                <v-alert v-if="autoSettings.auto && !software.auto.timer_active" type="warning" variant="tonal" class="mt-3">
+                                    {{ $t('update.software.auto.timerMissing') }}
+                                    <code class="software__command">install/install.sh --only update</code>
+                                </v-alert>
                             </div>
                         </div>
 
@@ -308,6 +378,7 @@
 
 <script>
     import NavbarView from '@/core/components/navbar/navbar.view.vue'
+    import { loadSoftwareUpdateHint } from '@/core/composables/useSoftwareUpdateHint.js'
 
     /**
      * Inline-Komponente fuer Schema-Meldungen eines einzelnen DB-Updates
@@ -447,7 +518,10 @@
                 softwareError: '',
                 softwareErrorDetail: '',
                 softwareLog: '',
-                softwareTimer: null
+                softwareTimer: null,
+                // Automatik
+                autoSettings: { auto: false, hour: 3, delay_days: 3 },
+                autoSaving: false
             }
         },
 
@@ -464,9 +538,30 @@
             },
 
             softwareErrorText() {
-                const known = ['LOCAL_CHANGES', 'DIVERGED', 'NO_RUNNER', 'BUILD_FAILED', 'FETCH_FAILED']
-                const code = known.includes(this.softwareError) ? this.softwareError : 'FAILED'
-                return this.$t('update.software.errors.' + code, { files: this.softwareErrorDetail })
+                return this.errorText(this.softwareError, this.softwareErrorDetail)
+            },
+
+            /** Ergebnis des letzten automatischen Laufs, solange unbestätigt */
+            autoResult() {
+                return this.software.auto?.result || null
+            },
+
+            autoResultDate() {
+                const finished = this.autoResult?.finished
+                return finished ? new Date(finished * 1000).toLocaleDateString(this.$i18n.locale) : ''
+            },
+
+            autoResultErrorText() {
+                return this.autoResult ? this.errorText(this.autoResult.code, this.autoResult.message) : ''
+            },
+
+            autoHourItems() {
+                return Array.from({ length: 24 }, (_, hour) => ({ value: hour, title: String(hour).padStart(2, '0') + ':00' }))
+            },
+
+            autoDelayItems() {
+                return (this.software.auto?.delay_choices || [0, 1, 3, 7, 14])
+                    .map(days => ({ value: days, title: this.$t('update.software.auto.delay' + days) }))
             }
         },
 
@@ -479,6 +574,46 @@
         },
 
         methods: {
+            /** Fehlertext zu einem Code des Update-Skripts */
+            errorText(code, detail) {
+                const known = ['LOCAL_CHANGES', 'DIVERGED', 'NO_RUNNER', 'BUILD_FAILED', 'FETCH_FAILED']
+                return this.$t('update.software.errors.' + (known.includes(code) ? code : 'FAILED'), { files: detail })
+            },
+
+            /**
+             * Einstellungen der Automatik speichern (sofort bei jeder Änderung)
+             */
+            async saveAutoSettings() {
+                this.autoSaving = true
+                try {
+                    const data = await this.softwareApi('softwareUpdateSettings', { ...this.autoSettings })
+                    if (data.success) {
+                        this.software.auto = data.payload
+                        this.autoSettings = { ...data.payload.settings }
+                    } else {
+                        // Nicht gespeichert: Anzeige zurück auf den Stand des Servers
+                        this.autoSettings = { ...this.software.auto.settings }
+                        this.softwareError = data.text || 'FAILED'
+                    }
+                } catch (error) {
+                    this.autoSettings = { ...this.software.auto.settings }
+                    this.softwareError = 'FAILED'
+                } finally {
+                    this.autoSaving = false
+                }
+            },
+
+            /**
+             * Ergebnis des automatischen Laufs bestätigen — Meldung und Menü-Hinweis verschwinden
+             */
+            async acknowledgeAutoResult() {
+                const data = await this.softwareApi('softwareUpdateAck')
+                if (data.success) {
+                    this.software.auto = data.payload
+                    loadSoftwareUpdateHint(true)
+                }
+            },
+
             async softwareApi(action, params = {}) {
                 const response = await fetch('/api/update/', {
                     method: 'POST',
@@ -497,6 +632,7 @@
                     const data = await this.softwareApi('softwareUpdateInfo', { refresh })
                     if (data.success) {
                         this.software = data.payload
+                        if (data.payload.auto?.settings) this.autoSettings = { ...data.payload.auto.settings }
                         this.softwareLoaded = true
                         // Ein Lauf ist schon unterwegs (Seite neu geladen): weiter beobachten
                         const state = data.payload.status?.state
@@ -699,6 +835,16 @@
 
 .software__head {
     gap: 16px;
+}
+
+.software__grow {
+    flex: 1 1 320px;
+}
+
+.software__command {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.95rem;
 }
 
 .software__changes {

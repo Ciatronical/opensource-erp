@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Die neue Version ließ sich nicht bauen. Der bisherige Stand wurde wiederhergestellt.",
                 "FETCH_FAILED": "Die neue Version ließ sich nicht herunterladen. Besteht eine Internetverbindung?",
                 "FAILED": "Das Update ist fehlgeschlagen."
+            },
+            "auto": {
+                "title": "Automatische Updates",
+                "switch": "Neue Versionen automatisch installieren",
+                "hour": "Uhrzeit",
+                "delay": "Wartezeit nach der Veröffentlichung",
+                "delay0": "Sofort",
+                "delay1": "1 Tag",
+                "delay3": "3 Tage",
+                "delay7": "7 Tage",
+                "delay14": "14 Tage",
+                "hint": "Vor dem Update werden alle Datenbanken gesichert. Scheitert das Update, läuft die bisherige Version weiter, und hier erscheint eine Meldung. Die Wartezeit sorgt dafür, dass nur Versionen installiert werden, die sich schon einige Tage bewährt haben.",
+                "timerMissing": "Der Zeitgeber für automatische Updates läuft auf diesem Server noch nicht. Einmalig auf dem Server ausführen:",
+                "done": "Version {version} wurde am {date} automatisch installiert.",
+                "failed": "Das automatische Update auf Version {version} ist am {date} fehlgeschlagen. Die bisherige Version läuft weiter.",
+                "schemaLater": "Die Datenbanken werden bei der nächsten Anmeldung aktualisiert.",
+                "ack": "Verstanden"
             }
         }
     }

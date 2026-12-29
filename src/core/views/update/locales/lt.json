@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Nepavyko sukurti naujos versijos. Ankstesnė būsena atkurta.",
                 "FETCH_FAILED": "Nepavyko atsisiųsti naujos versijos. Ar yra interneto ryšys?",
                 "FAILED": "Atnaujinti nepavyko."
+            },
+            "auto": {
+                "title": "Automatiniai naujinimai",
+                "switch": "Naujas versijas diegti automatiškai",
+                "hour": "Laikas",
+                "delay": "Laukimo laikas po išleidimo",
+                "delay0": "Iš karto",
+                "delay1": "1 diena",
+                "delay3": "3 dienos",
+                "delay7": "7 dienos",
+                "delay14": "14 dienų",
+                "hint": "Prieš naujinimą sukuriamos visų duomenų bazių atsarginės kopijos. Jei naujinimas nepavyksta, ankstesnė versija veikia toliau, o čia rodomas pranešimas. Laukimo laikas užtikrina, kad būtų diegiamos tik kelias dienas pasiteisinusios versijos.",
+                "timerMissing": "Automatinių naujinimų laikmatis šiame serveryje dar neveikia. Vieną kartą paleiskite serveryje:",
+                "done": "Versija {version} buvo automatiškai įdiegta {date}.",
+                "failed": "Automatinis naujinimas į versiją {version} nepavyko {date}. Ankstesnė versija veikia toliau.",
+                "schemaLater": "Duomenų bazės bus atnaujintos kito prisijungimo metu.",
+                "ack": "Supratau"
             }
         }
     }

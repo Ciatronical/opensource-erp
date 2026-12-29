@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Non è stato possibile compilare la nuova versione. Lo stato precedente è stato ripristinato.",
                 "FETCH_FAILED": "Non è stato possibile scaricare la nuova versione. C'è una connessione a Internet?",
                 "FAILED": "L'aggiornamento non è riuscito."
+            },
+            "auto": {
+                "title": "Aggiornamenti automatici",
+                "switch": "Installa automaticamente le nuove versioni",
+                "hour": "Ora",
+                "delay": "Tempo di attesa dopo la pubblicazione",
+                "delay0": "Subito",
+                "delay1": "1 giorno",
+                "delay3": "3 giorni",
+                "delay7": "7 giorni",
+                "delay14": "14 giorni",
+                "hint": "Prima dell'aggiornamento viene eseguito il backup di tutti i database. Se l'aggiornamento non riesce, la versione precedente continua a funzionare e qui compare un avviso. Il tempo di attesa fa sì che vengano installate solo versioni collaudate da alcuni giorni.",
+                "timerMissing": "Il timer degli aggiornamenti automatici non è ancora attivo su questo server. Eseguire una volta sul server:",
+                "done": "La versione {version} è stata installata automaticamente il {date}.",
+                "failed": "L'aggiornamento automatico alla versione {version} non è riuscito il {date}. La versione precedente continua a funzionare.",
+                "schemaLater": "I database verranno aggiornati al prossimo accesso.",
+                "ack": "Ho capito"
             }
         }
     }

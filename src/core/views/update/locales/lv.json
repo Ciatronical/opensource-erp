@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Jauno versiju neizdevās uzbūvēt. Iepriekšējais stāvoklis ir atjaunots.",
                 "FETCH_FAILED": "Jauno versiju neizdevās lejupielādēt. Vai ir interneta savienojums?",
                 "FAILED": "Atjaunināšana neizdevās."
+            },
+            "auto": {
+                "title": "Automātiskie atjauninājumi",
+                "switch": "Instalēt jaunās versijas automātiski",
+                "hour": "Laiks",
+                "delay": "Gaidīšanas laiks pēc publicēšanas",
+                "delay0": "Uzreiz",
+                "delay1": "1 diena",
+                "delay3": "3 dienas",
+                "delay7": "7 dienas",
+                "delay14": "14 dienas",
+                "hint": "Pirms atjaunināšanas tiek izveidota visu datubāzu dublējumkopija. Ja atjaunināšana neizdodas, līdzšinējā versija turpina darboties un šeit parādās paziņojums. Gaidīšanas laiks nodrošina, ka tiek instalētas tikai versijas, kas jau dažas dienas ir sevi pierādījušas.",
+                "timerMissing": "Automātisko atjauninājumu taimeris šajā serverī vēl nedarbojas. Vienreiz izpildiet serverī:",
+                "done": "Versija {version} tika automātiski instalēta {date}.",
+                "failed": "Automātiskā atjaunināšana uz versiju {version} neizdevās {date}. Līdzšinējā versija turpina darboties.",
+                "schemaLater": "Datubāzes tiks atjauninātas nākamajā pieteikšanās reizē.",
+                "ack": "Sapratu"
             }
         }
     }

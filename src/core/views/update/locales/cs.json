@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Novou verzi se nepodařilo sestavit. Byl obnoven předchozí stav.",
                 "FETCH_FAILED": "Novou verzi se nepodařilo stáhnout. Je k dispozici připojení k internetu?",
                 "FAILED": "Aktualizace se nezdařila."
+            },
+            "auto": {
+                "title": "Automatické aktualizace",
+                "switch": "Instalovat nové verze automaticky",
+                "hour": "Čas",
+                "delay": "Čekací doba po vydání",
+                "delay0": "Ihned",
+                "delay1": "1 den",
+                "delay3": "3 dny",
+                "delay7": "7 dní",
+                "delay14": "14 dní",
+                "hint": "Před aktualizací se zálohují všechny databáze. Pokud aktualizace selže, dosavadní verze běží dál a zde se zobrazí hlášení. Čekací doba zajistí, že se instalují jen verze, které se už několik dní osvědčily.",
+                "timerMissing": "Časovač automatických aktualizací na tomto serveru ještě neběží. Spusťte jednou na serveru:",
+                "done": "Verze {version} byla automaticky nainstalována {date}.",
+                "failed": "Automatická aktualizace na verzi {version} dne {date} selhala. Dosavadní verze běží dál.",
+                "schemaLater": "Databáze se aktualizují při příštím přihlášení.",
+                "ack": "Rozumím"
             }
         }
     }

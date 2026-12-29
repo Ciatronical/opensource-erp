@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Yeni sürüm derlenemedi. Önceki durum geri yüklendi.",
                 "FETCH_FAILED": "Yeni sürüm indirilemedi. İnternet bağlantısı var mı?",
                 "FAILED": "Güncelleme başarısız oldu."
+            },
+            "auto": {
+                "title": "Otomatik güncellemeler",
+                "switch": "Yeni sürümleri otomatik yükle",
+                "hour": "Saat",
+                "delay": "Yayından sonraki bekleme süresi",
+                "delay0": "Hemen",
+                "delay1": "1 gün",
+                "delay3": "3 gün",
+                "delay7": "7 gün",
+                "delay14": "14 gün",
+                "hint": "Güncellemeden önce tüm veritabanları yedeklenir. Güncelleme başarısız olursa önceki sürüm çalışmaya devam eder ve burada bir bildirim görünür. Bekleme süresi, yalnızca birkaç gündür sorunsuz çalışan sürümlerin yüklenmesini sağlar.",
+                "timerMissing": "Otomatik güncellemelerin zamanlayıcısı bu sunucuda henüz çalışmıyor. Sunucuda bir kez çalıştırın:",
+                "done": "{version} sürümü {date} tarihinde otomatik olarak yüklendi.",
+                "failed": "{version} sürümüne otomatik güncelleme {date} tarihinde başarısız oldu. Önceki sürüm çalışmaya devam ediyor.",
+                "schemaLater": "Veritabanları bir sonraki oturum açmada güncellenecek.",
+                "ack": "Anladım"
             }
         }
     }

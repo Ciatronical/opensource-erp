@@ -106,7 +106,9 @@
         "about": "Om",
         "docs": "Dokumentation",
         "administration": "Användare och företag",
-        "systemSettings": "Systeminställningar"
+        "systemSettings": "Systeminställningar",
+        "updateAvailable": "Version {version} tillgänglig",
+        "updateFailed": "Automatisk uppdatering misslyckades"
     },
     "DocsView": {
         "title": "Dokumentation",

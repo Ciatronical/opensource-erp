@@ -114,6 +114,8 @@
           >
           <span v-else class="text-body-2 font-weight-medium text-primary me-1">{{ oserpData.session.client }}</span>
           <v-icon v-if="clientList.length > 1" size="x-small" class="me-1">mdi-chevron-down</v-icon>
+          <!-- Punkt am Menü: neue Programmversion oder gescheitertes automatisches Update -->
+          <v-badge v-if="softwareUpdateNote" dot inline :color="softwareUpdateNote.color" :title="softwareUpdateNote.text" />
         </div>
       </template>
       <v-list density="compact" min-width="220">
@@ -151,6 +153,11 @@
         <v-list-item :to="{ name: 'system-update' }" @click="clientMenuOpen = false">
           <template #prepend><v-icon size="small" class="me-2">mdi-update</v-icon></template>
           <v-list-item-title class="text-body-2">{{ t('SystemMenu.systemUpdate') }}</v-list-item-title>
+          <template v-if="softwareUpdateNote" #append>
+            <v-chip size="small" variant="flat" :color="softwareUpdateNote.color" class="ms-3 font-weight-bold" :title="softwareUpdateNote.text">
+              <v-icon start size="small">{{ softwareUpdateNote.icon }}</v-icon>{{ softwareUpdateNote.label }}
+            </v-chip>
+          </template>
         </v-list-item>
         <v-list-item v-if="oserpData.session.is_admin" :to="{ name: 'system-settings' }" @click="clientMenuOpen = false">
           <template #prepend><v-icon size="small" class="me-2">mdi-file-cog-outline</v-icon></template>
@@ -372,6 +379,7 @@ import { weroniStore } from '@/features/weroni/stores/weroni.store.js'
 import { useNavigationCards } from '@/core/composables/navigation.cards'
 import { useActivityTracker } from '@/core/composables/useActivityTracker'
 import ChatPanel from '@/core/components/chat/chat.panel.vue'
+import { softwareUpdateHint, loadSoftwareUpdateHint } from '@/core/composables/useSoftwareUpdateHint.js'
 import { startChat, stopChat, toggleChatPanel, unreadTotal as chatUnread } from '@/core/composables/useChat.js'
 
 export default {
@@ -670,8 +678,30 @@ export default {
     // Fortlaufende Versionsnummer aus version.json, von Vite beim Bau eingesetzt
     const oserp_version = __OSERP_VERSION__
 
+    // Hinweis im Systemmenü für Systemadministratoren: ein gescheitertes
+    // automatisches Update geht vor, sonst die neue Version.
+    const softwareUpdateNote = computed(() => {
+      if (!softwareUpdateHint.may_update) return null
+      if (softwareUpdateHint.auto_result?.state === 'failed') {
+        return { color: 'error', icon: 'mdi-alert', label: softwareUpdateHint.auto_result.to ?? '', text: t('SystemMenu.updateFailed') }
+      }
+      if (softwareUpdateHint.update_available) {
+        return {
+          color: 'primary',
+          icon: 'mdi-arrow-up-bold',
+          label: softwareUpdateHint.available,
+          text: t('SystemMenu.updateAvailable', { version: softwareUpdateHint.available }),
+        }
+      }
+      return null
+    })
+    onMounted(() => {
+      if (oserpData.session?.login || oserpData.session?.client) loadSoftwareUpdateHint()
+    })
+
     return {
       oserp_version,
+      softwareUpdateNote,
       oserpData,
       route,
       schemaUpdateRunning,

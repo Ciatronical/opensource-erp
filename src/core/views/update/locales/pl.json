@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "Nie udało się zbudować nowej wersji. Przywrócono poprzedni stan.",
                 "FETCH_FAILED": "Nie udało się pobrać nowej wersji. Czy jest połączenie z Internetem?",
                 "FAILED": "Aktualizacja nie powiodła się."
+            },
+            "auto": {
+                "title": "Automatyczne aktualizacje",
+                "switch": "Instaluj nowe wersje automatycznie",
+                "hour": "Godzina",
+                "delay": "Czas oczekiwania po publikacji",
+                "delay0": "Natychmiast",
+                "delay1": "1 dzień",
+                "delay3": "3 dni",
+                "delay7": "7 dni",
+                "delay14": "14 dni",
+                "hint": "Przed aktualizacją tworzona jest kopia zapasowa wszystkich baz danych. Jeśli aktualizacja się nie powiedzie, dotychczasowa wersja działa dalej, a tutaj pojawi się komunikat. Czas oczekiwania sprawia, że instalowane są tylko wersje sprawdzone od kilku dni.",
+                "timerMissing": "Zegar automatycznych aktualizacji jeszcze nie działa na tym serwerze. Wykonaj jednorazowo na serwerze:",
+                "done": "Wersja {version} została zainstalowana automatycznie {date}.",
+                "failed": "Automatyczna aktualizacja do wersji {version} nie powiodła się {date}. Dotychczasowa wersja działa dalej.",
+                "schemaLater": "Bazy danych zostaną zaktualizowane przy następnym logowaniu.",
+                "ack": "Rozumiem"
             }
         }
     }

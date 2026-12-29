@@ -106,7 +106,9 @@
         "about": "Despre",
         "docs": "Documentație",
         "administration": "Utilizatori și firme",
-        "systemSettings": "Setări de sistem"
+        "systemSettings": "Setări de sistem",
+        "updateAvailable": "Versiunea {version} disponibilă",
+        "updateFailed": "Actualizarea automată a eșuat"
     },
     "DocsView": {
         "title": "Documentație",

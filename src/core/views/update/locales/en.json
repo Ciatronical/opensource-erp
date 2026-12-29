@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "The new version could not be built. The previous state has been restored.",
                 "FETCH_FAILED": "The new version could not be downloaded. Is there an internet connection?",
                 "FAILED": "The update failed."
+            },
+            "auto": {
+                "title": "Automatic updates",
+                "switch": "Install new versions automatically",
+                "hour": "Time",
+                "delay": "Waiting period after release",
+                "delay0": "Immediately",
+                "delay1": "1 day",
+                "delay3": "3 days",
+                "delay7": "7 days",
+                "delay14": "14 days",
+                "hint": "All databases are backed up before the update. If the update fails, the previous version keeps running and a message appears here. The waiting period ensures that only versions which have proven themselves for a few days are installed.",
+                "timerMissing": "The timer for automatic updates is not running on this server yet. Run once on the server:",
+                "done": "Version {version} was installed automatically on {date}.",
+                "failed": "The automatic update to version {version} failed on {date}. The previous version keeps running.",
+                "schemaLater": "The databases will be updated at the next login.",
+                "ack": "Got it"
             }
         }
     }

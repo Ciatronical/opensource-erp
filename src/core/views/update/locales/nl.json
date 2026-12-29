@@ -76,6 +76,23 @@
                 "BUILD_FAILED": "De nieuwe versie kon niet worden gebouwd. De vorige toestand is hersteld.",
                 "FETCH_FAILED": "De nieuwe versie kon niet worden gedownload. Is er een internetverbinding?",
                 "FAILED": "De update is mislukt."
+            },
+            "auto": {
+                "title": "Automatische updates",
+                "switch": "Nieuwe versies automatisch installeren",
+                "hour": "Tijdstip",
+                "delay": "Wachttijd na de publicatie",
+                "delay0": "Direct",
+                "delay1": "1 dag",
+                "delay3": "3 dagen",
+                "delay7": "7 dagen",
+                "delay14": "14 dagen",
+                "hint": "Vóór de update wordt van alle databases een back-up gemaakt. Mislukt de update, dan blijft de vorige versie draaien en verschijnt hier een melding. De wachttijd zorgt ervoor dat alleen versies worden geïnstalleerd die zich al enkele dagen hebben bewezen.",
+                "timerMissing": "De timer voor automatische updates draait nog niet op deze server. Eenmalig op de server uitvoeren:",
+                "done": "Versie {version} is op {date} automatisch geïnstalleerd.",
+                "failed": "De automatische update naar versie {version} is op {date} mislukt. De vorige versie blijft draaien.",
+                "schemaLater": "De databases worden bij de volgende aanmelding bijgewerkt.",
+                "ack": "Begrepen"
             }
         }
     }

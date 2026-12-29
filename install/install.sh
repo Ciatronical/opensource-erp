@@ -109,7 +109,7 @@ declare -A STEP_DESC=(
   [portforward]="Ports 80/443 am Router per UPnP freigeben (sonst Anleitung für die FRITZ!Box)"
   [tls]="HTTPS: Let's-Encrypt-Zertifikat per certbot (nur mit öffentlichem Hostname)"
   [sse]="SSE-Echtzeitserver als systemd-Dienst"
-  [update]="Programm-Update per Knopf: systemd-Einheit, die den Auftrag aus der Oberfläche unter dem Besitzer ausführt"
+  [update]="Programm-Update per Knopf und automatisch: systemd-Einheiten, die das Update unter dem Besitzer ausführen"
   [emaileingang]="E-Mail-Eingang: neue E-Mails per IMAP IDLE live in die Kontakthistorie melden (systemd-Dienst)"
   [auftragsbestaetigung]="Auftragsbestätigung: Zusagen/Absagen in Anrufen, WhatsApp und E-Mails per KI erkennen (systemd-Dienst)"
   [whisper]="Whisper-Transkription (venv) als systemd-Dienst"
@@ -728,6 +728,37 @@ setup_update() {
         ok "Update-Dienst wartet auf Aufträge aus der Oberfläche"
     else
         warn "oserp-update.path ist nicht aktiv — journalctl -u oserp-update.path -e"
+    fi
+
+    # Automatik: stündlicher Zeitgeber. Er aktualisiert nur, wenn die Automatik
+    # in der Systemaktualisierung eingeschaltet ist (Vorgabe: aus).
+    install_unit "$OSERP_ROOT/install/oserp-update-auto.service" "oserp-update-auto.service"
+    install_unit "$OSERP_ROOT/install/oserp-update-auto.timer" "oserp-update-auto.timer"
+    sudo systemctl enable --now oserp-update-auto.timer
+    if systemctl is-active --quiet oserp-update-auto.timer; then
+        ok "Zeitgeber für automatische Updates läuft (einschalten: Systemaktualisierung)"
+    else
+        warn "oserp-update-auto.timer ist nicht aktiv — journalctl -u oserp-update-auto.timer -e"
+    fi
+
+    # Nach einem automatischen Update aktualisiert das Skript die Datenbanken
+    # unter dem Benutzer des Webservers (Sicherungen und Sperrdateien gehören
+    # ihm). Dafür genau diesen einen Aufruf ohne Kennwort erlauben. Der Besitzer
+    # bestimmt ohnehin, welchen Code der Webserver ausführt.
+    if [[ "$OSERP_USER" != "www-data" ]]; then
+        local php_bin sudoers="/etc/sudoers.d/oserp-update"
+        # Fester Pfad, derselbe wie in tools/oserp-update.sh
+        php_bin=/usr/bin/php
+        [[ -x "$php_bin" ]] || php_bin=/usr/local/bin/php
+        printf '%s ALL=(www-data) NOPASSWD: %s %s/tools/oserp-upstall.php\n' \
+            "$OSERP_USER" "$php_bin" "$OSERP_ROOT" | sudo tee "$sudoers.neu" >/dev/null
+        if sudo visudo -cf "$sudoers.neu" >/dev/null; then
+            sudo chmod 440 "$sudoers.neu" && sudo mv "$sudoers.neu" "$sudoers"
+            ok "Datenbank-Update nach automatischem Update erlaubt ($sudoers)"
+        else
+            sudo rm -f "$sudoers.neu"
+            warn "sudoers-Regel ungültig — nach automatischen Updates aktualisiert die nächste Anmeldung die Datenbanken"
+        fi
     fi
 }
 

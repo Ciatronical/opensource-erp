@@ -106,7 +106,9 @@
         "about": "О программе",
         "docs": "Документация",
         "administration": "Пользователи и компании",
-        "systemSettings": "Системные настройки"
+        "systemSettings": "Системные настройки",
+        "updateAvailable": "Доступна версия {version}",
+        "updateFailed": "Автоматическое обновление не удалось"
     },
     "DocsView": {
         "title": "Документация",

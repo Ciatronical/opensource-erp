@@ -1,0 +1,12 @@
+[Unit]
+Description=OpensourceERP automatisches Programm-Update (stündliche Prüfung)
+
+[Timer]
+# Jede volle Stunde: das Skript vergleicht selbst mit der eingestellten Uhrzeit.
+# Kein Persistent — ein verpasster Lauf wird nicht mitten am Tag nachgeholt.
+OnCalendar=hourly
+RandomizedDelaySec=300
+Unit=oserp-update-auto.service
+
+[Install]
+WantedBy=timers.target

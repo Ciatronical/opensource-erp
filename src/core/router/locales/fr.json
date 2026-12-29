@@ -106,7 +106,9 @@
         "about": "À propos",
         "docs": "Documentation",
         "administration": "Utilisateurs et sociétés",
-        "systemSettings": "Paramètres système"
+        "systemSettings": "Paramètres système",
+        "updateAvailable": "Version {version} disponible",
+        "updateFailed": "Échec de la mise à jour automatique"
     },
     "DocsView": {
         "title": "Documentation",
