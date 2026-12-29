@@ -1356,7 +1356,6 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
                     car.c_m,
                     car.c_mt,
                     car.c_fin,
-                    car.c_text,
                     car.c_t,
                     car.c_hu,
                     car.c_sk,
@@ -1417,7 +1416,6 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
                     car.c_m,
                     car.c_mt,
                     car.c_fin,
-                    car.c_text,
                     car.c_t,
                     car.c_2,
                     car.c_3,
@@ -1700,9 +1698,6 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         $variables['sommerraeder_lager'] = $carData['c_st_l'] ?? '';
         $variables['winterraeder_lager'] = $carData['c_wt_l'] ?? '';
         $variables['farbe']             = $carData['c_color'] ?? '';
-        // Fahrzeugnotizen (Feld „Fahrzeugnotizen“ der Auftragsmaske): keine mitgelieferte Vorlage druckt sie,
-        // weil sie oft intern sind — wer sie auf dem Beleg will, setzt <%if fahrzeugnotizen%><%fahrzeugnotizen%><%end if%>
-        $variables['fahrzeugnotizen']   = trim((string)($carData['c_text'] ?? ''));
         $variables['naechster_zr_km']   = $carData['c_zrk'] ?? '';
         $variables['naechster_zr_datum'] = $carData['c_zrd'] ?? '';
         $variables['naechste_bremsfl']  = $carData['c_bf'] ?? '';

@@ -163,10 +163,6 @@
 
 \ifthenelse{\equal{<%deliverydate%>}{}}{\leistungsdatumGleichRechnungsdatum}{\lieferungErfolgtAm ~<%deliverydate%>.} \\
 
-% Fahrzeugnotizen sind oft intern und werden deshalb nicht gedruckt. Sollen sie auf die
-% Rechnung, die folgende Zeile einkommentieren:
-%<%if fahrzeugnotizen%>\vspace{3mm}\textbf{\fahrzeugnotizenlabel:} <%fahrzeugnotizen%>\par<%end if%>
-
 <%if notes%>
   \vspace{5mm}
   <%notes%>
