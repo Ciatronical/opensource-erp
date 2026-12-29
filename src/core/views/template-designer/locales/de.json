@@ -308,6 +308,7 @@
             "baujahr": "Erstzulassung",
             "hu_au": "HU/AU",
             "farbe": "Farbe",
+            "fahrzeugnotizen": "Fahrzeugnotizen",
             "reparaturzeit": "Reparaturdauer",
             "reparaturzeit_quelle": "Reparaturdauer – Quelle"
         },

@@ -6,7 +6,10 @@ require_once __DIR__.'/../lib/platform.php';
 // OSERP_TEMPLATES_DIR und OSERP_TEMPLATES_DIR_NAME werden von config.php gesetzt
 // und stehen erst nach inc.php zur Verfuegung — daher nur in Funktionen verwenden.
 define('PRINT_BACKEND_ROOT', realpath(__DIR__ . '/../..'));
-define('PRINT_MASTER_SETS', ['RB', 'marei', 'mersiha', 'rev-odt']);
+define('PRINT_MASTER_SETS', ['RB', 'lxcars', 'marei', 'mersiha', 'rev-odt']);
+// Anzeigenamen der Master-Sets, wenn sie vom Ordnernamen abweichen. Der Werkstattsatz liegt in
+// templates-default/lxcars/ neben den Portal-Bausteinen (lxcars/<Satz>/kit) und der Abtretungserklärung.
+define('PRINT_MASTER_LABELS', ['lxcars' => 'LxCars']);
 define('PRINT_MASTER_BASE', PRINT_BACKEND_ROOT . '/templates-default');
 
 // ===== Belegarten =====
@@ -88,8 +91,10 @@ function resolveTemplateDir(string $templateSet) {
     }
 
     // 2. Nur Name: in User-Templates suchen (templates/{name}/)
+    // Ein gleichnamiger Kundenordner ohne Vorlagen verdeckt kein Master-Set: templates/lxcars/ enthält
+    // bei LxCars nur die Zulassungsformulare (vorlage/), der Werkstattsatz liegt in templates-default/lxcars/
     $userDir = OSERP_TEMPLATES_DIR . '/' . $templateSet;
-    if (is_dir($userDir)) {
+    if (is_dir($userDir) && !(in_array($templateSet, PRINT_MASTER_SETS, true) && !glob($userDir . '/*.tex'))) {
         return $userDir;
     }
 
@@ -171,7 +176,7 @@ function scanTemplateSets($db): array {
             if ($isMaster) {
                 $masterSets[] = [
                     'name' => $entry,
-                    'label' => $entry,
+                    'label' => PRINT_MASTER_LABELS[$entry] ?? $entry,
                 ];
             } else {
                 // Symlinks wie 'Standard' als verfuegbare Sets anbieten
@@ -202,7 +207,7 @@ function scanTemplateSets($db): array {
  * Kopiert templates-default/{masterSet}/ nach templates/{newName}/
  * und setzt defaults.templates auf den neuen Namen.
  *
- * @param string $data['masterSet'] Name des Master-Sets (RB, marei, mersiha, rev-odt)
+ * @param string $data['masterSet'] Name des Master-Sets (RB, lxcars, marei, mersiha, rev-odt)
  * @param string $data['newName'] Name des neuen Sets (nur a-z, A-Z, 0-9, _ und -)
  * @testdata {"masterSet": "RB", "newName": "Testvorlage"}
  */
@@ -271,6 +276,8 @@ function recursiveCopy(string $src, string $dst): bool {
         $dstPath = $dst . '/' . $file;
 
         if (is_dir($srcPath) && !is_link($srcPath)) {
+            // Portal-Bausteine (lxcars/<Satz>/kit) gehören nicht in einen Druckvorlagensatz
+            if (is_dir($srcPath . '/kit')) continue;
             if (!recursiveCopy($srcPath, $dstPath)) {
                 closedir($dir);
                 return false;
@@ -418,6 +425,8 @@ function buildGiroCodePng(string $templateDir, array $vars, string $fakturaType)
 
     $iban = strtoupper(preg_replace('/\s+/', '', $bank['iban']));   // ohne Leerzeichen
     $bic  = strtoupper(preg_replace('/\s+/', '', $bank['bic']));
+    // Platzhalter aus einem frisch kopierten Vorlagensatz („IBAN“) ergeben keinen GiroCode
+    if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban)) return null;
     $name = mb_substr(trim($bank['name']), 0, 70);
     $ref  = mb_substr('Rechnung ' . trim((string)($v['invnumber'] ?? '')), 0, 140);
 
@@ -1347,6 +1356,7 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
                     car.c_m,
                     car.c_mt,
                     car.c_fin,
+                    car.c_text,
                     car.c_t,
                     car.c_hu,
                     car.c_sk,
@@ -1407,6 +1417,7 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
                     car.c_m,
                     car.c_mt,
                     car.c_fin,
+                    car.c_text,
                     car.c_t,
                     car.c_2,
                     car.c_3,
@@ -1689,6 +1700,9 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         $variables['sommerraeder_lager'] = $carData['c_st_l'] ?? '';
         $variables['winterraeder_lager'] = $carData['c_wt_l'] ?? '';
         $variables['farbe']             = $carData['c_color'] ?? '';
+        // Fahrzeugnotizen (Feld „Fahrzeugnotizen“ der Auftragsmaske): keine mitgelieferte Vorlage druckt sie,
+        // weil sie oft intern sind — wer sie auf dem Beleg will, setzt <%if fahrzeugnotizen%><%fahrzeugnotizen%><%end if%>
+        $variables['fahrzeugnotizen']   = trim((string)($carData['c_text'] ?? ''));
         $variables['naechster_zr_km']   = $carData['c_zrk'] ?? '';
         $variables['naechster_zr_datum'] = $carData['c_zrd'] ?? '';
         $variables['naechste_bremsfl']  = $carData['c_bf'] ?? '';

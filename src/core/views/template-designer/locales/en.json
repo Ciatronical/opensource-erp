@@ -308,6 +308,7 @@
             "baujahr": "First registration",
             "hu_au": "Inspection due",
             "farbe": "Colour",
+            "fahrzeugnotizen": "Vehicle notes",
             "reparaturzeit": "Repair time",
             "reparaturzeit_quelle": "Repair time – source"
         },

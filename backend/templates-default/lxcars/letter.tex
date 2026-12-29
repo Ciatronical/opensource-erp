@@ -1,0 +1,135 @@
+\input{inheaders.tex}
+
+% Brief (Brieffunktion, Kontakt → Briefe).
+%
+% Betreff, Anrede und Text pflegt der Benutzer im Briefeditor; die Anrede wird
+% dort aus Ansprechperson bzw. Kunde vorgeschlagen und kann geändert werden.
+% Der Text kommt als HTML aus dem Editor und wird von der Vorlagen-Engine in
+% LaTeX übersetzt (Absätze, Fett, Kursiv, Listen). Grußformel und
+% Unterschrift(en) fügt diese Vorlage an.
+%
+% Aufbau nach DIN 5008: Anschrift im Fensterbereich (so liest auch der
+% Hybridbrief-Dienstleister die Adresse), rechts daneben der Informationsblock
+% (Ihr Zeichen, Unser Zeichen = Briefnummer, Kunden-Nr., Ansprechpartner,
+% Telefon, E-Mail, Datum), darunter Betreff, Anrede, Text, Gruß.
+%
+% Variablen: letternumber, letter_date, reference, subject, greeting, body,
+%            name, department_1, department_2, cp_givenname, cp_name, street,
+%            zipcode, city, country, customernumber, employee_name,
+%            employee_tel, employee_email, salesman_name, preview,
+%            employee_signature, salesman_signature (1 = Unterschrift liegt als
+%            signature-employee.png bzw. signature-salesman.png im Arbeitsordner;
+%            hochgeladen im Benutzermenü → Konfiguration)
+
+% Variablen, die in settings verwendet werden
+\newcommand{\lxlangcode} {<%template_meta.language.template_code%>}
+\newcommand{\lxmedia} {<%media%>}
+\newcommand{\lxcurrency} {<%currency%>}
+\newcommand{\kivicompany} {<%employee_company%>}
+
+% settings: Einstellungen, Logo, Briefpapier, Kopfzeile, Fusszeile
+\input{insettings.tex}
+
+% Seitenränder des Briefs: links 25 mm, rechts 20 mm (DIN 5008). insettings.tex
+% setzt die Breite für Belege mit Tabellen (182 mm, 14 mm Rand) — für einen
+% Brief zu knapp, und die Anschrift säße zu weit links im Fenster.
+\geometry{left=25mm, width=165mm}
+
+% Fett und kursiv zugleich: Computer Modern Sans (cmss) hat keinen
+% fett-kursiven Schnitt, LaTeX fällt dann still auf fett zurück. Latin Modern
+% Sans sieht gleich aus und bringt den Schnitt mit — nur für den Brieftext,
+% Kopf und Fuß aus insettings.tex bleiben unverändert. Bewusst ohne T1-Kodierung:
+% damit würde die Fußzeile (cmss) auf Bitmap-Schriften ausweichen.
+\usepackage{lmodern}
+\renewcommand{\ourfont}{\fontfamily{lmss}\fontsize{10pt}{12pt}\selectfont}
+
+% Begriffe, die ältere Sprachdateien noch nicht kennen
+\providecommand{\ihrzeichen}{Ihr Zeichen}
+\newcommand{\unserzeichen}{\ifthenelse{\equal{\lxlangcode}{EN}}{Our reference}{Unser Zeichen}}
+
+% Beschriftung im Informationsblock: etwas kleiner und grau, der Wert daneben normal
+\newcommand{\infolabel}[1]{{\footnotesize\color{gray}#1}}
+
+% laufende Kopfzeile (ab Seite 2): Kunden-Nr. und Datum, ohne Belegbezeichnung
+\ourhead{\kundennummer}{<%customernumber%>}{}{}{<%letter_date%>}
+
+
+\begin{document}
+
+\ourfont
+
+% Anschrift im Fensterbereich
+\begin{minipage}[t]{8.5cm}
+  \scriptsize
+
+  {\color{gray}\underline{\firma\ $\cdot$ \strasse\ $\cdot$ \ort}}
+  \normalsize
+
+  \vspace*{0.3cm}
+
+  <%name%>
+
+  <%if department_1%><%department_1%><%end if%>
+
+  <%if department_2%><%department_2%><%end if%>
+
+  <%if cp_name%><%cp_givenname%> <%cp_name%><%end if%>
+
+  <%street%>
+
+  ~
+
+  <%if country%><%country%>-<%end if%><%zipcode%> <%city%>
+\end{minipage}
+\hfill
+% Informationsblock
+\begin{minipage}[t]{6.3cm}
+  \vspace*{0.1cm}
+  \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
+    <%if reference%>\infolabel{\ihrzeichen}        & <%reference%> \\[0.08cm]<%end if%>
+    <%if letternumber%>\infolabel{\unserzeichen}   & <%letternumber%> \\[0.08cm]<%end if%>
+    <%if customernumber%>\infolabel{\kundennummer} & <%customernumber%> \\[0.08cm]<%end if%>
+    \infolabel{\ansprechpartner}                   & <%employee_name%> \\[0.08cm]
+    <%if employee_tel%>\infolabel{\textTelefon}    & <%employee_tel%> \\[0.08cm]<%end if%>
+    <%if employee_email%>\infolabel{\textEmail}    & <%employee_email%> \\[0.08cm]<%end if%>
+    \infolabel{\datum}                             & <%letter_date%> \\
+  \end{tabular}
+  <%if preview%>
+
+  \vspace*{0.2cm}
+  {\large\textbf{\color{gray}VORSCHAU}}<%end if%>
+\end{minipage}
+
+\vspace*{1.6cm}
+
+<%if subject%>{\large\textbf{<%subject%>}}
+
+\vspace{0.6cm}
+<%end if%>
+
+<%greeting%>
+
+\vspace{0.35cm}
+
+<%body%>
+
+\vspace*{0.9cm}
+
+\gruesse
+
+% Unterschrift: Bild des Unterzeichners über der Linie, sonst Platz zum
+% Unterschreiben von Hand. Das Bild ragt wie eine echte Unterschrift etwas
+% über die Linie.
+\newcommand{\briefunterschrift}[2]{%
+  \begin{minipage}[b]{6.5cm}
+    \ifthenelse{\equal{#1}{}}{\rule{0pt}{1.3cm}}{\includegraphics[height=1.5cm,width=5.5cm,keepaspectratio]{#1}}\\[-0.25cm]
+    \rule{5.5cm}{0.3pt}\\[0.1cm]
+    #2
+  \end{minipage}}
+
+\vspace*{0.2cm}
+
+\briefunterschrift{<%if employee_signature%>signature-employee.png<%end if%>}{<%employee_name%>}<%if salesman_name%>
+\briefunterschrift{<%if salesman_signature%>signature-salesman.png<%end if%>}{<%salesman_name%>}<%end if%>
+
+\end{document}

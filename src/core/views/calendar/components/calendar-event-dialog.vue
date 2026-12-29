@@ -531,7 +531,9 @@ watch(() => props.modelValue, (open) => {
                 title:       e.title || '',
                 description: e.description || '',
                 dtstart:     formatForInput(e.edit_dtstart ?? e.dtstart, e.allDay),
-                dtend:       formatForInput(e.edit_dtend   ?? e.dtend,   e.allDay),
+                dtend:       e.allDay
+                    ? allDayEndForInput(e.edit_dtend ?? e.dtend, e.edit_dtstart ?? e.dtstart)
+                    : formatForInput(e.edit_dtend ?? e.dtend, false),
                 allDay:      e.allDay || false,
                 location:    e.location || '',
                 color:       usableColor(e.color),
@@ -612,6 +614,31 @@ function formatForSave(dateStr, allDay) {
     return dateStr.replace('T', ' ') + ':00'
 }
 
+// Ganztägige Termine: gespeichert wird das Ende als erster Tag NACH dem Termin
+// (so rechnen FullCalendar, iCal und die Urlaubseinträge). Im Formular steht der
+// letzte Tag des Termins, deshalb beim Laden einen Tag zurück und beim Speichern
+// einen Tag vor.
+function shiftDay(dateStr, days) {
+    const [y, m, d] = dateStr.split('T')[0].split(' ')[0].split('-').map(Number)
+    const date = new Date(y, m - 1, d + days)
+    if (isNaN(date.getTime())) return dateStr
+    const pad = n => String(n).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function allDayEndForInput(endStr, startStr) {
+    const start = formatForInput(startStr, true)
+    if (!endStr) return start
+    const lastDay = shiftDay(endStr, -1)
+    // Eintägig (Ende fehlt, gleich dem Beginn oder davor): letzter Tag ist der Beginn
+    return start && lastDay < start ? start : lastDay
+}
+
+function allDayEndForSave(dateStr) {
+    if (!dateStr) return null
+    return shiftDay(dateStr, 1)
+}
+
 function applyCurrent() {
     if (props.currentCustomer) {
         const item = { id: props.currentCustomer.id, name: props.currentCustomer.name, typ: props.currentCustomer.type || 'C' }
@@ -664,7 +691,7 @@ function save() {
         title:       f.title,
         description: f.description,
         dtstart:     formatForSave(f.dtstart, f.allDay),
-        dtend:       formatForSave(f.dtend, f.allDay),
+        dtend:       f.allDay ? allDayEndForSave(f.dtend) : formatForSave(f.dtend, false),
         allDay:      f.allDay,
         location:    f.location,
         color:       f.color,

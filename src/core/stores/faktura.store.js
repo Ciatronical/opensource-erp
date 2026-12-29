@@ -583,7 +583,7 @@ export const fakturaStore = defineStore('fakturaStore', () => {
     /**
      * Erstellt ein neues Template-Set durch Kopie eines Master-Sets
      *
-     * @param {string} masterSet - Name des Master-Sets (RB, marei, mersiha, rev-odt)
+     * @param {string} masterSet - Name des Master-Sets (RB, lxcars, marei, mersiha, rev-odt)
      * @param {string} newName - Name fuer das neue Template-Set
      * @return {Promise<Object>} {name, basedOn}
      */

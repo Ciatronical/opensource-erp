@@ -159,8 +159,15 @@ const formatDateRange = computed(() => {
     if (props.event.allDay) {
         const dateOpts = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }
         const start = new Date(props.event.dtstart).toLocaleDateString(loc, dateOpts)
-        if (!props.event.dtend || props.event.dtstart === props.event.dtend) return start
-        const end = new Date(props.event.dtend).toLocaleDateString(loc, dateOpts)
+        if (!props.event.dtend) return start
+        // Das gespeicherte Ende ist der erste Tag nach dem Termin: angezeigt wird der letzte Tag
+        const startDay = new Date(props.event.dtstart)
+        const lastDay = new Date(props.event.dtend)
+        startDay.setHours(0, 0, 0, 0)
+        lastDay.setHours(0, 0, 0, 0)
+        lastDay.setDate(lastDay.getDate() - 1)
+        if (lastDay <= startDay) return start
+        const end = lastDay.toLocaleDateString(loc, dateOpts)
         return `${start} – ${end}`
     }
 

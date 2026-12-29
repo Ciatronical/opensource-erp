@@ -423,7 +423,7 @@ const HIDDEN_FIELDS = new Set(['language_code', 'currency', 'media', 'formname',
 /** Bedingungsfelder: Wahrheitswerte, die sich für "nur anzeigen wenn" eignen */
 export const CONDITION_FIELDS = ['notes', 'payment_terms', 'shiptoname', 'ordnumber', 'quonumber', 'donumber', 'cusordnumber',
     'department_1', 'cp_name', 'ustid', 'deliverydate', 'duedate', 'reqdate', 'is_storno', 'is_credit_note', 'is_kfz',
-    'has_instructions', 'has_maengel', 'has_positions', 'reparaturzeit'];
+    'has_instructions', 'has_maengel', 'has_positions', 'reparaturzeit', 'fahrzeugnotizen'];
 
 /**
  * Feldkatalog aus den Beispieldaten des Backends, gruppiert und beschriftet

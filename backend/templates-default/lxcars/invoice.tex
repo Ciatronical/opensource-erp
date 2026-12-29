@@ -1,0 +1,319 @@
+\input{inheaders.tex}
+
+
+% Variablen, die in settings verwendet werden
+\newcommand{\lxlangcode} {<%template_meta.language.template_code%>}
+\newcommand{\lxmedia} {<%media%>}
+\newcommand{\lxcurrency} {<%currency%>}
+\newcommand{\kivicompany} {<%employee_company%>}
+
+% settings: Einstellungen, Logo, Briefpapier, Kopfzeile, Fusszeile
+\input{insettings.tex}
+\setlength{\arrayrulewidth}{0.25pt} % feine Tabellenlinien (Standard 0.4pt wirkt im Druck fett)
+
+
+% laufende Kopfzeile:
+\ourhead{\kundennummer}{<%customernumber%>}{\rechnung}{<%invnumber%>}{<%invdate%>}
+
+
+% Rot für Wichtiges: fällige Wartungen, HU-Termin erreicht (schon in der Kopfzeile gebraucht)
+\definecolor{warnrot}{RGB}{200,0,0}
+
+\begin{document}
+
+\ourfont
+\begin{minipage}[t]{8cm}
+  \scriptsize
+
+  {\color{gray}\underline{\firma\ $\cdot$ \strasse\ $\cdot$ \ort}}
+  \normalsize
+
+  \vspace*{0.3cm}
+
+  \textbf{<%name%>}
+
+  <%department_1%>
+
+  <%cp_givenname%> <%cp_name%>
+
+  <%street%>
+
+  ~
+
+  \textbf{<%if country%><%country%>-<%end if%><%zipcode%> <%city%>}
+
+
+\end{minipage}
+
+\begin{picture}(0,0)
+  \put(344,155){           % Position
+    \begin{minipage}[t]{60mm}
+      \small{
+        Tel.:  \telefon \\
+        Mobil: \mobil\\
+        Web: \homepages\\
+        Email: \emails
+      }
+    \end{minipage}
+  }%Ende put
+  \put(0,-578){\rule[-3mm]{180mm}{0.8pt}} % Linie über dem Footer
+\end{picture}
+
+\hfill
+\begin{minipage}[t]{6.0cm}
+
+  \vspace*{-2.9cm}
+
+  \textbf{\rechnung~\nr:}\hfill <%invnumber%>
+
+  \textbf{\rechnungsdatum:}\hfill <%invdate%>
+
+  \textbf{\kundennummer:}\hfill <%customernumber%>
+
+  \textbf{\ansprechpartner:}\hfill <%employee_name%>
+
+  <%if km_stand%>\kmstandlabel:\hfill  <%km_stand%><%end if%>
+
+  <%if kennzeichen%>\amtlkennzeichen:\hfill  <%kennzeichen%><%end if%>
+
+  <%if hu_monat%>\naechsterhutermin:\hfill  \textcolor{<%hu_farbe%>}{<%hu_monat%>}<%end if%>
+
+  <%if reparaturzeit%>\reparaturzeitlabel:\hfill  <%reparaturzeit%><%end if%>
+
+\end{minipage}
+
+\vspace*{1.5cm}
+
+\LARGE\textbf{<%if storno%>Storno<%else%>\rechnung<%end if%>}
+
+~
+
+\normalsize
+
+%\hfill
+
+% Bei Kontaktperson Anrede nach Geschlecht unterscheiden.
+% Bei natürlichen Personen persönliche Anrede, sonst allgemeine Anrede.
+\ifthenelse{\equal{<%cp_name%>}{}}{
+  <%if natural_person%><%greeting%> <%name%>,<%else%>\anrede<%end if%>}{
+  \ifthenelse{\equal{<%cp_gender%>}{f}}
+    {\anredefrau}{\anredeherr} <%cp_title%> <%cp_name%>,}\\
+\rechnungsformel\\
+
+\vspace{0.5cm}
+
+
+\setlength\LTleft\parindent     % Tabelle beginnt am linken Textrand
+\setlength\LTright{0pt}         % Tabelle endet am rechten Textrand
+\begin{longtable}{@{}rrp{7cm}@{\extracolsep{\fill}}rrr@{}}
+% Tabellenkopf
+\hline
+\textbf{\position} & \textbf{\artikelnummer} & \textbf{\bezeichnung} & \textbf{\menge} & \textbf{\einzelpreis} & \textbf{\gesamtpreis} \\
+\hline\\
+\endhead
+
+% Tabellenkopf erste Seite
+\hline
+\textbf{\position} & \textbf{\artikelnummer} & \textbf{\bezeichnung} & \textbf{\menge} & \textbf{\einzelpreis} & \textbf{\gesamtpreis} \\
+\hline\\[-0.5em]
+\endfirsthead
+
+% Tabellenende
+\\
+\multicolumn{6}{@{}r@{}}{\weiteraufnaechsterseite}
+\endfoot
+
+% Tabellenende letzte Seite
+\hline\\
+\multicolumn{5}{@{}l}{\nettobetrag} & <%subtotal%> \currency\\
+<%foreach tax%>
+\multicolumn{5}{@{}l}{<%taxdescription%> <%taxrate%>~\%} & <%tax%> \currency\\
+<%end tax%>
+\multicolumn{5}{@{}l}{\textbf{\schlussbetrag}} &  \textbf{<%invtotal%>} \currency\\
+\hline\hline\\
+\endlastfoot
+
+% eigentliche Tabelle
+<%foreach number%>
+  <%runningnumber%> &
+  <%number%> &
+  \textbf{<%description%>} &
+  \raggedleft <%qty%> <%unit%> &
+  <%sellprice%> \currency &
+  \ifthenelse{\equal{<%p_discount%>}{0}}{}{\sffamily\scriptsize{(-<%p_discount%> \%)}}
+  \ourfont{<%linetotal%> \currency} \\*  % kein Umbruch nach der ersten Zeile, damit Beschreibung und Langtext nicht getrennt werden
+
+  <%if longdescription%> && \scriptsize <%longdescription%>\\<%end longdescription%>
+  <%if reqdate%> && \scriptsize \lieferdatum: <%reqdate%>\\<%end reqdate%>
+  <%if serialnumber%> && \scriptsize \seriennummer: <%serialnumber%>\\<%end serialnumber%>
+  <%if ean%> && \scriptsize \ean: <%ean%>\\<%end ean%>
+  <%if projectnumber%> && \scriptsize \projektnummer: <%projectnumber%>\\<%end projectnumber%>
+  <%if customer_make%>
+    <%foreach customer_make%>
+      \ifthenelse{\equal{<%customer_make%>}{<%name%>}}{&& \kundenartnr: <%customer_model%>\\}{}
+    <%end foreach%>
+  <%end if%>
+  \\[-0.8em]
+<%end number%>
+
+\end{longtable}
+
+
+\vspace{0.2cm}
+
+\ifthenelse{\equal{<%deliverydate%>}{}}{\leistungsdatumGleichRechnungsdatum}{\lieferungErfolgtAm ~<%deliverydate%>.} \\
+
+% Fahrzeugnotizen sind oft intern und werden deshalb nicht gedruckt. Sollen sie auf die
+% Rechnung, die folgende Zeile einkommentieren:
+%<%if fahrzeugnotizen%>\vspace{3mm}\textbf{\fahrzeugnotizenlabel:} <%fahrzeugnotizen%>\par<%end if%>
+
+<%if notes%>
+  \vspace{5mm}
+  <%notes%>
+  \vspace{5mm}
+  <%end if%>
+
+<%if card_paid%>
+  \textbf{<%card_paid%> \currency~\mitKarteBezahlt} (<%card_paid_date%>)<%if card_open%> --- \restbetragKarte ~<%card_open%> \currency<%end card_open%>\\
+<%end card_paid%>
+
+<%if payment_terms%>
+  \zahlung ~<%payment_terms%>\\
+<%end payment_terms%>
+
+<%if delivery_term%>
+  \lieferung ~<%delivery_term.description_long%>\\
+<%end delivery_term%>
+
+<%if ustid%>\ihreustid ~<%ustid%>.\\<%end if%>
+
+\ifthenelse{\equal{<%taxzone_id%>}{1}}
+    {\steuerfreiEU\\}{}  % EU mit USt-ID Nummer
+\ifthenelse{\equal{<%taxzone_id%>}{3}}
+    {\steuerfreiAUS\\}{}   % Außerhalb EU
+<%if reverse_charge%>
+  <%reverse_charge_text%>\\
+<%end if%>
+
+\gruesse \\ \\ \\
+  <%employee_name%>
+
+% GiroCode/EPC-QR (wird vom Print-Backend als giroqr.png erzeugt, nur bei Rechnungen).
+\IfFileExists{giroqr.png}{%
+  \vspace{6mm}
+  \noindent\hrulefill\\[1.5mm]
+  \noindent
+  \begin{minipage}[c]{2.7cm}\includegraphics[width=2.5cm]{giroqr.png}\end{minipage}%
+  \hspace{5mm}%
+  \begin{minipage}[c]{12cm}
+    \textbf{\girocodetitel}\\[0.3em]
+    \girocodetext
+  \end{minipage}
+}{}
+
+% Mängel und Wartungsstand teilen sich ein Spaltenraster (volle Breite, gleiche Spaltengrenzen),
+% damit die Spalten beider Tabellen genau untereinander stehen
+\newcolumntype{\kfzA}{>{\raggedright\arraybackslash}p{4.2cm}}
+\newcolumntype{\kfzB}{>{\raggedright\arraybackslash}p{3.6cm}}
+\newcolumntype{\kfzC}{>{\raggedright\arraybackslash}X}
+
+<%if has_maengel%>
+\vspace{0.8cm}
+\noindent\begin{minipage}{\textwidth}
+\textbf{\maengelliste}\\[0.3em]
+\begin{tabularx}{\textwidth}{@{}\kfzA\kfzB\kfzC@{}}
+\hline
+\textbf{\mangelcode} & \textbf{\mangelklasse} & \textbf{\mangelbeschreibung} \\
+\hline
+<%foreach defect_code%>
+<%defect_code%> & <%defect_class%> & <%defect_description%> \\
+<%end defect_code%>
+\hline
+\end{tabularx}\\[0.2em]
+<%if defect_legend%>{\small <%defect_legend%>}<%end if%>
+\end{minipage}
+<%end if%>
+
+<%if has_wartung%>
+\vspace{0.8cm}
+\noindent\begin{minipage}{\textwidth}
+\textbf{\wartungsstand}\\[0.3em]
+\begin{tabularx}{\textwidth}{@{}\kfzA\kfzB\kfzC@{}}
+\hline
+\textbf{\wartungart} & \textbf{\wartungtermin} & \textbf{\wartungstatus} \\
+\hline
+<%foreach wartung_label%>
+<%wartung_label%> & \textcolor{<%wartung_farbe%>}{<%wartung_wert%>} & \textcolor{<%wartung_farbe%>}{\textbf{<%wartung_status%>}} \\
+<%end wartung_label%>
+\hline
+\end{tabularx}
+\end{minipage}
+<%end if%>
+
+<%if hu_nicht_bestanden%>
+\vspace{0.8cm}
+\noindent<%if hu_termin_kommend%>\hunichtbestandentermin{<%hu_mm%>}{<%hu_jjjj%>}<%else%>\hunichtbestanden<%end if%>
+<%end hu_nicht_bestanden%>
+
+<%if hu_bestanden%>
+\vspace{0.8cm}
+\noindent\hubestanden
+<%end hu_bestanden%>
+
+<%if hu_ueberfaellig%>
+\vspace{0.8cm}
+\noindent\textcolor{warnrot}{\textbf{\huueberfaellig{<%hu_monat%>}}}
+<%end hu_ueberfaellig%>
+
+% Kundenbeleg der Kartenzahlung (SumUp-Terminal ohne Bondrucker): bleibt auf der
+% letzten Rechnungsseite, wenn er dort noch ganz hinpasst (Papier sparen). Sonst eigene
+% Seite ohne Briefkopf, auf eine gerade Seite geschoben, damit sie beim Duplexdruck
+% auf der Rueckseite landet. Der Beleg wird dazu erst in eine Box gesetzt und gegen
+% den Restplatz der Seite (\pagegoal - \pagetotal) gemessen.
+<%if has_card_receipt%>
+\newsavebox{\belegbox}
+\begin{lrbox}{\belegbox}\begin{minipage}{\textwidth}
+\begin{center}\textbf{\Large \belegTitel}\end{center}
+\vspace{4mm}
+<%foreach card_receipt_amount%>
+\noindent
+\begin{tabular}{@{}p{4.5cm}p{10.5cm}@{}}
+\belegHaendler & <%card_receipt_merchant%> \\
+ & <%card_receipt_merchant_address%> \\
+\belegHaendlerNr & <%card_receipt_merchant_code%> \\
+\belegTerminal & <%card_receipt_tid%> \\
+\belegDatum & <%card_receipt_time%> \\
+\belegNr & <%card_receipt_receipt_no%> \\
+\belegTransaktion & <%card_receipt_code%> \\
+\belegGenehmigung & <%card_receipt_auth%> \\[2mm]
+\belegKarte & <%card_receipt_card%> \\
+\belegAnwendung & <%card_receipt_application%> \\
+\belegAID & <%card_receipt_aid%> \\
+\belegEingabe & <%card_receipt_entry%> \\
+\belegPruefung & <%card_receipt_verification%> \\[2mm]
+<%if card_receipt_tip%>\belegTrinkgeld & <%card_receipt_tip%> <%card_receipt_currency%> \\<%end card_receipt_tip%>
+\textbf{\belegBetrag} & \textbf{<%card_receipt_amount%> <%card_receipt_currency%>} \\[2mm]
+\belegStatus & \belegZahlungErfolgt \\
+\end{tabular}
+\vspace{6mm}
+
+<%end card_receipt_amount%>
+\noindent \belegHinweis
+\end{minipage}\end{lrbox}
+\par\penalty-100
+\newif\ifbelegpasst\belegpasstfalse
+\ifdim\pagegoal=\maxdimen\belegpassttrue\else
+  \ifdim\dimexpr\ht\belegbox+\dp\belegbox+10mm\relax<\dimexpr\pagegoal-\pagetotal\relax\belegpassttrue\fi
+\fi
+\ifbelegpasst
+  \vspace{8mm}\noindent\usebox{\belegbox}
+\else
+  \clearpage
+  \ifdefined\ClearWallPaper\ClearWallPaper\fi
+  \pagestyle{empty}
+  \ifodd\value{page}\null\clearpage\fi
+  \noindent\usebox{\belegbox}
+\fi
+<%end has_card_receipt%>
+
+\end{document}
