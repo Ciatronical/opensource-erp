@@ -10,7 +10,8 @@
             "title": "Banca",
             "overview": "Panoramica conti",
             "reconciliation": "Riconciliazione bancaria",
-            "transfers": "Bonifici"
+            "transfers": "Bonifici",
+            "help": "Mostra o nascondi la guida rapida"
         },
         "overview": {
             "title": "Panoramica conti",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Uscite questo mese",
             "lastTransaction": "Ultima transazione",
             "viewTransactions": "Visualizza transazioni",
-            "editFints": "Modifica FinTS"
+            "editFints": "Modifica FinTS",
+            "syncShort": "Scarica"
         },
         "transactions": {
             "title": "Transazioni",
@@ -69,7 +71,10 @@
             "payables": "Debiti",
             "openAmount": "Importo aperto",
             "dueDate": "Data di scadenza",
-            "matchManually": "Abbina manualmente"
+            "matchManually": "Abbina manualmente",
+            "selectedCount": "{n} selezionati",
+            "noOpenInvoices": "Nessuna partita aperta",
+            "pickHint": "Fare clic su un movimento a sinistra, quindi scegliere qui la fattura corrispondente."
         },
         "transfers": {
             "title": "Bonifici",
@@ -141,7 +146,10 @@
             "typeCustomer": "Cliente",
             "typeVendor": "Fornitore",
             "vendorShort": "F",
-            "zipcode": "CAP"
+            "zipcode": "CAP",
+            "filterAll": "Tutti",
+            "filterOpen": "Da inviare",
+            "emptyText": "Qui i bonifici nascono come bozze e vengono inviati alla banca solo dopo l'autorizzazione con TAN."
         },
         "fints": {
             "title": "Configurazione FinTS",
@@ -216,7 +224,9 @@
             "noOrders": "Nessun addebito diretto",
             "sequenceType": "Tipo sequenza",
             "submit": "Invia alla banca",
-            "title": "Addebiti diretti"
+            "title": "Addebiti diretti",
+            "intro": "Incassare importi dai clienti tramite addebito diretto SEPA",
+            "emptyText": "Con un addebito diretto si preleva un importo dal conto di un cliente. È necessario il mandato SEPA del cliente."
         },
         "liquidity": {
             "aiButton": "Previsione IA",
@@ -229,7 +239,11 @@
             "noForecast": "Nessun dato per la pianificazione della liquidità",
             "standingOrders": "Ordini permanenti",
             "title": "Liquidità",
-            "transfers": "Bonifici pianificati"
+            "transfers": "Bonifici pianificati",
+            "today": "Inizio della previsione",
+            "endBalance": "Saldo tra 30 giorni",
+            "shortfall": "Attenzione: dal {date} il conto andrà probabilmente in rosso.",
+            "refresh": "Aggiorna"
         },
         "mandate": {
             "confirmDelete": "Eliminare il mandato definitivamente?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Revocato",
             "title": "Mandati di addebito diretto",
             "typeOoff": "Una tantum (OOFF)",
-            "typeRcur": "Ricorrente (RCUR)"
+            "typeRcur": "Ricorrente (RCUR)",
+            "intro": "Chi può addebitare questo conto",
+            "emptyText": "Qui sono elencati i mandati di addebito che avete concesso a fornitori o enti, con importo massimo e revoca.",
+            "status": "Stato"
         },
         "standing": {
             "amount": "Importo",
@@ -281,7 +298,14 @@
             "statusActive": "Attivo",
             "statusEnded": "Terminato",
             "statusPaused": "In pausa",
-            "title": "Ordini permanenti"
+            "title": "Ordini permanenti",
+            "intro": "Pagamenti periodici preparati come bonifico alla scadenza",
+            "emptyText": "Affitto, leasing, assicurazione: si impostano una volta e alla scadenza il bonifico è pronto come bozza.",
+            "overdue": "scaduto",
+            "dueToday": "scade oggi",
+            "dueTomorrow": "scade domani",
+            "dueInDays": "scade tra {n} giorni",
+            "status": "Stato"
         },
         "templates": {
             "confirmDeleteGroup": "Eliminare il gruppo?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Modello causale",
             "saveAsTemplate": "Salva come modello",
             "templateName": "Etichetta (opzionale)",
-            "title": "Modelli"
+            "title": "Modelli",
+            "allLabel": "Tutti",
+            "search": "Cerca modello",
+            "emptyTitle": "Ancora nessun modello",
+            "emptyText": "Stipendi, affitti, acconti: salvate una volta beneficiario, importo e causale; poi basta un clic.",
+            "selectedSummary": "{n} selezionati · {total}",
+            "clearSelection": "Annulla selezione",
+            "runSelected": "Bonifica selezionati ({n})",
+            "runAll": "Bonifica tutti i {n}",
+            "ranThisMonth": "Già creato questo mese",
+            "lastRun": "Ultima volta il {date}",
+            "transferNow": "Bonifica",
+            "duplicate": "Duplica",
+            "newTileHint": "Salvate una volta beneficiario, importo e causale",
+            "noMatch": "Nessun modello trovato",
+            "ibanInvalid": "Questo IBAN non è valido",
+            "copySuffix": "(copia)",
+            "runTitle": "Crea bonifici dai modelli",
+            "runHint": "Importo e causale possono essere modificati per questa esecuzione; il modello resta invariato. Vengono create bozze, inviate alla banca solo dopo l'autorizzazione con TAN.",
+            "runDuplicateWarn": "Modelli tra questi già creati questo mese: {n}.",
+            "runDeselectDuplicates": "Deseleziona questi",
+            "runTotal": "Totale",
+            "runCreate": "Crea {n} bozze"
         },
         "utils": {
             "alertsTitle": "Avvisi bancari",
@@ -327,6 +373,9 @@
             "confirm": "Invia comunque",
             "mismatchHint": "La banca non ha potuto confermare in modo univoco il nome del beneficiario rispetto all'IBAN. Verifica i dati e conferma solo se sei sicuro che l'IBAN sia corretto.",
             "title": "Verifica del beneficiario — controlla il beneficiario"
+        },
+        "common": {
+            "close": "Chiudi"
         }
     },
     "KasseView": {

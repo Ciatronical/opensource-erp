@@ -1,17 +1,11 @@
 <template>
     <v-dialog v-model="show" max-width="680" scrollable @after-enter="onOpen" @after-leave="reset">
-        <v-card :loading="loading">
-            <v-card-title class="d-flex align-center py-3">
-                <v-icon start>mdi-credit-card-sync-outline</v-icon>
-                {{ t('BankingView.settlement.title') }}
-                <v-spacer />
-                <v-btn icon="mdi-close" variant="text" density="compact" @click="show = false" />
-            </v-card-title>
-            <v-divider />
+        <v-card :loading="loading" rounded="xl">
+            <BankDialogHead icon="mdi-credit-card-sync-outline" @close="show = false">{{ t('BankingView.settlement.title') }}</BankDialogHead>
 
             <!-- Umsatz-Kopf -->
-            <v-card-text class="pb-0">
-                <v-sheet color="grey-lighten-4" rounded="lg" class="pa-3 mb-4">
+            <v-card-text class="pt-4 pb-0" style="flex: 0 0 auto">
+                <v-sheet rounded="lg" class="pa-3 mb-4" style="background: rgba(var(--v-theme-primary), 0.07); border-left: 6px solid rgb(var(--v-theme-primary))">
                     <div class="d-flex align-center">
                         <span class="text-h6 font-weight-bold text-success">{{ formatCurrency(transaction?.amount) }}</span>
                         <v-spacer />
@@ -31,10 +25,9 @@
                     color="primary"
                     variant="tonal"
                     class="mb-4"
-                    prepend-icon="mdi-cloud-download-outline"
                     :loading="sumupSyncing"
                     @click="syncFromSumup"
-                >
+                ><v-icon start>mdi-cloud-download-outline</v-icon>
                     {{ t('BankingView.settlement.sumupFetch') }}
                 </v-btn>
 
@@ -52,7 +45,7 @@
                             </v-list-item-title>
                             <v-list-item-subtitle class="text-caption">
                                 {{ formatDate(u.period_from) }} – {{ formatDate(u.period_to) }}
-                                · {{ t('BankingView.settlement.uploadedLines', { open: openLineCount(u), total: (u.lines || []).length }) }}
+                                · {{ t('BankingView.settlement.uploadedLines', { open: openLineCount(u), total: linesOf(u).length }) }}
                                 · {{ formatCurrency(u.total_net) }}
                             </v-list-item-subtitle>
                             <template #append>
@@ -61,7 +54,7 @@
                                     size="small"
                                     variant="text"
                                     color="error"
-                                    :disabled="openLineCount(u) !== (u.lines || []).length"
+                                    :disabled="openLineCount(u) !== linesOf(u).length"
                                     :title="t('BankingView.settlement.deleteSettlement')"
                                     @click="removeUploaded(u)"
                                 />
@@ -70,14 +63,14 @@
                     </v-list>
                 </v-card>
 
-                <v-text-field
+                <v-text-field variant="outlined"
                     v-model="provider"
                     :label="t('BankingView.settlement.provider')"
                     density="compact"
                     class="mb-2"
                 />
 
-                <v-autocomplete
+                <v-autocomplete variant="outlined"
                     v-model="vendorId"
                     :items="vendors"
                     item-title="name"
@@ -91,7 +84,7 @@
                     @update:search="searchVendors"
                 />
 
-                <v-file-input
+                <v-file-input variant="outlined"
                     :label="t('BankingView.settlement.file')"
                     accept=".xlsx,.xls,.csv,.pdf"
                     density="compact"
@@ -280,7 +273,7 @@
                     {{ t('BankingView.settlement.noInvoiceHint') }}
                 </div>
 
-                <v-autocomplete
+                <v-autocomplete variant="outlined"
                     v-if="effectiveArIds.length === 0"
                     v-model="clearingChartId"
                     :items="clearingAccountItems"
@@ -292,7 +285,7 @@
                     class="mb-3"
                     :menu-props="{ maxHeight: 400, class: 'oserp-scroll-menu' }"
                 />
-                <v-autocomplete
+                <v-autocomplete variant="outlined"
                     v-model="feeChartId"
                     :items="feeAccountItems"
                     :label="t('BankingView.settlement.feeAccount')"
@@ -365,17 +358,15 @@
                     v-if="isSumupTransaction"
                     color="primary"
                     variant="tonal"
-                    size="small"
-                    prepend-icon="mdi-cloud-download-outline"
                     :loading="sumupSyncing"
                     @click="syncFromSumup"
-                >
+                ><v-icon start>mdi-cloud-download-outline</v-icon>
                     {{ t('BankingView.settlement.sumupFetch') }}
                 </v-btn>
             </v-card-text>
 
             <v-divider />
-            <v-card-actions>
+            <v-card-actions class="pa-4">
                 <v-spacer />
                 <v-btn variant="text" @click="show = false">{{ t('BankingView.settlement.cancel') }}</v-btn>
 
@@ -393,9 +384,8 @@
                 <v-btn
                     v-if="step === 'book' || step === 'nomatch'"
                     variant="text"
-                    prepend-icon="mdi-file-upload-outline"
                     @click="backToUpload"
-                >
+                ><v-icon start>mdi-file-upload-outline</v-icon>
                     {{ t('BankingView.settlement.otherFile') }}
                 </v-btn>
 
@@ -416,6 +406,7 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSettlements } from '../composables/useSettlements.js'
@@ -577,8 +568,15 @@ async function loadPreview() {
 }
 const uploaded = ref([])   // bereits hochgeladene Abrechnungen mit offenen Zeilen
 
+// Die Schnittstelle liefert die Zeilen je nach Abfrage als Liste oder als
+// JSON-Text — beides annehmen, sonst bricht der Dialog beim Öffnen ab.
+function linesOf(u) {
+    let l = u?.lines
+    if (typeof l === 'string') { try { l = JSON.parse(l) } catch { l = [] } }
+    return Array.isArray(l) ? l : []
+}
 function openLineCount(u) {
-    return (u.lines || []).filter(l => l.status === 'open').length
+    return linesOf(u).filter(l => l.status === 'open').length
 }
 
 async function loadUploaded() {

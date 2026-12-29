@@ -10,7 +10,8 @@
             "title": "Bank",
             "overview": "Kontooversigt",
             "reconciliation": "Bankafstemning",
-            "transfers": "Overførsler"
+            "transfers": "Overførsler",
+            "help": "Vis eller skjul den korte vejledning"
         },
         "overview": {
             "title": "Kontooversigt",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Udgifter denne måned",
             "lastTransaction": "Sidste transaktion",
             "viewTransactions": "Vis transaktioner",
-            "editFints": "Rediger FinTS"
+            "editFints": "Rediger FinTS",
+            "syncShort": "Hent"
         },
         "transactions": {
             "title": "Transaktioner",
@@ -69,7 +71,10 @@
             "payables": "Kreditorer",
             "openAmount": "Åbent beløb",
             "dueDate": "Forfaldsdato",
-            "matchManually": "Match manuelt"
+            "matchManually": "Match manuelt",
+            "selectedCount": "{n} valgt",
+            "noOpenInvoices": "Ingen åbne poster",
+            "pickHint": "Klik på en postering til venstre, og vælg derefter den passende faktura her."
         },
         "transfers": {
             "title": "Overførsler",
@@ -141,7 +146,10 @@
             "typeCustomer": "Kunde",
             "typeVendor": "Leverandør",
             "vendorShort": "L",
-            "zipcode": "Postnummer"
+            "zipcode": "Postnummer",
+            "filterAll": "Alle",
+            "filterOpen": "Mangler at blive sendt",
+            "emptyText": "Overførsler oprettes her som kladder og sendes først til banken, når du har godkendt dem med TAN."
         },
         "fints": {
             "title": "FinTS-konfiguration",
@@ -216,7 +224,9 @@
             "noOrders": "Ingen direkte debiteringer",
             "sequenceType": "Sekvenstype",
             "submit": "Send til banken",
-            "title": "Direkte debiteringer"
+            "title": "Direkte debiteringer",
+            "intro": "Opkræv beløb fra kunder via SEPA Direct Debit",
+            "emptyText": "Med en direkte debitering trækkes et beløb på en kundes konto. Det kræver kundens SEPA-mandat."
         },
         "liquidity": {
             "aiButton": "KI-prognose",
@@ -229,7 +239,11 @@
             "noForecast": "Ingen data til likviditetsplanlægning",
             "standingOrders": "Faste ordrer",
             "title": "Likviditet",
-            "transfers": "Planlagte overførsler"
+            "transfers": "Planlagte overførsler",
+            "today": "Start på prognosen",
+            "endBalance": "Saldo om 30 dage",
+            "shortfall": "Advarsel: Fra {date} forventes kontoen at gå i minus.",
+            "refresh": "Opdater"
         },
         "mandate": {
             "confirmDelete": "Slet mandatet permanent?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Tilbagekaldt",
             "title": "Direkte debiteringsmandater",
             "typeOoff": "Engangs (OOFF)",
-            "typeRcur": "Tilbagevendende (RCUR)"
+            "typeRcur": "Tilbagevendende (RCUR)",
+            "intro": "Hvem må trække penge fra denne konto",
+            "emptyText": "Her vises de debiteringsmandater, du har givet leverandører eller myndigheder – med maksimumbeløb og tilbagekaldelse.",
+            "status": "Status"
         },
         "standing": {
             "amount": "Beløb",
@@ -281,7 +298,14 @@
             "statusActive": "Aktiv",
             "statusEnded": "Afsluttet",
             "statusPaused": "Sat på pause",
-            "title": "Faste ordrer"
+            "title": "Faste ordrer",
+            "intro": "Faste betalinger, der klargøres som overførsel på forfaldsdagen",
+            "emptyText": "Husleje, leasing, forsikring: opret én gang, og på forfaldsdagen ligger overførslen klar som kladde.",
+            "overdue": "forfalden",
+            "dueToday": "forfalder i dag",
+            "dueTomorrow": "forfalder i morgen",
+            "dueInDays": "forfalder om {n} dage",
+            "status": "Status"
         },
         "templates": {
             "confirmDeleteGroup": "Slet gruppe?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Betalingsformålsskabelon",
             "saveAsTemplate": "Gem som skabelon",
             "templateName": "Label (valgfri)",
-            "title": "Skabeloner"
+            "title": "Skabeloner",
+            "allLabel": "Alle",
+            "search": "Søg skabelon",
+            "emptyTitle": "Ingen skabeloner endnu",
+            "emptyText": "Løn, husleje, acontobetalinger: gem modtager, beløb og betalingstekst én gang – derefter er ét klik nok.",
+            "selectedSummary": "{n} valgt · {total}",
+            "clearSelection": "Ryd markering",
+            "runSelected": "Overfør valgte ({n})",
+            "runAll": "Overfør alle {n}",
+            "ranThisMonth": "Allerede oprettet i denne måned",
+            "lastRun": "Senest den {date}",
+            "transferNow": "Overfør",
+            "duplicate": "Dupliker",
+            "newTileHint": "Gem modtager, beløb og betalingstekst én gang",
+            "noMatch": "Ingen skabelon fundet",
+            "ibanInvalid": "Dette IBAN er ugyldigt",
+            "copySuffix": "(kopi)",
+            "runTitle": "Opret overførsler fra skabeloner",
+            "runHint": "Beløb og betalingstekst kan tilpasses for denne kørsel – skabelonen forbliver uændret. Der oprettes kladder, som først sendes til banken efter godkendelse med TAN.",
+            "runDuplicateWarn": "{n} af disse skabeloner er allerede oprettet i denne måned.",
+            "runDeselectDuplicates": "Fravælg disse",
+            "runTotal": "I alt",
+            "runCreate": "Opret {n} kladder"
         },
         "utils": {
             "alertsTitle": "Bankadvarsler",
@@ -327,6 +373,9 @@
             "confirm": "Send alligevel",
             "mismatchHint": "Banken kunne ikke entydigt bekræfte modtagernavnet mod IBAN. Kontrollér venligst dataene og bekræft kun, hvis du er sikker på at IBAN er korrekt.",
             "title": "Verifikation af betalingsmodtager — gennemgå modtager"
+        },
+        "common": {
+            "close": "Luk"
         }
     },
     "KasseView": {

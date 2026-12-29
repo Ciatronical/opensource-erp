@@ -10,7 +10,8 @@
             "title": "Bancă",
             "overview": "Prezentare conturi",
             "reconciliation": "Reconciliere bancară",
-            "transfers": "Transferuri"
+            "transfers": "Transferuri",
+            "help": "Afișează sau ascunde ghidul rapid"
         },
         "overview": {
             "title": "Prezentare conturi",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Cheltuieli luna aceasta",
             "lastTransaction": "Ultima tranzacție",
             "viewTransactions": "Vizualizare tranzacții",
-            "editFints": "Editare FinTS"
+            "editFints": "Editare FinTS",
+            "syncShort": "Preluare"
         },
         "transactions": {
             "title": "Tranzacții",
@@ -69,7 +71,10 @@
             "payables": "Datorii",
             "openAmount": "Sumă deschisă",
             "dueDate": "Data scadenței",
-            "matchManually": "Asociere manuală"
+            "matchManually": "Asociere manuală",
+            "selectedCount": "{n} selectate",
+            "noOpenInvoices": "Nu există poziții deschise",
+            "pickHint": "Faceți clic pe o tranzacție în stânga, apoi alegeți aici factura potrivită."
         },
         "transfers": {
             "title": "Transferuri",
@@ -141,7 +146,10 @@
             "typeCustomer": "Client",
             "typeVendor": "Furnizor",
             "vendorShort": "F",
-            "zipcode": "Cod poștal"
+            "zipcode": "Cod poștal",
+            "filterAll": "Toate",
+            "filterOpen": "De trimis",
+            "emptyText": "Transferurile apar aici ca ciorne și ajung la bancă abia după autorizarea cu TAN."
         },
         "fints": {
             "title": "Configurare FinTS",
@@ -216,7 +224,9 @@
             "noOrders": "Fără debitări directe",
             "sequenceType": "Tip secvență",
             "submit": "Trimite la bancă",
-            "title": "Debitări directe"
+            "title": "Debitări directe",
+            "intro": "Încasarea sumelor de la clienți prin debitare directă SEPA",
+            "emptyText": "Prin debitare directă se retrage o sumă din contul unui client. Este necesar mandatul SEPA al clientului."
         },
         "liquidity": {
             "aiButton": "Prognoză AI",
@@ -229,7 +239,11 @@
             "noForecast": "Fără date pentru planificarea lichidității",
             "standingOrders": "Ordine permanente",
             "title": "Lichiditate",
-            "transfers": "Transferuri planificate"
+            "transfers": "Transferuri planificate",
+            "today": "Începutul prognozei",
+            "endBalance": "Sold peste 30 de zile",
+            "shortfall": "Atenție: din {date} contul va intra probabil pe minus.",
+            "refresh": "Actualizează"
         },
         "mandate": {
             "confirmDelete": "Șterge mandatul permanent?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Revocat",
             "title": "Mandate de debitare directă",
             "typeOoff": "Unic (OOFF)",
-            "typeRcur": "Recurent (RCUR)"
+            "typeRcur": "Recurent (RCUR)",
+            "intro": "Cine poate debita acest cont",
+            "emptyText": "Aici sunt mandatele de debitare directă pe care le-ați acordat furnizorilor sau autorităților, cu sumă maximă și revocare.",
+            "status": "Stare"
         },
         "standing": {
             "amount": "Sumă",
@@ -281,7 +298,14 @@
             "statusActive": "Activ",
             "statusEnded": "Încheiat",
             "statusPaused": "Pausat",
-            "title": "Ordine permanente"
+            "title": "Ordine permanente",
+            "intro": "Plăți recurente pregătite ca transfer la data scadenței",
+            "emptyText": "Chirie, leasing, asigurare: le configurați o dată, iar la scadență transferul este pregătit ca ciornă.",
+            "overdue": "restant",
+            "dueToday": "scadent azi",
+            "dueTomorrow": "scadent mâine",
+            "dueInDays": "scadent în {n} zile",
+            "status": "Stare"
         },
         "templates": {
             "confirmDeleteGroup": "Ștergeți grupul?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Șablon scop",
             "saveAsTemplate": "Salvare ca șablon",
             "templateName": "Etichetă (opțional)",
-            "title": "Șabloane"
+            "title": "Șabloane",
+            "allLabel": "Toate",
+            "search": "Caută șablon",
+            "emptyTitle": "Încă nu există șabloane",
+            "emptyText": "Salarii, chirii, avansuri: salvați o dată beneficiarul, suma și detaliile plății – apoi ajunge un singur clic.",
+            "selectedSummary": "{n} selectate · {total}",
+            "clearSelection": "Anulează selecția",
+            "runSelected": "Transferă selecția ({n})",
+            "runAll": "Transferă toate ({n})",
+            "ranThisMonth": "Deja creat luna aceasta",
+            "lastRun": "Ultima dată la {date}",
+            "transferNow": "Transferă",
+            "duplicate": "Duplică",
+            "newTileHint": "Salvați o dată beneficiarul, suma și detaliile plății",
+            "noMatch": "Niciun șablon găsit",
+            "ibanInvalid": "Acest IBAN nu este valid",
+            "copySuffix": "(copie)",
+            "runTitle": "Creare transferuri din șabloane",
+            "runHint": "Suma și detaliile plății pot fi ajustate pentru această rulare – șablonul rămâne neschimbat. Se creează ciorne, care ajung la bancă abia după autorizarea cu TAN.",
+            "runDuplicateWarn": "Șabloane din această listă create deja luna aceasta: {n}.",
+            "runDeselectDuplicates": "Deselectează-le",
+            "runTotal": "Total",
+            "runCreate": "Creează ciorne ({n})"
         },
         "utils": {
             "alertsTitle": "Alerte bancare",
@@ -327,6 +373,9 @@
             "confirm": "Trimiteți oricum",
             "mismatchHint": "Banca nu a putut confirma fără ambiguitate numele beneficiarului față de IBAN. Verificați datele și confirmați numai dacă sunteți sigur că IBAN-ul este corect.",
             "title": "Verificarea beneficiarului — revizuiți beneficiarul"
+        },
+        "common": {
+            "close": "Închide"
         }
     },
     "KasseView": {

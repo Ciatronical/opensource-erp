@@ -10,7 +10,8 @@
             "title": "Bankininkystė",
             "overview": "Sąskaitų apžvalga",
             "reconciliation": "Banko suderinimas",
-            "transfers": "Pervedimai"
+            "transfers": "Pervedimai",
+            "help": "Rodyti arba slėpti trumpą instrukciją"
         },
         "overview": {
             "title": "Sąskaitų apžvalga",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Išlaidos šį mėnesį",
             "lastTransaction": "Paskutinė operacija",
             "viewTransactions": "Peržiūrėti operacijas",
-            "editFints": "Redaguoti FinTS"
+            "editFints": "Redaguoti FinTS",
+            "syncShort": "Gauti"
         },
         "transactions": {
             "title": "Operacijos",
@@ -69,7 +71,10 @@
             "payables": "Mokėtinos sumos",
             "openAmount": "Atvira suma",
             "dueDate": "Mokėjimo terminas",
-            "matchManually": "Susieti rankiniu būdu"
+            "matchManually": "Susieti rankiniu būdu",
+            "selectedCount": "Pasirinkta: {n}",
+            "noOpenInvoices": "Neapmokėtų įrašų nėra",
+            "pickHint": "Kairėje spustelėkite operaciją, tada čia pasirinkite atitinkamą sąskaitą faktūrą."
         },
         "transfers": {
             "title": "Pervedimai",
@@ -141,7 +146,10 @@
             "typeCustomer": "Klientas",
             "typeVendor": "Tiekėjas",
             "vendorShort": "T",
-            "zipcode": "Pašto kodas"
+            "zipcode": "Pašto kodas",
+            "filterAll": "Visi",
+            "filterOpen": "Neišsiųsti",
+            "emptyText": "Čia mokėjimo pavedimai sukuriami kaip juodraščiai ir į banką išsiunčiami tik patvirtinus TAN."
         },
         "fints": {
             "title": "FinTS konfigūracija",
@@ -216,7 +224,9 @@
             "noOrders": "Tiesioginių debetų nėra",
             "sequenceType": "Sekos tipas",
             "submit": "Siųsti į banką",
-            "title": "Tiesioginiai debetai"
+            "title": "Tiesioginiai debetai",
+            "intro": "Surinkti sumas iš klientų SEPA tiesioginiu debetu",
+            "emptyText": "Tiesioginiu debetu suma nurašoma nuo kliento sąskaitos. Tam reikalingas kliento SEPA įgaliojimas."
         },
         "liquidity": {
             "aiButton": "DI prognozė",
@@ -229,7 +239,11 @@
             "noForecast": "Nėra duomenų likvidumo planavimui",
             "standingOrders": "Nuolatiniai pavedimai",
             "title": "Likvidumas",
-            "transfers": "Planuojami pervedimai"
+            "transfers": "Planuojami pervedimai",
+            "today": "Prognozės pradžia",
+            "endBalance": "Likutis po 30 dienų",
+            "shortfall": "Dėmesio: nuo {date} sąskaitoje tikriausiai susidarys minusinis likutis.",
+            "refresh": "Atnaujinti"
         },
         "mandate": {
             "confirmDelete": "Ištrinti mandatą visam laikui?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Atšauktas",
             "title": "Tiesioginio debeto mandatai",
             "typeOoff": "Vienkartinis (OOFF)",
-            "typeRcur": "Periodinis (RCUR)"
+            "typeRcur": "Periodinis (RCUR)",
+            "intro": "Kas gali nurašyti lėšas nuo šios sąskaitos",
+            "emptyText": "Čia rodomi tiesioginio debeto įgaliojimai, kuriuos suteikėte tiekėjams ar institucijoms, su didžiausia suma ir atšaukimu.",
+            "status": "Būsena"
         },
         "standing": {
             "amount": "Suma",
@@ -281,7 +298,14 @@
             "statusActive": "Aktyvus",
             "statusEnded": "Baigtas",
             "statusPaused": "Pristabdytas",
-            "title": "Nuolatiniai pavedimai"
+            "title": "Nuolatiniai pavedimai",
+            "intro": "Reguliarūs mokėjimai, kurie termino dieną paruošiami kaip pavedimai",
+            "emptyText": "Nuoma, lizingas, draudimas: sukurkite vieną kartą, o termino dieną pavedimas bus paruoštas kaip juodraštis.",
+            "overdue": "vėluoja",
+            "dueToday": "terminas šiandien",
+            "dueTomorrow": "terminas rytoj",
+            "dueInDays": "terminas po {n} d.",
+            "status": "Būsena"
         },
         "templates": {
             "confirmDeleteGroup": "Ištrinti grupę?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Paskirties šablonas",
             "saveAsTemplate": "Išsaugoti kaip šabloną",
             "templateName": "Žyma (neprivaloma)",
-            "title": "Šablonai"
+            "title": "Šablonai",
+            "allLabel": "Visi",
+            "search": "Ieškoti šablono",
+            "emptyTitle": "Šablonų dar nėra",
+            "emptyText": "Atlyginimai, nuoma, avansai: vieną kartą išsaugokite gavėją, sumą ir mokėjimo paskirtį, o vėliau pakaks vieno spustelėjimo.",
+            "selectedSummary": "Pasirinkta: {n} · {total}",
+            "clearSelection": "Atšaukti pasirinkimą",
+            "runSelected": "Pervesti pasirinktus ({n})",
+            "runAll": "Pervesti visus ({n})",
+            "ranThisMonth": "Šį mėnesį jau sukurta",
+            "lastRun": "Paskutinį kartą {date}",
+            "transferNow": "Pervesti",
+            "duplicate": "Dubliuoti",
+            "newTileHint": "Vieną kartą išsaugokite gavėją, sumą ir mokėjimo paskirtį",
+            "noMatch": "Šablonų nerasta",
+            "ibanInvalid": "Šis IBAN neteisingas",
+            "copySuffix": "(kopija)",
+            "runTitle": "Sukurti pavedimus iš šablonų",
+            "runHint": "Sumą ir mokėjimo paskirtį šiam vykdymui galima pakeisti – šablonas lieka nepakitęs. Sukuriami juodraščiai; į banką jie išsiunčiami tik patvirtinus TAN.",
+            "runDuplicateWarn": "Iš šių šablonų šį mėnesį jau sukurta: {n}.",
+            "runDeselectDuplicates": "Atžymėti juos",
+            "runTotal": "Iš viso",
+            "runCreate": "Sukurti juodraščius ({n})"
         },
         "utils": {
             "alertsTitle": "Bankinio perspėjimai",
@@ -327,6 +373,9 @@
             "confirm": "Vis tiek siųsti",
             "mismatchHint": "Bankas negalėjo vienareikšmiškai patvirtinti gavėjo pavadinimo pagal IBAN. Patikrinkite duomenis ir patvirtinkite tik tuo atveju, jei esate tikri, kad IBAN yra teisingas.",
             "title": "Gavėjo patikrinimas — peržiūrėkite gavėją"
+        },
+        "common": {
+            "close": "Uždaryti"
         }
     },
     "KasseView": {

@@ -10,7 +10,8 @@
             "title": "银行业务",
             "overview": "账户概览",
             "reconciliation": "银行对账",
-            "transfers": "转账"
+            "transfers": "转账",
+            "help": "显示或隐藏快速指南"
         },
         "overview": {
             "title": "账户概览",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "本月支出",
             "lastTransaction": "最近交易",
             "viewTransactions": "查看交易记录",
-            "editFints": "编辑FinTS"
+            "editFints": "编辑FinTS",
+            "syncShort": "获取"
         },
         "transactions": {
             "title": "交易记录",
@@ -69,7 +71,10 @@
             "payables": "应付账款",
             "openAmount": "未结金额",
             "dueDate": "到期日",
-            "matchManually": "手动匹配"
+            "matchManually": "手动匹配",
+            "selectedCount": "已选择 {n} 项",
+            "noOpenInvoices": "没有未结项目",
+            "pickHint": "点击左侧的一笔交易，然后在此选择对应的发票。"
         },
         "transfers": {
             "title": "转账",
@@ -141,7 +146,10 @@
             "typeCustomer": "客户",
             "typeVendor": "供应商",
             "vendorShort": "供",
-            "zipcode": "邮政编码"
+            "zipcode": "邮政编码",
+            "filterAll": "全部",
+            "filterOpen": "待发送",
+            "emptyText": "转账在此先生成草稿，经 TAN 授权后才会发送至银行。"
         },
         "fints": {
             "title": "FinTS 配置",
@@ -216,7 +224,9 @@
             "noOrders": "无直接扣款",
             "sequenceType": "序列类型",
             "submit": "发送至银行",
-            "title": "直接扣款"
+            "title": "直接扣款",
+            "intro": "通过 SEPA 直接借记向客户收款",
+            "emptyText": "直接借记会从客户账户中扣收款项，需要客户的 SEPA 授权书。"
         },
         "liquidity": {
             "aiButton": "AI预测",
@@ -229,7 +239,11 @@
             "noForecast": "无流动性规划数据",
             "standingOrders": "常设指令",
             "title": "流动性",
-            "transfers": "计划转账"
+            "transfers": "计划转账",
+            "today": "预测起点",
+            "endBalance": "30 天后的余额",
+            "shortfall": "注意：预计自 {date} 起账户将出现负余额。",
+            "refresh": "刷新"
         },
         "mandate": {
             "confirmDelete": "永久删除委托书？",
@@ -252,7 +266,10 @@
             "statusRevoked": "已撤销",
             "title": "直接扣款授权书",
             "typeOoff": "一次性（OOFF）",
-            "typeRcur": "定期（RCUR）"
+            "typeRcur": "定期（RCUR）",
+            "intro": "谁可以从此账户扣款",
+            "emptyText": "此处列出您授予供应商或政府机构的直接借记授权，包含最高金额和撤销功能。",
+            "status": "状态"
         },
         "standing": {
             "amount": "金额",
@@ -281,7 +298,14 @@
             "statusActive": "活跃",
             "statusEnded": "已结束",
             "statusPaused": "已暂停",
-            "title": "常设指令"
+            "title": "常设指令",
+            "intro": "定期付款，在到期日生成转账",
+            "emptyText": "房租、租赁、保险：只需设置一次，到期日转账草稿即已备好。",
+            "overdue": "已逾期",
+            "dueToday": "今天到期",
+            "dueTomorrow": "明天到期",
+            "dueInDays": "{n} 天后到期",
+            "status": "状态"
         },
         "templates": {
             "confirmDeleteGroup": "删除组？",
@@ -307,7 +331,29 @@
             "purposeTemplate": "用途模板",
             "saveAsTemplate": "另存为模板",
             "templateName": "标签（可选）",
-            "title": "模板"
+            "title": "模板",
+            "allLabel": "全部",
+            "search": "搜索模板",
+            "emptyTitle": "暂无模板",
+            "emptyText": "工资、房租、分期款：收款人、金额和用途只需保存一次，之后一键即可。",
+            "selectedSummary": "已选择 {n} 项 · {total}",
+            "clearSelection": "取消选择",
+            "runSelected": "转账所选项（{n}）",
+            "runAll": "全部转账（{n}）",
+            "ranThisMonth": "本月已创建",
+            "lastRun": "上次：{date}",
+            "transferNow": "转账",
+            "duplicate": "复制",
+            "newTileHint": "收款人、金额和用途只需保存一次",
+            "noMatch": "未找到模板",
+            "ibanInvalid": "该 IBAN 无效",
+            "copySuffix": "（副本）",
+            "runTitle": "根据模板创建转账",
+            "runHint": "可为本次操作调整金额和用途，模板保持不变。系统将生成草稿，经 TAN 授权后才会发送至银行。",
+            "runDuplicateWarn": "其中 {n} 个模板本月已创建过。",
+            "runDeselectDuplicates": "取消选择这些",
+            "runTotal": "合计",
+            "runCreate": "创建 {n} 份草稿"
         },
         "utils": {
             "alertsTitle": "银行提示",
@@ -327,6 +373,9 @@
             "confirm": "仍然发送",
             "mismatchHint": "银行无法明确地通过IBAN确认收款人名称。请检查数据，只有在确认IBAN正确的情况下才确认。",
             "title": "收款人验证 — 审核收款人"
+        },
+        "common": {
+            "close": "关闭"
         }
     },
     "KasseView": {

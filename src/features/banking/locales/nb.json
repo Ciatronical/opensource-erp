@@ -10,7 +10,8 @@
             "title": "Bank",
             "overview": "Kontooversikt",
             "reconciliation": "Bankavstemming",
-            "transfers": "Overføringer"
+            "transfers": "Overføringer",
+            "help": "Vis eller skjul hurtigveiledningen"
         },
         "overview": {
             "title": "Kontooversikt",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Utgifter denne måneden",
             "lastTransaction": "Siste transaksjon",
             "viewTransactions": "Vis transaksjoner",
-            "editFints": "Rediger FinTS"
+            "editFints": "Rediger FinTS",
+            "syncShort": "Hent"
         },
         "transactions": {
             "title": "Transaksjoner",
@@ -69,7 +71,10 @@
             "payables": "Leverandørgjeld",
             "openAmount": "Åpent beløp",
             "dueDate": "Forfallsdato",
-            "matchManually": "Tilordne manuelt"
+            "matchManually": "Tilordne manuelt",
+            "selectedCount": "{n} valgt",
+            "noOpenInvoices": "Ingen åpne poster",
+            "pickHint": "Klikk på en transaksjon til venstre, og velg deretter riktig faktura her."
         },
         "transfers": {
             "title": "Overføringer",
@@ -141,7 +146,10 @@
             "typeCustomer": "Kunde",
             "typeVendor": "Leverandør",
             "vendorShort": "L",
-            "zipcode": "Postnummer"
+            "zipcode": "Postnummer",
+            "filterAll": "Alle",
+            "filterOpen": "Ikke sendt ennå",
+            "emptyText": "Overføringer opprettes her som utkast og sendes først til banken etter godkjenning med TAN."
         },
         "fints": {
             "title": "FinTS-konfigurasjon",
@@ -216,7 +224,9 @@
             "noOrders": "Ingen direkte debiteringer",
             "sequenceType": "Sekvenstype",
             "submit": "Send til banken",
-            "title": "Direkte debiteringer"
+            "title": "Direkte debiteringer",
+            "intro": "Trekk beløp fra kunder med SEPA direkte debitering",
+            "emptyText": "Med en direkte debitering trekkes et beløp fra kundens konto. Dette krever kundens SEPA-mandat."
         },
         "liquidity": {
             "aiButton": "KI-prognose",
@@ -229,7 +239,11 @@
             "noForecast": "Ingen data for likviditetsplanlegging",
             "standingOrders": "Faste overføringer",
             "title": "Likviditet",
-            "transfers": "Planlagte overføringer"
+            "transfers": "Planlagte overføringer",
+            "today": "Start på prognosen",
+            "endBalance": "Saldo om 30 dager",
+            "shortfall": "Advarsel: Fra {date} vil kontoen trolig gå i minus.",
+            "refresh": "Oppdater"
         },
         "mandate": {
             "confirmDelete": "Slett mandatet permanent?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Tilbakekalt",
             "title": "Direkte debiteringsmandater",
             "typeOoff": "Engangs (OOFF)",
-            "typeRcur": "Gjentakende (RCUR)"
+            "typeRcur": "Gjentakende (RCUR)",
+            "intro": "Hvem kan belaste denne kontoen",
+            "emptyText": "Her vises belastningsfullmaktene du har gitt leverandører eller myndigheter – med maksbeløp og tilbakekalling.",
+            "status": "Status"
         },
         "standing": {
             "amount": "Beløp",
@@ -281,7 +298,14 @@
             "statusActive": "Aktiv",
             "statusEnded": "Avsluttet",
             "statusPaused": "Satt på pause",
-            "title": "Faste overføringer"
+            "title": "Faste overføringer",
+            "intro": "Faste betalinger som klargjøres som overføring på forfallsdagen",
+            "emptyText": "Husleie, leasing, forsikring: opprett én gang, så ligger overføringen klar som utkast på forfallsdagen.",
+            "overdue": "forfalt",
+            "dueToday": "forfaller i dag",
+            "dueTomorrow": "forfaller i morgen",
+            "dueInDays": "forfaller om {n} dager",
+            "status": "Status"
         },
         "templates": {
             "confirmDeleteGroup": "Slett gruppe?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Betalingsformålsmal",
             "saveAsTemplate": "Lagre som mal",
             "templateName": "Etikett (valgfri)",
-            "title": "Maler"
+            "title": "Maler",
+            "allLabel": "Alle",
+            "search": "Søk etter mal",
+            "emptyTitle": "Ingen maler ennå",
+            "emptyText": "Lønn, husleie, à konto-beløp: lagre mottaker, beløp og melding én gang – deretter holder det med ett klikk.",
+            "selectedSummary": "{n} valgt · {total}",
+            "clearSelection": "Fjern valget",
+            "runSelected": "Overfør valgte ({n})",
+            "runAll": "Overfør alle {n}",
+            "ranThisMonth": "Allerede opprettet denne måneden",
+            "lastRun": "Sist {date}",
+            "transferNow": "Overfør",
+            "duplicate": "Dupliser",
+            "newTileHint": "Lagre mottaker, beløp og melding én gang",
+            "noMatch": "Fant ingen mal",
+            "ibanInvalid": "Dette IBAN-nummeret er ugyldig",
+            "copySuffix": "(kopi)",
+            "runTitle": "Opprett overføringer fra maler",
+            "runHint": "Beløp og melding kan tilpasses for denne kjøringen – malen forblir uendret. Det opprettes utkast, som først sendes til banken etter godkjenning med TAN.",
+            "runDuplicateWarn": "{n} av disse malene er allerede opprettet denne måneden.",
+            "runDeselectDuplicates": "Fjern valget av disse",
+            "runTotal": "Sum",
+            "runCreate": "Opprett {n} utkast"
         },
         "utils": {
             "alertsTitle": "Bankvarsler",
@@ -327,6 +373,9 @@
             "confirm": "Send likevel",
             "mismatchHint": "Banken kunne ikke entydig bekrefte mottakernavnet mot IBAN. Kontroller dataene og bekreft bare hvis du er sikker på at IBAN er korrekt.",
             "title": "Verifisering av mottaker — gjennomgå mottaker"
+        },
+        "common": {
+            "close": "Lukk"
         }
     },
     "KasseView": {

@@ -1,17 +1,8 @@
 <template>
     <v-dialog v-model="show" max-width="800" scrollable @after-leave="reset">
-        <v-card v-if="transaction" rounded="lg">
-            <v-card-title class="d-flex align-center py-3">
-                <v-icon start>mdi-swap-horizontal</v-icon>
-                {{ edit ? t('BankingView.chartBooking.editTitle') : t('BankingView.chartBooking.title') }}
-                <v-spacer />
-                <v-btn icon="mdi-close" variant="text" density="compact" @click="show = false" />
-            </v-card-title>
-            <v-card-subtitle class="pb-2">
-                <span :class="isOutgoing ? 'text-error' : 'text-success'" class="font-weight-semibold">{{ formatCurrency(transaction.amount) }}</span>
-                · {{ transaction.remote_name || '—' }} · {{ formatDateShort(transaction.transdate) }}
-                <div v-if="transaction.purpose" class="text-caption text-medium-emphasis text-truncate">{{ transaction.purpose }}</div>
-            </v-card-subtitle>
+        <v-card v-if="transaction" rounded="xl">
+            <BankDialogHead icon="mdi-swap-horizontal" @close="show = false">{{ edit ? t('BankingView.chartBooking.editTitle') : t('BankingView.chartBooking.title') }}</BankDialogHead>
+            <BankTxSummary :transaction="transaction" />
 
             <v-card-text>
                 <v-progress-linear v-if="loading" indeterminate class="mb-4" />
@@ -36,11 +27,10 @@
                             </div>
                             <div class="text-caption text-medium-emphasis">{{ existingLeg.counter_accounts }}</div>
                             <div class="d-flex ga-2 mt-3 flex-wrap">
-                                <v-btn color="success" variant="elevated" size="small" :loading="saving"
-                                       prepend-icon="mdi-check" @click="link">
+                                <v-btn color="success" variant="flat" :loading="saving" @click="link"><v-icon start>mdi-check</v-icon>
                                     {{ t('BankingView.chartBooking.linkAction') }}
                                 </v-btn>
-                                <v-btn variant="text" size="small" @click="bookNewInstead = true">
+                                <v-btn variant="text" @click="bookNewInstead = true">
                                     {{ t('BankingView.chartBooking.bookNewInstead') }}
                                 </v-btn>
                             </div>
@@ -104,11 +94,11 @@
             </v-card-text>
 
             <v-divider />
-            <v-card-actions class="pa-3">
+            <v-card-actions class="pa-4">
                 <v-spacer />
                 <v-btn variant="text" @click="show = false">{{ t('BankingView.chartBooking.cancel') }}</v-btn>
-                <v-btn v-if="!existingLeg || bookNewInstead || edit" color="primary" variant="elevated"
-                       :loading="saving" :disabled="!canBook" prepend-icon="mdi-check" @click="book">
+                <v-btn v-if="!existingLeg || bookNewInstead || edit" color="primary" variant="flat"
+                       :loading="saving" :disabled="!canBook" @click="book"><v-icon start>mdi-check</v-icon>
                     {{ edit ? t('BankingView.chartBooking.save') : t('BankingView.chartBooking.book') }}
                 </v-btn>
             </v-card-actions>
@@ -117,6 +107,8 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
+import BankTxSummary from './bank-tx-summary.component.vue'
 /**
  * Bankumsatz ohne Beleg auf ein Konto buchen (Dialogbuchung, kivitendo gl).
  *

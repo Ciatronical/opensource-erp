@@ -10,7 +10,8 @@
             "title": "Bankacılık",
             "overview": "Hesap Özeti",
             "reconciliation": "Banka Mutabakatı",
-            "transfers": "Havale/EFT"
+            "transfers": "Havale/EFT",
+            "help": "Kısa kılavuzu göster veya gizle"
         },
         "overview": {
             "title": "Hesap Özeti",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Bu ayki gider",
             "lastTransaction": "Son işlem",
             "viewTransactions": "İşlemleri görüntüle",
-            "editFints": "FinTS'i düzenle"
+            "editFints": "FinTS'i düzenle",
+            "syncShort": "Getir"
         },
         "transactions": {
             "title": "İşlemler",
@@ -69,7 +71,10 @@
             "payables": "Borçlar",
             "openAmount": "Açık tutar",
             "dueDate": "Vade tarihi",
-            "matchManually": "Manuel eşleştir"
+            "matchManually": "Manuel eşleştir",
+            "selectedCount": "{n} seçili",
+            "noOpenInvoices": "Açık kalem yok",
+            "pickHint": "Soldan bir hareket seçin, ardından buradan uygun faturayı belirleyin."
         },
         "transfers": {
             "title": "Havale/EFT",
@@ -141,7 +146,10 @@
             "typeCustomer": "Müşteri",
             "typeVendor": "Tedarikçi",
             "vendorShort": "T",
-            "zipcode": "Posta kodu"
+            "zipcode": "Posta kodu",
+            "filterAll": "Tümü",
+            "filterOpen": "Gönderilecek",
+            "emptyText": "Havaleler burada taslak olarak oluşur ve ancak TAN ile onaylandıktan sonra bankaya iletilir."
         },
         "fints": {
             "title": "FinTS Yapılandırması",
@@ -216,7 +224,9 @@
             "noOrders": "Otomatik ödeme yok",
             "sequenceType": "Sıra tipi",
             "submit": "Bankaya gönder",
-            "title": "Otomatik ödemeler"
+            "title": "Otomatik ödemeler",
+            "intro": "SEPA otomatik tahsilat ile müşterilerden tutar tahsil edin",
+            "emptyText": "Otomatik tahsilatla bir tutar müşterinin hesabından çekilir. Bunun için müşterinin SEPA talimatı gerekir."
         },
         "liquidity": {
             "aiButton": "YZ tahmini",
@@ -229,7 +239,11 @@
             "noForecast": "Likidite planlaması için veri yok",
             "standingOrders": "Düzenli ödemeler",
             "title": "Likidite",
-            "transfers": "Planlanan transferler"
+            "transfers": "Planlanan transferler",
+            "today": "Tahmin başlangıcı",
+            "endBalance": "30 gün sonraki bakiye",
+            "shortfall": "Dikkat: {date} tarihinden itibaren hesabın eksiye düşmesi bekleniyor.",
+            "refresh": "Yenile"
         },
         "mandate": {
             "confirmDelete": "Yetki belgesi kalıcı olarak silinsin mi?",
@@ -252,7 +266,10 @@
             "statusRevoked": "İptal edildi",
             "title": "Otomatik ödeme yetki belgeleri",
             "typeOoff": "Tek seferlik (OOFF)",
-            "typeRcur": "Yinelenen (RCUR)"
+            "typeRcur": "Yinelenen (RCUR)",
+            "intro": "Bu hesaptan kim para çekebilir",
+            "emptyText": "Tedarikçilere veya resmî kurumlara verdiğiniz otomatik ödeme talimatları, azami tutar ve iptal seçeneğiyle burada yer alır.",
+            "status": "Durum"
         },
         "standing": {
             "amount": "Tutar",
@@ -281,7 +298,14 @@
             "statusActive": "Aktif",
             "statusEnded": "Sona erdi",
             "statusPaused": "Duraklatıldı",
-            "title": "Düzenli ödemeler"
+            "title": "Düzenli ödemeler",
+            "intro": "Vade gününde havale olarak hazırlanan düzenli ödemeler",
+            "emptyText": "Kira, leasing, sigorta: bir kez tanımlayın, vade gününde havale taslak olarak hazır olsun.",
+            "overdue": "gecikmiş",
+            "dueToday": "vadesi bugün",
+            "dueTomorrow": "vadesi yarın",
+            "dueInDays": "vadesine {n} gün",
+            "status": "Durum"
         },
         "templates": {
             "confirmDeleteGroup": "Grup silinsin mi?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Amaç şablonu",
             "saveAsTemplate": "Şablon olarak kaydet",
             "templateName": "Etiket (isteğe bağlı)",
-            "title": "Şablonlar"
+            "title": "Şablonlar",
+            "allLabel": "Tümü",
+            "search": "Şablon ara",
+            "emptyTitle": "Henüz şablon yok",
+            "emptyText": "Maaşlar, kiralar, taksitler: alıcıyı, tutarı ve açıklamayı bir kez kaydedin – sonrasında tek tıklama yeter.",
+            "selectedSummary": "{n} seçili · {total}",
+            "clearSelection": "Seçimi kaldır",
+            "runSelected": "Seçilenleri gönder ({n})",
+            "runAll": "Tümünü gönder ({n})",
+            "ranThisMonth": "Bu ay zaten oluşturuldu",
+            "lastRun": "Son işlem: {date}",
+            "transferNow": "Havale yap",
+            "duplicate": "Çoğalt",
+            "newTileHint": "Alıcıyı, tutarı ve açıklamayı bir kez kaydedin",
+            "noMatch": "Şablon bulunamadı",
+            "ibanInvalid": "Bu IBAN geçersiz",
+            "copySuffix": "(kopya)",
+            "runTitle": "Şablonlardan havale oluştur",
+            "runHint": "Tutar ve açıklama bu işlem için değiştirilebilir – şablon aynı kalır. Taslaklar oluşturulur; bankaya ancak TAN ile onaylandıktan sonra iletilir.",
+            "runDuplicateWarn": "Bu şablonlardan {n} tanesi bu ay zaten oluşturuldu.",
+            "runDeselectDuplicates": "Bunların seçimini kaldır",
+            "runTotal": "Toplam",
+            "runCreate": "{n} taslak oluştur"
         },
         "utils": {
             "alertsTitle": "Bankacılık uyarıları",
@@ -327,6 +373,9 @@
             "confirm": "Yine de gönder",
             "mismatchHint": "Banka, alıcı adını IBAN ile kesin olarak doğrulayamadı. Lütfen verileri kontrol edin ve yalnızca IBAN'ın doğru olduğundan eminseniz onaylayın.",
             "title": "Alıcı doğrulama — alıcıyı inceleyin"
+        },
+        "common": {
+            "close": "Kapat"
         }
     },
     "KasseView": {

@@ -10,7 +10,8 @@
             "title": "Bank",
             "overview": "Kontoöversikt",
             "reconciliation": "Bankavstämning",
-            "transfers": "Överföringar"
+            "transfers": "Överföringar",
+            "help": "Visa eller dölj snabbguiden"
         },
         "overview": {
             "title": "Kontoöversikt",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Utgifter denna månad",
             "lastTransaction": "Senaste transaktion",
             "viewTransactions": "Visa transaktioner",
-            "editFints": "Redigera FinTS"
+            "editFints": "Redigera FinTS",
+            "syncShort": "Hämta"
         },
         "transactions": {
             "title": "Transaktioner",
@@ -69,7 +71,10 @@
             "payables": "Skulder",
             "openAmount": "Öppet belopp",
             "dueDate": "Förfallodag",
-            "matchManually": "Matcha manuellt"
+            "matchManually": "Matcha manuellt",
+            "selectedCount": "{n} valda",
+            "noOpenInvoices": "Inga öppna poster",
+            "pickHint": "Klicka på en transaktion till vänster och välj sedan rätt faktura här."
         },
         "transfers": {
             "title": "Överföringar",
@@ -141,7 +146,10 @@
             "typeCustomer": "Kund",
             "typeVendor": "Leverantör",
             "vendorShort": "L",
-            "zipcode": "Postnummer"
+            "zipcode": "Postnummer",
+            "filterAll": "Alla",
+            "filterOpen": "Att skicka",
+            "emptyText": "Överföringar skapas här som utkast och går till banken först efter godkännande med TAN."
         },
         "fints": {
             "title": "FinTS-konfiguration",
@@ -216,7 +224,9 @@
             "noOrders": "Inga autogiro",
             "sequenceType": "Sekvenstyp",
             "submit": "Skicka till banken",
-            "title": "Autogiro"
+            "title": "Autogiro",
+            "intro": "Dra in belopp från kunder med SEPA-autogiro",
+            "emptyText": "Med autogiro dras ett belopp från kundens konto. Det kräver kundens SEPA-medgivande."
         },
         "liquidity": {
             "aiButton": "KI-prognos",
@@ -229,7 +239,11 @@
             "noForecast": "Inga data för likviditetsplanering",
             "standingOrders": "Stående betalningar",
             "title": "Likviditet",
-            "transfers": "Planerade överföringar"
+            "transfers": "Planerade överföringar",
+            "today": "Prognosens start",
+            "endBalance": "Saldo om 30 dagar",
+            "shortfall": "Varning: Från {date} väntas kontot gå back.",
+            "refresh": "Uppdatera"
         },
         "mandate": {
             "confirmDelete": "Ta bort mandatet permanent?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Återkallat",
             "title": "Autogiromandater",
             "typeOoff": "Engångs (OOFF)",
-            "typeRcur": "Återkommande (RCUR)"
+            "typeRcur": "Återkommande (RCUR)",
+            "intro": "Vem får dra pengar från det här kontot",
+            "emptyText": "Här visas de autogiromedgivanden som ni har lämnat till leverantörer eller myndigheter – med maxbelopp och återkallelse.",
+            "status": "Status"
         },
         "standing": {
             "amount": "Belopp",
@@ -281,7 +298,14 @@
             "statusActive": "Aktiv",
             "statusEnded": "Avslutad",
             "statusPaused": "Pausad",
-            "title": "Stående betalningar"
+            "title": "Stående betalningar",
+            "intro": "Återkommande betalningar som förbereds som överföring på förfallodagen",
+            "emptyText": "Hyra, leasing, försäkring: lägg upp en gång, så ligger överföringen klar som utkast på förfallodagen.",
+            "overdue": "förfallen",
+            "dueToday": "förfaller i dag",
+            "dueTomorrow": "förfaller i morgon",
+            "dueInDays": "förfaller om {n} dagar",
+            "status": "Status"
         },
         "templates": {
             "confirmDeleteGroup": "Ta bort gruppen?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Mall för betalningsändamål",
             "saveAsTemplate": "Spara som mall",
             "templateName": "Etikett (valfritt)",
-            "title": "Mallar"
+            "title": "Mallar",
+            "allLabel": "Alla",
+            "search": "Sök mall",
+            "emptyTitle": "Inga mallar ännu",
+            "emptyText": "Löner, hyror, delbetalningar: spara mottagare, belopp och meddelande en gång – sedan räcker det med ett klick.",
+            "selectedSummary": "{n} valda · {total}",
+            "clearSelection": "Rensa markeringen",
+            "runSelected": "Överför markerade ({n})",
+            "runAll": "Överför alla {n}",
+            "ranThisMonth": "Redan skapad denna månad",
+            "lastRun": "Senast {date}",
+            "transferNow": "Överför",
+            "duplicate": "Duplicera",
+            "newTileHint": "Spara mottagare, belopp och meddelande en gång",
+            "noMatch": "Ingen mall hittades",
+            "ibanInvalid": "Detta IBAN är ogiltigt",
+            "copySuffix": "(kopia)",
+            "runTitle": "Skapa överföringar från mallar",
+            "runHint": "Belopp och meddelande kan justeras för den här körningen – mallen ändras inte. Utkast skapas och går till banken först efter godkännande med TAN.",
+            "runDuplicateWarn": "{n} av dessa mallar har redan skapats denna månad.",
+            "runDeselectDuplicates": "Avmarkera dessa",
+            "runTotal": "Summa",
+            "runCreate": "Skapa {n} utkast"
         },
         "utils": {
             "alertsTitle": "Bankvarningar",
@@ -327,6 +373,9 @@
             "confirm": "Skicka ändå",
             "mismatchHint": "Banken kunde inte entydigt bekräfta mottagarnamnet mot IBAN. Kontrollera uppgifterna och bekräfta bara om du är säker på att IBAN är korrekt.",
             "title": "Verifiering av mottagare — granska mottagare"
+        },
+        "common": {
+            "close": "Stäng"
         }
     },
     "KasseView": {

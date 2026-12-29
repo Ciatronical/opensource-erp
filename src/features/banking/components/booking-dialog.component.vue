@@ -1,17 +1,12 @@
 <template>
-    <v-dialog v-model="show" max-width="660" scrollable @after-leave="onClosed">
-        <v-card :loading="loading">
+    <v-dialog v-model="show" max-width="780" scrollable @after-leave="onClosed">
+        <v-card :loading="loading" rounded="xl">
             <!-- Header -->
-            <v-card-title class="d-flex align-center py-3">
-                <v-icon start>{{ isOutgoing ? 'mdi-bank-transfer-out' : 'mdi-bank-transfer-in' }}</v-icon>
-                {{ t('BankingView.booking.title') }}
-                <v-spacer />
-                <v-btn icon="mdi-close" variant="text" density="compact" @click="close" />
-            </v-card-title>
+            <BankDialogHead :icon="isOutgoing ? 'mdi-bank-transfer-out' : 'mdi-bank-transfer-in'" @close="close">{{ t('BankingView.booking.title') }}</BankDialogHead>
 
             <!-- Umsatz-Übersicht -->
-            <v-card-text class="pb-0">
-                <v-sheet color="grey-lighten-4" rounded="lg" class="pa-3 mb-4">
+            <v-card-text class="pt-4 pb-0">
+                <v-sheet rounded="lg" class="pa-3 mb-4" style="background: rgba(var(--v-theme-primary), 0.07); border-left: 6px solid rgb(var(--v-theme-primary))">
                     <div class="d-flex align-center mb-1">
                         <span
                             class="text-h5 font-weight-bold"
@@ -66,7 +61,7 @@
                                         </span>
                                         <v-btn
                                             icon="mdi-close"
-                                            size="x-small"
+                                            size="small"
                                             variant="text"
                                             class="ml-1"
                                             :title="t('BankingView.booking.actionRemoveFromSelection')"
@@ -90,7 +85,7 @@
                             </div>
                             <v-btn
                                 color="success"
-                                variant="elevated"
+                                variant="flat"
                                 block
                                 :disabled="!selectionBalanced"
                                 :loading="booking"
@@ -106,12 +101,11 @@
                                 <!-- Rest ohne vorhandenen Beleg: Gebühr abziehen oder weitere Rechnungen anlegen -->
                                 <v-btn
                                     color="primary"
-                                    variant="elevated"
+                                    variant="flat"
                                     block
                                     class="mt-2"
-                                    prepend-icon="mdi-call-split"
                                     @click="splitBooking"
-                                >
+                                ><v-icon start>mdi-call-split</v-icon>
                                     {{ t('BankingView.splitBooking.actionRest') }}
                                 </v-btn>
                             </template>
@@ -136,7 +130,7 @@
                                 </div>
                             </div>
                             <div class="mt-3 d-flex ga-2 flex-wrap">
-                                <v-btn color="success" variant="elevated" :loading="booking" @click="bookCurrent">
+                                <v-btn color="success" variant="flat" :loading="booking" @click="bookCurrent">
                                     <v-icon start>mdi-check-circle</v-icon>
                                     {{ t('BankingView.booking.actionBook') }}
                                 </v-btn>
@@ -191,7 +185,7 @@
                                 <div class="d-flex ga-2 flex-wrap">
                                     <v-btn
                                         color="success"
-                                        variant="elevated"
+                                        variant="flat"
                                         class="flex-grow-1"
                                         :loading="booking"
                                         @click="bookGroup"
@@ -248,7 +242,7 @@
                                 <div class="d-flex ga-2 mt-3">
                                     <v-btn
                                         color="success"
-                                        variant="elevated"
+                                        variant="flat"
                                         class="flex-grow-1"
                                         :loading="booking"
                                         @click="bookNow(topRecommendation)"
@@ -278,32 +272,29 @@
                             </div>
                             <div class="d-flex ga-2 flex-wrap mt-3">
                                 <v-btn
-                                    size="small"
+
                                     color="primary"
                                     variant="flat"
-                                    prepend-icon="mdi-swap-horizontal"
                                     @click="bookChart"
-                                >
+                                ><v-icon start>mdi-swap-horizontal</v-icon>
                                     {{ t('BankingView.booking.actionBookChart') }}
                                 </v-btn>
                                 <v-btn
                                     v-if="isOutgoing"
-                                    size="small"
+
                                     color="primary"
                                     variant="tonal"
-                                    prepend-icon="mdi-file-document-plus"
                                     @click="createAp"
-                                >
+                                ><v-icon start>mdi-file-document-plus</v-icon>
                                     {{ createApLabel }}
                                 </v-btn>
                                 <v-btn
                                     v-else
-                                    size="small"
+
                                     color="primary"
                                     variant="flat"
-                                    prepend-icon="mdi-credit-card-sync-outline"
                                     @click="openSettlement"
-                                >
+                                ><v-icon start>mdi-credit-card-sync-outline</v-icon>
                                     {{ t('BankingView.settlement.assign') }}
                                 </v-btn>
                             </div>
@@ -355,7 +346,7 @@
                                     <template #append>
                                         <div class="d-flex ga-1 ml-2">
                                             <v-btn
-                                                size="small"
+
                                                 color="success"
                                                 variant="tonal"
                                                 :loading="booking"
@@ -364,7 +355,7 @@
                                                 {{ t('BankingView.booking.actionBookNow') }}
                                             </v-btn>
                                             <v-btn
-                                                size="small"
+
                                                 variant="text"
                                                 @click="assignOnly(c)"
                                             >
@@ -390,11 +381,11 @@
                     <div class="text-overline text-medium-emphasis">{{ t('BankingView.booking.manualSearch') }}</div>
                     <v-spacer />
                     <v-btn-toggle v-model="searchType" density="compact" variant="outlined" divided mandatory>
-                        <v-btn value="ap" size="x-small">{{ t('BankingView.booking.searchTypeAp') }}</v-btn>
-                        <v-btn value="ar" size="x-small">{{ t('BankingView.booking.searchTypeAr') }}</v-btn>
+                        <v-btn value="ap">{{ t('BankingView.booking.searchTypeAp') }}</v-btn>
+                        <v-btn value="ar">{{ t('BankingView.booking.searchTypeAr') }}</v-btn>
                     </v-btn-toggle>
                 </div>
-                <v-text-field
+                <v-text-field variant="outlined"
                     v-model="manualSearch"
                     :placeholder="searchType === 'ap'
                         ? t('BankingView.booking.searchPlaceholderAp')
@@ -439,7 +430,7 @@
                             <template #append>
                                 <div class="d-flex ga-1 ml-2">
                                     <v-btn
-                                        size="small"
+
                                         color="success"
                                         variant="tonal"
                                         :loading="booking"
@@ -448,7 +439,7 @@
                                         {{ t('BankingView.booking.actionBookNow') }}
                                     </v-btn>
                                     <v-btn
-                                        size="small"
+
                                         variant="text"
                                         @click="assignOnly(inv)"
                                     >
@@ -468,56 +459,51 @@
             <v-divider />
             <v-card-actions class="pa-3 flex-wrap">
                 <v-btn
-                    prepend-icon="mdi-robot-outline"
                     color="secondary"
                     variant="tonal"
-                    size="small"
+
                     @click="weroni"
-                >
+                ><v-icon start>mdi-robot-outline</v-icon>
                     Weroni
                 </v-btn>
                 <v-btn
-                    prepend-icon="mdi-swap-horizontal"
                     color="primary"
                     variant="tonal"
-                    size="small"
+
                     @click="bookChart"
-                >
+                ><v-icon start>mdi-swap-horizontal</v-icon>
                     {{ t('BankingView.booking.actionBookChart') }}
                 </v-btn>
                 <v-btn
-                    prepend-icon="mdi-call-split"
                     color="primary"
                     variant="tonal"
-                    size="small"
+
                     @click="splitBooking"
-                >
+                ><v-icon start>mdi-call-split</v-icon>
                     {{ t('BankingView.splitBooking.action') }}
                 </v-btn>
                 <!-- Geldeingang: Rückzahlung eines Lieferanten = Gutschrift -->
                 <v-btn
-                    prepend-icon="mdi-file-document-plus"
                     color="primary"
                     variant="tonal"
-                    size="small"
+
                     @click="createAp"
-                >
+                ><v-icon start>mdi-file-document-plus</v-icon>
                     {{ createApLabel }}
                 </v-btn>
                 <v-btn
                     v-if="!isOutgoing"
-                    prepend-icon="mdi-credit-card-sync-outline"
                     color="primary"
                     variant="tonal"
-                    size="small"
+
                     @click="openSettlement"
-                >
+                ><v-icon start>mdi-credit-card-sync-outline</v-icon>
                     {{ t('BankingView.settlement.assign') }}
                 </v-btn>
                 <v-btn
                     v-if="transaction.match_status !== 'ignored'"
                     variant="text"
-                    size="small"
+
                     @click="ignore"
                 >
                     {{ t('BankingView.booking.actionIgnore') }}
@@ -530,6 +516,7 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatching } from '../composables/useMatching.js'

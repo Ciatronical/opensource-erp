@@ -10,7 +10,8 @@
             "title": "Bankovnictví",
             "overview": "Přehled účtů",
             "reconciliation": "Bankovní odsouhlasení",
-            "transfers": "Převody"
+            "transfers": "Převody",
+            "help": "Zobrazit nebo skrýt stručný návod"
         },
         "overview": {
             "title": "Přehled účtů",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Výdaje tento měsíc",
             "lastTransaction": "Poslední transakce",
             "viewTransactions": "Zobrazit transakce",
-            "editFints": "Upravit FinTS"
+            "editFints": "Upravit FinTS",
+            "syncShort": "Načíst"
         },
         "transactions": {
             "title": "Transakce",
@@ -69,7 +71,10 @@
             "payables": "Závazky",
             "openAmount": "Otevřená částka",
             "dueDate": "Datum splatnosti",
-            "matchManually": "Spárovat ručně"
+            "matchManually": "Spárovat ručně",
+            "selectedCount": "Vybráno: {n}",
+            "noOpenInvoices": "Žádné otevřené položky",
+            "pickHint": "Vlevo klikněte na pohyb a zde pak vyberte odpovídající fakturu."
         },
         "transfers": {
             "title": "Převody",
@@ -141,7 +146,10 @@
             "typeCustomer": "Zákazník",
             "typeVendor": "Dodavatel",
             "vendorShort": "D",
-            "zipcode": "PSČ"
+            "zipcode": "PSČ",
+            "filterAll": "Vše",
+            "filterOpen": "K odeslání",
+            "emptyText": "Převody zde vznikají jako koncepty a do banky se odešlou až po autorizaci pomocí TAN."
         },
         "fints": {
             "title": "Konfigurace FinTS",
@@ -216,7 +224,9 @@
             "noOrders": "Žádná inkasa",
             "sequenceType": "Sekvence",
             "submit": "Odeslat bance",
-            "title": "Inkasa"
+            "title": "Inkasa",
+            "intro": "Inkaso částek od zákazníků prostřednictvím SEPA",
+            "emptyText": "Inkasem se částka strhne z účtu zákazníka. K tomu je potřeba SEPA mandát zákazníka."
         },
         "liquidity": {
             "aiButton": "Prognóza KI",
@@ -229,7 +239,11 @@
             "noForecast": "Žádná data pro plánování likvidity",
             "standingOrders": "Trvalé příkazy",
             "title": "Likvidita",
-            "transfers": "Plánované převody"
+            "transfers": "Plánované převody",
+            "today": "Začátek výhledu",
+            "endBalance": "Zůstatek za 30 dní",
+            "shortfall": "Pozor: Od {date} účet pravděpodobně klesne do minusu.",
+            "refresh": "Aktualizovat"
         },
         "mandate": {
             "confirmDelete": "Trvale smazat inkasní oprávnění?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Odvoláno",
             "title": "Inkasní oprávnění",
             "typeOoff": "Jednorázové (OOFF)",
-            "typeRcur": "Opakované (RCUR)"
+            "typeRcur": "Opakované (RCUR)",
+            "intro": "Kdo smí z tohoto účtu inkasovat",
+            "emptyText": "Zde jsou inkasní mandáty, které jste udělili dodavatelům nebo úřadům – s maximální částkou a možností odvolání.",
+            "status": "Stav"
         },
         "standing": {
             "amount": "Částka",
@@ -281,7 +298,14 @@
             "statusActive": "Aktivní",
             "statusEnded": "Ukončeno",
             "statusPaused": "Pozastaveno",
-            "title": "Trvalé příkazy"
+            "title": "Trvalé příkazy",
+            "intro": "Pravidelné platby, které se k datu splatnosti připraví jako převod",
+            "emptyText": "Nájem, leasing, pojištění: stačí nastavit jednou a k datu splatnosti je převod připraven jako koncept.",
+            "overdue": "po splatnosti",
+            "dueToday": "splatné dnes",
+            "dueTomorrow": "splatné zítra",
+            "dueInDays": "splatné za {n} dní",
+            "status": "Stav"
         },
         "templates": {
             "confirmDeleteGroup": "Smazat skupinu?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Šablona účelu platby",
             "saveAsTemplate": "Uložit jako šablonu",
             "templateName": "Označení (volitelné)",
-            "title": "Šablony"
+            "title": "Šablony",
+            "allLabel": "Vše",
+            "search": "Hledat šablonu",
+            "emptyTitle": "Zatím žádné šablony",
+            "emptyText": "Mzdy, nájmy, zálohy: uložte příjemce, částku a účel platby jednou – pak stačí jedno kliknutí.",
+            "selectedSummary": "Vybráno: {n} · {total}",
+            "clearSelection": "Zrušit výběr",
+            "runSelected": "Převést vybrané ({n})",
+            "runAll": "Převést všechny ({n})",
+            "ranThisMonth": "Tento měsíc již vytvořeno",
+            "lastRun": "Naposledy {date}",
+            "transferNow": "Převést",
+            "duplicate": "Duplikovat",
+            "newTileHint": "Uložte jednou příjemce, částku a účel platby",
+            "noMatch": "Žádná šablona nenalezena",
+            "ibanInvalid": "Tento IBAN je neplatný",
+            "copySuffix": "(kopie)",
+            "runTitle": "Vytvořit převody ze šablon",
+            "runHint": "Částku a účel platby lze pro toto spuštění upravit – šablona zůstane beze změny. Vzniknou koncepty; do banky se odešlou až po autorizaci pomocí TAN.",
+            "runDuplicateWarn": "Šablony již vytvořené tento měsíc: {n}.",
+            "runDeselectDuplicates": "Zrušit jejich výběr",
+            "runTotal": "Celkem",
+            "runCreate": "Vytvořit koncepty ({n})"
         },
         "utils": {
             "alertsTitle": "Bankovní upozornění",
@@ -327,6 +373,9 @@
             "confirm": "Přesto odeslat",
             "mismatchHint": "Banka nemohla jednoznačně potvrdit jméno příjemce k IBAN. Zkontrolujte prosím údaje a potvrďte jen pokud jste si jisti, že IBAN je správný.",
             "title": "Ověření příjemce — zkontrolujte příjemce"
+        },
+        "common": {
+            "close": "Zavřít"
         }
     },
     "KasseView": {

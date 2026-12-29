@@ -52,9 +52,9 @@
 
         <!-- Schnell-Anlage neuer Kunde/Lieferant -->
         <v-dialog v-model="showCreateDialog" max-width="500" persistent>
-            <v-card>
-                <v-card-title>{{ t('BankingView.transfers.createRecipientTitle') }}</v-card-title>
-                <v-card-text>
+            <v-card rounded="xl">
+                <BankDialogHead icon="mdi-account-plus-outline" @close="showCreateDialog = false">{{ t('BankingView.transfers.createRecipientTitle') }}</BankDialogHead>
+                <v-card-text class="pa-5">
                     <v-radio-group
                         v-model="createForm.type"
                         inline
@@ -68,34 +68,35 @@
                         v-model="createForm.name"
                         :label="t('BankingView.transfers.recipientName')"
                         autofocus
-                        class="mb-2"
+                        variant="outlined"
                     />
                     <v-row dense>
                         <v-col cols="8">
-                            <v-text-field v-model="createForm.street" :label="t('BankingView.transfers.street')" density="compact" />
+                            <v-text-field v-model="createForm.street" :label="t('BankingView.transfers.street')" variant="outlined" />
                         </v-col>
                         <v-col cols="4">
-                            <v-text-field v-model="createForm.zipcode" :label="t('BankingView.transfers.zipcode')" density="compact" />
+                            <v-text-field v-model="createForm.zipcode" :label="t('BankingView.transfers.zipcode')" variant="outlined" />
                         </v-col>
                     </v-row>
                     <v-row dense>
                         <v-col cols="8">
-                            <v-text-field v-model="createForm.city" :label="t('BankingView.transfers.city')" density="compact" />
+                            <v-text-field v-model="createForm.city" :label="t('BankingView.transfers.city')" variant="outlined" />
                         </v-col>
                         <v-col cols="4">
-                            <v-text-field v-model="createForm.country" :label="t('BankingView.transfers.country')" density="compact" />
+                            <v-text-field v-model="createForm.country" :label="t('BankingView.transfers.country')" variant="outlined" />
                         </v-col>
                     </v-row>
-                    <v-text-field v-model="createForm.email" :label="t('BankingView.transfers.email')" density="compact" />
+                    <v-text-field v-model="createForm.email" :label="t('BankingView.transfers.email')" variant="outlined" />
                 </v-card-text>
-                <v-card-actions>
+                <v-card-actions class="pa-4">
                     <v-spacer />
-                    <v-btn variant="text" @click="showCreateDialog = false">
+                    <v-btn variant="text" size="large" @click="showCreateDialog = false">
                         {{ t('BankingView.sync.cancel') }}
                     </v-btn>
                     <v-btn
                         color="primary"
-                        variant="tonal"
+                        variant="flat"
+                        size="large"
                         :loading="creating"
                         :disabled="!createForm.name"
                         @click="confirmCreate"
@@ -109,6 +110,7 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTransfers } from '../composables/useTransfers.js'

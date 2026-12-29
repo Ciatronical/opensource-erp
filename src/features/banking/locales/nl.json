@@ -10,7 +10,8 @@
             "title": "Bankieren",
             "overview": "Rekeningoverzicht",
             "reconciliation": "Bankreconciliatie",
-            "transfers": "Overboekingen"
+            "transfers": "Overboekingen",
+            "help": "Korte handleiding tonen of verbergen"
         },
         "overview": {
             "title": "Rekeningoverzicht",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Uitgaven deze maand",
             "lastTransaction": "Laatste transactie",
             "viewTransactions": "Transacties bekijken",
-            "editFints": "FinTS bewerken"
+            "editFints": "FinTS bewerken",
+            "syncShort": "Ophalen"
         },
         "transactions": {
             "title": "Transacties",
@@ -69,7 +71,10 @@
             "payables": "Crediteuren",
             "openAmount": "Openstaand bedrag",
             "dueDate": "Vervaldatum",
-            "matchManually": "Handmatig koppelen"
+            "matchManually": "Handmatig koppelen",
+            "selectedCount": "{n} geselecteerd",
+            "noOpenInvoices": "Geen openstaande posten",
+            "pickHint": "Klik links op een transactie en kies hier de bijbehorende factuur."
         },
         "transfers": {
             "title": "Overboekingen",
@@ -141,7 +146,10 @@
             "typeCustomer": "Klant",
             "typeVendor": "Leverancier",
             "vendorShort": "L",
-            "zipcode": "Postcode"
+            "zipcode": "Postcode",
+            "filterAll": "Alle",
+            "filterOpen": "Nog te verzenden",
+            "emptyText": "Overboekingen ontstaan hier als concept en gaan pas na autorisatie met TAN naar de bank."
         },
         "fints": {
             "title": "FinTS-configuratie",
@@ -216,7 +224,9 @@
             "noOrders": "Geen incasso's",
             "sequenceType": "Volgordetype",
             "submit": "Naar bank sturen",
-            "title": "Incasso's"
+            "title": "Incasso's",
+            "intro": "Bedragen bij klanten innen via SEPA-incasso",
+            "emptyText": "Met een incasso wordt een bedrag van de rekening van een klant afgeschreven. Daarvoor is een SEPA-machtiging van de klant nodig."
         },
         "liquidity": {
             "aiButton": "KI-prognose",
@@ -229,7 +239,11 @@
             "noForecast": "Geen gegevens voor liquiditeitsplanning",
             "standingOrders": "Periodieke opdrachten",
             "title": "Liquiditeit",
-            "transfers": "Geplande overboekingen"
+            "transfers": "Geplande overboekingen",
+            "today": "Begin van de prognose",
+            "endBalance": "Saldo over 30 dagen",
+            "shortfall": "Let op: vanaf {date} komt de rekening naar verwachting rood te staan.",
+            "refresh": "Vernieuwen"
         },
         "mandate": {
             "confirmDelete": "Machtiging definitief verwijderen?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Ingetrokken",
             "title": "Automatische incassomachtigingen",
             "typeOoff": "Eenmalig (OOFF)",
-            "typeRcur": "Terugkerend (RCUR)"
+            "typeRcur": "Terugkerend (RCUR)",
+            "intro": "Wie mag van deze rekening incasseren",
+            "emptyText": "Hier staan de incassomachtigingen die u aan leveranciers of overheidsinstanties hebt verleend, met maximumbedrag en intrekking.",
+            "status": "Status"
         },
         "standing": {
             "amount": "Bedrag",
@@ -281,7 +298,14 @@
             "statusActive": "Actief",
             "statusEnded": "Beëindigd",
             "statusPaused": "Gepauzeerd",
-            "title": "Periodieke opdrachten"
+            "title": "Periodieke opdrachten",
+            "intro": "Terugkerende betalingen die op de vervaldag als overboeking worden klaargezet",
+            "emptyText": "Huur, leasing, verzekering: eenmalig instellen, en op de vervaldag staat de overboeking als concept klaar.",
+            "overdue": "achterstallig",
+            "dueToday": "vandaag verschuldigd",
+            "dueTomorrow": "morgen verschuldigd",
+            "dueInDays": "over {n} dagen verschuldigd",
+            "status": "Status"
         },
         "templates": {
             "confirmDeleteGroup": "Groep verwijderen?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Omschrijvingssjabloon",
             "saveAsTemplate": "Opslaan als sjabloon",
             "templateName": "Label (optioneel)",
-            "title": "Sjablonen"
+            "title": "Sjablonen",
+            "allLabel": "Alle",
+            "search": "Sjabloon zoeken",
+            "emptyTitle": "Nog geen sjablonen",
+            "emptyText": "Lonen, huur, voorschotten: sla begunstigde, bedrag en omschrijving eenmaal op – daarna volstaat één klik.",
+            "selectedSummary": "{n} geselecteerd · {total}",
+            "clearSelection": "Selectie opheffen",
+            "runSelected": "Selectie overboeken ({n})",
+            "runAll": "Alle {n} overboeken",
+            "ranThisMonth": "Deze maand al aangemaakt",
+            "lastRun": "Laatst op {date}",
+            "transferNow": "Overboeken",
+            "duplicate": "Dupliceren",
+            "newTileHint": "Sla begunstigde, bedrag en omschrijving eenmaal op",
+            "noMatch": "Geen sjabloon gevonden",
+            "ibanInvalid": "Deze IBAN is ongeldig",
+            "copySuffix": "(kopie)",
+            "runTitle": "Overboekingen aanmaken uit sjablonen",
+            "runHint": "Bedrag en omschrijving kunt u voor deze uitvoering aanpassen – het sjabloon blijft ongewijzigd. Er ontstaan concepten; die gaan pas na autorisatie met TAN naar de bank.",
+            "runDuplicateWarn": "{n} van deze sjablonen zijn deze maand al aangemaakt.",
+            "runDeselectDuplicates": "Deze deselecteren",
+            "runTotal": "Totaal",
+            "runCreate": "{n} concepten aanmaken"
         },
         "utils": {
             "alertsTitle": "Bankwaarschuwingen",
@@ -327,6 +373,9 @@
             "confirm": "Toch versturen",
             "mismatchHint": "De bank kon de naam van de ontvanger niet ondubbelzinnig bevestigen tegen de IBAN. Controleer de gegevens en bevestig alleen als u zeker bent dat de IBAN correct is.",
             "title": "Verificatie van begunstigde — ontvanger controleren"
+        },
+        "common": {
+            "close": "Sluiten"
         }
     },
     "KasseView": {

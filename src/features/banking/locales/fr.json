@@ -11,7 +11,8 @@
             "overview": "Aperçu des comptes",
             "reconciliation": "Rapprochement bancaire",
             "transfers": "Virements",
-            "info": "Votre banque en ligne directement dans le système : les opérations sont récupérées auprès de votre banque via FinTS — aucun import de fichier n'est nécessaire. Marche à suivre : sélectionnez le compte bancaire en haut, récupérez les dernières écritures avec « Récupérer les opérations » (PIN/TAN), puis affectez les postes ouverts à des factures ou à des comptes dans l'onglet « Opérations » et rapprochez-les via le rapprochement bancaire. Les virements, prélèvements et ordres permanents sont également envoyés directement via FinTS. Configurez l'accès dans l'onglet « Vue des comptes » via « Configurer FinTS »."
+            "info": "Votre banque en ligne directement dans le système : les opérations sont récupérées auprès de votre banque via FinTS — aucun import de fichier n'est nécessaire. Marche à suivre : sélectionnez le compte bancaire en haut, récupérez les dernières écritures avec « Récupérer les opérations » (PIN/TAN), puis affectez les postes ouverts à des factures ou à des comptes dans l'onglet « Opérations » et rapprochez-les via le rapprochement bancaire. Les virements, prélèvements et ordres permanents sont également envoyés directement via FinTS. Configurez l'accès dans l'onglet « Vue des comptes » via « Configurer FinTS ».",
+            "help": "Afficher ou masquer le guide rapide"
         },
         "overview": {
             "title": "Aperçu des comptes",
@@ -26,7 +27,8 @@
             "expensesThisMonth": "Dépenses ce mois",
             "lastTransaction": "Dernière transaction",
             "viewTransactions": "Voir les transactions",
-            "editFints": "Modifier FinTS"
+            "editFints": "Modifier FinTS",
+            "syncShort": "Récupérer"
         },
         "transactions": {
             "title": "Transactions",
@@ -73,7 +75,10 @@
             "openAmount": "Montant ouvert",
             "dueDate": "Date d'échéance",
             "matchManually": "Rapprocher manuellement",
-            "vendorRecognized": "Prérempli – reconnu via {source}"
+            "vendorRecognized": "Prérempli – reconnu via {source}",
+            "selectedCount": "{n} sélectionné(s)",
+            "noOpenInvoices": "Aucun poste ouvert",
+            "pickHint": "Cliquez sur une opération à gauche, puis choisissez ici la facture correspondante."
         },
         "transfers": {
             "title": "Virements",
@@ -150,7 +155,10 @@
             "submitAllHint": "Envoyer tous les virements ouverts l'un après l'autre — chacun est validé individuellement par pushTAN dans l'application",
             "submitAllConfirmTitle": "Envoyer tous les virements ?",
             "submitAllConfirmText": "{count} virements d'un montant total de {total} seront envoyés l'un après l'autre. Vous validez chacun individuellement par pushTAN dans votre application bancaire.",
-            "noDraftsToSubmit": "Aucun brouillon ouvert à envoyer"
+            "noDraftsToSubmit": "Aucun brouillon ouvert à envoyer",
+            "filterAll": "Tous",
+            "filterOpen": "À envoyer",
+            "emptyText": "Les virements sont créés ici en brouillon et ne sont transmis à la banque qu'après validation par TAN."
         },
         "fints": {
             "title": "Configuration FinTS",
@@ -225,7 +233,9 @@
             "noOrders": "Aucun prélèvement",
             "sequenceType": "Type de séquence",
             "submit": "Envoyer à la banque",
-            "title": "Prélèvements"
+            "title": "Prélèvements",
+            "intro": "Encaisser des montants auprès des clients par prélèvement SEPA",
+            "emptyText": "Un prélèvement débite un montant du compte d'un client. Un mandat SEPA du client est nécessaire."
         },
         "liquidity": {
             "aiButton": "Prévision IA",
@@ -238,7 +248,11 @@
             "noForecast": "Aucune donnée pour la planification de trésorerie",
             "standingOrders": "Virements permanents",
             "title": "Trésorerie",
-            "transfers": "Virements prévus"
+            "transfers": "Virements prévus",
+            "today": "Début de la prévision",
+            "endBalance": "Solde dans 30 jours",
+            "shortfall": "Attention : à partir du {date}, le compte devrait passer à découvert.",
+            "refresh": "Actualiser"
         },
         "mandate": {
             "confirmDelete": "Supprimer le mandat définitivement ?",
@@ -261,7 +275,10 @@
             "statusRevoked": "Révoqué",
             "title": "Mandats de prélèvement",
             "typeOoff": "Ponctuel (OOFF)",
-            "typeRcur": "Récurrent (RCUR)"
+            "typeRcur": "Récurrent (RCUR)",
+            "intro": "Qui peut prélever sur ce compte",
+            "emptyText": "Retrouvez ici les mandats de prélèvement que vous avez accordés à des fournisseurs ou à des administrations, avec montant maximal et révocation.",
+            "status": "Statut"
         },
         "standing": {
             "amount": "Montant",
@@ -290,7 +307,14 @@
             "statusActive": "Actif",
             "statusEnded": "Terminé",
             "statusPaused": "En pause",
-            "title": "Virements permanents"
+            "title": "Virements permanents",
+            "intro": "Paiements réguliers préparés sous forme de virement à l'échéance",
+            "emptyText": "Loyer, leasing, assurance : créez-les une fois et, à l'échéance, le virement est prêt en brouillon.",
+            "overdue": "en retard",
+            "dueToday": "échéance aujourd'hui",
+            "dueTomorrow": "échéance demain",
+            "dueInDays": "échéance dans {n} jours",
+            "status": "Statut"
         },
         "templates": {
             "confirmDeleteGroup": "Supprimer le groupe ?",
@@ -320,7 +344,29 @@
             "noGroupSelected": "Aucun groupe sélectionné — choisissez un groupe ou cliquez sur « Nouveau modèle »",
             "noGroupLabel": "Sans groupe",
             "placeholders": "Insérer un espace réservé",
-            "selectAll": "Tout sélectionner"
+            "selectAll": "Tout sélectionner",
+            "allLabel": "Tous",
+            "search": "Rechercher un modèle",
+            "emptyTitle": "Aucun modèle pour l'instant",
+            "emptyText": "Salaires, loyers, acomptes : enregistrez une fois le bénéficiaire, le montant et le motif, puis un seul clic suffit.",
+            "selectedSummary": "{n} sélectionné(s) · {total}",
+            "clearSelection": "Annuler la sélection",
+            "runSelected": "Virer la sélection ({n})",
+            "runAll": "Tout virer ({n})",
+            "ranThisMonth": "Déjà créé ce mois-ci",
+            "lastRun": "Dernière fois le {date}",
+            "transferNow": "Effectuer le virement",
+            "duplicate": "Dupliquer",
+            "newTileHint": "Enregistrez une fois le bénéficiaire, le montant et le motif",
+            "noMatch": "Aucun modèle trouvé",
+            "ibanInvalid": "Cet IBAN n'est pas valide",
+            "copySuffix": "(copie)",
+            "runTitle": "Créer des virements à partir de modèles",
+            "runHint": "Le montant et le motif peuvent être ajustés pour cette exécution ; le modèle reste inchangé. Des brouillons sont créés et ne sont transmis à la banque qu'après validation par TAN.",
+            "runDuplicateWarn": "Modèles de cette liste déjà créés ce mois-ci : {n}.",
+            "runDeselectDuplicates": "Les désélectionner",
+            "runTotal": "Total",
+            "runCreate": "Créer {n} brouillons"
         },
         "utils": {
             "alertsTitle": "Alertes bancaires",
@@ -474,6 +520,9 @@
             "paymentsUnmatched": "{count} paiement(s) par carte sans facture correspondante – veuillez sélectionner ci-dessous.",
             "otherInvoices": "Autres factures ouvertes",
             "showOtherInvoices": "Afficher {count} autres factures ouvertes"
+        },
+        "common": {
+            "close": "Fermer"
         }
     },
     "KasseView": {

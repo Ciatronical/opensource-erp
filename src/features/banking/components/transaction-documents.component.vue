@@ -7,13 +7,12 @@
             </v-chip>
             <v-spacer />
             <v-btn
-                size="small"
+
                 color="primary"
                 variant="tonal"
-                prepend-icon="mdi-paperclip-plus"
                 :loading="uploading"
                 @click="fileInput.click()"
-            >
+            ><v-icon start>mdi-paperclip-plus</v-icon>
                 {{ t('BankingView.documents.add') }}
             </v-btn>
             <input
@@ -57,7 +56,7 @@
                         <div class="d-flex ga-1" @click.stop>
                             <v-btn
                                 icon="mdi-eye-outline"
-                                size="x-small"
+                                size="small"
                                 variant="text"
                                 :title="t('BankingView.documents.preview')"
                                 @click="preview(doc)"
@@ -65,7 +64,7 @@
                             <v-btn
                                 v-if="doc.source === 'direct'"
                                 icon="mdi-link-off"
-                                size="x-small"
+                                size="small"
                                 variant="text"
                                 color="warning"
                                 :title="t('BankingView.documents.unlink')"
@@ -83,12 +82,8 @@
 
         <!-- Vorschau -->
         <v-dialog v-model="showPreview" max-width="860">
-            <v-card>
-                <v-card-title class="d-flex align-center">
-                    <span class="text-truncate">{{ previewName }}</span>
-                    <v-spacer />
-                    <v-btn icon="mdi-close" variant="text" @click="showPreview = false" />
-                </v-card-title>
+            <v-card rounded="xl">
+                <BankDialogHead icon="mdi-file-eye-outline" @close="showPreview = false">{{ previewName }}</BankDialogHead>
                 <v-card-text class="text-center pa-2">
                     <v-progress-circular v-if="previewLoading" indeterminate class="my-8" />
                     <img
@@ -109,6 +104,7 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
 import { ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBankDocuments } from '../composables/useBankDocuments.js'

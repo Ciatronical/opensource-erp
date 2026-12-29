@@ -10,7 +10,8 @@
             "title": "Banca",
             "overview": "Resumen de cuentas",
             "reconciliation": "Conciliación bancaria",
-            "transfers": "Transferencias"
+            "transfers": "Transferencias",
+            "help": "Mostrar u ocultar la guía rápida"
         },
         "overview": {
             "title": "Resumen de cuentas",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Gastos este mes",
             "lastTransaction": "Última transacción",
             "viewTransactions": "Ver transacciones",
-            "editFints": "Editar FinTS"
+            "editFints": "Editar FinTS",
+            "syncShort": "Descargar"
         },
         "transactions": {
             "title": "Transacciones",
@@ -69,7 +71,10 @@
             "payables": "Cuentas por pagar",
             "openAmount": "Importe pendiente",
             "dueDate": "Fecha de vencimiento",
-            "matchManually": "Asignar manualmente"
+            "matchManually": "Asignar manualmente",
+            "selectedCount": "{n} seleccionados",
+            "noOpenInvoices": "No hay partidas abiertas",
+            "pickHint": "Haga clic en un movimiento a la izquierda y elija aquí la factura correspondiente."
         },
         "transfers": {
             "title": "Transferencias",
@@ -141,7 +146,10 @@
             "typeCustomer": "Cliente",
             "typeVendor": "Proveedor",
             "vendorShort": "P",
-            "zipcode": "CP"
+            "zipcode": "CP",
+            "filterAll": "Todas",
+            "filterOpen": "Pendientes de enviar",
+            "emptyText": "Aquí las transferencias se crean como borrador y solo se envían al banco tras autorizarlas con TAN."
         },
         "fints": {
             "title": "Configuración FinTS",
@@ -216,7 +224,9 @@
             "noOrders": "Sin domiciliaciones",
             "sequenceType": "Tipo de secuencia",
             "submit": "Enviar al banco",
-            "title": "Domiciliaciones"
+            "title": "Domiciliaciones",
+            "intro": "Cobrar importes a clientes mediante adeudo directo SEPA",
+            "emptyText": "Con un adeudo directo se cobra un importe de la cuenta de un cliente. Para ello se necesita el mandato SEPA del cliente."
         },
         "liquidity": {
             "aiButton": "Pronóstico IA",
@@ -229,7 +239,11 @@
             "noForecast": "Sin datos para la planificación de liquidez",
             "standingOrders": "Órdenes permanentes",
             "title": "Liquidez",
-            "transfers": "Transferencias planificadas"
+            "transfers": "Transferencias planificadas",
+            "today": "Inicio de la previsión",
+            "endBalance": "Saldo en 30 días",
+            "shortfall": "Atención: a partir del {date} es previsible que la cuenta quede en números rojos.",
+            "refresh": "Actualizar"
         },
         "mandate": {
             "confirmDelete": "¿Eliminar mandato permanentemente?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Revocado",
             "title": "Mandatos de domiciliación",
             "typeOoff": "Único (OOFF)",
-            "typeRcur": "Recurrente (RCUR)"
+            "typeRcur": "Recurrente (RCUR)",
+            "intro": "Quién puede cargar en esta cuenta",
+            "emptyText": "Aquí figuran los mandatos de adeudo que ha otorgado a proveedores u organismos, con importe máximo y revocación.",
+            "status": "Estado"
         },
         "standing": {
             "amount": "Importe",
@@ -281,7 +298,14 @@
             "statusActive": "Activo",
             "statusEnded": "Finalizado",
             "statusPaused": "Pausado",
-            "title": "Órdenes permanentes"
+            "title": "Órdenes permanentes",
+            "intro": "Pagos periódicos que se preparan como transferencia en su fecha de vencimiento",
+            "emptyText": "Alquiler, leasing, seguro: se configura una vez y, en la fecha de vencimiento, la transferencia está lista como borrador.",
+            "overdue": "vencido",
+            "dueToday": "vence hoy",
+            "dueTomorrow": "vence mañana",
+            "dueInDays": "vence en {n} días",
+            "status": "Estado"
         },
         "templates": {
             "confirmDeleteGroup": "¿Eliminar grupo?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Plantilla de propósito",
             "saveAsTemplate": "Guardar como plantilla",
             "templateName": "Etiqueta (opcional)",
-            "title": "Plantillas"
+            "title": "Plantillas",
+            "allLabel": "Todas",
+            "search": "Buscar plantilla",
+            "emptyTitle": "Todavía no hay plantillas",
+            "emptyText": "Nóminas, alquileres, pagos a cuenta: guarde una vez beneficiario, importe y concepto; después basta un clic.",
+            "selectedSummary": "{n} seleccionadas · {total}",
+            "clearSelection": "Anular selección",
+            "runSelected": "Transferir selección ({n})",
+            "runAll": "Transferir las {n}",
+            "ranThisMonth": "Ya creada este mes",
+            "lastRun": "Última vez el {date}",
+            "transferNow": "Transferir",
+            "duplicate": "Duplicar",
+            "newTileHint": "Guarde una vez beneficiario, importe y concepto",
+            "noMatch": "No se ha encontrado ninguna plantilla",
+            "ibanInvalid": "Este IBAN no es válido",
+            "copySuffix": "(copia)",
+            "runTitle": "Crear transferencias a partir de plantillas",
+            "runHint": "El importe y el concepto pueden ajustarse para esta ejecución; la plantilla no se modifica. Se crean borradores que solo se envían al banco tras autorizarlos con TAN.",
+            "runDuplicateWarn": "Plantillas de estas ya creadas este mes: {n}.",
+            "runDeselectDuplicates": "Desmarcarlas",
+            "runTotal": "Total",
+            "runCreate": "Crear {n} borradores"
         },
         "utils": {
             "alertsTitle": "Alertas bancarias",
@@ -327,6 +373,9 @@
             "confirm": "Enviar de todos modos",
             "mismatchHint": "El banco no ha podido confirmar inequívocamente el nombre del destinatario con el IBAN. Compruebe los datos y confirme solo si está seguro de que el IBAN es correcto.",
             "title": "Verificación de beneficiario — revisar destinatario"
+        },
+        "common": {
+            "close": "Cerrar"
         }
     },
     "KasseView": {

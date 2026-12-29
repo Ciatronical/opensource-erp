@@ -11,7 +11,8 @@
             "overview": "Przegląd kont",
             "reconciliation": "Uzgodnienie bankowe",
             "transfers": "Przelewy",
-            "info": "Bankowość internetowa bezpośrednio w systemie: transakcje są pobierane z banku przez FinTS — import pliku nie jest potrzebny. Jak to działa: wybierz u góry rachunek bankowy, pobierz bieżące księgowania przyciskiem \"Pobierz transakcje\" (PIN/TAN), następnie w zakładce \"Transakcje\" przypisz otwarte pozycje do faktur lub kont i uzgodnij je w uzgodnieniu bankowym. Przelewy, polecenia zapłaty i zlecenia stałe również wysyłasz bezpośrednio przez FinTS. Dostęp konfigurujesz w zakładce \"Przegląd kont\" przez \"Skonfiguruj FinTS\"."
+            "info": "Bankowość internetowa bezpośrednio w systemie: transakcje są pobierane z banku przez FinTS — import pliku nie jest potrzebny. Jak to działa: wybierz u góry rachunek bankowy, pobierz bieżące księgowania przyciskiem \"Pobierz transakcje\" (PIN/TAN), następnie w zakładce \"Transakcje\" przypisz otwarte pozycje do faktur lub kont i uzgodnij je w uzgodnieniu bankowym. Przelewy, polecenia zapłaty i zlecenia stałe również wysyłasz bezpośrednio przez FinTS. Dostęp konfigurujesz w zakładce \"Przegląd kont\" przez \"Skonfiguruj FinTS\".",
+            "help": "Pokaż lub ukryj krótką instrukcję"
         },
         "overview": {
             "title": "Przegląd kont",
@@ -26,7 +27,8 @@
             "expensesThisMonth": "Wydatki w tym miesiącu",
             "lastTransaction": "Ostatnia transakcja",
             "viewTransactions": "Pokaż transakcje",
-            "editFints": "Edytuj FinTS"
+            "editFints": "Edytuj FinTS",
+            "syncShort": "Pobierz"
         },
         "transactions": {
             "title": "Transakcje",
@@ -73,7 +75,10 @@
             "openAmount": "Kwota otwarta",
             "dueDate": "Termin płatności",
             "matchManually": "Przypisz ręcznie",
-            "vendorRecognized": "Wstępnie wypełnione – rozpoznano przez {source}"
+            "vendorRecognized": "Wstępnie wypełnione – rozpoznano przez {source}",
+            "selectedCount": "Zaznaczono: {n}",
+            "noOpenInvoices": "Brak otwartych pozycji",
+            "pickHint": "Kliknij operację po lewej, a następnie wybierz tutaj odpowiednią fakturę."
         },
         "transfers": {
             "title": "Przelewy",
@@ -150,7 +155,10 @@
             "submitAllHint": "Wyślij wszystkie otwarte przelewy po kolei — każdy zatwierdzasz osobno przez pushTAN w aplikacji",
             "submitAllConfirmTitle": "Wysłać wszystkie przelewy?",
             "submitAllConfirmText": "Zostanie wysłanych {count} przelewów na łączną kwotę {total}, jeden po drugim. Każdy zatwierdzasz osobno przez pushTAN w aplikacji bankowej.",
-            "noDraftsToSubmit": "Brak otwartych wersji roboczych do wysłania"
+            "noDraftsToSubmit": "Brak otwartych wersji roboczych do wysłania",
+            "filterAll": "Wszystkie",
+            "filterOpen": "Do wysłania",
+            "emptyText": "Przelewy powstają tu jako wersje robocze i trafiają do banku dopiero po autoryzacji kodem TAN."
         },
         "fints": {
             "title": "Konfiguracja FinTS",
@@ -225,7 +233,9 @@
             "noOrders": "Brak poleceń zapłaty",
             "sequenceType": "Typ sekwencji",
             "submit": "Wyślij do banku",
-            "title": "Polecenia zapłaty"
+            "title": "Polecenia zapłaty",
+            "intro": "Pobieranie należności od klientów poleceniem zapłaty SEPA",
+            "emptyText": "Poleceniem zapłaty pobiera się kwotę z konta klienta. Wymagany jest mandat SEPA od klienta."
         },
         "liquidity": {
             "aiButton": "Prognoza AI",
@@ -238,7 +248,11 @@
             "noForecast": "Brak danych do planowania płynności",
             "standingOrders": "Zlecenia stałe",
             "title": "Płynność",
-            "transfers": "Planowane przelewy"
+            "transfers": "Planowane przelewy",
+            "today": "Początek prognozy",
+            "endBalance": "Saldo za 30 dni",
+            "shortfall": "Uwaga: od {date} na koncie prawdopodobnie pojawi się saldo ujemne.",
+            "refresh": "Odśwież"
         },
         "mandate": {
             "confirmDelete": "Trwale usunąć upoważnienie?",
@@ -261,7 +275,10 @@
             "statusRevoked": "Cofnięte",
             "title": "Upoważnienia do polecenia zapłaty",
             "typeOoff": "Jednorazowe (OOFF)",
-            "typeRcur": "Cykliczne (RCUR)"
+            "typeRcur": "Cykliczne (RCUR)",
+            "intro": "Kto może obciążać to konto",
+            "emptyText": "Tutaj znajdują się zgody na polecenie zapłaty udzielone dostawcom lub urzędom – z kwotą maksymalną i możliwością odwołania.",
+            "status": "Status"
         },
         "standing": {
             "amount": "Kwota",
@@ -290,7 +307,14 @@
             "statusActive": "Aktywny",
             "statusEnded": "Zakończone",
             "statusPaused": "Wstrzymane",
-            "title": "Zlecenia stałe"
+            "title": "Zlecenia stałe",
+            "intro": "Regularne płatności przygotowywane jako przelew w dniu płatności",
+            "emptyText": "Czynsz, leasing, ubezpieczenie: wystarczy ustawić raz, a w terminie przelew czeka jako wersja robocza.",
+            "overdue": "po terminie",
+            "dueToday": "termin dzisiaj",
+            "dueTomorrow": "termin jutro",
+            "dueInDays": "termin za {n} dni",
+            "status": "Status"
         },
         "templates": {
             "confirmDeleteGroup": "Usunąć grupę?",
@@ -320,7 +344,29 @@
             "noGroupSelected": "Nie wybrano grupy — wybierz grupę lub kliknij „Nowy szablon\"",
             "noGroupLabel": "Bez grupy",
             "placeholders": "Wstaw symbol zastępczy",
-            "selectAll": "Wybierz wszystko"
+            "selectAll": "Wybierz wszystko",
+            "allLabel": "Wszystkie",
+            "search": "Szukaj szablonu",
+            "emptyTitle": "Nie ma jeszcze szablonów",
+            "emptyText": "Wynagrodzenia, czynsze, zaliczki: zapisz raz odbiorcę, kwotę i tytuł – potem wystarczy jedno kliknięcie.",
+            "selectedSummary": "Zaznaczono: {n} · {total}",
+            "clearSelection": "Usuń zaznaczenie",
+            "runSelected": "Przelej zaznaczone ({n})",
+            "runAll": "Przelej wszystkie ({n})",
+            "ranThisMonth": "Utworzono już w tym miesiącu",
+            "lastRun": "Ostatnio {date}",
+            "transferNow": "Przelej",
+            "duplicate": "Duplikuj",
+            "newTileHint": "Zapisz raz odbiorcę, kwotę i tytuł przelewu",
+            "noMatch": "Nie znaleziono szablonu",
+            "ibanInvalid": "Ten numer IBAN jest nieprawidłowy",
+            "copySuffix": "(kopia)",
+            "runTitle": "Utwórz przelewy z szablonów",
+            "runHint": "Kwotę i tytuł można zmienić dla tego uruchomienia – szablon pozostaje bez zmian. Powstają wersje robocze; do banku trafią dopiero po autoryzacji kodem TAN.",
+            "runDuplicateWarn": "Szablony z tej listy utworzone już w tym miesiącu: {n}.",
+            "runDeselectDuplicates": "Odznacz je",
+            "runTotal": "Suma",
+            "runCreate": "Utwórz wersje robocze ({n})"
         },
         "utils": {
             "alertsTitle": "Alerty bankowe",
@@ -474,6 +520,9 @@
             "paymentsUnmatched": "{count} płatność(i) kartą bez pasującej faktury – wybierz poniżej.",
             "otherInvoices": "Pozostałe otwarte faktury",
             "showOtherInvoices": "Pokaż {count} pozostałych otwartych faktur"
+        },
+        "common": {
+            "close": "Zamknij"
         }
     },
     "KasseView": {

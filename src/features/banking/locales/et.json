@@ -10,7 +10,8 @@
             "title": "Pangandus",
             "overview": "Kontode ülevaade",
             "reconciliation": "Panga võrdlus",
-            "transfers": "Ülekanded"
+            "transfers": "Ülekanded",
+            "help": "Näita või peida lühijuhend"
         },
         "overview": {
             "title": "Kontode ülevaade",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Kulud sel kuul",
             "lastTransaction": "Viimane tehing",
             "viewTransactions": "Vaata tehinguid",
-            "editFints": "Muuda FinTS"
+            "editFints": "Muuda FinTS",
+            "syncShort": "Laadi"
         },
         "transactions": {
             "title": "Tehingud",
@@ -69,7 +71,10 @@
             "payables": "Kohustused",
             "openAmount": "Avatud summa",
             "dueDate": "Tähtaeg",
-            "matchManually": "Seosta käsitsi"
+            "matchManually": "Seosta käsitsi",
+            "selectedCount": "{n} valitud",
+            "noOpenInvoices": "Avatud kirjeid pole",
+            "pickHint": "Klõpsake vasakul tehingul ja valige siin sobiv arve."
         },
         "transfers": {
             "title": "Ülekanded",
@@ -141,7 +146,10 @@
             "typeCustomer": "Klient",
             "typeVendor": "Tarnija",
             "vendorShort": "T",
-            "zipcode": "Postiindeks"
+            "zipcode": "Postiindeks",
+            "filterAll": "Kõik",
+            "filterOpen": "Saatmata",
+            "emptyText": "Maksekorraldused tekivad siin mustanditena ja jõuavad panka alles pärast TAN-iga kinnitamist."
         },
         "fints": {
             "title": "FinTS seadistus",
@@ -216,7 +224,9 @@
             "noOrders": "Otsekorraldusi pole",
             "sequenceType": "Jada tüüp",
             "submit": "Saada panka",
-            "title": "Otsekorraldused"
+            "title": "Otsekorraldused",
+            "intro": "Summade sissenõudmine klientidelt SEPA otsekorraldusega",
+            "emptyText": "Otsekorraldusega debiteeritakse summa kliendi kontolt. Selleks on vaja kliendi SEPA mandaati."
         },
         "liquidity": {
             "aiButton": "AI prognoos",
@@ -229,7 +239,11 @@
             "noForecast": "Likviidsuse planeerimiseks andmed puuduvad",
             "standingOrders": "Püsikorraldused",
             "title": "Likviidsus",
-            "transfers": "Planeeritud ülekanded"
+            "transfers": "Planeeritud ülekanded",
+            "today": "Prognoosi algus",
+            "endBalance": "Saldo 30 päeva pärast",
+            "shortfall": "Tähelepanu: alates {date} läheb konto tõenäoliselt miinusesse.",
+            "refresh": "Värskenda"
         },
         "mandate": {
             "confirmDelete": "Kustutada mandaat jäädavalt?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Tühistatud",
             "title": "Otsekorralduse mandaadid",
             "typeOoff": "Ühekordne (OOFF)",
-            "typeRcur": "Korduv (RCUR)"
+            "typeRcur": "Korduv (RCUR)",
+            "intro": "Kes tohib sellelt kontolt raha debiteerida",
+            "emptyText": "Siin on otsekorralduse mandaadid, mille olete andnud tarnijatele või ametiasutustele – koos maksimumsumma ja tühistamisega.",
+            "status": "Staatus"
         },
         "standing": {
             "amount": "Summa",
@@ -281,7 +298,14 @@
             "statusActive": "Aktiivne",
             "statusEnded": "Lõppenud",
             "statusPaused": "Peatatud",
-            "title": "Püsikorraldused"
+            "title": "Püsikorraldused",
+            "intro": "Korduvad maksed, mis valmistatakse maksetähtpäeval ette maksekorraldusena",
+            "emptyText": "Üür, liising, kindlustus: seadista üks kord ja tähtpäeval on maksekorraldus mustandina valmis.",
+            "overdue": "tähtaeg ületatud",
+            "dueToday": "tähtaeg täna",
+            "dueTomorrow": "tähtaeg homme",
+            "dueInDays": "tähtaeg {n} päeva pärast",
+            "status": "Staatus"
         },
         "templates": {
             "confirmDeleteGroup": "Kustutada rühm?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Otstarbemall",
             "saveAsTemplate": "Salvesta mallina",
             "templateName": "Silt (vabatahtlik)",
-            "title": "Mallid"
+            "title": "Mallid",
+            "allLabel": "Kõik",
+            "search": "Otsi malli",
+            "emptyTitle": "Malle veel pole",
+            "emptyText": "Palgad, üürid, ettemaksed: salvestage saaja, summa ja selgitus üks kord – edaspidi piisab ühest klõpsust.",
+            "selectedSummary": "{n} valitud · {total}",
+            "clearSelection": "Tühista valik",
+            "runSelected": "Tee ülekanne valitutele ({n})",
+            "runAll": "Tee kõik {n} ülekannet",
+            "ranThisMonth": "Sel kuul juba loodud",
+            "lastRun": "Viimati {date}",
+            "transferNow": "Kanna üle",
+            "duplicate": "Dubleeri",
+            "newTileHint": "Salvestage saaja, summa ja selgitus üks kord",
+            "noMatch": "Malli ei leitud",
+            "ibanInvalid": "See IBAN on vigane",
+            "copySuffix": "(koopia)",
+            "runTitle": "Loo mallidest maksekorraldused",
+            "runHint": "Summat ja selgitust saab selle käivituse jaoks muuta – mall jääb muutmata. Luuakse mustandid, mis saadetakse panka alles pärast TAN-iga kinnitamist.",
+            "runDuplicateWarn": "Sel kuul juba loodud malle nende hulgas: {n}.",
+            "runDeselectDuplicates": "Eemalda need valikust",
+            "runTotal": "Kokku",
+            "runCreate": "Loo {n} mustandit"
         },
         "utils": {
             "alertsTitle": "Pangateatised",
@@ -327,6 +373,9 @@
             "confirm": "Saada ikkagi",
             "mismatchHint": "Pank ei suutnud saaja nime IBAN-ga üheselt kinnitada. Kontrollige andmeid ja kinnitage ainult siis, kui olete kindel, et IBAN on õige.",
             "title": "Saaja kinnitamine — kontrollige saajat"
+        },
+        "common": {
+            "close": "Sulge"
         }
     },
     "KasseView": {

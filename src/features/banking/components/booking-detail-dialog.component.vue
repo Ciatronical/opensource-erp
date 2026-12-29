@@ -1,17 +1,8 @@
 <template>
     <v-dialog v-model="show" max-width="860" scrollable @after-leave="reset">
-        <v-card rounded="lg">
-            <v-card-title class="d-flex align-center py-3">
-                <v-icon start>mdi-book-open-page-variant-outline</v-icon>
-                {{ t('BankingView.bookingDetail.title') }}
-                <v-spacer />
-                <v-btn icon="mdi-close" variant="text" density="compact" @click="show = false" />
-            </v-card-title>
-            <v-card-subtitle v-if="transaction" class="pb-2">
-                <span :class="Number(transaction.amount) < 0 ? 'text-error' : 'text-success'" class="font-weight-semibold">{{ formatCurrency(transaction.amount) }}</span>
-                · {{ transaction.remote_name || '—' }} · {{ formatDateShort(transaction.transdate) }}
-                <div v-if="transaction.purpose" class="text-caption text-medium-emphasis text-truncate">{{ transaction.purpose }}</div>
-            </v-card-subtitle>
+        <v-card rounded="xl">
+            <BankDialogHead icon="mdi-book-open-page-variant-outline" @close="show = false">{{ t('BankingView.bookingDetail.title') }}</BankDialogHead>
+            <BankTxSummary v-if="transaction" :transaction="transaction" />
 
             <v-card-text>
                 <v-progress-linear v-if="loading" indeterminate class="mb-4" />
@@ -100,10 +91,10 @@
 
                     <!-- Aktionen je Buchung -->
                     <div class="d-flex ga-2 flex-wrap">
-                        <v-btn v-if="canEdit(b)" color="primary" variant="tonal" size="small" prepend-icon="mdi-pencil" @click="$emit('edit', b)">
+                        <v-btn v-if="canEdit(b)" color="primary" variant="tonal" @click="$emit('edit', b)"><v-icon start>mdi-pencil</v-icon>
                             {{ t('BankingView.bookingDetail.edit') }}
                         </v-btn>
-                        <v-btn v-if="b.head.type !== 'gl'" variant="text" size="small" prepend-icon="mdi-open-in-new" @click="$emit('open-invoice', b)">
+                        <v-btn v-if="b.head.type !== 'gl'" variant="text" @click="$emit('open-invoice', b)"><v-icon start>mdi-open-in-new</v-icon>
                             {{ t('BankingView.bookingDetail.openInvoice') }}
                         </v-btn>
                     </div>
@@ -111,11 +102,11 @@
             </v-card-text>
 
             <v-divider />
-            <v-card-actions class="pa-3">
-                <v-btn v-if="bookings.length && mode === 'bank'" color="warning" variant="text" size="small" prepend-icon="mdi-undo" @click="$emit('unbook')">
+            <v-card-actions class="pa-4">
+                <v-btn v-if="bookings.length && mode === 'bank'" color="warning" variant="text" @click="$emit('unbook')"><v-icon start>mdi-undo</v-icon>
                     {{ t('BankingView.bookingDetail.unbook') }}
                 </v-btn>
-                <v-btn v-if="bookings.length && mode === 'cash' && bookings[0].head.type === 'gl' && !bookings[0].closed_error" color="error" variant="text" size="small" prepend-icon="mdi-delete" @click="$emit('delete', bookings[0])">
+                <v-btn v-if="bookings.length && mode === 'cash' && bookings[0].head.type === 'gl' && !bookings[0].closed_error" color="error" variant="text" @click="$emit('delete', bookings[0])"><v-icon start>mdi-delete</v-icon>
                     {{ t('BankingView.bookingDetail.delete') }}
                 </v-btn>
                 <v-spacer />
@@ -126,6 +117,8 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
+import BankTxSummary from './bank-tx-summary.component.vue'
 /**
  * Gebuchten Vorgang ansehen — Bank (alle Buchungen zu einem Umsatz) und Kasse
  * (eine Buchung). Zeigt die Positionen, wie sie eingegeben wurden, und

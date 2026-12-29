@@ -10,7 +10,8 @@
             "title": "Banka",
             "overview": "Kontu pārskats",
             "reconciliation": "Bankas salīdzināšana",
-            "transfers": "Pārskaitījumi"
+            "transfers": "Pārskaitījumi",
+            "help": "Rādīt vai paslēpt īso pamācību"
         },
         "overview": {
             "title": "Kontu pārskats",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Izdevumi šomēnes",
             "lastTransaction": "Pēdējais darījums",
             "viewTransactions": "Skatīt darījumus",
-            "editFints": "Rediģēt FinTS"
+            "editFints": "Rediģēt FinTS",
+            "syncShort": "Ielādēt"
         },
         "transactions": {
             "title": "Darījumi",
@@ -69,7 +71,10 @@
             "payables": "Kreditoru parādi",
             "openAmount": "Atvērtā summa",
             "dueDate": "Apmaksas termiņš",
-            "matchManually": "Sasaistīt manuāli"
+            "matchManually": "Sasaistīt manuāli",
+            "selectedCount": "Atlasīti: {n}",
+            "noOpenInvoices": "Nav atvērtu ierakstu",
+            "pickHint": "Noklikšķiniet uz darījuma kreisajā pusē un pēc tam šeit izvēlieties atbilstošo rēķinu."
         },
         "transfers": {
             "title": "Pārskaitījumi",
@@ -141,7 +146,10 @@
             "typeCustomer": "Klients",
             "typeVendor": "Piegādātājs",
             "vendorShort": "P",
-            "zipcode": "Pasta indekss"
+            "zipcode": "Pasta indekss",
+            "filterAll": "Visi",
+            "filterOpen": "Vēl jānosūta",
+            "emptyText": "Šeit pārskaitījumi top kā melnraksti un uz banku tiek nosūtīti tikai pēc apstiprināšanas ar TAN."
         },
         "fints": {
             "title": "FinTS konfigurācija",
@@ -216,7 +224,9 @@
             "noOrders": "Nav tiešo debetu",
             "sequenceType": "Secības tips",
             "submit": "Nosūtīt bankā",
-            "title": "Tiešie debeti"
+            "title": "Tiešie debeti",
+            "intro": "Iekasēt summas no klientiem ar SEPA tiešo debetu",
+            "emptyText": "Ar tiešo debetu summa tiek norakstīta no klienta konta. Tam nepieciešama klienta SEPA pilnvara."
         },
         "liquidity": {
             "aiButton": "MI prognoze",
@@ -229,7 +239,11 @@
             "noForecast": "Nav datu likviditātes plānošanai",
             "standingOrders": "Pastāvīgie uzdevumi",
             "title": "Likviditāte",
-            "transfers": "Plānotie pārskaitījumi"
+            "transfers": "Plānotie pārskaitījumi",
+            "today": "Prognozes sākums",
+            "endBalance": "Atlikums pēc 30 dienām",
+            "shortfall": "Uzmanību: sākot ar {date}, kontā, visticamāk, būs mīnuss.",
+            "refresh": "Atsvaidzināt"
         },
         "mandate": {
             "confirmDelete": "Neatgriezeniski dzēst pilnvaru?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Atsaukts",
             "title": "Tiešā debeta pilnvaras",
             "typeOoff": "Vienreizējs (OOFF)",
-            "typeRcur": "Atkārtots (RCUR)"
+            "typeRcur": "Atkārtots (RCUR)",
+            "intro": "Kas drīkst norakstīt naudu no šī konta",
+            "emptyText": "Šeit redzamas tiešā debeta pilnvaras, ko esat devis piegādātājiem vai iestādēm, ar maksimālo summu un atsaukšanu.",
+            "status": "Statuss"
         },
         "standing": {
             "amount": "Summa",
@@ -281,7 +298,14 @@
             "statusActive": "Aktīvs",
             "statusEnded": "Beidzies",
             "statusPaused": "Apturēts",
-            "title": "Pastāvīgie uzdevumi"
+            "title": "Pastāvīgie uzdevumi",
+            "intro": "Regulāri maksājumi, kas izpildes datumā tiek sagatavoti kā pārskaitījumi",
+            "emptyText": "Īre, līzings, apdrošināšana: izveidojiet vienreiz, un termiņā pārskaitījums būs gatavs kā melnraksts.",
+            "overdue": "kavēts",
+            "dueToday": "termiņš šodien",
+            "dueTomorrow": "termiņš rīt",
+            "dueInDays": "termiņš pēc {n} dienām",
+            "status": "Statuss"
         },
         "templates": {
             "confirmDeleteGroup": "Dzēst grupu?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Mērķa veidne",
             "saveAsTemplate": "Saglabāt kā veidni",
             "templateName": "Iezīme (neobligāts)",
-            "title": "Veidnes"
+            "title": "Veidnes",
+            "allLabel": "Visi",
+            "search": "Meklēt veidni",
+            "emptyTitle": "Vēl nav veidņu",
+            "emptyText": "Algas, īre, avansa maksājumi: vienreiz saglabājiet saņēmēju, summu un maksājuma mērķi – pēc tam pietiek ar vienu klikšķi.",
+            "selectedSummary": "Atlasīti: {n} · {total}",
+            "clearSelection": "Noņemt atlasi",
+            "runSelected": "Pārskaitīt atlasītos ({n})",
+            "runAll": "Pārskaitīt visus ({n})",
+            "ranThisMonth": "Šomēnes jau izveidots",
+            "lastRun": "Pēdējoreiz {date}",
+            "transferNow": "Pārskaitīt",
+            "duplicate": "Dublēt",
+            "newTileHint": "Vienreiz saglabājiet saņēmēju, summu un maksājuma mērķi",
+            "noMatch": "Veidne nav atrasta",
+            "ibanInvalid": "Šis IBAN nav derīgs",
+            "copySuffix": "(kopija)",
+            "runTitle": "Izveidot pārskaitījumus no veidnēm",
+            "runHint": "Summu un maksājuma mērķi šai izpildei var mainīt – veidne paliek nemainīta. Tiek izveidoti melnraksti; uz banku tie tiek nosūtīti tikai pēc apstiprināšanas ar TAN.",
+            "runDuplicateWarn": "No šīm veidnēm šomēnes jau izveidotas: {n}.",
+            "runDeselectDuplicates": "Noņemt to atlasi",
+            "runTotal": "Kopā",
+            "runCreate": "Izveidot melnrakstus ({n})"
         },
         "utils": {
             "alertsTitle": "Bankas brīdinājumi",
@@ -327,6 +373,9 @@
             "confirm": "Sūtīt jebkurā gadījumā",
             "mismatchHint": "Banka nevarēja nepārprotami apstiprināt saņēmēja nosaukumu pret IBAN. Pārbaudiet datus un apstipriniet tikai tad, ja esat pārliecināts, ka IBAN ir pareizs.",
             "title": "Saņēmēja verifikācija — pārbaudiet saņēmēju"
+        },
+        "common": {
+            "close": "Aizvērt"
         }
     },
     "KasseView": {

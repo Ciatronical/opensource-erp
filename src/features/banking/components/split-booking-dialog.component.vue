@@ -1,17 +1,8 @@
 <template>
     <v-dialog v-model="show" max-width="860" scrollable persistent @after-leave="reset">
-        <v-card v-if="transaction" rounded="lg">
-            <v-card-title class="d-flex align-center py-3">
-                <v-icon start>mdi-call-split</v-icon>
-                {{ t('BankingView.splitBooking.title') }}
-                <v-spacer />
-                <v-btn icon="mdi-close" variant="text" density="compact" @click="show = false" />
-            </v-card-title>
-            <v-card-subtitle class="pb-2">
-                <span :class="isOutgoing ? 'text-error' : 'text-success'" class="font-weight-semibold">{{ formatCurrency(transaction.amount) }}</span>
-                · {{ transaction.remote_name || '—' }} · {{ formatDate(transaction.transdate) }}
-                <div v-if="transaction.purpose" class="text-caption text-medium-emphasis purpose">{{ transaction.purpose }}</div>
-            </v-card-subtitle>
+        <v-card v-if="transaction" rounded="xl">
+            <BankDialogHead icon="mdi-call-split" @close="show = false">{{ t('BankingView.splitBooking.title') }}</BankDialogHead>
+            <BankTxSummary :transaction="transaction" />
 
             <v-card-text>
                 <v-progress-linear v-if="loading" indeterminate class="mb-4" />
@@ -30,7 +21,7 @@
                     >
                         <template #actions>
                             <v-btn
-                                icon="mdi-close" size="x-small" variant="text"
+                                icon="mdi-close" size="small" variant="text"
                                 :title="t('BankingView.splitBooking.remove')"
                                 @click="removeEntry(i)"
                             />
@@ -51,10 +42,10 @@
                                     class="entry-row__kind"
                                     @update:model-value="checkTax(e)"
                                 >
-                                    <v-btn :value="false" size="small">{{ t(e.type === 'new_ap' ? 'BankingView.splitBooking.invoice' : 'BankingView.splitBooking.expense') }}</v-btn>
-                                    <v-btn :value="true" size="small">{{ t(e.type === 'new_ap' ? 'BankingView.booking.creditNote' : 'BankingView.splitBooking.income') }}</v-btn>
+                                    <v-btn :value="false">{{ t(e.type === 'new_ap' ? 'BankingView.splitBooking.invoice' : 'BankingView.splitBooking.expense') }}</v-btn>
+                                    <v-btn :value="true">{{ t(e.type === 'new_ap' ? 'BankingView.booking.creditNote' : 'BankingView.splitBooking.income') }}</v-btn>
                                 </v-btn-toggle>
-                                <v-text-field
+                                <v-text-field variant="outlined"
                                     v-model.number="e.amount"
                                     type="number" step="0.01" min="0"
                                     :label="t('BankingView.splitBooking.amount')"
@@ -72,7 +63,7 @@
                                     </template>
                                 </v-text-field>
                                 <template v-if="e.type === 'new_ap'">
-                                    <v-autocomplete
+                                    <v-autocomplete variant="outlined"
                                         v-model="e.vendor"
                                         :items="vendorItems(e)"
                                         :item-title="vendorTitle"
@@ -85,7 +76,7 @@
                                         @update:search="q => onVendorSearch(e, q)"
                                         @update:model-value="v => onVendorPicked(e, v)"
                                     />
-                                    <v-text-field
+                                    <v-text-field variant="outlined"
                                         v-model="e.invnumber"
                                         :label="t('BankingView.reconciliation.invnumber')"
                                         hide-details
@@ -104,7 +95,7 @@
                                 :default-tax="a => defaultTax(e, a)"
                             />
 
-                            <v-file-input
+                            <v-file-input variant="outlined"
                                 v-if="e.type === 'new_ap'"
                                 v-model="e.files"
                                 :label="t('BankingView.splitBooking.document')"
@@ -117,13 +108,13 @@
 
                     <!-- Nächste Position -->
                     <div class="d-flex ga-2 flex-wrap mb-3">
-                        <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-file-document-plus" @click="addInvoice()">
+                        <v-btn color="primary" variant="tonal" @click="addInvoice()"><v-icon start>mdi-file-document-plus</v-icon>
                             {{ t('BankingView.splitBooking.addInvoice') }}
                         </v-btn>
-                        <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-file-search-outline" @click="searching = !searching">
+                        <v-btn color="primary" variant="tonal" @click="searching = !searching"><v-icon start>mdi-file-search-outline</v-icon>
                             {{ t('BankingView.splitBooking.addDocument') }}
                         </v-btn>
-                        <v-btn color="primary" variant="tonal" size="small" prepend-icon="mdi-percent-outline" @click="addAccount()">
+                        <v-btn color="primary" variant="tonal" @click="addAccount()"><v-icon start>mdi-percent-outline</v-icon>
                             {{ t('BankingView.splitBooking.addAccount') }}
                         </v-btn>
                     </div>
@@ -132,11 +123,11 @@
                     <section-card v-if="searching" icon="mdi-magnify" :title="t('BankingView.booking.manualSearch')" class="split-entry">
                         <template #actions>
                             <v-btn-toggle v-model="searchType" density="compact" variant="outlined" divided mandatory>
-                                <v-btn value="ap" size="x-small">{{ t('BankingView.booking.searchTypeAp') }}</v-btn>
-                                <v-btn value="ar" size="x-small">{{ t('BankingView.booking.searchTypeAr') }}</v-btn>
+                                <v-btn value="ap">{{ t('BankingView.booking.searchTypeAp') }}</v-btn>
+                                <v-btn value="ar">{{ t('BankingView.booking.searchTypeAr') }}</v-btn>
                             </v-btn-toggle>
                         </template>
-                        <v-text-field
+                        <v-text-field variant="outlined"
                             v-model="searchText"
                             autofocus clearable hide-details
                             prepend-inner-icon="mdi-magnify"
@@ -162,7 +153,7 @@
             </v-card-text>
 
             <v-divider />
-            <v-card-actions class="pa-3 flex-wrap">
+            <v-card-actions class="pa-4 flex-wrap">
                 <div>
                     <div class="font-weight-medium" :class="rest === 0 ? 'text-success' : 'text-error'">
                         <v-icon size="small" class="mr-1">{{ rest === 0 ? 'mdi-check' : 'mdi-scale-unbalanced' }}</v-icon>
@@ -172,7 +163,7 @@
                 </div>
                 <v-spacer />
                 <v-btn variant="text" @click="show = false">{{ t('BankingView.booking.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" prepend-icon="mdi-check" :loading="saving" :disabled="!!problem" @click="book">
+                <v-btn color="primary" variant="flat" :loading="saving" :disabled="!!problem" @click="book"><v-icon start>mdi-check</v-icon>
                     {{ t('BankingView.splitBooking.book') }}
                 </v-btn>
             </v-card-actions>
@@ -181,6 +172,8 @@
 </template>
 
 <script setup>
+import BankDialogHead from './bank-dialog-head.component.vue'
+import BankTxSummary from './bank-tx-summary.component.vue'
 /**
  * Einen Bankumsatz auf mehrere Rechnungen aufteilen.
  *

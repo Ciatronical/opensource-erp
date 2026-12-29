@@ -2,61 +2,100 @@
     <NavbarView />
     <v-container fluid>
 
-        <v-alert type="info" variant="tonal" density="comfortable" icon="mdi-information-outline" class="mb-3" :text="t('BankingView.menu.info')" />
+        <!-- Kopf: Konto, Kennzahlen und die zwei häufigsten Handgriffe -->
+        <section class="bank-hero" :class="{ 'bank-hero--negative': (balanceCard.value ?? 0) < 0 }">
+            <div class="bank-hero__main">
+                <div class="bank-hero__account">
+                    <v-select
+                        v-model="selectedAccountId"
+                        :items="banking.accounts.value"
+                        item-title="name"
+                        item-value="id"
+                        density="comfortable"
+                        hide-details
+                        variant="solo"
+                        flat
+                        rounded="lg"
+                        prepend-inner-icon="mdi-bank"
+                        class="bank-hero__select"
+                    />
+                    <v-btn
+                        icon="mdi-help-circle-outline"
+                        variant="text"
+                        class="bank-hero__help"
+                        :title="t('BankingView.menu.help')"
+                        @click="toggleHelp"
+                    />
+                </div>
+                <div class="bank-hero__balance">{{ formatCurrency(balanceCard.value) }}</div>
+                <div class="bank-hero__sub">{{ balanceCard.label }} · {{ balanceCard.sub }}</div>
+            </div>
 
-        <!-- Header -->
-        <v-row align="center" class="mb-3">
-            <v-col>
-                <h1 class="text-h5">{{ t('BankingView.menu.title') }}</h1>
-            </v-col>
-            <v-col cols="auto">
-                <v-select
-                    v-model="selectedAccountId"
-                    :items="banking.accounts.value"
-                    item-title="name"
-                    item-value="id"
-                    density="compact"
-                    hide-details
-                    variant="outlined"
-                    style="min-width:240px"
-                    prepend-inner-icon="mdi-bank"
-                />
-            </v-col>
-            <v-col cols="12" sm="auto" class="d-flex ga-2 flex-wrap">
+            <div class="bank-hero__kpis">
+                <div class="bank-kpi">
+                    <v-icon size="26">mdi-arrow-down-bold-circle-outline</v-icon>
+                    <div>
+                        <div class="bank-kpi__value">{{ formatCurrency(selectedAccount?.income_this_month) }}</div>
+                        <div class="bank-kpi__label">{{ t('BankingView.overview.incomeThisMonth') }}</div>
+                    </div>
+                </div>
+                <div class="bank-kpi">
+                    <v-icon size="26">mdi-arrow-up-bold-circle-outline</v-icon>
+                    <div>
+                        <div class="bank-kpi__value">{{ formatCurrency(selectedAccount?.expenses_this_month) }}</div>
+                        <div class="bank-kpi__label">{{ t('BankingView.overview.expensesThisMonth') }}</div>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="bank-kpi bank-kpi--link"
+                    :class="{ 'bank-kpi--warn': (selectedAccount?.unmatched_count ?? 0) > 0 }"
+                    @click="activeTab = 'reconciliation'"
+                >
+                    <v-icon size="26">mdi-link-variant-off</v-icon>
+                    <div>
+                        <div class="bank-kpi__value">{{ selectedAccount?.unmatched_count ?? 0 }}</div>
+                        <div class="bank-kpi__label">{{ t('BankingView.overview.unmatched') }}</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="bank-hero__actions">
+                <v-btn size="large" variant="flat" class="bank-hero__primary" @click="openNewTransfer()"><v-icon start>mdi-bank-transfer-out</v-icon>
+                    {{ t('BankingView.transfers.newTransfer') }}
+                </v-btn>
                 <v-btn
                     v-if="selectedAccount?.fints_id"
-                    variant="text"
-                    size="small"
+                    size="large"
+                    variant="outlined"
+                    class="bank-hero__secondary"
                     :loading="banking.loading.value && syncingAccountId === selectedAccountId"
                     @click="openSyncDialog(selectedAccount)"
-                >
-                    <v-icon start>mdi-sync</v-icon>
+                ><v-icon start>mdi-sync</v-icon>
                     {{ t('BankingView.overview.syncButton') }}
                 </v-btn>
                 <v-btn
                     v-if="banking.accounts.value.filter(a => a.fints_id).length > 1"
                     variant="text"
-                    size="small"
+                    class="bank-hero__secondary"
                     :loading="syncingAll"
                     @click="syncAllAccounts"
                 >
                     <v-icon start>mdi-sync-circle</v-icon>
                     {{ t('BankingView.utils.syncAll') }}
                 </v-btn>
-                <v-btn variant="text" size="small" @click="openNewStandingOrder()">
-                    <v-icon start>mdi-repeat</v-icon>
-                    {{ t('BankingView.standing.newOrder') }}
-                </v-btn>
-                <v-btn variant="text" size="small" @click="openNewMandate()">
-                    <v-icon start>mdi-file-sign</v-icon>
-                    {{ t('BankingView.mandate.newMandate') }}
-                </v-btn>
-                <v-btn color="primary" variant="tonal" size="small" @click="openNewTransfer()">
-                    <v-icon start>mdi-bank-transfer-out</v-icon>
-                    {{ t('BankingView.transfers.newTransfer') }}
-                </v-btn>
-            </v-col>
-        </v-row>
+            </div>
+        </section>
+
+        <v-expand-transition>
+            <v-alert
+                v-if="showHelp"
+                type="info" variant="tonal" icon="mdi-information-outline"
+                closable class="mb-3" rounded="lg"
+                :text="t('BankingView.menu.info')"
+                @click:close="toggleHelp"
+            />
+        </v-expand-transition>
 
         <!-- Alerts -->
         <v-alert
@@ -66,61 +105,32 @@
             variant="tonal"
             density="compact"
             closable
+            rounded="lg"
             class="mb-2"
         >{{ alert.message }}</v-alert>
 
-        <!-- Statistik-Karten -->
-        <v-row class="mb-3">
-            <v-col cols="6" sm="3">
-                <!-- Kontostand: heute, oder zum Ende des gewählten Zeitraums, wenn der
-                     in der Vergangenheit liegt (Monat Juli → Stand 31.07.) -->
-                <v-card variant="tonal" :color="(balanceCard.value ?? 0) >= 0 ? 'primary' : 'error'">
-                    <v-card-text class="text-center py-3">
-                        <div class="text-h5 font-weight-bold">{{ formatCurrency(balanceCard.value) }}</div>
-                        <div class="text-body-2">{{ balanceCard.label }}</div>
-                        <div class="text-caption text-disabled mt-1">{{ balanceCard.sub }}</div>
-                    </v-card-text>
-                </v-card>
-            </v-col>
-            <v-col cols="6" sm="3">
-                <v-card color="success" variant="tonal">
-                    <v-card-text class="text-center py-3">
-                        <v-icon size="24" class="mb-1">mdi-arrow-down-bold</v-icon>
-                        <div class="text-h6 font-weight-bold">{{ formatCurrency(selectedAccount?.income_this_month) }}</div>
-                        <div class="text-body-2">{{ t('BankingView.overview.incomeThisMonth') }}</div>
-                    </v-card-text>
-                </v-card>
-            </v-col>
-            <v-col cols="6" sm="3">
-                <v-card color="warning" variant="tonal">
-                    <v-card-text class="text-center py-3">
-                        <v-icon size="24" class="mb-1">mdi-arrow-up-bold</v-icon>
-                        <div class="text-h6 font-weight-bold">{{ formatCurrency(selectedAccount?.expenses_this_month) }}</div>
-                        <div class="text-body-2">{{ t('BankingView.overview.expensesThisMonth') }}</div>
-                    </v-card-text>
-                </v-card>
-            </v-col>
-            <v-col cols="6" sm="3">
-                <v-card :color="(selectedAccount?.unmatched_count ?? 0) > 0 ? 'warning' : 'default'" variant="tonal" style="cursor:pointer" @click="activeTab = 'reconciliation'">
-                    <v-card-text class="text-center py-3">
-                        <v-icon size="24" class="mb-1">mdi-link-variant-off</v-icon>
-                        <div class="text-h6 font-weight-bold">{{ selectedAccount?.unmatched_count ?? 0 }}</div>
-                        <div class="text-body-2">{{ t('BankingView.overview.unmatched') }}</div>
-                    </v-card-text>
-                </v-card>
-            </v-col>
-        </v-row>
-
         <!-- Tabs -->
-        <v-tabs v-model="activeTab" color="primary" class="mb-4">
+        <v-tabs v-model="activeTab" color="primary" class="bank-tabs mb-4" show-arrows>
             <v-tab value="transactions"   prepend-icon="mdi-format-list-bulleted">{{ t('BankingView.transactions.title') }}</v-tab>
-            <v-tab value="transfers"      prepend-icon="mdi-bank-transfer-out">{{ t('BankingView.transfers.title') }}</v-tab>
-            <v-tab value="liquidity"      prepend-icon="mdi-chart-line">{{ t('BankingView.liquidity.title') }}</v-tab>
+            <v-tab value="transfers"      prepend-icon="mdi-bank-transfer-out">
+                {{ t('BankingView.transfers.title') }}
+                <span v-if="draftCount > 0" class="bank-tabs__count bank-tabs__count--warn">{{ draftCount }}</span>
+            </v-tab>
+            <v-tab value="templates"      prepend-icon="mdi-content-copy">
+                {{ t('BankingView.templates.title') }}
+                <span v-if="tmplStore.templates.value.length > 0" class="bank-tabs__count">{{ tmplStore.templates.value.length }}</span>
+            </v-tab>
+            <v-tab value="standing"       prepend-icon="mdi-repeat">
+                {{ t('BankingView.standing.title') }}
+                <span v-if="soStore.standingOrders.value.length > 0" class="bank-tabs__count">{{ soStore.standingOrders.value.length }}</span>
+            </v-tab>
             <v-tab value="directdebits"   prepend-icon="mdi-bank-minus">{{ t('BankingView.directdebit.title') }}</v-tab>
-            <v-tab value="templates"      prepend-icon="mdi-content-copy">{{ t('BankingView.templates.title') }}</v-tab>
-            <v-tab value="standing"       prepend-icon="mdi-repeat">{{ t('BankingView.standing.title') }}</v-tab>
             <v-tab value="mandates"       prepend-icon="mdi-file-sign">{{ t('BankingView.mandate.title') }}</v-tab>
-            <v-tab value="reconciliation" prepend-icon="mdi-scale-balance">{{ t('BankingView.reconciliation.title') }}</v-tab>
+            <v-tab value="liquidity"      prepend-icon="mdi-chart-line">{{ t('BankingView.liquidity.title') }}</v-tab>
+            <v-tab value="reconciliation" prepend-icon="mdi-scale-balance">
+                {{ t('BankingView.reconciliation.title') }}
+                <span v-if="(selectedAccount?.unmatched_count ?? 0) > 0" class="bank-tabs__count bank-tabs__count--warn">{{ selectedAccount.unmatched_count }}</span>
+            </v-tab>
             <v-tab value="accounts"       prepend-icon="mdi-bank-outline">{{ t('BankingView.menu.overview') }}</v-tab>
         </v-tabs>
 
@@ -448,25 +458,10 @@
 
                 <!-- Belege zum Umsatz (aus der Liste, für jeden Status) -->
                 <v-dialog v-model="showDocsDialog" max-width="720" scrollable>
-                    <v-card v-if="docsTransaction">
-                        <v-card-title class="d-flex align-center py-3">
-                            <v-icon start>mdi-paperclip</v-icon>
-                            {{ t('BankingView.documents.dialogTitle') }}
-                            <v-spacer />
-                            <v-btn icon="mdi-close" variant="text" density="compact" @click="showDocsDialog = false" />
-                        </v-card-title>
-                        <v-card-text class="pb-0">
-                            <v-sheet color="grey-lighten-4" rounded="lg" class="pa-3 mb-4">
-                                <div class="d-flex align-center">
-                                    <span class="text-h6 font-weight-bold" :class="docsTransaction.amount >= 0 ? 'text-success' : 'text-error'">
-                                        {{ formatCurrency(docsTransaction.amount) }}
-                                    </span>
-                                    <v-spacer />
-                                    <span class="text-body-2 text-medium-emphasis">{{ formatDate(docsTransaction.transdate) }}</span>
-                                </div>
-                                <div class="font-weight-medium">{{ docsTransaction.remote_name || '—' }}</div>
-                                <div v-if="docsTransaction.purpose" class="text-body-2 text-medium-emphasis">{{ docsTransaction.purpose }}</div>
-                            </v-sheet>
+                    <v-card v-if="docsTransaction" rounded="xl">
+                        <BankDialogHead icon="mdi-paperclip" @close="showDocsDialog = false">{{ t('BankingView.documents.dialogTitle') }}</BankDialogHead>
+                        <BankTxSummary :transaction="docsTransaction" />
+                        <v-card-text class="pt-4 pb-0">
                             <TransactionDocuments
                                 :transaction-id="docsTransaction.id"
                                 @changed="n => onDocumentsChanged(docsTransaction.id, n)"
@@ -488,12 +483,10 @@
 
                 <!-- Ausgehende Zahlung → Eingangsrechnung anlegen + bezahlen -->
                 <v-dialog v-model="showApDialog" max-width="780">
-                    <v-card v-if="apSource" rounded="lg">
-                        <v-card-title class="text-body-1 font-weight-semibold">{{ apTitle }}</v-card-title>
-                        <v-card-subtitle>
-                            {{ formatCurrency(apTotal) }} · {{ apSource.remote_name || '—' }} · {{ formatDateShort(apSource.transdate) }}
-                        </v-card-subtitle>
-                        <v-card-text>
+                    <v-card v-if="apSource" rounded="xl">
+                        <BankDialogHead icon="mdi-file-document-plus" @close="showApDialog = false">{{ apTitle }}</BankDialogHead>
+                        <BankTxSummary :transaction="apSource" />
+                        <v-card-text class="pt-4">
                             <v-autocomplete
                                 v-model="apForm.vendor_id"
                                 :items="apVendorOptions"
@@ -552,10 +545,10 @@
                                 {{ apHint }}
                             </v-alert>
                         </v-card-text>
-                        <v-card-actions>
+                        <v-card-actions class="pa-4">
                             <v-spacer />
-                            <v-btn variant="text" @click="showApDialog = false">{{ t('BankingView.reconciliation.cancel') }}</v-btn>
-                            <v-btn color="primary" variant="elevated" :loading="apSaving"
+                            <v-btn variant="text" size="large" @click="showApDialog = false">{{ t('BankingView.reconciliation.cancel') }}</v-btn>
+                            <v-btn color="primary" variant="flat" size="large" :loading="apSaving"
                                    :disabled="!apForm.vendor_id || !!apLinesProblem" @click="submitAp">
                                 <v-icon start>mdi-check</v-icon>{{ apEdit ? t('BankingView.reconciliation.editApSave') : t('BankingView.reconciliation.createApBook') }}
                             </v-btn>
@@ -584,10 +577,31 @@
                 </v-alert>
 
                 <div class="tab-toolbar">
-                    <span class="text-body-2 text-disabled">{{ transfers.transferOrders.value.length }} {{ t('BankingView.transfers.noOrders').includes('Keine') ? 'Aufträge' : 'orders' }}</span>
+                    <!-- Status als Filter mit Anzahl: zeigt auf einen Blick, was noch offen ist -->
+                    <button
+                        v-for="f in transferFilters"
+                        :key="f.value"
+                        type="button"
+                        class="bank-pill"
+                        :class="['bank-pill--' + f.tone, { 'bank-pill--active': transferFilter === f.value }]"
+                        @click="transferFilter = f.value"
+                    >
+                        {{ f.label }}
+                        <span class="bank-pill__count">{{ f.count }}</span>
+                    </button>
                     <v-spacer />
-                    <v-btn variant="text" size="small" :loading="reconciling" @click="runReconcile">
-                        <v-icon start>mdi-refresh</v-icon>{{ t('BankingView.transfers.reconcile') }}
+                    <v-btn variant="text" :loading="reconciling" @click="runReconcile"><v-icon start>mdi-refresh</v-icon>
+                        {{ t('BankingView.transfers.reconcile') }}
+                    </v-btn>
+                    <v-btn
+                        v-if="draftCount > 0"
+                        color="primary" variant="flat" size="large"
+                        :loading="transfers.loading.value"
+                        :title="t('BankingView.transfers.submitAllHint', { count: draftCount })"
+                        @click="confirmSubmitAllDrafts"
+                    >
+                        <v-icon start>mdi-send</v-icon>
+                        {{ t('BankingView.transfers.submitAll', { count: draftCount }) }} · {{ formatCurrency(draftTotal) }}
                     </v-btn>
                 </div>
 
@@ -595,32 +609,17 @@
                     <v-data-table
                         v-model="selectedIds"
                         :headers="transferHeaders"
-                        :items="transfers.transferOrders.value"
+                        :items="filteredTransferOrders"
                         :loading="transfers.loading.value"
                         :items-per-page="50"
-                        density="compact"
                         hover
                         show-select
                         return-object
                         item-value="id"
                     >
-                        <!-- Sammel-Pfeil im Tabellenkopf: sendet alle offenen Entwuerfe auf einmal -->
-                        <template #header.actions>
-                            <v-btn
-                                v-if="draftCount > 0"
-                                icon="mdi-send"
-                                size="small"
-                                variant="tonal"
-                                color="primary"
-                                :loading="transfers.loading.value"
-                                :title="t('BankingView.transfers.submitAllHint', { count: draftCount })"
-                                @click="confirmSubmitAllDrafts"
-                            />
-                        </template>
-
                         <template #item.status="{ item }">
                             <div>
-                                <v-chip :color="transferStatusColor(item.status)" size="x-small" variant="tonal">
+                                <v-chip :color="transferStatusColor(item.status)" size="small" variant="tonal">
                                     {{ t('BankingView.transfers.status' + capitalize(item.status)) }}
                                 </v-chip>
                                 <div v-if="item.status === 'executed' && item.executed_at" class="text-caption text-success mt-1">{{ formatDateShort(item.executed_at) }}</div>
@@ -641,20 +640,23 @@
                         </template>
                         <template #item.actions="{ item }">
                             <div class="d-flex ga-1">
-                                <v-btn v-if="sendableStatuses.includes(item.status)" icon="mdi-pencil" size="x-small" variant="text" @click="editTransfer(item)" />
-                                <v-btn v-if="sendableStatuses.includes(item.status)" icon="mdi-send" size="x-small" variant="text" color="primary" @click="confirmSubmitTransfer(item)" />
-                                <v-btn v-if="item.status !== 'executed'" icon="mdi-delete" size="x-small" variant="text" color="error" @click="confirmDeleteTransfer(item)" />
+                                <v-btn v-if="sendableStatuses.includes(item.status)" icon="mdi-pencil" size="small" variant="text" @click="editTransfer(item)" />
+                                <v-btn v-if="sendableStatuses.includes(item.status)" icon="mdi-send" size="small" variant="text" color="primary" @click="confirmSubmitTransfer(item)" />
+                                <v-btn v-if="item.status !== 'executed'" icon="mdi-delete" size="small" variant="text" color="error" @click="confirmDeleteTransfer(item)" />
                                 <v-btn
                                     v-if="['submitted','executed'].includes(item.status)"
                                     icon="mdi-printer"
-                                    size="x-small" variant="text"
+                                    size="small" variant="text"
                                     :title="t('BankingView.utils.printConfirmation')"
                                     @click="bankUtils.printTransferConfirmation(item.id).catch(e => alerts.error(e.message))"
                                 />
                             </div>
                         </template>
                         <template #no-data>
-                            <div class="text-center pa-6 text-disabled">{{ t('BankingView.transfers.noOrders') }}</div>
+                            <BankEmptyState icon="mdi-bank-transfer-out" :title="t('BankingView.transfers.noOrders')" :text="t('BankingView.transfers.emptyText')">
+                                <v-btn color="primary" variant="flat" size="large" @click="openNewTransfer()"><v-icon start>mdi-plus</v-icon>{{ t('BankingView.transfers.newTransfer') }}</v-btn>
+                                <v-btn color="primary" variant="tonal" size="large" class="ml-2" @click="activeTab = 'templates'"><v-icon start>mdi-content-copy</v-icon>{{ t('BankingView.templates.title') }}</v-btn>
+                            </BankEmptyState>
                         </template>
                     </v-data-table>
                 </v-card>
@@ -662,22 +664,44 @@
 
             <!-- ── LIQUIDITÄT ── -->
             <v-window-item value="liquidity">
-                <div v-if="!selectedAccountId" class="text-center text-disabled py-8">Konto auswählen</div>
+                <BankEmptyState v-if="!selectedAccountId" icon="mdi-bank-outline" :title="t('BankingView.overview.noAccounts')" />
                 <template v-else>
-                    <div class="d-flex align-center mb-3">
-                        <span class="text-body-2 text-disabled">{{ t('BankingView.liquidity.forecast') }}</span>
+                    <div class="tab-toolbar">
+                        <span class="bank-heading">{{ t('BankingView.liquidity.forecast') }}</span>
                         <v-spacer />
-                        <v-btn variant="text" size="small" color="deep-orange" class="mr-1"
-                               :loading="bankUtils.aiForecastLoading.value" @click="loadAIForecast">
-                            <v-icon start>mdi-brain</v-icon>{{ t('BankingView.liquidity.aiButton') }}
+                        <v-btn variant="tonal" color="deep-orange"
+                               :loading="bankUtils.aiForecastLoading.value" @click="loadAIForecast"><v-icon start>mdi-brain</v-icon>
+                            {{ t('BankingView.liquidity.aiButton') }}
                         </v-btn>
-                        <v-btn variant="text" size="small" :loading="bankUtils.forecastLoading.value" @click="loadForecast">
-                            <v-icon start>mdi-refresh</v-icon>Aktualisieren
+                        <v-btn variant="text" :loading="bankUtils.forecastLoading.value" @click="loadForecast"><v-icon start>mdi-refresh</v-icon>
+                            {{ t('BankingView.liquidity.refresh') }}
                         </v-btn>
                     </div>
 
+                    <!-- Was die Kurve bedeutet, in drei Zahlen -->
+                    <div v-if="forecastSummary" class="bank-tiles mb-4">
+                        <div class="bank-tile">
+                            <div class="bank-tile__label">{{ t('BankingView.liquidity.today') }}</div>
+                            <div class="bank-tile__value">{{ formatCurrency(forecastSummary.start) }}</div>
+                            <div class="bank-tile__sub">{{ formatDateShort(forecastSummary.startDate) }}</div>
+                        </div>
+                        <div class="bank-tile" :class="forecastSummary.min < 0 ? 'bank-tile--error' : 'bank-tile--ok'">
+                            <div class="bank-tile__label">{{ t('BankingView.liquidity.minBalance') }}</div>
+                            <div class="bank-tile__value">{{ formatCurrency(forecastSummary.min) }}</div>
+                            <div class="bank-tile__sub">{{ formatDateShort(forecastSummary.minDate) }}</div>
+                        </div>
+                        <div class="bank-tile" :class="forecastSummary.end < 0 ? 'bank-tile--error' : 'bank-tile--ok'">
+                            <div class="bank-tile__label">{{ t('BankingView.liquidity.endBalance') }}</div>
+                            <div class="bank-tile__value">{{ formatCurrency(forecastSummary.end) }}</div>
+                            <div class="bank-tile__sub">{{ formatDateShort(forecastSummary.endDate) }}</div>
+                        </div>
+                    </div>
+                    <v-alert v-if="forecastSummary && forecastSummary.firstNegative" type="warning" variant="tonal" rounded="lg" class="mb-4">
+                        {{ t('BankingView.liquidity.shortfall', { date: formatDateShort(forecastSummary.firstNegative) }) }}
+                    </v-alert>
+
                     <v-card v-if="bankUtils.forecast.value.length || bankUtils.aiForecast.value.length" rounded="lg" elevation="0" border class="mb-4 pa-3">
-                        <LineChart :data="forecastChartData" :options="forecastChartOptions" style="height:220px" />
+                        <LineChart :data="forecastChartData" :options="forecastChartOptions" style="height:260px" />
                     </v-card>
 
                     <!-- Kompakttabelle: nur Tage mit Bewegung + erster/letzter Tag -->
@@ -720,9 +744,11 @@
 
             <!-- ── LASTSCHRIFTEN ── -->
             <v-window-item value="directdebits">
-                <div class="tab-toolbar mb-3">
-                    <v-btn color="primary" variant="tonal" size="small" @click="openNewDirectDebit">
-                        <v-icon start>mdi-plus</v-icon>{{ t('BankingView.directdebit.newOrder') }}
+                <div class="tab-toolbar">
+                    <span class="bank-heading">{{ t('BankingView.directdebit.intro') }}</span>
+                    <v-spacer />
+                    <v-btn v-if="bankUtils.directDebits.value.length > 0" color="primary" variant="flat" size="large" @click="openNewDirectDebit"><v-icon start>mdi-plus</v-icon>
+                        {{ t('BankingView.directdebit.newOrder') }}
                     </v-btn>
                 </div>
                 <v-card rounded="lg" elevation="0" border>
@@ -731,11 +757,10 @@
                         :items="bankUtils.directDebits.value"
                         :loading="bankUtils.ddLoading.value"
                         :items-per-page="50"
-                        density="compact"
                         hover
                     >
                         <template #item.status="{ item }">
-                            <v-chip :color="transferStatusColor(item.status)" size="x-small" variant="tonal">
+                            <v-chip :color="transferStatusColor(item.status)" size="small" variant="tonal">
                                 {{ t('BankingView.transfers.status' + capitalize(item.status)) }}
                             </v-chip>
                         </template>
@@ -746,17 +771,19 @@
                             <div class="d-flex ga-1">
                                 <v-btn
                                     v-if="item.status === 'draft'"
-                                    size="x-small" variant="elevated" color="primary"
+                                    size="small" variant="flat" color="primary"
                                     :title="t('BankingView.directdebit.submit')"
                                     @click="confirmSubmitDD(item)"
                                 >
                                     <v-icon>mdi-send</v-icon>
                                 </v-btn>
-                                <v-btn v-if="item.status === 'draft'" icon="mdi-delete" size="x-small" variant="text" color="error" @click="confirmDeleteDD(item)" />
+                                <v-btn v-if="item.status === 'draft'" icon="mdi-delete" size="small" variant="text" color="error" @click="confirmDeleteDD(item)" />
                             </div>
                         </template>
                         <template #no-data>
-                            <div class="text-center pa-6 text-disabled">{{ t('BankingView.directdebit.noOrders') }}</div>
+                            <BankEmptyState icon="mdi-bank-minus" :title="t('BankingView.directdebit.noOrders')" :text="t('BankingView.directdebit.emptyText')">
+                                <v-btn color="primary" variant="flat" size="large" @click="openNewDirectDebit"><v-icon start>mdi-plus</v-icon>{{ t('BankingView.directdebit.newOrder') }}</v-btn>
+                            </BankEmptyState>
                         </template>
                     </v-data-table>
                 </v-card>
@@ -764,140 +791,35 @@
 
             <!-- ── VORLAGEN ── -->
             <v-window-item value="templates">
-                <!-- Gruppen-Reihe -->
-                <div class="d-flex align-center mb-3 flex-wrap ga-2">
-                    <v-btn-group
-                        v-for="g in tmplStore.groups.value"
-                        :key="g.id"
-                        :color="g.color || 'primary'"
-                        :variant="selectedGroupId === g.id ? 'elevated' : 'tonal'"
-                        density="compact"
-                        rounded="sm"
-                        divided
-                    >
-                        <v-btn size="small" @click="selectGroup(g.id)">
-                            <v-icon start size="14">mdi-folder-outline</v-icon>
-                            {{ g.name }}
-                            <span class="ml-2 text-caption font-weight-bold">{{ g.template_count }}</span>
-                        </v-btn>
-                        <v-btn size="small" @click.stop="editGroup(g)">
-                            <v-icon size="14">mdi-pencil</v-icon>
-                        </v-btn>
-                    </v-btn-group>
-                    <v-btn
-                        v-if="ungroupedTemplateCount > 0 || selectedGroupId === -1"
-                        :variant="selectedGroupId === -1 ? 'elevated' : 'tonal'"
-                        color="default"
-                        density="compact"
-                        rounded="sm"
-                        size="small"
-                        @click="selectGroup(-1)"
-                    >
-                        <v-icon start size="14">mdi-folder-open-outline</v-icon>
-                        {{ t('BankingView.templates.noGroupLabel') }}
-                        <span class="ml-2 text-caption font-weight-bold">{{ ungroupedTemplateCount }}</span>
-                    </v-btn>
-                    <v-btn color="default" variant="outlined" density="compact" rounded="sm" size="small" @click="openNewGroup">
-                        <v-icon start size="14">mdi-plus</v-icon>
-                        {{ t('BankingView.templates.newGroup') }}
-                    </v-btn>
-                </div>
-
-                <!-- Aktionsleiste -->
-                <div class="tab-toolbar mb-3">
-                    <v-btn color="primary" variant="tonal" size="small" @click="openNewTemplate()">
-                        <v-icon start>mdi-plus</v-icon>{{ t('BankingView.templates.newTemplate') }}
-                    </v-btn>
-                    <v-spacer />
-                    <v-btn
-                        v-if="groupTemplates.length > 0"
-                        color="success" variant="elevated" size="small"
-                        :disabled="selectedTemplateIds.length === 0"
-                        @click="executeSelectedTemplates"
-                    >
-                        <v-icon start>mdi-send</v-icon>
-                        {{ t('BankingView.templates.executeSelected', { n: selectedTemplateIds.length || groupTemplates.length }) }}
-                    </v-btn>
-                    <v-btn
-                        v-if="groupTemplates.length > 0"
-                        color="primary" variant="elevated" size="small"
-                        @click="executeAllTemplates"
-                    >
-                        <v-icon start>mdi-send-check</v-icon>
-                        {{ t('BankingView.templates.executeAll', { n: groupTemplates.length }) }}
-                    </v-btn>
-                </div>
-
-                <!-- Hinweis wenn keine Gruppe gewählt -->
-                <div v-if="selectedGroupId === null" class="text-center text-disabled py-8">
-                    {{ t('BankingView.templates.noGroupSelected') }}
-                </div>
-
-                <!-- Template-Liste -->
-                <v-card v-else rounded="lg" elevation="0" border>
-                    <div v-if="groupTemplates.length > 0" class="d-flex align-center px-3 py-1 border-b">
-                        <v-checkbox-btn
-                            :model-value="allTemplatesSelected"
-                            :indeterminate="someTemplatesSelected"
-                            density="compact"
-                            hide-details
-                            @click="toggleAllTemplates"
-                        />
-                        <span class="text-caption text-disabled ml-1">{{ t('BankingView.templates.selectAll') }}</span>
-                    </div>
-                    <v-list density="compact" lines="two">
-                        <v-list-item v-if="groupTemplates.length === 0" class="text-center text-disabled py-6">
-                            {{ t('BankingView.templates.noTemplates') }}
-                        </v-list-item>
-                        <v-list-item
-                            v-for="tmpl in groupTemplates"
-                            :key="tmpl.id"
-                            :class="{ 'bg-primary-lighten-5': selectedTemplateIds.includes(tmpl.id) }"
-                            @click="toggleTemplateSelection(tmpl.id)"
-                        >
-                            <template #prepend>
-                                <v-checkbox-btn
-                                    :model-value="selectedTemplateIds.includes(tmpl.id)"
-                                    density="compact"
-                                    @click.stop="toggleTemplateSelection(tmpl.id)"
-                                />
-                            </template>
-                            <v-list-item-title class="d-flex align-center">
-                                <span class="font-weight-medium">{{ tmpl.remote_name }}</span>
-                                <span class="mx-2 text-disabled text-caption">{{ formatIban(tmpl.remote_iban) }}</span>
-                                <v-spacer />
-                                <span class="font-weight-semibold text-body-2">{{ formatCurrency(tmpl.amount) }}</span>
-                            </v-list-item-title>
-                            <v-list-item-subtitle>
-                                <span class="text-caption">{{ tmpl.purpose_template }}</span>
-                                <span v-if="hasPlaceholders(tmpl.purpose_template)" class="ml-2 text-primary text-caption">
-                                    → {{ resolvePurpose(tmpl.purpose_template) }}
-                                </span>
-                            </v-list-item-subtitle>
-                            <template #append>
-                                <div class="d-flex ga-1">
-                                    <v-btn icon="mdi-pencil" size="x-small" variant="text" @click.stop="openEditTemplate(tmpl)" />
-                                    <v-btn icon="mdi-delete" size="x-small" variant="text" color="error" @click.stop="confirmDeleteTemplate(tmpl)" />
-                                </div>
-                            </template>
-                        </v-list-item>
-                    </v-list>
-                </v-card>
+                <TemplatesTab
+                    ref="templatesTab"
+                    :store="tmplStore"
+                    :accounts="banking.accounts.value"
+                    :selected-account-id="selectedAccountId"
+                    :transfer-orders="transfers.transferOrders.value"
+                    @created="onTemplateTransfersCreated"
+                />
             </v-window-item>
 
             <!-- ── DAUERAUFTRÄGE ── -->
             <v-window-item value="standing">
+                <div class="tab-toolbar">
+                    <span class="bank-heading">{{ t('BankingView.standing.intro') }}</span>
+                    <v-spacer />
+                    <v-btn v-if="soStore.standingOrders.value.length > 0" color="primary" variant="flat" size="large" @click="openNewStandingOrder()"><v-icon start>mdi-plus</v-icon>
+                        {{ t('BankingView.standing.newOrder') }}
+                    </v-btn>
+                </div>
                 <v-card rounded="lg" elevation="0" border>
                     <v-data-table
                         :headers="standingHeaders"
                         :items="soStore.standingOrders.value"
                         :loading="soStore.loading.value"
                         :items-per-page="50"
-                        density="compact"
                         hover
                     >
                         <template #item.status="{ item }">
-                            <v-chip :color="soStatusColor(item.status)" size="x-small" variant="tonal">
+                            <v-chip :color="soStatusColor(item.status)" size="small" variant="tonal">
                                 {{ t('BankingView.standing.status' + capitalize(item.status)) }}
                             </v-chip>
                         </template>
@@ -908,32 +830,37 @@
                             {{ t('BankingView.standing.freq' + capitalize(item.frequency)) }}
                         </template>
                         <template #item.next_execution_date="{ item }">
-                            <span :class="isOverdue(item.next_execution_date) ? 'text-error font-weight-medium' : ''">
+                            <div :class="isOverdue(item.next_execution_date) ? 'text-error font-weight-medium' : ''">
                                 {{ formatDateShort(item.next_execution_date) }}
-                            </span>
+                            </div>
+                            <div v-if="item.status === 'active' && dueLabel(item.next_execution_date)" class="text-caption" :class="isOverdue(item.next_execution_date) ? 'text-error' : ''">
+                                {{ dueLabel(item.next_execution_date) }}
+                            </div>
                         </template>
                         <template #item.actions="{ item }">
                             <div class="d-flex ga-1">
                                 <v-btn
                                     v-if="item.status === 'active'"
-                                    size="x-small" variant="elevated" color="primary"
+                                    size="small" variant="flat" color="primary"
                                     :title="t('BankingView.standing.execute')"
                                     @click="runStandingOrder(item)"
                                 >
                                     <v-icon>mdi-send</v-icon>
                                 </v-btn>
-                                <v-btn icon="mdi-pencil" size="x-small" variant="text" @click="editStandingOrder(item)" />
+                                <v-btn icon="mdi-pencil" size="small" variant="text" @click="editStandingOrder(item)" />
                                 <v-btn
                                     :icon="item.status === 'active' ? 'mdi-pause' : 'mdi-play'"
-                                    size="x-small" variant="text"
+                                    size="small" variant="text"
                                     :color="item.status === 'active' ? 'warning' : 'success'"
                                     @click="toggleStandingOrderStatus(item)"
                                 />
-                                <v-btn icon="mdi-delete" size="x-small" variant="text" color="error" @click="confirmDeleteStandingOrder(item)" />
+                                <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="confirmDeleteStandingOrder(item)" />
                             </div>
                         </template>
                         <template #no-data>
-                            <div class="text-center pa-6 text-disabled">{{ t('BankingView.standing.noOrders') }}</div>
+                            <BankEmptyState icon="mdi-repeat" :title="t('BankingView.standing.noOrders')" :text="t('BankingView.standing.emptyText')">
+                                <v-btn color="primary" variant="flat" size="large" @click="openNewStandingOrder()"><v-icon start>mdi-plus</v-icon>{{ t('BankingView.standing.newOrder') }}</v-btn>
+                            </BankEmptyState>
                         </template>
                     </v-data-table>
                 </v-card>
@@ -941,17 +868,23 @@
 
             <!-- ── EINZUGSERMÄCHTIGUNGEN ── -->
             <v-window-item value="mandates">
+                <div class="tab-toolbar">
+                    <span class="bank-heading">{{ t('BankingView.mandate.intro') }}</span>
+                    <v-spacer />
+                    <v-btn v-if="soStore.mandates.value.length > 0" color="primary" variant="flat" size="large" @click="openNewMandate()"><v-icon start>mdi-plus</v-icon>
+                        {{ t('BankingView.mandate.newMandate') }}
+                    </v-btn>
+                </div>
                 <v-card rounded="lg" elevation="0" border>
                     <v-data-table
                         :headers="mandateHeaders"
                         :items="soStore.mandates.value"
                         :loading="soStore.loading.value"
                         :items-per-page="50"
-                        density="compact"
                         hover
                     >
                         <template #item.status="{ item }">
-                            <v-chip :color="item.status === 'active' ? 'success' : 'default'" size="x-small" variant="tonal">
+                            <v-chip :color="item.status === 'active' ? 'success' : 'default'" size="small" variant="tonal">
                                 {{ t('BankingView.mandate.status' + capitalize(item.status)) }}
                             </v-chip>
                         </template>
@@ -965,19 +898,21 @@
                         </template>
                         <template #item.actions="{ item }">
                             <div class="d-flex ga-1">
-                                <v-btn icon="mdi-pencil" size="x-small" variant="text" @click="editMandate(item)" />
+                                <v-btn icon="mdi-pencil" size="small" variant="text" @click="editMandate(item)" />
                                 <v-btn
                                     v-if="item.status === 'active'"
                                     icon="mdi-cancel"
-                                    size="x-small" variant="text" color="warning"
+                                    size="small" variant="text" color="warning"
                                     :title="t('BankingView.mandate.revoke')"
                                     @click="confirmRevokeMandate(item)"
                                 />
-                                <v-btn icon="mdi-delete" size="x-small" variant="text" color="error" @click="confirmDeleteMandate(item)" />
+                                <v-btn icon="mdi-delete" size="small" variant="text" color="error" @click="confirmDeleteMandate(item)" />
                             </div>
                         </template>
                         <template #no-data>
-                            <div class="text-center pa-6 text-disabled">{{ t('BankingView.mandate.noMandates') }}</div>
+                            <BankEmptyState icon="mdi-file-sign" :title="t('BankingView.mandate.noMandates')" :text="t('BankingView.mandate.emptyText')">
+                                <v-btn color="primary" variant="flat" size="large" @click="openNewMandate()"><v-icon start>mdi-plus</v-icon>{{ t('BankingView.mandate.newMandate') }}</v-btn>
+                            </BankEmptyState>
                         </template>
                     </v-data-table>
                 </v-card>
@@ -991,15 +926,15 @@
                             <v-card-title class="d-flex align-center text-body-1 font-weight-semibold pa-3">
                                 {{ t('BankingView.reconciliation.bankTransactions') }}
                                 <v-spacer />
-                                <v-btn color="primary" variant="tonal" size="small" :loading="matching.loading.value" @click="runAutoMatchAction">
-                                    <v-icon start>mdi-auto-fix</v-icon>{{ t('BankingView.reconciliation.autoMatch') }}
+                                <v-btn color="primary" variant="flat" :loading="matching.loading.value" @click="runAutoMatchAction"><v-icon start>mdi-auto-fix</v-icon>
+                                    {{ t('BankingView.reconciliation.autoMatch') }}
                                 </v-btn>
                             </v-card-title>
                             <v-divider />
                             <div v-if="selectedForBooking.length > 0" class="pa-2 bg-primary-lighten-5 d-flex align-center">
-                                <span class="text-caption">{{ selectedForBooking.length }} ausgewählt</span>
+                                <span class="font-weight-medium">{{ t('BankingView.reconciliation.selectedCount', { n: selectedForBooking.length }) }}</span>
                                 <v-spacer />
-                                <v-btn color="primary" size="x-small" variant="elevated" @click="bookSelectedAction">
+                                <v-btn color="primary" variant="flat" @click="bookSelectedAction">
                                     {{ t('BankingView.reconciliation.bookSelected') }}
                                 </v-btn>
                             </div>
@@ -1053,13 +988,16 @@
                                     <v-tab value="payables" size="small">{{ t('BankingView.reconciliation.payables') }}</v-tab>
                                 </v-tabs>
                                 <v-spacer />
-                                <v-text-field v-model="invoiceSearch" :placeholder="t('BankingView.reconciliation.searchInvoices')" density="compact" hide-details prepend-inner-icon="mdi-magnify" style="max-width:180px" />
+                                <v-text-field v-model="invoiceSearch" :placeholder="t('BankingView.reconciliation.searchInvoices')" density="compact" variant="outlined" rounded="lg" hide-details clearable prepend-inner-icon="mdi-magnify" style="max-width:240px" />
                             </v-card-title>
                             <v-divider />
                             <v-list density="compact" class="recon-list">
-                                <v-list-item v-if="filteredInvoices.length === 0" class="text-center text-disabled py-6">
-                                    —
-                                </v-list-item>
+                                <BankEmptyState
+                                    v-if="filteredInvoices.length === 0"
+                                    icon="mdi-check-circle-outline"
+                                    :title="t('BankingView.reconciliation.noOpenInvoices')"
+                                    :text="selectedTransaction ? '' : t('BankingView.reconciliation.pickHint')"
+                                />
                                 <v-list-item
                                     v-for="inv in filteredInvoices"
                                     :key="inv.id"
@@ -1093,7 +1031,7 @@
                 </v-alert>
                 <v-row>
                     <v-col v-for="account in banking.accounts.value" :key="account.id" cols="12" md="6" lg="4">
-                        <v-card rounded="lg" elevation="0" border class="account-card" @click="selectedAccountId = account.id; activeTab = 'transactions'">
+                        <v-card rounded="xl" elevation="0" border class="account-card" :class="{ 'account-card--active': account.id === selectedAccountId }" @click="selectedAccountId = account.id; activeTab = 'transactions'">
                             <v-card-title class="d-flex align-center pa-4">
                                 <v-avatar color="primary" size="40" class="mr-3">
                                     <v-icon color="white">mdi-bank</v-icon>
@@ -1107,26 +1045,25 @@
                             </v-card-title>
                             <v-divider />
                             <v-card-text class="pa-4">
-                                <div class="text-h5 font-weight-bold mb-1" :class="account.balance >= 0 ? 'text-success' : 'text-error'">
+                                <div class="text-h4 font-weight-bold mb-1" :class="account.balance >= 0 ? 'text-primary' : 'text-error'">
                                     {{ formatCurrency(account.balance) }}
                                 </div>
-                                <div class="d-flex gap-4 text-caption text-disabled">
-                                    <span>↑ {{ formatCurrency(account.income_this_month) }}</span>
-                                    <span>↓ {{ formatCurrency(account.expenses_this_month) }}</span>
-                                    <span v-if="account.unmatched_count > 0" class="text-warning">{{ account.unmatched_count }} nicht zugeordnet</span>
+                                <div class="d-flex flex-wrap ga-4 text-body-2">
+                                    <span><v-icon size="18" color="success">mdi-arrow-down-bold</v-icon> {{ formatCurrency(account.income_this_month) }}</span>
+                                    <span><v-icon size="18" color="warning">mdi-arrow-up-bold</v-icon> {{ formatCurrency(account.expenses_this_month) }}</span>
+                                    <span v-if="account.unmatched_count > 0" class="text-warning">{{ account.unmatched_count }} {{ t('BankingView.overview.unmatched') }}</span>
                                 </div>
                             </v-card-text>
                             <v-card-actions class="px-4 pb-3" @click.stop>
-                                <v-btn variant="text" size="small" color="primary" @click="selectedAccountId = account.id; activeTab = 'transactions'">
-                                    <v-icon start>mdi-format-list-bulleted</v-icon>Umsätze
+                                <v-btn variant="text" color="primary" @click="selectedAccountId = account.id; activeTab = 'transactions'"><v-icon start>mdi-format-list-bulleted</v-icon>
+                                    {{ t('BankingView.transactions.title') }}
                                 </v-btn>
                                 <v-spacer />
-                                <v-btn variant="text" size="small" @click="openFintsSetup(account)">
-                                    <v-icon start>mdi-cog</v-icon>
+                                <v-btn variant="text" @click="openFintsSetup(account)"><v-icon start>mdi-cog</v-icon>
                                     {{ account.fints_id ? t('BankingView.overview.editFints') : t('BankingView.overview.setupFints') }}
                                 </v-btn>
-                                <v-btn v-if="account.fints_id" variant="tonal" color="primary" size="small" @click="openSyncDialog(account)">
-                                    <v-icon start>mdi-sync</v-icon>Sync
+                                <v-btn v-if="account.fints_id" variant="flat" color="primary" @click="openSyncDialog(account)"><v-icon start>mdi-sync</v-icon>
+                                    {{ t('BankingView.overview.syncShort') }}
                                 </v-btn>
                             </v-card-actions>
                         </v-card>
@@ -1141,20 +1078,19 @@
     <!-- FinTS Setup -->
     <v-dialog v-model="showFintsDialog" max-width="560" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ t('BankingView.fints.title') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-text-field v-model="fintsForm.fints_bank_code" :label="t('BankingView.fints.bankCode')" class="mb-3" @update:model-value="onBankCodeChange" />
-                <v-text-field v-model="fintsForm.fints_url" :label="t('BankingView.fints.url')" :hint="fintsBankName ? t('BankingView.fints.urlAutodetected', { bank: fintsBankName }) : t('BankingView.fints.urlHint')" persistent-hint class="mb-3" />
-                <v-text-field v-model="fintsForm.fints_username" :label="t('BankingView.fints.username')" class="mb-3" />
-                <v-select v-model="fintsForm.fints_tan_mode" :label="t('BankingView.fints.tanMode')" :items="tanModeOptions" :hint="t('BankingView.fints.tanModeHint')" persistent-hint clearable class="mb-3" />
-                <v-text-field v-model="fintsForm.sync_from_date" :label="t('BankingView.fints.syncFromDate')" type="date" />
+            <BankDialogHead icon="mdi-cog" @close="showFintsDialog = false">{{ t('BankingView.fints.title') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <v-text-field variant="outlined" v-model="fintsForm.fints_bank_code" :label="t('BankingView.fints.bankCode')" class="mb-3" @update:model-value="onBankCodeChange" />
+                <v-text-field variant="outlined" v-model="fintsForm.fints_url" :label="t('BankingView.fints.url')" :hint="fintsBankName ? t('BankingView.fints.urlAutodetected', { bank: fintsBankName }) : t('BankingView.fints.urlHint')" persistent-hint class="mb-3" />
+                <v-text-field variant="outlined" v-model="fintsForm.fints_username" :label="t('BankingView.fints.username')" class="mb-3" />
+                <v-select variant="outlined" v-model="fintsForm.fints_tan_mode" :label="t('BankingView.fints.tanMode')" :items="tanModeOptions" :hint="t('BankingView.fints.tanModeHint')" persistent-hint clearable class="mb-3" />
+                <v-text-field variant="outlined" v-model="fintsForm.sync_from_date" :label="t('BankingView.fints.syncFromDate')" type="date" />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-btn v-if="fintsForm.existing" color="error" variant="text" @click="removeFintsConfig">{{ t('BankingView.fints.delete') }}</v-btn>
                 <v-spacer />
-                <v-btn variant="text" @click="showFintsDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" @click="saveFintsSetup">{{ t('BankingView.fints.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showFintsDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" @click="saveFintsSetup">{{ t('BankingView.fints.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1162,11 +1098,10 @@
     <!-- Sync (PIN) -->
     <v-dialog v-model="showSyncDialog" max-width="420" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ t('BankingView.sync.title') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <div class="text-body-2 text-disabled mb-3">{{ syncAccount?.name }} — {{ formatIban(syncAccount?.iban) }}</div>
-                <password-field v-model="syncPin" :label="t('BankingView.sync.pin')" :hint="t('BankingView.sync.pinHint')" persistent-hint autocomplete="off" class="mb-3" @keyup.enter="startSync" />
+            <BankDialogHead icon="mdi-sync" @close="closeSyncDialog()">{{ t('BankingView.sync.title') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <div class="text-body-1 mb-3">{{ syncAccount?.name }} — {{ formatIban(syncAccount?.iban) }}</div>
+                <password-field variant="outlined" v-model="syncPin" :label="t('BankingView.sync.pin')" :hint="t('BankingView.sync.pinHint')" persistent-hint autocomplete="off" class="mb-3" @keyup.enter="startSync" />
                 <div class="d-flex align-center">
                     <v-checkbox v-model="rememberPin" :label="t('BankingView.sync.rememberPin')" density="compact" hide-details />
                     <v-btn v-if="syncAccount?.has_saved_pin" size="x-small" variant="text" color="error" class="ml-2" @click="deleteSavedPin">{{ t('BankingView.sync.deletePin') }}</v-btn>
@@ -1174,8 +1109,8 @@
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="closeSyncDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :loading="banking.loading.value" @click="startSync">{{ t('BankingView.sync.start') }}</v-btn>
+                <v-btn variant="text" size="large" @click="closeSyncDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :loading="banking.loading.value" @click="startSync">{{ t('BankingView.sync.start') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1183,22 +1118,21 @@
     <!-- TAN (Sync) -->
     <v-dialog v-model="showTanDialog" max-width="420" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ banking.tanChallenge.decoupled ? t('BankingView.tan.titleDecoupled') : t('BankingView.tan.title') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
+            <BankDialogHead icon="mdi-cellphone-key" @close="showTanDialog = false">{{ banking.tanChallenge.decoupled ? t('BankingView.tan.titleDecoupled') : t('BankingView.tan.title') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
                 <div v-if="banking.tanChallenge.challenge" class="mb-3">
-                    <div class="text-caption text-disabled">{{ t('BankingView.tan.challenge') }}</div>
+                    <div class="bank-form__hint">{{ t('BankingView.tan.challenge') }}</div>
                     <div class="text-body-1 font-weight-medium">{{ banking.tanChallenge.challenge }}</div>
                 </div>
                 <v-alert v-if="banking.tanChallenge.decoupled" type="info" variant="tonal" density="compact">
                     {{ banking.tanChallenge.message || t('BankingView.tan.decoupledHint') }}
                 </v-alert>
-                <v-text-field v-else v-model="tanInput" :label="t('BankingView.tan.tanInput')" type="text" inputmode="numeric" autocomplete="one-time-code" @keyup.enter="submitTanAction" />
+                <v-text-field variant="outlined" v-else v-model="tanInput" :label="t('BankingView.tan.tanInput')" type="text" inputmode="numeric" autocomplete="one-time-code" @keyup.enter="submitTanAction" />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showTanDialog = false">{{ t('BankingView.tan.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :loading="banking.loading.value" @click="submitTanAction">
+                <v-btn variant="text" size="large" @click="showTanDialog = false">{{ t('BankingView.tan.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :loading="banking.loading.value" @click="submitTanAction">
                     {{ banking.tanChallenge.decoupled ? t('BankingView.tan.continue') : t('BankingView.tan.submit') }}
                 </v-btn>
             </v-card-actions>
@@ -1208,35 +1142,34 @@
     <!-- Überweisung: Neu/Bearbeiten -->
     <v-dialog v-model="showTransferDialog" max-width="640" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ editingId ? t('BankingView.transfers.editTransfer') : t('BankingView.transfers.newTransfer') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-select v-model="transferForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
+            <BankDialogHead icon="mdi-bank-transfer-out" @close="showTransferDialog = false">{{ editingId ? t('BankingView.transfers.editTransfer') : t('BankingView.transfers.newTransfer') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <v-select variant="outlined" v-model="transferForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
                 <RecipientAutocomplete v-if="!editingId" v-model="recipient" class="mb-2" />
-                <div v-if="recipient" class="mb-3 d-flex align-center pa-3 bg-grey-lighten-4 rounded-lg">
+                <div v-if="recipient" class="mb-3 bank-picked">
                     <v-chip size="x-small" :color="recipient.recipient_type === 'customer' ? 'primary' : 'secondary'" variant="tonal" class="mr-3">
                         {{ recipient.recipient_type === 'customer' ? t('BankingView.transfers.customerShort') : t('BankingView.transfers.vendorShort') }}
                     </v-chip>
                     <div class="flex-grow-1">
                         <div class="text-body-2 font-weight-medium">{{ recipient.name }}</div>
-                        <div class="text-caption text-disabled">{{ recipient.number }}</div>
+                        <div class="bank-form__hint">{{ recipient.number }}</div>
                     </div>
                     <v-btn icon="mdi-close-circle" size="small" variant="text" @click="clearRecipient" />
                 </div>
-                <v-text-field v-if="!recipient" v-model="transferForm.remote_name" :label="t('BankingView.transfers.recipientName')" class="mb-3" />
-                <v-text-field v-model="transferForm.remote_iban" :label="t('BankingView.transfers.recipientIban')" :error-messages="ibanError ? [ibanError] : []" :hint="ibanHint" :persistent-hint="!!ibanHint" class="mb-3" @blur="autofillBicFromIban">
+                <v-text-field variant="outlined" v-if="!recipient" v-model="transferForm.remote_name" :label="t('BankingView.transfers.recipientName')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="transferForm.remote_iban" :label="t('BankingView.transfers.recipientIban')" :error-messages="ibanError ? [ibanError] : []" :hint="ibanHint" :persistent-hint="!!ibanHint" class="mb-3" @blur="autofillBicFromIban">
                     <template v-if="ibanValid" #append-inner><v-icon color="success">mdi-check-circle</v-icon></template>
                 </v-text-field>
-                <v-text-field v-model="transferForm.remote_bic" :label="t('BankingView.transfers.recipientBic')" :error-messages="bicError ? [bicError] : []" :hint="bicAutoFillHint" :persistent-hint="!!bicAutoFillHint" class="mb-3" />
+                <v-text-field variant="outlined" v-model="transferForm.remote_bic" :label="t('BankingView.transfers.recipientBic')" :error-messages="bicError ? [bicError] : []" :hint="bicAutoFillHint" :persistent-hint="!!bicAutoFillHint" class="mb-3" />
                 <v-row dense>
                     <v-col cols="6">
-                        <v-text-field v-model.number="transferForm.amount" :label="t('BankingView.transfers.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
+                        <v-text-field variant="outlined" v-model.number="transferForm.amount" :label="t('BankingView.transfers.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
                     </v-col>
                     <v-col cols="6">
-                        <v-text-field v-model="transferForm.execution_date" :label="t('BankingView.transfers.executionDate')" :hint="t('BankingView.transfers.executionDateHint')" :persistent-hint="!!transferForm.execution_date" :error-messages="executionDateError ? [executionDateError] : []" :disabled="!!transferForm.instant" :min="todayIso" :max="maxExecutionDateIso" type="date" clearable />
+                        <v-text-field variant="outlined" v-model="transferForm.execution_date" :label="t('BankingView.transfers.executionDate')" :hint="t('BankingView.transfers.executionDateHint')" :persistent-hint="!!transferForm.execution_date" :error-messages="executionDateError ? [executionDateError] : []" :disabled="!!transferForm.instant" :min="todayIso" :max="maxExecutionDateIso" type="date" clearable />
                     </v-col>
                 </v-row>
-                <v-text-field v-model="transferForm.purpose" :label="t('BankingView.transfers.purpose')" :hint="t('BankingView.transfers.purposeHint')" persistent-hint counter="140" maxlength="140" class="mb-2" />
+                <v-text-field variant="outlined" v-model="transferForm.purpose" :label="t('BankingView.transfers.purpose')" :hint="t('BankingView.transfers.purposeHint')" persistent-hint counter="140" maxlength="140" class="mb-2" />
                 <v-checkbox v-model="transferForm.instant" :label="t('BankingView.transfers.instantLabel')" :hint="t('BankingView.transfers.instantHint')" :disabled="!!transferForm.execution_date" density="compact" hide-details />
                 <!-- Als Vorlage speichern -->
                 <v-divider class="my-3" />
@@ -1244,18 +1177,18 @@
                 <v-expand-transition>
                     <v-row v-if="transferForm.saveAsTemplate" dense>
                         <v-col cols="6">
-                            <v-text-field v-model="transferForm.templateName" :label="t('BankingView.templates.templateName')" density="compact" hide-details />
+                            <v-text-field variant="outlined" v-model="transferForm.templateName" :label="t('BankingView.templates.templateName')" density="compact" hide-details />
                         </v-col>
                         <v-col cols="6">
-                            <v-select v-model="transferForm.templateGroupId" :items="tmplStore.groups.value" item-title="name" item-value="id" :label="t('BankingView.templates.groupAssign')" density="compact" hide-details clearable />
+                            <v-select variant="outlined" v-model="transferForm.templateGroupId" :items="tmplStore.groups.value" item-title="name" item-value="id" :label="t('BankingView.templates.groupAssign')" density="compact" hide-details clearable />
                         </v-col>
                     </v-row>
                 </v-expand-transition>
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showTransferDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!canSave" @click="saveTransfer">{{ t('BankingView.transfers.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showTransferDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :disabled="!canSave" @click="saveTransfer">{{ t('BankingView.transfers.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1263,14 +1196,13 @@
     <!-- PIN für Überweisung -->
     <v-dialog v-model="showPinDialog" max-width="400" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ isBatchSubmit ? t('BankingView.transfers.submitBatch') : t('BankingView.transfers.submit') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <div class="mb-3 pa-3 bg-grey-lighten-4 rounded-lg text-body-2">
+            <BankDialogHead icon="mdi-send" @close="closePinDialog()">{{ isBatchSubmit ? t('BankingView.transfers.submitBatch') : t('BankingView.transfers.submit') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <div class="mb-3 pa-3 bank-picked text-body-2">
                     <span v-if="isBatchSubmit">{{ t('BankingView.transfers.batchSummary', { count: batchSubmitIds.length, total: formatCurrency(batchSubmitTotal) }) }}</span>
                     <span v-else><strong>{{ submitTarget?.remote_name }}</strong> — {{ formatCurrency(submitTarget?.amount) }}</span>
                 </div>
-                <password-field v-model="submitPin" :label="t('BankingView.sync.pin')" :hint="t('BankingView.sync.pinHint')" persistent-hint autocomplete="off" @keyup.enter="executeSubmitTransfer" />
+                <password-field variant="outlined" v-model="submitPin" :label="t('BankingView.sync.pin')" :hint="t('BankingView.sync.pinHint')" persistent-hint autocomplete="off" @keyup.enter="executeSubmitTransfer" />
                 <div class="d-flex align-center mt-2">
                     <v-checkbox v-model="rememberTransferPin" :label="t('BankingView.sync.rememberPin')" density="compact" hide-details />
                     <v-btn
@@ -1282,8 +1214,8 @@
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="closePinDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :loading="transfers.loading.value" @click="executeSubmitTransfer">{{ t('BankingView.transfers.submit') }}</v-btn>
+                <v-btn variant="text" size="large" @click="closePinDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :loading="transfers.loading.value" @click="executeSubmitTransfer">{{ t('BankingView.transfers.submit') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1291,30 +1223,26 @@
     <!-- VoP Dialog -->
     <v-dialog v-model="showVopDialog" max-width="480" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4 d-flex align-center gap-2">
-                <v-icon color="warning">mdi-account-question</v-icon>
-                {{ t('BankingView.vop.title') }}
-            </v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
+            <BankDialogHead icon="mdi-account-question" @close="cancelVopApproval()">{{ t('BankingView.vop.title') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
                 <v-alert type="warning" variant="tonal" density="compact" rounded="lg" class="mb-3">{{ t('BankingView.vop.mismatchHint') }}</v-alert>
-                <div class="pa-3 bg-grey-lighten-4 rounded-lg mb-3">
-                    <div class="text-caption text-disabled">{{ t('BankingView.transfers.recipient') }}</div>
+                <div class="pa-3 bank-picked mb-3">
+                    <div class="bank-form__hint">{{ t('BankingView.transfers.recipient') }}</div>
                     <div class="font-weight-medium">{{ submitTarget?.remote_name }}</div>
                     <div class="text-caption">{{ formatIban(submitTarget?.remote_iban) }}</div>
                 </div>
                 <div v-if="transfers.vopApproval.closeMatchName" class="mb-3 pa-3 bg-orange-lighten-5 rounded-lg">
-                    <div class="text-caption text-disabled">{{ t('BankingView.vop.closeMatch') }}</div>
+                    <div class="bank-form__hint">{{ t('BankingView.vop.closeMatch') }}</div>
                     <div class="font-weight-medium">{{ transfers.vopApproval.closeMatchName }}</div>
                 </div>
                 <div v-if="transfers.vopApproval.naReason" class="text-caption text-warning mb-2">{{ transfers.vopApproval.naReason }}</div>
                 <div v-if="transfers.vopApproval.notice" class="text-body-2 mb-2">{{ transfers.vopApproval.notice }}</div>
-                <div class="text-caption text-disabled">{{ t('BankingView.vop.codeLabel') }}: <strong>{{ transfers.vopApproval.result }}</strong></div>
+                <div class="bank-form__hint">{{ t('BankingView.vop.codeLabel') }}: <strong>{{ transfers.vopApproval.result }}</strong></div>
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="cancelVopApproval">{{ t('BankingView.vop.cancel') }}</v-btn>
-                <v-btn color="warning" variant="elevated" :loading="transfers.loading.value" @click="confirmVopApproval">{{ t('BankingView.vop.confirm') }}</v-btn>
+                <v-btn variant="text" size="large" @click="cancelVopApproval">{{ t('BankingView.vop.cancel') }}</v-btn>
+                <v-btn color="warning" variant="flat" size="large" :loading="transfers.loading.value" @click="confirmVopApproval">{{ t('BankingView.vop.confirm') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1322,32 +1250,31 @@
     <!-- Lastschrift Dialog -->
     <v-dialog v-model="showDDDialog" max-width="560" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ t('BankingView.directdebit.newOrder') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-select v-model="ddForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
-                <v-text-field v-model="ddForm.debtor_name" :label="t('BankingView.directdebit.debtor')" class="mb-3" />
-                <v-text-field v-model="ddForm.debtor_iban" :label="t('BankingView.directdebit.debtorIban')" class="mb-3" @blur="lookupDDDebtorBic" />
-                <v-text-field v-model="ddForm.debtor_bic" label="Schuldner-BIC" class="mb-3" />
-                <v-text-field v-model="ddForm.mandate_reference" :label="t('BankingView.directdebit.mandateRef')" class="mb-3" />
+            <BankDialogHead icon="mdi-bank-minus" @close="showDDDialog = false">{{ t('BankingView.directdebit.newOrder') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <v-select variant="outlined" v-model="ddForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="ddForm.debtor_name" :label="t('BankingView.directdebit.debtor')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="ddForm.debtor_iban" :label="t('BankingView.directdebit.debtorIban')" class="mb-3" @blur="lookupDDDebtorBic" />
+                <v-text-field variant="outlined" v-model="ddForm.debtor_bic" label="Schuldner-BIC" class="mb-3" />
+                <v-text-field variant="outlined" v-model="ddForm.mandate_reference" :label="t('BankingView.directdebit.mandateRef')" class="mb-3" />
                 <v-row dense>
                     <v-col cols="5">
-                        <v-text-field v-model.number="ddForm.amount" :label="t('BankingView.transfers.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
+                        <v-text-field variant="outlined" v-model.number="ddForm.amount" :label="t('BankingView.transfers.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
                     </v-col>
                     <v-col cols="4">
-                        <v-text-field v-model="ddForm.collection_date" :label="t('BankingView.directdebit.collectionDate')" type="date" />
+                        <v-text-field variant="outlined" v-model="ddForm.collection_date" :label="t('BankingView.directdebit.collectionDate')" type="date" />
                     </v-col>
                     <v-col cols="3">
-                        <v-select v-model="ddForm.sequence_type" :label="t('BankingView.directdebit.sequenceType')" :items="['FRST','RCUR','FNAL','OOFF']" />
+                        <v-select variant="outlined" v-model="ddForm.sequence_type" :label="t('BankingView.directdebit.sequenceType')" :items="['FRST','RCUR','FNAL','OOFF']" />
                     </v-col>
                 </v-row>
-                <v-text-field v-model="ddForm.purpose" :label="t('BankingView.transfers.purpose')" maxlength="140" class="mb-3" />
-                <v-text-field v-model="ddForm.creditor_id" :label="t('BankingView.directdebit.creditorId')" :hint="t('BankingView.directdebit.creditorIdHint')" persistent-hint />
+                <v-text-field variant="outlined" v-model="ddForm.purpose" :label="t('BankingView.transfers.purpose')" maxlength="140" class="mb-3" />
+                <v-text-field variant="outlined" v-model="ddForm.creditor_id" :label="t('BankingView.directdebit.creditorId')" :hint="t('BankingView.directdebit.creditorIdHint')" persistent-hint />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showDDDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!canSaveDD" @click="saveDirectDebit">{{ t('BankingView.transfers.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showDDDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :disabled="!canSaveDD" @click="saveDirectDebit">{{ t('BankingView.transfers.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1355,127 +1282,18 @@
     <!-- DD PIN Dialog -->
     <v-dialog v-model="showDDPinDialog" max-width="400" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ t('BankingView.directdebit.submit') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <div class="mb-3 pa-3 bg-grey-lighten-4 rounded-lg text-body-2">
+            <BankDialogHead icon="mdi-send" @close="showDDPinDialog = false">{{ t('BankingView.directdebit.submit') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <div class="mb-3 pa-3 bank-picked text-body-2">
                     <strong>{{ ddSubmitTarget?.debtor_name }}</strong> — {{ formatCurrency(ddSubmitTarget?.amount) }}
                 </div>
-                <password-field v-model="ddPin" :label="t('BankingView.sync.pin')" autocomplete="off" class="mb-2" @keyup.enter="executeSubmitDD" />
-                <v-text-field v-model="ddCreditorId" :label="t('BankingView.directdebit.creditorId')" :hint="t('BankingView.directdebit.creditorIdHint')" persistent-hint />
+                <password-field variant="outlined" v-model="ddPin" :label="t('BankingView.sync.pin')" autocomplete="off" class="mb-2" @keyup.enter="executeSubmitDD" />
+                <v-text-field variant="outlined" v-model="ddCreditorId" :label="t('BankingView.directdebit.creditorId')" :hint="t('BankingView.directdebit.creditorIdHint')" persistent-hint />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showDDPinDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" @click="executeSubmitDD">{{ t('BankingView.transfers.submit') }}</v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
-
-    <!-- Gruppe Dialog -->
-    <v-dialog v-model="showGroupDialog" max-width="420" persistent>
-        <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ editingGroupId ? t('BankingView.templates.editGroup') : t('BankingView.templates.newGroup') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-text-field v-model="groupForm.name" :label="t('BankingView.templates.groupName')" class="mb-3" />
-                <div class="text-caption text-disabled mb-2">{{ t('BankingView.templates.groupColor') }}</div>
-                <div class="d-flex ga-2 flex-wrap">
-                    <v-chip
-                        v-for="c in groupColors"
-                        :key="c.value"
-                        :color="c.value"
-                        :variant="groupForm.color === c.value ? 'elevated' : 'tonal'"
-                        size="small"
-                        class="cursor-pointer"
-                        @click="groupForm.color = c.value"
-                    >{{ c.label }}</v-chip>
-                </div>
-            </v-card-text>
-            <v-card-actions class="pa-4">
-                <v-btn v-if="editingGroupId" variant="text" color="error" @click="confirmDeleteGroup">{{ t('BankingView.transfers.delete') }}</v-btn>
-                <v-spacer />
-                <v-btn variant="text" @click="showGroupDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!groupForm.name" @click="saveGroup">{{ t('BankingView.transfers.save') }}</v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
-
-    <!-- Template Dialog -->
-    <v-dialog v-model="showTemplateDialog" max-width="600" persistent scrollable>
-        <v-card rounded="xl">
-            <v-card-title class="pa-4">
-                {{ editingTemplateId ? t('BankingView.templates.editTemplate') : t('BankingView.templates.newTemplate') }}
-            </v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <!-- Bezeichnung + Gruppe -->
-                <v-row dense class="mb-3">
-                    <v-col cols="7">
-                        <v-text-field v-model="tmplForm.name" :label="t('BankingView.templates.templateName')" hide-details variant="outlined" density="compact" />
-                    </v-col>
-                    <v-col cols="5">
-                        <v-select v-model="tmplForm.group_id" :items="tmplStore.groups.value" item-title="name" item-value="id" :label="t('BankingView.templates.groupAssign')" hide-details clearable variant="outlined" density="compact" />
-                    </v-col>
-                </v-row>
-                <!-- Absenderkonto -->
-                <v-select v-model="tmplForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" variant="outlined" density="compact" hide-details />
-                <!-- Empfänger-Autocomplete -->
-                <RecipientAutocomplete v-model="tmplRecipient" class="mb-2" />
-                <div v-if="tmplRecipient" class="mb-3 d-flex align-center pa-3 bg-grey-lighten-4 rounded-lg">
-                    <v-chip size="x-small" :color="tmplRecipient.recipient_type === 'customer' ? 'primary' : 'secondary'" variant="tonal" class="mr-3">
-                        {{ tmplRecipient.recipient_type === 'customer' ? t('BankingView.transfers.customerShort') : t('BankingView.transfers.vendorShort') }}
-                    </v-chip>
-                    <div class="flex-grow-1">
-                        <div class="text-body-2 font-weight-medium">{{ tmplRecipient.name }}</div>
-                        <div class="text-caption text-disabled">{{ tmplRecipient.number }}</div>
-                    </div>
-                    <v-btn icon="mdi-close-circle" size="small" variant="text" @click="tmplRecipient = null; tmplForm.remote_name = ''; tmplForm.remote_iban = ''; tmplForm.remote_bic = ''" />
-                </div>
-                <v-text-field v-if="!tmplRecipient" v-model="tmplForm.remote_name" :label="t('BankingView.transfers.recipientName')" class="mb-3" variant="outlined" density="compact" hide-details />
-                <v-text-field v-model="tmplForm.remote_iban" :label="t('BankingView.transfers.recipientIban')" class="mb-3" variant="outlined" density="compact" hide-details />
-                <v-row dense class="mb-3">
-                    <v-col cols="5">
-                        <v-text-field v-model.number="tmplForm.amount" :label="t('BankingView.transfers.amount')" type="number" min="0.01" step="0.01" prefix="EUR" variant="outlined" density="compact" hide-details />
-                    </v-col>
-                    <v-col cols="7">
-                        <v-text-field v-model="tmplForm.remote_bic" :label="t('BankingView.transfers.recipientBic')" variant="outlined" density="compact" hide-details />
-                    </v-col>
-                </v-row>
-                <!-- Verwendungszweck-Vorlage -->
-                <v-text-field
-                    v-model="tmplForm.purpose_template"
-                    :label="t('BankingView.templates.purposeTemplate')"
-                    variant="outlined"
-                    density="compact"
-                    counter="140"
-                    maxlength="140"
-                    class="mb-2"
-                />
-                <!-- Klickbare Platzhalter -->
-                <div class="d-flex align-center flex-wrap ga-1 mb-2">
-                    <span class="text-caption text-disabled mr-1">{{ t('BankingView.templates.placeholders') }}:</span>
-                    <v-chip
-                        v-for="ph in purposePlaceholders"
-                        :key="ph.val"
-                        size="x-small"
-                        color="primary"
-                        variant="tonal"
-                        class="cursor-pointer"
-                        :title="ph.desc"
-                        @click="insertPlaceholder(ph.val)"
-                    >{{ ph.val }}</v-chip>
-                </div>
-                <!-- Live-Vorschau -->
-                <div v-if="tmplPurposePreview" class="pa-2 rounded-lg bg-primary-lighten-5 text-caption">
-                    <span class="text-disabled">{{ t('BankingView.templates.purposePreview') }}</span>
-                    <strong class="text-primary ml-1">{{ tmplPurposePreview }}</strong>
-                </div>
-            </v-card-text>
-            <v-card-actions class="pa-4">
-                <v-spacer />
-                <v-btn variant="text" @click="showTemplateDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!canSaveTemplate" @click="saveTemplate">{{ t('BankingView.transfers.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showDDPinDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" @click="executeSubmitDD">{{ t('BankingView.transfers.submit') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1483,36 +1301,35 @@
     <!-- Dauerauftrag Dialog -->
     <v-dialog v-model="showSODialog" max-width="560" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ editingSOId ? t('BankingView.standing.editOrder') : t('BankingView.standing.newOrder') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-select v-model="soForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
-                <v-text-field v-model="soForm.remote_name" :label="t('BankingView.standing.recipient')" class="mb-3" />
-                <v-text-field v-model="soForm.remote_iban" :label="t('BankingView.transfers.recipientIban')" class="mb-3" />
-                <v-text-field v-model="soForm.remote_bic"  :label="t('BankingView.transfers.recipientBic')"  class="mb-3" />
+            <BankDialogHead icon="mdi-repeat" @close="showSODialog = false">{{ editingSOId ? t('BankingView.standing.editOrder') : t('BankingView.standing.newOrder') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <v-select variant="outlined" v-model="soForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="soForm.remote_name" :label="t('BankingView.standing.recipient')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="soForm.remote_iban" :label="t('BankingView.transfers.recipientIban')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="soForm.remote_bic"  :label="t('BankingView.transfers.recipientBic')"  class="mb-3" />
                 <v-row dense>
                     <v-col cols="6">
-                        <v-text-field v-model.number="soForm.amount" :label="t('BankingView.standing.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
+                        <v-text-field variant="outlined" v-model.number="soForm.amount" :label="t('BankingView.standing.amount')" type="number" min="0.01" step="0.01" prefix="EUR" />
                     </v-col>
                     <v-col cols="6">
-                        <v-select v-model="soForm.frequency" :label="t('BankingView.standing.frequency')" :items="freqOptions" />
+                        <v-select variant="outlined" v-model="soForm.frequency" :label="t('BankingView.standing.frequency')" :items="freqOptions" />
                     </v-col>
                 </v-row>
                 <v-row dense>
                     <v-col cols="6">
-                        <v-text-field v-model.number="soForm.execution_day" :label="t('BankingView.standing.executionDay')" :hint="t('BankingView.standing.executionDayHint')" persistent-hint type="number" min="1" max="31" />
+                        <v-text-field variant="outlined" v-model.number="soForm.execution_day" :label="t('BankingView.standing.executionDay')" :hint="t('BankingView.standing.executionDayHint')" persistent-hint type="number" min="1" max="31" />
                     </v-col>
                     <v-col cols="6">
-                        <v-text-field v-model="soForm.start_date" :label="t('BankingView.standing.startDate')" type="date" />
+                        <v-text-field variant="outlined" v-model="soForm.start_date" :label="t('BankingView.standing.startDate')" type="date" />
                     </v-col>
                 </v-row>
-                <v-text-field v-model="soForm.purpose"  :label="t('BankingView.standing.purpose')" maxlength="140" counter="140" class="mt-2 mb-3" />
-                <v-text-field v-model="soForm.end_date" :label="t('BankingView.standing.endDate')" type="date" clearable />
+                <v-text-field variant="outlined" v-model="soForm.purpose"  :label="t('BankingView.standing.purpose')" maxlength="140" counter="140" class="mt-2 mb-3" />
+                <v-text-field variant="outlined" v-model="soForm.end_date" :label="t('BankingView.standing.endDate')" type="date" clearable />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showSODialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!canSaveSO" @click="saveStandingOrder">{{ t('BankingView.transfers.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showSODialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :disabled="!canSaveSO" @click="saveStandingOrder">{{ t('BankingView.transfers.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1520,35 +1337,34 @@
     <!-- Einzugsermächtigung Dialog -->
     <v-dialog v-model="showMandateDialog" max-width="560" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ editingMandateId ? t('BankingView.mandate.editMandate') : t('BankingView.mandate.newMandate') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
-                <v-select v-model="mandateForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
-                <v-text-field v-model="mandateForm.mandate_reference" :label="t('BankingView.mandate.reference')" class="mb-3" />
-                <v-text-field v-model="mandateForm.creditor_name" :label="t('BankingView.mandate.creditorName')" class="mb-3" />
+            <BankDialogHead icon="mdi-file-sign" @close="showMandateDialog = false">{{ editingMandateId ? t('BankingView.mandate.editMandate') : t('BankingView.mandate.newMandate') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <v-select variant="outlined" v-model="mandateForm.bank_account_id" :items="banking.accounts.value" item-title="name" item-value="id" :label="t('BankingView.transfers.fromAccount')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="mandateForm.mandate_reference" :label="t('BankingView.mandate.reference')" class="mb-3" />
+                <v-text-field variant="outlined" v-model="mandateForm.creditor_name" :label="t('BankingView.mandate.creditorName')" class="mb-3" />
                 <v-row dense>
                     <v-col cols="6">
-                        <v-text-field v-model="mandateForm.creditor_id"   :label="t('BankingView.mandate.creditorId')" />
+                        <v-text-field variant="outlined" v-model="mandateForm.creditor_id"   :label="t('BankingView.mandate.creditorId')" />
                     </v-col>
                     <v-col cols="6">
-                        <v-select v-model="mandateForm.mandate_type" :label="t('BankingView.mandate.mandateType')" :items="mandateTypeOptions" />
+                        <v-select variant="outlined" v-model="mandateForm.mandate_type" :label="t('BankingView.mandate.mandateType')" :items="mandateTypeOptions" />
                     </v-col>
                 </v-row>
-                <v-text-field v-model="mandateForm.creditor_iban" :label="t('BankingView.mandate.creditorIban')" class="mt-2 mb-3" />
+                <v-text-field variant="outlined" v-model="mandateForm.creditor_iban" :label="t('BankingView.mandate.creditorIban')" class="mt-2 mb-3" />
                 <v-row dense>
                     <v-col cols="6">
-                        <v-text-field v-model.number="mandateForm.max_amount" :label="t('BankingView.mandate.maxAmount')" type="number" min="0" step="0.01" prefix="EUR" />
+                        <v-text-field variant="outlined" v-model.number="mandateForm.max_amount" :label="t('BankingView.mandate.maxAmount')" type="number" min="0" step="0.01" prefix="EUR" />
                     </v-col>
                     <v-col cols="6">
-                        <v-text-field v-model="mandateForm.issued_date" :label="t('BankingView.mandate.issuedDate')" type="date" />
+                        <v-text-field variant="outlined" v-model="mandateForm.issued_date" :label="t('BankingView.mandate.issuedDate')" type="date" />
                     </v-col>
                 </v-row>
-                <v-text-field v-model="mandateForm.purpose" :label="t('BankingView.mandate.purpose')" maxlength="140" class="mt-2" />
+                <v-text-field variant="outlined" v-model="mandateForm.purpose" :label="t('BankingView.mandate.purpose')" maxlength="140" class="mt-2" />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="showMandateDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!canSaveMandate" @click="saveMandate">{{ t('BankingView.transfers.save') }}</v-btn>
+                <v-btn variant="text" size="large" @click="showMandateDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :disabled="!canSaveMandate" @click="saveMandate">{{ t('BankingView.transfers.save') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1556,22 +1372,21 @@
     <!-- TAN für Überweisung -->
     <v-dialog v-model="showTransferTanDialog" max-width="420" persistent>
         <v-card rounded="xl">
-            <v-card-title class="pa-4">{{ transfers.tanChallenge.decoupled ? t('BankingView.tan.titleDecoupled') : t('BankingView.tan.title') }}</v-card-title>
-            <v-divider />
-            <v-card-text class="pa-4">
+            <BankDialogHead icon="mdi-cellphone-key" @close="cancelTransferTan()">{{ transfers.tanChallenge.decoupled ? t('BankingView.tan.titleDecoupled') : t('BankingView.tan.title') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
                 <div v-if="transfers.tanChallenge.challenge" class="mb-3">
-                    <div class="text-caption text-disabled">{{ t('BankingView.tan.challenge') }}</div>
+                    <div class="bank-form__hint">{{ t('BankingView.tan.challenge') }}</div>
                     <div class="text-body-1 font-weight-medium">{{ transfers.tanChallenge.challenge }}</div>
                 </div>
                 <v-alert v-if="transfers.tanChallenge.decoupled" type="info" variant="tonal" density="compact">
                     {{ transfers.tanChallenge.message || t('BankingView.tan.decoupledHint') }}
                 </v-alert>
-                <v-text-field v-else v-model="transferTanInput" :label="t('BankingView.tan.tanInput')" type="text" inputmode="numeric" autocomplete="one-time-code" @keyup.enter="submitTanForTransfer" />
+                <v-text-field variant="outlined" v-else v-model="transferTanInput" :label="t('BankingView.tan.tanInput')" type="text" inputmode="numeric" autocomplete="one-time-code" @keyup.enter="submitTanForTransfer" />
             </v-card-text>
             <v-card-actions class="pa-4">
                 <v-spacer />
-                <v-btn variant="text" @click="cancelTransferTan">{{ t('BankingView.tan.cancel') }}</v-btn>
-                <v-btn color="primary" variant="elevated" :loading="transfers.loading.value" @click="submitTanForTransfer">
+                <v-btn variant="text" size="large" @click="cancelTransferTan">{{ t('BankingView.tan.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :loading="transfers.loading.value" @click="submitTanForTransfer">
                     {{ transfers.tanChallenge.decoupled ? t('BankingView.tan.submitDecoupled') : t('BankingView.tan.submit') }}
                 </v-btn>
             </v-card-actions>
@@ -1604,6 +1419,10 @@ import SplitBookingDialog from '../components/split-booking-dialog.component.vue
 import BookingDetailDialog from '../components/booking-detail-dialog.component.vue'
 import PeriodPicker from '../components/kasse.period-picker.component.vue'
 import SplitLines from '../components/split-lines.component.vue'
+import TemplatesTab from '../components/templates-tab.component.vue'
+import BankDialogHead from '../components/bank-dialog-head.component.vue'
+import BankTxSummary from '../components/bank-tx-summary.component.vue'
+import BankEmptyState from '../components/bank-empty-state.component.vue'
 import { newLine, linesError } from '../composables/useSplitLines.js'
 import { validateIban, validateBic, normalizeIban } from '@/core/utils/iban.js'
 import NavbarView from '@/core/components/navbar/navbar.view.vue'
@@ -1802,7 +1621,7 @@ const ddHeaders = computed(() => [
     { title: t('BankingView.directdebit.mandateRef'),     key: 'mandate_reference', width: '140px' },
     { title: t('BankingView.transfers.amount'),           key: 'amount',            width: '120px', align: 'end' },
     { title: t('BankingView.directdebit.collectionDate'), key: 'collection_date',   width: '130px' },
-    { title: '',                                           key: 'actions',           width: '90px',  sortable: false },
+    { title: '',                                           key: 'actions',           width: '120px',  sortable: false },
 ])
 
 function openNewDirectDebit() {
@@ -1866,206 +1685,79 @@ async function confirmDeleteDD(item) {
 }
 
 // ── Tabs: Vorlagen ───────────────────────────────────────
-const selectedGroupId      = ref(null)
-const selectedTemplateIds  = ref([])
-const showGroupDialog      = ref(false)
-const showTemplateDialog   = ref(false)
-const editingGroupId       = ref(null)
-const editingTemplateId    = ref(null)
+// Die Vorlagen samt Dialogen leben in templates-tab.component.vue; hier bleibt
+// nur der Rückweg: Entwürfe sind angelegt → Liste laden, Reiter wechseln.
+const templatesTab = ref(null)
 
-const groupForm = reactive({ name: '', color: 'primary', description: '' })
-const tmplForm  = reactive({
-    group_id: null, bank_account_id: null, name: '',
-    remote_name: '', remote_iban: '', remote_bic: '',
-    amount: null, purpose_template: '', sort_order: 0
+async function onTemplateTransfersCreated() {
+    await transfers.fetchTransferOrders()
+    transferFilter.value = 'open'
+    activeTab.value = 'transfers'
+}
+
+// ── Hilfetext ────────────────────────────────────────────
+// Der lange Einführungstext stand dauerhaft über der Seite. Jetzt: beim ersten
+// Besuch sichtbar, danach hinter dem Fragezeichen.
+const HELP_KEY = 'oserp.banking.helpSeen'
+const showHelp = ref(false)
+try { showHelp.value = localStorage.getItem(HELP_KEY) !== '1' } catch { /* privater Modus */ }
+function toggleHelp() {
+    showHelp.value = !showHelp.value
+    try { localStorage.setItem(HELP_KEY, '1') } catch { /* privater Modus */ }
+}
+
+// ── Liquidität: Kennzahlen aus der Vorschau ──────────────
+const forecastSummary = computed(() => {
+    const data = bankUtils.forecast.value
+    if (!data.length) return null
+    let min = data[0]
+    for (const d of data) if (d.balance < min.balance) min = d
+    const last = data[data.length - 1]
+    const neg  = data.find(d => d.balance < 0)
+    return {
+        start: data[0].balance, startDate: data[0].date,
+        min: min.balance, minDate: min.date,
+        end: last.balance, endDate: last.date,
+        firstNegative: neg && data[0].balance >= 0 ? neg.date : null,
+    }
 })
 
-const groupColors = [
-    { value: 'primary',  label: 'Blau'   },
-    { value: 'success',  label: 'Grün'   },
-    { value: 'warning',  label: 'Orange' },
-    { value: 'error',    label: 'Rot'    },
-    { value: 'info',     label: 'Cyan'   },
-    { value: 'secondary',label: 'Lila'   },
-]
-
-const ungroupedTemplateCount = computed(() =>
-    tmplStore.templates.value.filter(t => !t.group_id).length
-)
-
-const groupTemplates = computed(() => {
-    if (selectedGroupId.value === null) return []
-    if (selectedGroupId.value === -1) return tmplStore.templates.value.filter(t => !t.group_id)
-    return tmplStore.templates.value.filter(t => t.group_id === selectedGroupId.value)
+// ── Überweisungen: Statusfilter ──────────────────────────
+const transferFilter = ref('all')
+const transferFilterGroups = {
+    open:     ['draft', 'rejected', 'pending_tan'],
+    sent:     ['submitted'],
+    executed: ['executed'],
+}
+const transferFilters = computed(() => {
+    const all = transfers.transferOrders.value
+    const n = key => all.filter(o => transferFilterGroups[key].includes(o.status)).length
+    return [
+        { value: 'all',      tone: 'neutral', label: t('BankingView.transfers.filterAll'),      count: all.length },
+        { value: 'open',     tone: 'warn',    label: t('BankingView.transfers.filterOpen'),     count: n('open') },
+        { value: 'sent',     tone: 'info',    label: t('BankingView.transfers.statusSubmitted'), count: n('sent') },
+        { value: 'executed', tone: 'ok',      label: t('BankingView.transfers.statusExecuted'),  count: n('executed') },
+    ]
+})
+const filteredTransferOrders = computed(() => {
+    const all = transfers.transferOrders.value
+    const group = transferFilterGroups[transferFilter.value]
+    return group ? all.filter(o => group.includes(o.status)) : all
 })
 
-const purposePlaceholders = [
-    { val: '{MM/JJJJ}', desc: 'Monat/Jahr, z.B. 06/2026' },
-    { val: '{MM/YYYY}', desc: 'Monat/Jahr (englisch), z.B. 06/2026' },
-    { val: '{MONAT}',   desc: 'Monatsname, z.B. Juni' },
-    { val: '{MM}',      desc: 'Monat zweistellig, z.B. 06' },
-    { val: '{JJJJ}',    desc: 'Jahr vierstellig, z.B. 2026' },
-    { val: '{DATUM}',   desc: 'Datum, z.B. 01.06.2026' },
-]
-
-function insertPlaceholder(ph) {
-    if ((tmplForm.purpose_template + ph).length <= 140)
-        tmplForm.purpose_template += ph
+// „in 3 Tagen“ / „überfällig“ neben dem nächsten Ausführungsdatum
+function dueLabel(dateStr) {
+    if (!dateStr) return ''
+    const today = new Date(new Date().toISOString().slice(0, 10))
+    const days  = Math.round((new Date(dateStr.slice(0, 10)) - today) / 86400000)
+    if (days < 0)   return t('BankingView.standing.overdue')
+    if (days === 0) return t('BankingView.standing.dueToday')
+    if (days === 1) return t('BankingView.standing.dueTomorrow')
+    if (days <= 31) return t('BankingView.standing.dueInDays', { n: days })
+    return ''
 }
 
-const allTemplatesSelected = computed(() =>
-    groupTemplates.value.length > 0 &&
-    selectedTemplateIds.value.length === groupTemplates.value.length
-)
-const someTemplatesSelected = computed(() => selectedTemplateIds.value.length > 0 && !allTemplatesSelected.value)
 
-function toggleAllTemplates() {
-    if (allTemplatesSelected.value) selectedTemplateIds.value = []
-    else selectedTemplateIds.value = groupTemplates.value.map(t => t.id)
-}
-
-const canSaveTemplate = computed(() =>
-    !!tmplForm.remote_name && !!tmplForm.remote_iban && tmplForm.amount > 0 && !!tmplForm.purpose_template
-)
-
-const tmplPurposePreview = computed(() => {
-    if (!tmplForm.purpose_template) return ''
-    if (!hasPlaceholders(tmplForm.purpose_template)) return ''
-    return resolvePurpose(tmplForm.purpose_template)
-})
-
-function hasPlaceholders(s) {
-    return /\{[^}]+\}/.test(s || '')
-}
-
-function selectGroup(id) {
-    selectedGroupId.value = id
-    selectedTemplateIds.value = tmplStore.templates.value
-        .filter(t => id === -1 ? !t.group_id : t.group_id === id)
-        .map(t => t.id)
-    // Vorlagen für diese Gruppe frisch laden
-    if (id === -1) tmplStore.fetchTemplates()
-    else tmplStore.fetchTemplates(id)
-}
-
-function toggleTemplateSelection(id) {
-    const idx = selectedTemplateIds.value.indexOf(id)
-    if (idx >= 0) selectedTemplateIds.value.splice(idx, 1)
-    else selectedTemplateIds.value.push(id)
-}
-
-function openNewGroup() {
-    editingGroupId.value = null
-    Object.assign(groupForm, { name: '', color: 'primary', description: '' })
-    showGroupDialog.value = true
-}
-
-function editGroup(g) {
-    editingGroupId.value = g.id
-    Object.assign(groupForm, { name: g.name, color: g.color || 'primary', description: g.description || '' })
-    showGroupDialog.value = true
-}
-
-async function saveGroup() {
-    try {
-        if (editingGroupId.value) {
-            await tmplStore.updateGroup({ id: editingGroupId.value, ...groupForm })
-        } else {
-            const r = await tmplStore.createGroup(groupForm)
-            selectedGroupId.value = r.id
-        }
-        showGroupDialog.value = false
-        await tmplStore.fetchGroups()
-    } catch (e) { alerts.error(e.message) }
-}
-
-async function confirmDeleteGroup() {
-    const r = await Swal.fire({ title: t('BankingView.templates.confirmDeleteGroup'), icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })
-    if (!r.isConfirmed) return
-    try {
-        await tmplStore.deleteGroup(editingGroupId.value)
-        showGroupDialog.value = false
-        if (selectedGroupId.value === editingGroupId.value) selectedGroupId.value = null
-        await tmplStore.fetchGroups()
-    } catch (e) { alerts.error(e.message) }
-}
-
-function openNewTemplate() {
-    editingTemplateId.value = null
-    tmplRecipient.value = null
-    Object.assign(tmplForm, {
-        group_id: selectedGroupId.value === -1 ? null : selectedGroupId.value,
-        bank_account_id: selectedAccountId.value ?? banking.accounts.value[0]?.id ?? null,
-        name: '', remote_name: '', remote_iban: '', remote_bic: '',
-        amount: null, purpose_template: '', sort_order: 0
-    })
-    showTemplateDialog.value = true
-}
-
-function openEditTemplate(tmpl) {
-    editingTemplateId.value = tmpl.id
-    tmplRecipient.value = null
-    Object.assign(tmplForm, {
-        group_id: tmpl.group_id, bank_account_id: tmpl.bank_account_id,
-        name: tmpl.name || '', remote_name: tmpl.remote_name, remote_iban: tmpl.remote_iban,
-        remote_bic: tmpl.remote_bic || '', amount: parseFloat(tmpl.amount),
-        purpose_template: tmpl.purpose_template, sort_order: tmpl.sort_order || 0
-    })
-    showTemplateDialog.value = true
-}
-
-async function saveTemplate() {
-    try {
-        if (editingTemplateId.value) {
-            await tmplStore.updateTemplate({ id: editingTemplateId.value, ...tmplForm })
-        } else {
-            await tmplStore.createTemplate(tmplForm)
-        }
-        showTemplateDialog.value = false
-        await tmplStore.fetchTemplates()
-    } catch (e) { alerts.error(e.message) }
-}
-
-async function confirmDeleteTemplate(tmpl) {
-    const r = await Swal.fire({ title: t('BankingView.templates.confirmDeleteTemplate'), icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' })
-    if (!r.isConfirmed) return
-    try { await tmplStore.deleteTemplate(tmpl.id); await tmplStore.fetchTemplates() }
-    catch (e) { alerts.error(e.message) }
-}
-
-async function executeTemplateList(tmplList) {
-    const now = new Date()
-    const txList = tmplList.map(tmpl => ({
-        template_id:    tmpl.id,
-        recipient_type: tmpl.recipient_type,
-        recipient_id:   tmpl.recipient_id,
-        remote_name:    tmpl.remote_name,
-        remote_iban:    tmpl.remote_iban,
-        remote_bic:     tmpl.remote_bic,
-        amount:         tmpl.amount,
-        purpose:        resolvePurpose(tmpl.purpose_template, now),
-        bank_account_id: tmpl.bank_account_id ?? selectedAccountId.value,
-    }))
-    try {
-        const result = await tmplStore.createTransfersFromTemplates(txList)
-        await transfers.fetchTransferOrders()
-        alerts.success(t('BankingView.templates.created', { n: result.created }))
-        activeTab.value = 'transfers'
-    } catch (e) { alerts.error(e.message) }
-}
-
-function executeSelectedTemplates() {
-    const list = selectedTemplateIds.value.length > 0
-        ? groupTemplates.value.filter(t => selectedTemplateIds.value.includes(t.id))
-        : groupTemplates.value
-    executeTemplateList(list)
-}
-
-function executeAllTemplates() {
-    executeTemplateList(groupTemplates.value)
-}
-
-// ── Tabs: Daueraufträge ──────────────────────────────────
 const showSODialog   = ref(false)
 const editingSOId    = ref(null)
 const soForm = reactive({
@@ -2093,7 +1785,7 @@ const standingHeaders = computed(() => [
     { title: t('BankingView.standing.frequency'),    key: 'frequency',           width: '130px' },
     { title: t('BankingView.standing.nextExecution'),key: 'next_execution_date', width: '140px' },
     { title: t('BankingView.standing.purpose'),      key: 'purpose'                             },
-    { title: '',                                      key: 'actions',             width: '130px', sortable: false },
+    { title: '',                                      key: 'actions',             width: '190px', sortable: false },
 ])
 
 function openNewStandingOrder() {
@@ -2197,7 +1889,7 @@ const mandateHeaders = computed(() => [
     { title: t('BankingView.mandate.maxAmount'), key: 'max_amount',        width: '120px', align: 'end' },
     { title: t('BankingView.mandate.issuedDate'),key: 'issued_date',       width: '120px' },
     { title: t('BankingView.mandate.revokedDate'),key: 'revoked_date',     width: '120px' },
-    { title: '',                                  key: 'actions',           width: '100px', sortable: false },
+    { title: '',                                  key: 'actions',           width: '150px', sortable: false },
 ])
 
 function openNewMandate() {
@@ -2849,7 +2541,6 @@ async function unbookTransaction(item) {
 const showTransferDialog = ref(false)
 const editingId          = ref(null)
 const recipient          = ref(null)
-const tmplRecipient      = ref(null)
 const selectedIds        = ref([])
 const batchSubmitIds     = ref([])
 const batchId            = ref(null)
@@ -2969,7 +2660,7 @@ const transferHeaders = computed(() => [
     { title: t('BankingView.transfers.purpose'),     key: 'purpose' },
     { title: t('BankingView.transfers.fromAccount'), key: 'account_name', width: '160px' },
     { title: '',                                      key: 'itime',        width: '90px' },
-    { title: '',                                      key: 'actions',      width: '110px', sortable: false },
+    { title: '',                                      key: 'actions',      width: '170px', sortable: false },
 ])
 
 watch(recipient, (r) => {
@@ -2977,13 +2668,6 @@ watch(recipient, (r) => {
     transferForm.remote_name = r.name
     if (!transferForm.remote_iban && r.iban) transferForm.remote_iban = r.iban
     if (!transferForm.remote_bic  && r.bic)  transferForm.remote_bic  = r.bic
-})
-
-watch(tmplRecipient, (r) => {
-    if (!r) return
-    tmplForm.remote_name = r.name
-    if (!tmplForm.remote_iban && r.iban) tmplForm.remote_iban = r.iban
-    if (!tmplForm.remote_bic  && r.bic)  tmplForm.remote_bic  = r.bic
 })
 
 function openNewTransfer(preselectId = null) {
@@ -3064,7 +2748,7 @@ async function saveTransfer() {
                     purpose_template: transferForm.purpose,
                     name:            transferForm.templateName || null,
                 })
-                await tmplStore.fetchTemplates()
+                await Promise.all([tmplStore.fetchTemplates(), tmplStore.fetchGroups()])
             }
         }
         showTransferDialog.value = false
@@ -3159,16 +2843,91 @@ async function confirmSubmitAllDrafts() {
 
 // Aktuelle Gruppe als fertig markieren und ggf. die naechste starten.
 async function advanceGroupQueue() {
-    if (pendingGroups.value.length === 0) return
     pendingGroups.value.shift()
     const next = pendingGroups.value[0]
-    if (next) await startSubmitGroup(next)
+    if (next) { await startSubmitGroup(next); return }
+    // Alles gesendet: Umsätze der beteiligten Konten gleich abrufen.
+    syncAfterTransfer()
+}
+
+// ── Automatischer Abruf ───────────────────────────────────
+// 1) Nach dem Senden von Überweisungen, 2) beim Öffnen der Seite, wenn der
+// letzte Umsatz eines Kontos mindestens einen Tag alt ist.
+const AUTO_SYNC_PAUSE_MS = 60 * 60 * 1000
+const autoSyncKey = id => 'oserp.banking.autoSync.' + id
+const sentAccountPins = new Map()
+let autoSyncRunning = false
+
+// Merkt Konto und PIN einer eben gesendeten Überweisung (vor dem Leeren der PIN aufrufen).
+function noteTransferSent() {
+    if (submitBankAccountId.value) sentAccountPins.set(submitBankAccountId.value, submitPin.value || '')
+}
+
+function localDayIso() {
+    const d = new Date()
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+
+function needsAutoSync(account) {
+    if (!account?.fints_id || !account.has_saved_pin) return false
+    const last = account.last_transaction_date ? String(account.last_transaction_date).slice(0, 10) : ''
+    if (last && last >= localDayIso()) return false
+    const lastTry = parseInt(localStorage.getItem(autoSyncKey(account.id)) || '0', 10)
+    return !(lastTry && Date.now() - lastTry < AUTO_SYNC_PAUSE_MS)
+}
+
+// Ruft die Umsätze der Konten ohne Rückfrage ab. pins: Map Konto-ID → PIN
+// (sonst wird die gespeicherte PIN geladen). Verlangt die Bank eine TAN,
+// übernimmt der gewohnte TAN-Dialog.
+async function autoSyncAccounts(accounts, { pins = null, quiet = false } = {}) {
+    if (autoSyncRunning || !accounts.length) return
+    autoSyncRunning = true
+    let imported = 0, done = 0
+    try {
+        for (const account of accounts) {
+            if (showSyncDialog.value || showTanDialog.value) break
+            let pin = pins?.get(account.id) || ''
+            if (!pin && account.has_saved_pin) pin = await banking.loadBankingPin(account.id).catch(() => '')
+            if (!pin) continue
+            localStorage.setItem(autoSyncKey(account.id), String(Date.now()))
+            syncingAccountId.value = account.id
+            try {
+                const result = await banking.syncTransactions(account.id, pin, null, null)
+                if (result.tanRequired) {
+                    syncAccount.value = account; syncPin.value = pin; rememberPin.value = !!account.has_saved_pin
+                    tanInput.value = ''; showTanDialog.value = true
+                    if (banking.tanChallenge.decoupled) startDecoupledPolling()
+                    return
+                }
+                imported += result.importedCount || 0
+                done++
+            } catch (e) {
+                alerts.error(account.name + ': ' + e.message)
+            }
+            syncingAccountId.value = null
+        }
+        if (!done) return
+        if (imported > 0) alerts.success(t('BankingView.alerts.syncSuccess', { count: imported }))
+        else if (!quiet) alerts.info(t('BankingView.alerts.syncNoNew'))
+        await banking.fetchAccounts()
+        await loadTransactions()
+    } finally {
+        if (!showTanDialog.value) syncingAccountId.value = null
+        autoSyncRunning = false
+    }
+}
+
+function syncAfterTransfer() {
+    const pins = new Map(sentAccountPins)
+    sentAccountPins.clear()
+    const accounts = banking.accounts.value.filter(a => a.fints_id && pins.has(a.id))
+    return autoSyncAccounts(accounts, { pins })
 }
 
 let batchSubmitTotalCache = 0
 const batchSubmitTotal = computed(() => batchSubmitTotalCache)
 
-function closePinDialog() { submitPin.value = ''; submitTarget.value = null; batchSubmitIds.value = []; batchId.value = null; pendingGroups.value = []; showPinDialog.value = false }
+function closePinDialog() { if (sentAccountPins.size) syncAfterTransfer(); submitPin.value = ''; submitTarget.value = null; batchSubmitIds.value = []; batchId.value = null; pendingGroups.value = []; showPinDialog.value = false }
 
 async function executeSubmitTransfer() {
     if (!submitPin.value) return
@@ -3185,6 +2944,7 @@ async function executeSubmitTransfer() {
                 banking.saveBankingPin(submitBankAccountId.value, submitPin.value).catch(() => {})
                 banking.fetchAccounts()
             }
+            noteTransferSent()
             const key = isBatchSubmit.value ? 'BankingView.alerts.batchSubmitted' : 'BankingView.alerts.transferSubmitted'
             const params = isBatchSubmit.value ? { count: result.count } : {}
             submitPin.value = ''; showPinDialog.value = false; selectedIds.value = []; batchSubmitIds.value = []
@@ -3199,7 +2959,7 @@ async function confirmVopApproval() {
     try {
         const result = await transfers.approveVopTransfer(submitTarget.value.id, submitPin.value)
         if (result.tanRequired) { showVopDialog.value = false; transferTanInput.value = ''; showTransferTanDialog.value = true }
-        else { showVopDialog.value = false; submitPin.value = ''; alerts.success(t('BankingView.alerts.transferSubmitted')); await transfers.fetchTransferOrders(); await advanceGroupQueue() }
+        else { noteTransferSent(); showVopDialog.value = false; submitPin.value = ''; alerts.success(t('BankingView.alerts.transferSubmitted')); await transfers.fetchTransferOrders(); await advanceGroupQueue() }
     } catch (e) { pendingGroups.value = []; showVopDialog.value = false; submitPin.value = ''; alerts.error(e.message) }
 }
 
@@ -3225,6 +2985,7 @@ async function submitTanForTransfer() {
         }
         // Erfolgsmeldung VOR dem Leeren von batchSubmitIds bestimmen — sonst ist
         // isBatchSubmit bereits false und es käme fälschlich der Einzel-Toast.
+        noteTransferSent()
         const key = isBatchSubmit.value ? 'BankingView.alerts.batchSubmitted' : 'BankingView.alerts.transferSubmitted'
         const params = isBatchSubmit.value ? { count: result.count || batchSubmitIds.value.length } : {}
         showTransferTanDialog.value = false; submitPin.value = ''; transferTanInput.value = ''
@@ -3378,6 +3139,7 @@ function startTransferDecoupledPolling() {
                 banking.fetchAccounts()
             }
             // Erfolgsmeldung VOR dem Leeren von batchSubmitIds bestimmen (sonst Einzel-Toast).
+            noteTransferSent()
             const key = isBatchSubmit.value ? 'BankingView.alerts.batchSubmitted' : 'BankingView.alerts.transferSubmitted'
             const params = isBatchSubmit.value ? { count: result.count || batchSubmitIds.value.length } : {}
             showTransferTanDialog.value = false; submitPin.value = ''; transferTanInput.value = ''
@@ -3399,6 +3161,8 @@ watch(showTransferTanDialog, v => {
 function cancelTransferTan() {
     pendingGroups.value = []
     showTransferTanDialog.value = false
+    // Bereits gesendete Überweisungen der abgebrochenen Kette trotzdem abholen
+    if (sentAccountPins.size) syncAfterTransfer()
 }
 
 async function runSync() {
@@ -3499,6 +3263,8 @@ onMounted(async () => {
         loadForecast(),
         selectedAccountId.value ? matching.fetchOpenInvoices(selectedAccountId.value) : Promise.resolve(),
     ])
+    // Letzter Umsatz mindestens einen Tag alt → Umsätze ohne Zutun abrufen
+    autoSyncAccounts(banking.accounts.value.filter(needsAutoSync), { quiet: true })
     // Query-Parameter: direkt Überweisungs-Dialog öffnen
     const newFor = parseInt(route.query.new_for, 10)
     if (newFor > 0) openNewTransfer(newFor)
@@ -3552,6 +3318,179 @@ watch(activeTab, async (tab) => {
 </script>
 
 <style scoped>
+/* ── Kopf der Seite ─────────────────────────────────────── */
+.bank-hero {
+    display: grid;
+    grid-template-columns: minmax(280px, 1.1fr) minmax(0, 2fr) auto;
+    gap: 24px;
+    align-items: center;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    border-radius: 20px;
+    color: #fff;
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, color-mix(in srgb, rgb(var(--v-theme-primary)) 72%, #0b1b3a) 100%);
+    box-shadow: 0 8px 24px rgba(var(--v-theme-primary), 0.25);
+}
+.bank-hero__account { display: flex; align-items: center; gap: 4px; }
+.bank-hero__select { max-width: 320px; }
+.bank-hero__select :deep(.v-field) {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-weight: 600;
+}
+.bank-hero__select :deep(.v-icon) { color: #fff; opacity: 1; }
+.bank-hero__help { color: #fff; }
+.bank-hero__balance {
+    margin-top: 10px;
+    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.9rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+.bank-hero--negative .bank-hero__balance { color: #ffd0d0; }
+.bank-hero__sub { margin-top: 4px; font-size: 0.95rem; }
+.bank-hero__kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.bank-kpi {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    text-align: left;
+    min-width: 0;
+}
+.bank-kpi--link { cursor: pointer; transition: background 0.15s; }
+.bank-kpi--link:hover { background: rgba(255, 255, 255, 0.24); }
+.bank-kpi--warn { background: rgba(255, 183, 77, 0.3); }
+.bank-kpi__value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.bank-kpi__label { font-size: 0.9rem; }
+.bank-hero__actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.bank-hero__primary {
+    background: #fff !important;
+    color: rgb(var(--v-theme-primary)) !important;
+    font-weight: 700;
+}
+.bank-hero__secondary { color: #fff !important; border-color: rgba(255, 255, 255, 0.7) !important; }
+@media (max-width: 1400px) {
+    .bank-hero { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr); }
+    .bank-hero__actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+    .bank-hero { grid-template-columns: 1fr; padding: 16px; }
+    .bank-hero__kpis { grid-template-columns: 1fr; }
+}
+
+/* ── Reiter ─────────────────────────────────────────────── */
+.bank-tabs :deep(.v-tab) {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    min-height: 48px;
+}
+.bank-tabs__count {
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 11px;
+    background: rgba(var(--v-theme-primary), 0.14);
+    color: rgb(var(--v-theme-primary));
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 22px;
+}
+.bank-tabs__count--warn { background: rgb(var(--v-theme-warning)); color: #fff; }
+
+/* ── Werkzeugzeile der Reiter ───────────────────────────── */
+.bank-heading { font-size: 1rem; font-weight: 500; }
+.bank-pill {
+    --pill: var(--v-theme-on-surface);
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+    border: 1.5px solid rgba(var(--pill), 0.3);
+    background: rgba(var(--pill), 0.05);
+    color: rgb(var(--v-theme-on-surface));
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.bank-pill--neutral { --pill: var(--v-theme-primary); }
+.bank-pill--warn    { --pill: var(--v-theme-warning); }
+.bank-pill--info    { --pill: var(--v-theme-info); }
+.bank-pill--ok      { --pill: var(--v-theme-success); }
+.bank-pill:hover { background: rgba(var(--pill), 0.14); }
+.bank-pill--active { background: rgb(var(--pill)); border-color: rgb(var(--pill)); color: #fff; }
+.bank-pill__count {
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 11px;
+    background: rgba(var(--pill), 0.18);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
+.bank-pill--active .bank-pill__count { background: rgba(255, 255, 255, 0.28); }
+
+/* ── Kennzahl-Kacheln (Liquidität) ──────────────────────── */
+.bank-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+.bank-tile {
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgba(var(--v-theme-primary), 0.07);
+    border-left: 6px solid rgb(var(--v-theme-primary));
+}
+.bank-tile--ok    { background: rgba(var(--v-theme-success), 0.09); border-left-color: rgb(var(--v-theme-success)); }
+.bank-tile--error { background: rgba(var(--v-theme-error), 0.09);   border-left-color: rgb(var(--v-theme-error)); }
+.bank-tile__label { font-size: 0.9rem; font-weight: 600; }
+.bank-tile__value { font-size: 1.6rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.bank-tile--error .bank-tile__value { color: rgb(var(--v-theme-error)); }
+.bank-tile__sub { font-size: 0.9rem; }
+
+/* ── Kontenkarten ───────────────────────────────────────── */
+.account-card { cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s; }
+.account-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+.account-card--active { border-color: rgb(var(--v-theme-primary)); border-width: 2px; }
+
+/* ── Dialoge ────────────────────────────────────────────── */
+.bank-form__hint {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(var(--v-theme-primary));
+}
+.bank-picked {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(var(--v-theme-primary), 0.07);
+}
+
 .tab-toolbar {
     display: flex;
     align-items: center;

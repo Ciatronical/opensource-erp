@@ -10,7 +10,8 @@
             "title": "Pankkitoiminta",
             "overview": "Tilikatsaus",
             "reconciliation": "Pankkitäsmäytys",
-            "transfers": "Tilisiirrot"
+            "transfers": "Tilisiirrot",
+            "help": "Näytä tai piilota pikaohje"
         },
         "overview": {
             "title": "Tilikatsaus",
@@ -25,7 +26,8 @@
             "expensesThisMonth": "Menot tässä kuussa",
             "lastTransaction": "Viimeisin tapahtuma",
             "viewTransactions": "Näytä tapahtumat",
-            "editFints": "Muokkaa FinTS"
+            "editFints": "Muokkaa FinTS",
+            "syncShort": "Nouda"
         },
         "transactions": {
             "title": "Tapahtumat",
@@ -69,7 +71,10 @@
             "payables": "Velat",
             "openAmount": "Avoin summa",
             "dueDate": "Eräpäivä",
-            "matchManually": "Kohdista manuaalisesti"
+            "matchManually": "Kohdista manuaalisesti",
+            "selectedCount": "{n} valittu",
+            "noOpenInvoices": "Ei avoimia eriä",
+            "pickHint": "Napsauta vasemmalla tapahtumaa ja valitse sitten tästä vastaava lasku."
         },
         "transfers": {
             "title": "Tilisiirrot",
@@ -141,7 +146,10 @@
             "typeCustomer": "Asiakas",
             "typeVendor": "Toimittaja",
             "vendorShort": "T",
-            "zipcode": "Postinumero"
+            "zipcode": "Postinumero",
+            "filterAll": "Kaikki",
+            "filterOpen": "Lähettämättä",
+            "emptyText": "Tilisiirrot syntyvät täällä luonnoksina ja lähtevät pankkiin vasta TAN-vahvistuksen jälkeen."
         },
         "fints": {
             "title": "FinTS-asetukset",
@@ -216,7 +224,9 @@
             "noOrders": "Ei suoraveloituksia",
             "sequenceType": "Sekvenssi",
             "submit": "Lähetä pankkiin",
-            "title": "Suoraveloitukset"
+            "title": "Suoraveloitukset",
+            "intro": "Perii summat asiakkailta SEPA-suoraveloituksella",
+            "emptyText": "Suoraveloituksella summa veloitetaan asiakkaan tililtä. Siihen tarvitaan asiakkaan SEPA-valtuutus."
         },
         "liquidity": {
             "aiButton": "Tekoälyennuste",
@@ -229,7 +239,11 @@
             "noForecast": "Ei tietoja kassavirran suunnitteluun",
             "standingOrders": "Pysyvät toimeksiannot",
             "title": "Kassavirta",
-            "transfers": "Suunnitellut siirrot"
+            "transfers": "Suunnitellut siirrot",
+            "today": "Ennusteen alku",
+            "endBalance": "Saldo 30 päivän kuluttua",
+            "shortfall": "Huomio: {date} alkaen tili on todennäköisesti miinuksella.",
+            "refresh": "Päivitä"
         },
         "mandate": {
             "confirmDelete": "Poistetaanko valtakirja pysyvästi?",
@@ -252,7 +266,10 @@
             "statusRevoked": "Peruutettu",
             "title": "Suoraveloitusvaltakirjat",
             "typeOoff": "Kertaluonteinen (OOFF)",
-            "typeRcur": "Toistuva (RCUR)"
+            "typeRcur": "Toistuva (RCUR)",
+            "intro": "Kuka saa veloittaa tätä tiliä",
+            "emptyText": "Tässä näkyvät toimittajille tai viranomaisille antamasi suoraveloitusvaltuutukset – enimmäissummineen ja peruutuksineen.",
+            "status": "Tila"
         },
         "standing": {
             "amount": "Summa",
@@ -281,7 +298,14 @@
             "statusActive": "Aktiivinen",
             "statusEnded": "Päättynyt",
             "statusPaused": "Keskeytetty",
-            "title": "Pysyvät toimeksiannot"
+            "title": "Pysyvät toimeksiannot",
+            "intro": "Toistuvat maksut, jotka valmistellaan eräpäivänä tilisiirroiksi",
+            "emptyText": "Vuokra, leasing, vakuutus: määritä kerran, ja eräpäivänä tilisiirto on valmiina luonnoksena.",
+            "overdue": "myöhässä",
+            "dueToday": "erääntyy tänään",
+            "dueTomorrow": "erääntyy huomenna",
+            "dueInDays": "erääntyy {n} päivän kuluttua",
+            "status": "Tila"
         },
         "templates": {
             "confirmDeleteGroup": "Poistetaanko ryhmä?",
@@ -307,7 +331,29 @@
             "purposeTemplate": "Käyttötarkoitusmalli",
             "saveAsTemplate": "Tallenna mallina",
             "templateName": "Nimi (valinnainen)",
-            "title": "Mallit"
+            "title": "Mallit",
+            "allLabel": "Kaikki",
+            "search": "Hae mallia",
+            "emptyTitle": "Ei vielä malleja",
+            "emptyText": "Palkat, vuokrat, ennakkomaksut: tallenna saaja, summa ja viesti kerran – sen jälkeen yksi napsautus riittää.",
+            "selectedSummary": "{n} valittu · {total}",
+            "clearSelection": "Poista valinta",
+            "runSelected": "Maksa valitut ({n})",
+            "runAll": "Maksa kaikki {n}",
+            "ranThisMonth": "Luotu jo tässä kuussa",
+            "lastRun": "Viimeksi {date}",
+            "transferNow": "Maksa",
+            "duplicate": "Monista",
+            "newTileHint": "Tallenna saaja, summa ja viesti kerran",
+            "noMatch": "Mallia ei löytynyt",
+            "ibanInvalid": "Tämä IBAN ei kelpaa",
+            "copySuffix": "(kopio)",
+            "runTitle": "Luo tilisiirrot malleista",
+            "runHint": "Summaa ja viestiä voi muuttaa tätä ajoa varten – malli pysyy ennallaan. Syntyy luonnoksia, jotka lähtevät pankkiin vasta TAN-vahvistuksen jälkeen.",
+            "runDuplicateWarn": "Näistä malleista tässä kuussa jo luotuja: {n}.",
+            "runDeselectDuplicates": "Poista niiden valinta",
+            "runTotal": "Yhteensä",
+            "runCreate": "Luo {n} luonnosta"
         },
         "utils": {
             "alertsTitle": "Pankkihälytykset",
@@ -327,6 +373,9 @@
             "confirm": "Lähetä silti",
             "mismatchHint": "Pankki ei voinut yksiselitteisesti vahvistaa saajan nimeä IBAN:ia vastaan. Tarkista tiedot ja vahvista vain, jos olet varma IBAN:in oikeellisuudesta.",
             "title": "Saajan vahvistus — tarkista saaja"
+        },
+        "common": {
+            "close": "Sulje"
         }
     },
     "KasseView": {
