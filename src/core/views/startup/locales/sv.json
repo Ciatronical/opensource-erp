@@ -200,7 +200,13 @@
         "filterOverdue": "{n} förfallna",
         "filterOverdueHint": "Visa bara fakturor där förfallodatumet har passerats",
         "filterUnsent": "{n} ej skickade",
-        "filterUnsentHint": "Visa bara fakturor som varken skickats eller skrivits ut"
+        "filterUnsentHint": "Visa bara fakturor som varken skickats eller skrivits ut",
+        "docsEmailSend": "Skicka e-post",
+        "docsEmailTemplate": "Utskriftsmall",
+        "docsEmailTemplateHint": "Mallen följer den valda skrivaren. Tomt = standardmall.",
+        "docsEmailBody": "Hej,\n\nbifogat finner ni följande dokument:\n\n{list}\n\nMed vänlig hälsning",
+        "docsEmailSent": "E-post med {n} dokument skickad",
+        "docsEmailError": "E-postmeddelandet kunde inte skickas"
     },
     "PhoneActions": {
         "clickToCall": "Ring",

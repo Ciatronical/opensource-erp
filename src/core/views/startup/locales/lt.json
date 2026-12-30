@@ -200,7 +200,13 @@
         "filterOverdue": "{n} pradelstų",
         "filterOverdueHint": "Rodyti tik sąskaitas, kurių apmokėjimo terminas praėjęs",
         "filterUnsent": "{n} neišsiųstų",
-        "filterUnsentHint": "Rodyti tik sąskaitas, kurios nebuvo nei išsiųstos, nei atspausdintos"
+        "filterUnsentHint": "Rodyti tik sąskaitas, kurios nebuvo nei išsiųstos, nei atspausdintos",
+        "docsEmailSend": "Siųsti el. laišką",
+        "docsEmailTemplate": "Spausdinimo šablonas",
+        "docsEmailTemplateHint": "Šablonas priklauso nuo pasirinkto spausdintuvo. Tuščia = numatytasis šablonas.",
+        "docsEmailBody": "Gerbiami klientai,\n\npridedame šiuos dokumentus:\n\n{list}\n\nPagarbiai",
+        "docsEmailSent": "El. laiškas su {n} dokumentais išsiųstas",
+        "docsEmailError": "El. laiško išsiųsti nepavyko"
     },
     "PhoneActions": {
         "clickToCall": "Skambinti",

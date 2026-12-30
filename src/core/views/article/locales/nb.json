@@ -32,7 +32,10 @@
             "defaultLocationHint": "Forvalg for følgesedler og lagerbevegelser",
             "notesPlaceholder": "Beskrivelse for bilag og nettbutikk …",
             "importMarkdown": "Overta Markdown",
-            "editSource": "Rediger kildekode"
+            "editSource": "Rediger kildekode",
+            "productUrl": "Produktside (URL)",
+            "productUrlHint": "Side med bilder og datablad på eget nettsted. Utskriftsmaler kan vise den som lenke for hver linje.",
+            "productUrlOpen": "Åpne produktsiden"
         },
         "messages": {
             "loading": "Artikkel lastes",
@@ -43,7 +46,8 @@
             "partnumberExists": "Dette varenummeret er allerede i bruk.",
             "weightInvalid": "Tom eller et tall fra 0",
             "required": "Obligatorisk felt",
-            "ropInvalid": "Tom eller et tall fra 0"
+            "ropInvalid": "Tom eller et tall fra 0",
+            "productUrlInvalid": "Tomt eller en adresse som begynner med https://"
         },
         "titleNew": "Opprett vare",
         "create": "Opprett",

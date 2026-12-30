@@ -200,7 +200,13 @@
         "filterOverdue": "{n} erääntynyttä",
         "filterOverdueHint": "Näytä vain laskut, joiden eräpäivä on ohitettu",
         "filterUnsent": "{n} lähettämättä",
-        "filterUnsentHint": "Näytä vain laskut, joita ei ole lähetetty eikä tulostettu"
+        "filterUnsentHint": "Näytä vain laskut, joita ei ole lähetetty eikä tulostettu",
+        "docsEmailSend": "Lähetä sähköposti",
+        "docsEmailTemplate": "Tulostuspohja",
+        "docsEmailTemplateHint": "Pohja määräytyy valitun tulostimen mukaan. Tyhjä = oletuspohja.",
+        "docsEmailBody": "Hyvä vastaanottaja,\n\nliitteenä ovat seuraavat asiakirjat:\n\n{list}\n\nYstävällisin terveisin",
+        "docsEmailSent": "Sähköposti ja {n} asiakirjaa lähetetty",
+        "docsEmailError": "Sähköpostin lähetys epäonnistui"
     },
     "PhoneActions": {
         "clickToCall": "Soita",

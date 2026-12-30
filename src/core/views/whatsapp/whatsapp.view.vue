@@ -8,6 +8,8 @@
                 {{ t('WhatsAppView.title') }}
             </template>
             <template #actions>
+                <!-- Später senden: eigene geplante Nachrichten -->
+                <scheduled-button />
                 <v-btn color="primary" prepend-icon="mdi-message-plus-outline" :disabled="configError" @click="showCompose = true">
                     {{ t('WhatsAppView.compose') }}
                 </v-btn>
@@ -517,12 +519,15 @@
                                     class="mx-1"
                                     @keydown.enter.exact.prevent="doSendReply"
                                 />
+                                <!-- Sendezeit: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+                                <send-time-field v-model="replySendAt" compact class="mr-1" :disabled="sending" />
                                 <v-btn
                                     color="primary"
                                     :loading="sending"
                                     :disabled="!replyMessage.trim() && !attachedFile"
+                                    :title="replySendAt ? t('Scheduled.sendLater') : t('WhatsAppView.send')"
                                     @click="doSendReply"
-                                    icon="mdi-send"
+                                    :icon="replySendAt ? 'mdi-send-clock-outline' : 'mdi-send'"
                                     variant="flat"
                                 />
                             </div>
@@ -693,8 +698,9 @@
                     <v-btn variant="text" @click="showCompose = false">
                         {{ t('WhatsAppView.cancel') }}
                     </v-btn>
-                    <v-btn color="primary" prepend-icon="mdi-send" :loading="composeSending" :disabled="!composeData.to || !composeData.message.trim()" @click="doSendCompose">
-                        {{ t('WhatsAppView.send') }}
+                    <send-time-field v-model="composeSendAt" :disabled="composeSending" />
+                    <v-btn color="primary" size="large" :prepend-icon="composeSendAt ? 'mdi-send-clock-outline' : 'mdi-send'" :loading="composeSending" :disabled="!composeData.to || !composeData.message.trim()" @click="doSendCompose">
+                        {{ composeSendAt ? t('Scheduled.sendLater') : t('WhatsAppView.send') }}
                     </v-btn>
                 </div>
             </section-card>
@@ -733,6 +739,9 @@ import NavbarView from '@/core/components/navbar/navbar.view.vue'
 import PageHeader from '@/core/components/layout/page-header.vue'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import WhatsappForwardDialog, { canForwardWhatsApp } from '@/core/components/whatsapp-forward.dialog.vue'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import ScheduledButton from '@/core/components/scheduled/scheduled.button.vue'
+import { scheduleMessage, nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 import EmojiPicker from 'vue3-emoji-picker'
 import 'vue3-emoji-picker/css'
 
@@ -741,7 +750,7 @@ const mediaCache = waMediaCache
 
 export default {
     name: 'WhatsAppView',
-    components: { NavbarView, PageHeader, SectionCard, EmojiPicker, WhatsappForwardDialog },
+    components: { NavbarView, PageHeader, SectionCard, EmojiPicker, WhatsappForwardDialog, SendTimeField, ScheduledButton },
 
     setup() {
         const { t } = useI18n()
@@ -948,10 +957,38 @@ export default {
             }
         }
 
+        // Sendezeit (Später senden): leer = sofort; nachts mit dem nächsten Morgen vorbelegt
+        const replySendAt = ref(nightDefaultSendAt())
+        const composeSendAt = ref('')
+        watch(showCompose, (open) => { if (open) composeSendAt.value = nightDefaultSendAt() })
+
+        /** Später senden: Antwort im offenen Chat (Text oder Datei) zum gewählten Zeitpunkt */
+        async function doScheduleReply(text, file) {
+            sending.value = true
+            try {
+                const common = { to: selectedConv.value.phone_number, message: text, customer_id: selectedConv.value.customer_id || 0 }
+                const planned = file
+                    ? await scheduleMessage('whatsapp_file', replySendAt.value, { ...common, document_base64: file.base64, filename: file.name,
+                        customer_name: selectedConv.value.customer_name || selectedConv.value.contact_name || '' })
+                    : await scheduleMessage('whatsapp', replySendAt.value, { ...common,
+                        customer_name: selectedConv.value.customer_name || selectedConv.value.contact_name || '' })
+                if (!planned.ok) {
+                    toast.error(planned.error)
+                    return
+                }
+                replyMessage.value = ''
+                attachedFile.value = null
+                replySendAt.value = nightDefaultSendAt()
+            } finally {
+                sending.value = false
+            }
+        }
+
         async function doSendReply() {
             const text = replyMessage.value.trim()
             const file = attachedFile.value
             if ((!text && !file) || !selectedConv.value) return
+            if (replySendAt.value) return doScheduleReply(text, file)
 
             sending.value = true
             try {
@@ -1071,6 +1108,21 @@ export default {
 
             composeSending.value = true
             try {
+                // Später senden: planen statt senden
+                if (composeSendAt.value) {
+                    const planned = await scheduleMessage('whatsapp', composeSendAt.value, {
+                        to, message, customer_id: composeCustomer.value?.id || 0, customer_name: composeCustomer.value?.name || ''
+                    })
+                    if (!planned.ok) {
+                        toast.error(planned.error)
+                        return
+                    }
+                    showCompose.value = false
+                    composeData.value = { to: '', message: '' }
+                    composeCustomer.value = null
+                    composePhones.value = []
+                    return
+                }
                 const resp = await axios.post('/api/whatsapp/', {
                     action: 'sendWhatsAppMessage',
                     to: to,
@@ -1541,7 +1593,7 @@ export default {
             showForwardDialog, forwardMessage,
             openForwardDialog, onForwarded, canForwardWhatsApp,
             loadConversations, selectConversation,
-            doSendReply, doSendCompose,
+            doSendReply, doSendCompose, replySendAt, composeSendAt,
             onCustomerSearch, onCustomerSelect,
             openCustomer,
             openImageViewer, downloadDocument, downloadMedia, downloadViewerImage,

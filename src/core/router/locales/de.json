@@ -98,6 +98,7 @@
         "whatsapp": "WhatsApp",
         "sms": "SMS",
         "telegram": "Telegram",
+        "scheduled": "Geplante Nachrichten",
         "letters": "Briefe",
         "mailings": "Rundschreiben"
     },

@@ -32,7 +32,10 @@
             "defaultLocationHint": "İrsaliyeler ve stok hareketleri için ön ayar",
             "notesPlaceholder": "Belgeler ve mağaza için açıklama …",
             "importMarkdown": "Markdown aktar",
-            "editSource": "Kaynak kodu düzenle"
+            "editSource": "Kaynak kodu düzenle",
+            "productUrl": "Ürün sayfası (URL)",
+            "productUrlHint": "Kendi web sitenizde görsellerin ve veri sayfasının bulunduğu sayfa. Yazdırma şablonları bunu her kalemde bağlantı olarak gösterebilir.",
+            "productUrlOpen": "Ürün sayfasını aç"
         },
         "messages": {
             "loading": "Urun yukleniyor",
@@ -43,7 +46,8 @@
             "partnumberExists": "Bu ürün numarası zaten kullanılıyor.",
             "weightInvalid": "Boş veya 0'dan itibaren bir sayı",
             "required": "Zorunlu alan",
-            "ropInvalid": "Boş veya 0’dan başlayan bir sayı"
+            "ropInvalid": "Boş veya 0’dan başlayan bir sayı",
+            "productUrlInvalid": "Boş veya https:// ile başlayan bir adres"
         },
         "titleNew": "Ürün oluştur",
         "create": "Oluştur",

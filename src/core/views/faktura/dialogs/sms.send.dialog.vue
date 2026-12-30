@@ -64,17 +64,21 @@
                 </v-col>
             </v-row>
 
-            <div class="d-flex justify-end ga-2 mt-4">
+            <div class="d-flex align-center ga-2 mt-4">
+                <!-- Später senden: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+                <send-time-field v-if="allowLater" v-model="sendAt" :disabled="loading" location="top start" />
+                <v-spacer />
                 <v-btn variant="text" @click="emit('update:modelValue', false)">{{ t('FakturaView.dialogs.sendSms.cancel') }}</v-btn>
                 <v-btn
                     color="primary"
                     variant="flat"
-                    prepend-icon="mdi-send"
+                    size="large"
+                    :prepend-icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-send'"
                     :loading="loading"
                     :disabled="!smsConfig.configured || !phone || !text.trim()"
-                    @click="emit('send', { phone, text })"
+                    @click="emit('send', { phone, text, send_at: allowLater ? sendAt : '' })"
                 >
-                    {{ t('FakturaView.dialogs.sendSms.send') }}
+                    {{ sendAt ? t('Scheduled.sendLater') : t('FakturaView.dialogs.sendSms.send') }}
                 </v-btn>
             </div>
         </section-card>
@@ -86,6 +90,8 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SectionCard from '@/core/components/layout/section-card.vue'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 import { useSmsConfig } from '@/core/composables/useSmsConfig.js'
 import { smsInfo, replaceSmsSpecials, withSampleLink, withReplyHint } from '@/core/utils/smsText.js'
 
@@ -97,6 +103,8 @@ const props = defineProps({
     defaultText: { type: String, default: '' },
     attachmentName: { type: String, default: '' },
     loading: { type: Boolean, default: false },
+    /** Feld „Sendezeit“ zeigen (Später senden) — nur wenn der Aufrufer send_at aus dem send-Ereignis auswertet */
+    allowLater: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue', 'send'])
 
@@ -107,6 +115,8 @@ const router = useRouter()
 const configLoaded = ref(false)
 const phone = ref('')
 const text = ref('')
+// Sendezeit (Später senden): leer = sofort
+const sendAt = ref('')
 
 // Beim Öffnen frisch vorbelegen
 watch(() => props.modelValue, (open) => {
@@ -114,6 +124,7 @@ watch(() => props.modelValue, (open) => {
     loadSmsConfig(true).finally(() => { configLoaded.value = true })
     phone.value = props.defaultPhone
     text.value = props.defaultText
+    sendAt.value = props.allowLater ? nightDefaultSendAt() : ''
 }, { immediate: true })
 
 const selectedIsLandline = computed(() => {

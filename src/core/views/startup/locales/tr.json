@@ -200,7 +200,13 @@
         "filterOverdue": "{n} gecikmiş",
         "filterOverdueHint": "Yalnızca vadesi geçmiş faturaları göster",
         "filterUnsent": "{n} gönderilmedi",
-        "filterUnsentHint": "Yalnızca gönderilmemiş ve yazdırılmamış faturaları göster"
+        "filterUnsentHint": "Yalnızca gönderilmemiş ve yazdırılmamış faturaları göster",
+        "docsEmailSend": "E-posta gönder",
+        "docsEmailTemplate": "Yazdırma şablonu",
+        "docsEmailTemplateHint": "Şablon seçilen yazıcıya göre belirlenir. Boş = standart şablon.",
+        "docsEmailBody": "Sayın yetkili,\n\naşağıdaki belgeler ektedir:\n\n{list}\n\nSaygılarımızla",
+        "docsEmailSent": "{n} belge içeren e-posta gönderildi",
+        "docsEmailError": "E-posta gönderilemedi"
     },
     "PhoneActions": {
         "clickToCall": "Ara",

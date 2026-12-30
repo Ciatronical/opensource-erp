@@ -32,7 +32,10 @@
             "defaultLocationHint": "Předvolba pro dodací listy a skladové pohyby",
             "notesPlaceholder": "Popis pro doklady a e-shop …",
             "importMarkdown": "Převzít Markdown",
-            "editSource": "Upravit zdrojový kód"
+            "editSource": "Upravit zdrojový kód",
+            "productUrl": "Stránka produktu (URL)",
+            "productUrlHint": "Stránka s obrázky a datovým listem na vlastním webu. Tiskové šablony ji mohou uvést jako odkaz u každé položky.",
+            "productUrlOpen": "Otevřít stránku produktu"
         },
         "messages": {
             "loading": "Artikl se nacita",
@@ -43,7 +46,8 @@
             "partnumberExists": "Toto číslo artiklu je již použito.",
             "weightInvalid": "Prázdné nebo číslo od 0",
             "required": "Povinné pole",
-            "ropInvalid": "Prázdné nebo číslo od 0"
+            "ropInvalid": "Prázdné nebo číslo od 0",
+            "productUrlInvalid": "Prázdné nebo adresa začínající https://"
         },
         "titleNew": "Založení artiklu",
         "create": "Založit",

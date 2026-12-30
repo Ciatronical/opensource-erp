@@ -200,7 +200,13 @@
         "filterOverdue": "{n} vencidas",
         "filterOverdueHint": "Mostrar apenas faturas com vencimento ultrapassado",
         "filterUnsent": "{n} não enviadas",
-        "filterUnsentHint": "Mostrar apenas faturas que não foram enviadas nem impressas"
+        "filterUnsentHint": "Mostrar apenas faturas que não foram enviadas nem impressas",
+        "docsEmailSend": "Enviar e-mail",
+        "docsEmailTemplate": "Modelo de impressão",
+        "docsEmailTemplateHint": "O modelo segue a impressora escolhida. Vazio = modelo padrão.",
+        "docsEmailBody": "Exmos. Senhores,\n\nem anexo enviamos os seguintes documentos:\n\n{list}\n\nCom os melhores cumprimentos",
+        "docsEmailSent": "E-mail com {n} documentos enviado",
+        "docsEmailError": "Não foi possível enviar o e-mail"
     },
     "PhoneActions": {
         "clickToCall": "Ligar",

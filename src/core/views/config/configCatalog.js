@@ -72,6 +72,7 @@ const configGroups = [
             { value: 'email', icon: 'mdi-email-outline', sections: ['email_credentials', 'email_imap', 'email_smtp', 'email_accounts', 'email_client', 'mail_dispatch', 'mail_senders'], keywords: ['e-mail', 'mail', 'postfach', 'mailserver', 'rechnungseingang'] },
             { value: 'whatsapp', icon: 'mdi-whatsapp', sections: ['whatsapp', 'whatsapp_business_api', 'whatsapp_templates', 'whatsapp_template_assignments', 'whatsapp_reminders'], keywords: ['messenger', 'chat', 'meta'] },
             { value: 'messages', icon: 'mdi-message-processing-outline', sections: ['sms', 'telegram'], keywords: ['messenger', 'nachrichten'] },
+            { value: 'send_times', icon: 'mdi-send-clock-outline', sections: ['send_times'], keywords: ['später senden', 'nachtruhe', 'nachts', 'sendezeit', 'zeitversetzt'] },
             { value: 'phone', icon: 'mdi-phone-outline', sections: ['phone_forwarding', 'phone_holidays', 'phone_sip', 'phoneintegration'], keywords: ['telefon', 'anruf', 'weiterleitung', 'asterisk', 'sip', 'ansage', 'feiertag'] },
             { value: 'mailings', icon: 'mdi-bullhorn-outline', sections: ['mailings', 'brevo'], keywords: ['rundschreiben', 'newsletter', 'serienbrief'] },
         ],

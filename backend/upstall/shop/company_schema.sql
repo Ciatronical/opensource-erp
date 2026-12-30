@@ -148,6 +148,12 @@ COMMENT ON COLUMN parts_ext.successor_parts_id      IS 'Nachfolgeartikel (parts.
 COMMENT ON COLUMN parts_ext.content_qty             IS 'Gebindeware: Inhalt eines Stücks in content_unit (Rolle mit 9 m = 9); NULL = kein Gebinde. Daraus entstehen der Grundpreis im Shop und die Umrechnung im Lieferantenabgleich';
 COMMENT ON COLUMN parts_ext.content_unit            IS 'Gebindeware: Einheit des Inhalts (units.name, etwa m, m², kg); nur zusammen mit content_qty';
 
+-- Produktseite (2026-12-29): Adresse der Seite mit Bildern und Datenblatt auf der
+-- eigenen Website. Druckvorlagen können sie je Position als Verweis ausgeben
+-- (Variablen product_url / product_url_text), unabhängig vom Shop.
+ALTER TABLE parts_ext ADD COLUMN IF NOT EXISTS product_url text;
+COMMENT ON COLUMN parts_ext.product_url             IS 'Produktseite des Artikels auf der eigenen Website (vollständige Adresse mit https://); Druckvorlagen geben sie je Position als Verweis aus. Leer = kein Verweis';
+
 -- Gebindeware (2026-12-04): Inhalt und Einheit standen übergangsweise in den
 -- Zusatzdaten des Vorlagensatzes (hugoshop_extra, Schlüssel grundpreis mit
 -- menge und einheit). Einmalig in die Spalten übernehmen, den Schlüssel

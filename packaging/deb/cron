@@ -16,3 +16,5 @@ MAILTO=""
 0,10,20,30,40,50 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/belegsuche.php >> log/belegsuche.log 2>&1
 # Rundschreiben: fällige Etappen versenden
 0-59/5 * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/mailings.php >> log/mailings.log 2>&1
+# Später senden: geplante E-Mails und WhatsApp-Nachrichten
+* * * * * www-data cd /opt/opensource-erp && [ -f backend/config/settings.ini ] && php backend/cli/scheduled-messages.php >> log/scheduled-messages.log 2>&1

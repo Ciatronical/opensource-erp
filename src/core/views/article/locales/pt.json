@@ -32,7 +32,10 @@
             "defaultLocationHint": "Valor predefinido para guias de remessa e movimentos de stock",
             "notesPlaceholder": "Descrição para documentos e loja …",
             "importMarkdown": "Importar Markdown",
-            "editSource": "Editar código-fonte"
+            "editSource": "Editar código-fonte",
+            "productUrl": "Página do produto (URL)",
+            "productUrlHint": "Página com imagens e ficha técnica no seu próprio site. Os modelos de impressão podem apresentá-la como ligação em cada posição.",
+            "productUrlOpen": "Abrir a página do produto"
         },
         "messages": {
             "loading": "A carregar artigo",
@@ -43,7 +46,8 @@
             "partnumberExists": "Este número de artigo já está em uso.",
             "weightInvalid": "Vazio ou um número a partir de 0",
             "required": "Campo obrigatório",
-            "ropInvalid": "Vazio ou um número a partir de 0"
+            "ropInvalid": "Vazio ou um número a partir de 0",
+            "productUrlInvalid": "Vazio ou um endereço começado por https://"
         },
         "titleNew": "Criar artigo",
         "create": "Criar",

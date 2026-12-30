@@ -257,6 +257,38 @@
                                     />
                                 </v-col>
 
+                                <!-- Produktseite (parts_ext.product_url): Adresse mit Bildern und
+                                     Datenblatt; Druckvorlagen geben sie je Position als Verweis aus.
+                                     Fehlt die Spalte noch (Schema-Update steht aus), bleibt das Feld weg. -->
+                                <v-col v-if="productUrlAvailable" cols="12" class="py-1">
+                                    <v-text-field
+                                        persistent-placeholder
+                                        v-model="article.product_url"
+                                        :label="t('ArticleEditView.fields.productUrl')"
+                                        :hint="t('ArticleEditView.fields.productUrlHint')"
+                                        :rules="[productUrlRule]"
+                                        placeholder="https://"
+                                        variant="outlined"
+                                        density="compact"
+                                        hide-details="auto"
+                                        autocomplete="off"
+                                        inputmode="url"
+                                        clearable
+                                    >
+                                        <template v-if="productUrlValue()" #append-inner>
+                                            <v-btn
+                                                icon="mdi-open-in-new"
+                                                size="x-small"
+                                                variant="text"
+                                                :href="productUrlValue()"
+                                                target="_blank"
+                                                rel="noopener"
+                                                :title="t('ArticleEditView.fields.productUrlOpen')"
+                                            />
+                                        </template>
+                                    </v-text-field>
+                                </v-col>
+
                                 <!-- Langbeschreibung (parts.notes, HTML): visueller Editor wie
                                      im Wiki und in den Belegbemerkungen. Der Text landet
                                      unverändert auf der Shop-Produktseite und als Langtext
@@ -513,10 +545,13 @@ export default defineComponent({
             notes: '',
             obsolete: false,
             weight: '',
+            product_url: '',
             ...leereLagerfelder()
         })
         /** Gewichtseinheit des Mandanten (defaults.weightunit), kommt mit getPart */
         const weightunit = ref('')
+        /** parts_ext.product_url vorhanden? (getPart liefert null, solange das Schema-Update aussteht) */
+        const productUrlAvailable = ref(true)
 
         /** Lagerstammdaten in parts: lagerfähig, Meldebestand, Standardlager und -platz */
         function leereLagerfelder() {
@@ -754,6 +789,7 @@ export default defineComponent({
                     notes: notesValue(),
                     obsolete: article.value.obsolete,
                     weight: weightValue(),
+                    ...productUrlPayload(),
                     ...lagerPayload()
                 })
                 // Eine vergebene Artikelnummer meldet das Backend; die übrigen
@@ -795,12 +831,14 @@ export default defineComponent({
                         notes: data.notes || '',
                         obsolete: data.obsolete === true || data.obsolete === 't',
                         weight: data.weight === null || data.weight === undefined ? '' : String(Number(data.weight)),
+                        product_url: data.product_url || '',
                         stockable: data.stockable === true || data.stockable === 't',
                         rop: Number(data.rop) > 0 ? String(Number(data.rop)) : '',
                         warehouse_id: data.warehouse_id ? parseInt(data.warehouse_id) : null,
                         bin_id: data.bin_id ? parseInt(data.bin_id) : null
                     }
                     weightunit.value = data.weightunit || ''
+                    productUrlAvailable.value = data.product_url !== null && data.product_url !== undefined
                 } else {
                     error.value = t('ArticleEditView.messages.notFound')
                 }
@@ -833,6 +871,7 @@ export default defineComponent({
                 notes: notesValue(),
                 obsolete: article.value.obsolete,
                 weight: weightValue(),
+                ...productUrlPayload(),
                 ...lagerPayload()
             }
             navigator.sendBeacon('/api/parts/', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
@@ -933,6 +972,15 @@ export default defineComponent({
             (v !== null && v !== undefined && String(v).trim() !== '') || t('ArticleEditView.messages.required')
 
         /** Gewicht: leer = nicht gepflegt, sonst eine Zahl ab 0 */
+        // Produktseite: leer oder eine Adresse mit http(s)://
+        function productUrlValue() {
+            return String(article.value.product_url || '').trim()
+        }
+        const productUrlRule = v =>
+            !String(v || '').trim() || /^https?:\/\/[^\s/]+\.[^\s/]+(\/\S*)?$/i.test(String(v).trim()) || t('ArticleEditView.messages.productUrlInvalid')
+        function productUrlPayload() {
+            return productUrlAvailable.value ? { product_url: productUrlValue() } : {}
+        }
         const weightRule = v =>
             v === null || v === undefined || String(v).trim() === '' || Number(v) >= 0 || t('ArticleEditView.messages.weightInvalid')
         function weightValue() {
@@ -1066,6 +1114,7 @@ export default defineComponent({
                 notes: '',
                 obsolete: false,
                 weight: '',
+                product_url: '',
                 ...leereLagerfelder()
             }
             loading.value = false
@@ -1137,6 +1186,7 @@ export default defineComponent({
                     buchungsgruppen_id: article.value.buchungsgruppen_id,
                     notes: notesValue(),
                     weight: weightValue(),
+                    ...productUrlPayload(),
                     ...(vorlage.value ? { template_parts_id: vorlage.value.id } : {})
                 })
 
@@ -1230,6 +1280,9 @@ export default defineComponent({
             requiredRule,
             weightRule,
             weightunit,
+            productUrlAvailable,
+            productUrlRule,
+            productUrlValue,
             // Lager
             lagerSichtbar,
             warehouses,

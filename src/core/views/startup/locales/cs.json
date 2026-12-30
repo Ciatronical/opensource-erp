@@ -200,7 +200,13 @@
         "filterOverdue": "{n} po splatnosti",
         "filterOverdueHint": "Zobrazit jen faktury po datu splatnosti",
         "filterUnsent": "{n} neodeslaných",
-        "filterUnsentHint": "Zobrazit jen faktury, které nebyly odeslány ani vytištěny"
+        "filterUnsentHint": "Zobrazit jen faktury, které nebyly odeslány ani vytištěny",
+        "docsEmailSend": "Odeslat e-mail",
+        "docsEmailTemplate": "Tisková šablona",
+        "docsEmailTemplateHint": "Šablona se řídí zvolenou tiskárnou. Prázdné = výchozí šablona.",
+        "docsEmailBody": "Vážení,\n\nv příloze zasíláme následující doklady:\n\n{list}\n\nS pozdravem",
+        "docsEmailSent": "E-mail s {n} doklady odeslán",
+        "docsEmailError": "E-mail se nepodařilo odeslat"
     },
     "PhoneActions": {
         "clickToCall": "Zavolat",

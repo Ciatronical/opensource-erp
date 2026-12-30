@@ -729,6 +729,14 @@
         "whatsappTemplateCost_help": "Was Meta je Vorlagennachricht (Marketing) berechnet, z. B. 0,11. Rundschreiben zeigen damit vor dem Start die voraussichtlichen Kosten; leer = keine Schätzung.",
         "infoBarMaxWhatsapps": "Max. WhatsApp-Nachrichten",
         "infoBarMaxWhatsapps_help": "Maximale Anzahl angezeigter WhatsApp-Nachrichten in der Infoleiste (Standard: 5)",
+        "sendTimes": "Nachtruhe beim Senden",
+        "sendTimes_help": "E-Mail, WhatsApp, SMS und Telegram haben das Feld „Sendezeit“. Während der Nachtruhe ist es mit ihrem Ende vorbelegt, damit nachts nichts versehentlich beim Kunden ankommt. Wer doch sofort senden will, leert das Feld.",
+        "sendNightHold": "Nachts nicht sofort senden",
+        "sendNightHold_help": "Während der Nachtruhe ist die Sendezeit vorbelegt; aus „Senden“ wird „Später senden“. Ausgeschaltet bleibt das Feld immer leer.",
+        "sendNightFrom": "Nachtruhe ab",
+        "sendNightFrom_help": "Ab dieser Uhrzeit wird die Sendezeit vorbelegt. Leer = 20:00",
+        "sendNightUntil": "Wieder senden ab",
+        "sendNightUntil_help": "Ende der Nachtruhe und vorbelegte Sendezeit. Leer = 08:00",
         "telegram": "Telegram",
         "telegramEnabled": "Telegram aktiviert",
         "telegramEnabled_help": "Telegram-Messaging aktivieren. Erfordert einen Telegram-Bot (kostenlos über den Bot 'BotFather' in Telegram erstellen)",
@@ -2432,6 +2440,10 @@
             "whatsapp": {
                 "title": "WhatsApp",
                 "desc": "Zugang, Vorlagen und automatische Erinnerungen"
+            },
+            "send_times": {
+                "title": "Sendezeiten",
+                "desc": "Nachtruhe: wann Nachrichten nicht sofort hinausgehen"
             },
             "messages": {
                 "title": "SMS und Telegram",

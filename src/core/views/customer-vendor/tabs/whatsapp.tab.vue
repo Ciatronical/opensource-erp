@@ -318,12 +318,15 @@
             class="flex-grow-1"
             @keydown.enter.exact.prevent="doSend"
           />
+          <!-- Sendezeit: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+          <send-time-field v-model="sendAt" compact :disabled="sending" />
           <v-btn
             color="green-darken-2"
             :loading="sending"
             :disabled="!newMessage.trim() && !attachedFile"
+            :title="sendAt ? t('Scheduled.sendLater') : ''"
             @click="doSend"
-            icon="mdi-send"
+            :icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-send'"
             size="large"
           />
         </div>
@@ -459,6 +462,8 @@ import { pickMobilePhone } from '@/core/utils/phoneFormat.js'
 import { useWhatsAppScan } from '@/core/composables/useWhatsAppScan.js'
 import EmojiPicker from 'vue3-emoji-picker'
 import WhatsappForwardDialog, { canForwardWhatsApp } from '@/core/components/whatsapp-forward.dialog.vue'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { scheduleMessage, nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 import 'vue3-emoji-picker/css'
 
 // Gemeinsamer Cache fuer beide WhatsApp-Views (Standalone + Kunden-Tab)
@@ -467,7 +472,7 @@ const imageCache = waMediaCache
 
 export default {
   name: 'WhatsappTab',
-  components: { EmojiPicker, WhatsappForwardDialog },
+  components: { EmojiPicker, WhatsappForwardDialog, SendTimeField },
   props: {
     cvId: { type: [Number, String], required: true },
     src: { type: String, default: 'C' },
@@ -738,12 +743,36 @@ export default {
       document.body.removeChild(link)
     }
 
+    // Sendezeit (Später senden): leer = sofort; nachts mit dem nächsten Morgen vorbelegt
+    const sendAt = ref(nightDefaultSendAt())
+
+    /** Später senden: Text oder Datei zum gewählten Zeitpunkt */
+    async function doSchedule(text, file) {
+      sending.value = true
+      try {
+        const common = { to: selectedPhone.value, message: text, customer_id: props.cvId, customer_name: props.customerName }
+        const planned = file
+          ? await scheduleMessage('whatsapp_file', sendAt.value, { ...common, document_base64: file.base64, filename: file.name })
+          : await scheduleMessage('whatsapp', sendAt.value, common)
+        if (!planned.ok) {
+          toast.error(planned.error)
+          return
+        }
+        newMessage.value = ''
+        attachedFile.value = null
+        sendAt.value = nightDefaultSendAt()
+      } finally {
+        sending.value = false
+      }
+    }
+
     async function doSend() {
       if (!selectedPhone.value) return
 
       const text = newMessage.value.trim()
       const file = attachedFile.value
       if (!text && !file) return
+      if (sendAt.value) return doSchedule(text, file)
 
       sending.value = true
       try {
@@ -1045,7 +1074,7 @@ export default {
       scanningMedia, canScanMedia, scanMedia,
       showDeleteConfirm, deleting, confirmDeleteMessage, doDeleteMessage,
       showForwardDialog, forwardMessage, openForwardDialog, canForwardWhatsApp,
-      doSend, fetchMessages, formatDate, statusIcon, linkifyText, parseLocationCoords, buildMapEmbedUrl, parseContacts, createFromContact,
+      doSend, sendAt, fetchMessages, formatDate, statusIcon, linkifyText, parseLocationCoords, buildMapEmbedUrl, parseContacts, createFromContact,
       triggerFileUpload, onFileSelected, openDocumentPicker, selectCustomerFile,
       downloadDocument, downloadImage, saveMediaToFolder, navigateSaveFolder, doSaveToFolder, openImageViewer
     }

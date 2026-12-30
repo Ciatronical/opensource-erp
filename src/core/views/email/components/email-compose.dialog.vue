@@ -213,9 +213,11 @@
 
             <!-- Fußzeile: Senden vorn, Werkzeuge daneben -->
             <div class="compose__actions">
-                <v-btn color="primary" variant="flat" size="large" prepend-icon="mdi-send" class="compose__send" :loading="sending" :disabled="!canSend" @click="send()">
-                    {{ t('EmailView.send') }}
+                <!-- Steht eine Sendezeit im Feld daneben, wird geplant statt gesendet -->
+                <v-btn color="primary" variant="flat" size="large" :prepend-icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-send'" class="compose__send" :loading="sending" :disabled="!canSend" @click="send()">
+                    {{ sendAt ? t('Scheduled.sendLater') : t('EmailView.send') }}
                 </v-btn>
+                <send-time-field v-model="sendAt" :disabled="sending" />
                 <v-btn icon="mdi-paperclip" variant="text" :title="t('EmailView.compose.attach')" @click="fileInput.click()" />
                 <input ref="fileInput" type="file" multiple hidden @change="onFiles($event.target.files); $event.target.value = ''">
                 <v-btn
@@ -269,6 +271,8 @@ import { useDisplay } from 'vuetify'
 import * as toast from '@/core/utils/toasts.js'
 import HtmlEditorComponent from '@/core/components/html.editor.component.vue'
 import EmailSignatureEditor from '@/core/components/email-signature.editor.vue'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { scheduleMessage, nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 
 const DRAFT_KEY = 'oserp-email-draft'
 const PLAIN_KEY = 'oserp-email-plain'
@@ -340,6 +344,9 @@ const totalSize = computed(() => draft.attachments.reduce((sum, a) => sum + (a.s
 const isNew = computed(() => !draft.origin_mode)
 const ownText = computed(() => htmlToText(splitBody(draft.body).own))
 const hasOwnText = computed(() => ownText.value.trim().length > 0)
+// Sendezeit (Später senden): leer = sofort
+const sendAt = ref('')
+
 const canSend = computed(() => draft.to.length > 0 && (draft.subject.trim() !== '' || ownText.value.trim() !== '' || draft.attachments.length > 0))
 
 // ---------- Text, Signatur, Zitat ----------
@@ -457,6 +464,8 @@ watch(() => props.modelValue, async (open) => {
     if (!open) return
     error.value = ''
     confirm.value = ''
+    // Sendezeit: tagsüber leer (sofort), nachts der nächste Morgen
+    sendAt.value = nightDefaultSendAt()
     restored.value = false
     savedAt.value = 0
     showAi.value = false
@@ -712,6 +721,12 @@ function onSignatureSaved(signature) {
 }
 
 // ---------- Senden ----------
+/**
+ * Nachricht senden — sofort oder, wenn im Feld „Sendezeit" etwas steht, zum
+ * gewählten Zeitpunkt (Später senden)
+ *
+ * @param {boolean} force Rückfrage wurde mit „Trotzdem senden" beantwortet
+ */
 async function send(force = false) {
     if (sending.value || !canSend.value) return
     error.value = ''
@@ -742,8 +757,7 @@ async function send(force = false) {
         const html = draft.body.replace(/<blockquote>/g, `<blockquote style="${QUOTE_STYLE}">`)
         // „Beantwortet“/„Weitergeleitet“ lässt sich nur im Postfach der Ursprungsnachricht setzen
         const origin = fromAccount.value.id === props.accountId
-        const resp = await axios.post('/api/email/', {
-            action: 'sendEmail',
+        const message = {
             account_id: fromAccount.value.id,
             to, cc, bcc,
             from_name: context.from_name || '',
@@ -758,7 +772,19 @@ async function send(force = false) {
             origin_uid: origin ? draft.origin_uid : 0,
             origin_folder: draft.origin_folder,
             origin_mode: draft.origin_mode === 'forward' ? 'forward' : (draft.origin_mode ? 'reply' : ''),
-        })
+        }
+        if (sendAt.value) {
+            // Geplant statt gesendet: Die Ursprungsnachricht gilt erst mit dem Versand als beantwortet
+            const planned = await scheduleMessage('email', sendAt.value, message)
+            if (!planned.ok) {
+                error.value = planned.error
+                return
+            }
+            if (isNew.value) clearSaved()
+            close()
+            return
+        }
+        const resp = await axios.post('/api/email/', { action: 'sendEmail', ...message })
         if (!resp.data.success) {
             error.value = resp.data.text || t('EmailView.compose.sendFailed')
             return

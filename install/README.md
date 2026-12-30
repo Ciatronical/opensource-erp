@@ -263,6 +263,19 @@ dass der Versand ohne Browser weiterlaeuft.
 
 Nur ein Mandant: `--client <id>`. Details in `docs/features/rundschreiben.md`.
 
+### Später senden (jede Minute)
+
+Sendet die fälligen geplanten E-Mails und WhatsApp-Nachrichten aller Firmen
+(Knopf „Später senden" neben „Senden"; Tabelle `scheduled_messages`) — im Namen
+des Mitarbeiters, der geplant hat. Ohne diesen Cron bleiben geplante
+Nachrichten liegen.
+
+```
+* * * * * cd /home/work/opensource-erp && php backend/cli/scheduled-messages.php >> log/scheduled-messages.log 2>&1
+```
+
+Nur eine Firma: `--client <id>`.
+
 ### Shop (Veröffentlichung, Zahlungsabgleich, Marktplätze)
 
 `install.sh` trägt beide Zeilen im Schritt `cron` in `/etc/cron.d/oserp` ein. Sie

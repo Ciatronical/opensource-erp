@@ -200,7 +200,13 @@
         "filterOverdue": "{n} 张逾期",
         "filterOverdueHint": "仅显示已过到期日的发票",
         "filterUnsent": "{n} 张未发送",
-        "filterUnsentHint": "仅显示既未发送也未打印的发票"
+        "filterUnsentHint": "仅显示既未发送也未打印的发票",
+        "docsEmailSend": "发送电子邮件",
+        "docsEmailTemplate": "打印模板",
+        "docsEmailTemplateHint": "模板取决于所选打印机。留空 = 默认模板。",
+        "docsEmailBody": "尊敬的客户：\n\n随信附上以下单据：\n\n{list}\n\n此致\n敬礼",
+        "docsEmailSent": "已发送包含 {n} 份单据的电子邮件",
+        "docsEmailError": "电子邮件发送失败"
     },
     "PhoneActions": {
         "clickToCall": "拨打电话",

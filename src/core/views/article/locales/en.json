@@ -32,7 +32,10 @@
       "defaultLocationHint": "Preset for delivery orders and stock movements",
       "notesPlaceholder": "Description for documents and shop …",
       "importMarkdown": "Import Markdown",
-      "editSource": "Edit source"
+      "editSource": "Edit source",
+      "productUrl": "Product page (URL)",
+      "productUrlHint": "Page with pictures and data sheet on your own website. Print templates can show it as a link for each item.",
+      "productUrlOpen": "Open product page"
     },
     "messages": {
       "loading": "Loading article",
@@ -43,7 +46,8 @@
       "partnumberExists": "This article number is already in use.",
       "weightInvalid": "Empty or a number from 0",
       "required": "Required",
-      "ropInvalid": "Empty or a number from 0"
+      "ropInvalid": "Empty or a number from 0",
+      "productUrlInvalid": "Empty or an address starting with https://"
     },
     "titleNew": "Create article",
     "create": "Create",

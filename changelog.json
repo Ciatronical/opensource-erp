@@ -1,5 +1,29 @@
 [
     {
+        "version": 152,
+        "date": "2026-12-30",
+        "changes": [
+            "Druckvorlagensatz LxCars, Druckvariable fahrzeugnotizen, ganztägige Termine verlieren den letzten Tag nicht mehr",
+            "Neuer mitgelieferter Vorlagensatz „LxCars“ (templates-default/lxcars): Rechnung,",
+            "Druckmodul: Anzeigename für Master-Sets, Portal-Bausteine (kit) werden beim",
+            "Neue Druckvariable fahrzeugnotizen für Auftrag, Angebot und Rechnung, im",
+            "Kalender: Termindialog speichert das Ende ganztägiger Termine als Tag nach",
+            "Fahrzeugnotizen wieder aus dem Druck entfernt: sie sind intern (Radiocode, Werkstattvermerke), für Texte auf dem Beleg sind die Öffentlichen Notizen da",
+            "Druckvariable fahrzeugnotizen aus dem Druckmodul entfernt",
+            "Eintrag und Bedingung im Vorlageneditor entfernt",
+            "Vorbereitete Zeile und Textbaustein aus dem Vorlagensatz LxCars entfernt",
+            "Später senden: E-Mail, WhatsApp, SMS und Telegram lassen sich zeitversetzt verschicken",
+            "in der Nachtruhe ist die Sendezeit vorbelegt, damit nachts nichts versehentlich beim Kunden ankommt",
+            "Feld „Sendezeit“ in den Sendedialogen: leer = sofort, mit Zeit wird aus",
+            "Liste „Geplante Nachrichten“ (Kontakt-Menü, Startseite, Knopf „Geplant“ in",
+            "Firmenkonfiguration → Kommunikation → Sendezeiten: Nachtruhe ein/aus, Beginn",
+            "backend/api/scheduled: Tabelle scheduled_messages hält die Aufrufdaten der",
+            "Belege (PDF) werden beim Planen erzeugt, nicht erst beim Versand",
+            "Cron-Eintrag bzw. geplante Aufgabe in install/install.sh, DEB-Paket und",
+            "Texte in Deutsch und Englisch"
+        ]
+    },
+    {
         "version": 151,
         "date": "2026-12-29",
         "changes": [

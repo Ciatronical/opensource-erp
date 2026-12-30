@@ -160,6 +160,51 @@ function rebuildPartsUsage($data) {
 }
 
 /**
+ * Gibt es die Spalte parts_ext.product_url schon? Sie kommt mit dem Schema-Update
+ * bei der Anmeldung; bis dahin (Nutzer noch angemeldet) darf die Artikelmaske
+ * nicht an einer fehlenden Spalte scheitern.
+ */
+function partProductUrlAvailable($company): bool {
+    $row = $company->getOne(
+        "SELECT 1 AS ok FROM information_schema.columns
+          WHERE table_schema = current_schema() AND table_name = 'parts_ext' AND column_name = 'product_url'"
+    );
+    return !empty($row);
+}
+
+/**
+ * Prüft die Adresse der Produktseite.
+ *
+ * @return string|false bereinigte Adresse ('' = keine) oder false, wenn sie keine http(s)-Adresse ist
+ */
+function normalizePartProductUrl($value) {
+    $url = trim((string)($value ?? ''));
+    if ('' === $url) {
+        return '';
+    }
+    if (!preg_match('~^https?://[^\s/]+\.[^\s/]+(/\S*)?$~iu', $url) || mb_strlen($url) > 500) {
+        return false;
+    }
+    return $url;
+}
+
+/**
+ * Speichert die Produktseite eines Artikels (parts_ext.product_url). Eigene Daten
+ * stehen in der Erweiterungstabelle, nicht in parts.
+ */
+function savePartProductUrl($company, int $partsId, string $url): void {
+    if ('' === $url) {
+        $company->execute("UPDATE parts_ext SET product_url = NULL WHERE parts_id = :id", [':id' => $partsId]);
+        return;
+    }
+    $company->execute(
+        "INSERT INTO parts_ext (parts_id, product_url) VALUES (:id, :url)
+         ON CONFLICT (parts_id) DO UPDATE SET product_url = EXCLUDED.product_url",
+        [':id' => $partsId, ':url' => $url]
+    );
+}
+
+/**
  * Einzelnen Artikel laden
  *
  * @param int $data['parts_id'] ID des Artikels
@@ -195,6 +240,13 @@ function getPart($data) {
         return;
     }
 
+    // Produktseite (parts_ext.product_url); null = Spalte fehlt noch (Schema-Update steht aus)
+    $row['product_url'] = null;
+    if (partProductUrlAvailable($company)) {
+        $ext = $company->getOne("SELECT product_url FROM parts_ext WHERE parts_id = :id", [':id' => $partsId]);
+        $row['product_url'] = (string)($ext['product_url'] ?? '');
+    }
+
     resultInfo(true, 'OK', $row);
 }
 
@@ -219,6 +271,7 @@ function getPart($data) {
  * @param float $data['rop'] Meldebestand (0 = keine Überwachung)
  * @param int $data['warehouse_id'] Standardlager, null = keines
  * @param int $data['bin_id'] Standardlagerplatz, null = keiner; muss zum Standardlager gehören
+ * @param string $data['product_url'] Produktseite auf der eigenen Website (https://…), leer = keine; steht in parts_ext
  * @return void
  * @testdata {"parts_id": 1, "description": "Test", "notes": "Langtext", "sellprice": 100.00, "unit": "Stk"}
  */
@@ -358,7 +411,23 @@ function updatePart($data) {
         $updateData['bin_id'] = $lager['bin_id'] === null ? null : intval($lager['bin_id']);
     }
 
+    // Produktseite: steht in parts_ext, nicht in parts. Vorab prüfen, damit bei
+    // einer ungültigen Adresse nichts gespeichert wird.
+    $produktseite = null;
+    if (array_key_exists('product_url', $data) && partProductUrlAvailable($company)) {
+        $produktseite = normalizePartProductUrl($data['product_url']);
+        if (false === $produktseite) {
+            resultInfo(false, 'VALIDATION_ERROR', ['message' => 'Die Produktseite muss eine Adresse mit http:// oder https:// sein']);
+            return;
+        }
+    }
+
     if (empty($updateData)) {
+        if (null !== $produktseite) {
+            savePartProductUrl($company, $partsId, $produktseite);
+            resultInfo(true, 'UPDATED', ['message' => 'Artikel aktualisiert', 'parts_id' => $partsId]);
+            return;
+        }
         resultInfo(true, 'NO_CHANGES', ['message' => 'Keine Änderungen']);
         return;
     }
@@ -380,6 +449,10 @@ function updatePart($data) {
             return;
         }
         throw $e;
+    }
+
+    if (null !== $produktseite) {
+        savePartProductUrl($company, $partsId, $produktseite);
     }
 
     // Offene Aufträge der Shop-Erweiterung tragen die Artikelnummer: sie
@@ -752,6 +825,14 @@ function createPart($data) {
             resultInfo(false, 'TEMPLATE_NOT_FOUND', ['message' => 'Vorlage nicht gefunden']);
         }
         return;
+    }
+
+    // Produktseite (parts_ext.product_url); eine ungültige Adresse verhindert die Anlage nicht
+    if (!empty($data['product_url']) && partProductUrlAvailable($company)) {
+        $produktseite = normalizePartProductUrl($data['product_url']);
+        if (is_string($produktseite) && '' !== $produktseite) {
+            savePartProductUrl($company, intval($result['id']), $produktseite);
+        }
     }
 
     resultInfo(true, 'CREATED', [

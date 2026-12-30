@@ -290,6 +290,8 @@
 
   <!-- Mitarbeiter-Chat (rechtes Drawer, oeffnet sich nur auf Klick) -->
   <ChatPanel />
+  <!-- Später senden: Liste der geplanten Nachrichten -->
+  <ScheduledDialog />
 
   <!-- Ausgewaehlter Kunde/Lieferant. Auf Seiten mit meta.hideCustomerBar
        (z. B. der gesamten Buchhaltung) ausgeblendet — dort arbeitet man
@@ -379,6 +381,8 @@ import { weroniStore } from '@/features/weroni/stores/weroni.store.js'
 import { useNavigationCards } from '@/core/composables/navigation.cards'
 import { useActivityTracker } from '@/core/composables/useActivityTracker'
 import ChatPanel from '@/core/components/chat/chat.panel.vue'
+import ScheduledDialog from '@/core/components/scheduled/scheduled.dialog.vue'
+import { startScheduled, stopScheduled, openScheduledList } from '@/core/composables/useScheduled.js'
 import { softwareUpdateHint, loadSoftwareUpdateHint } from '@/core/composables/useSoftwareUpdateHint.js'
 import { startChat, stopChat, toggleChatPanel, unreadTotal as chatUnread } from '@/core/composables/useChat.js'
 
@@ -390,7 +394,8 @@ export default {
     GlobalSearchComponent,
     InfoBarComponent,
     WeroniPanel,
-    ChatPanel
+    ChatPanel,
+    ScheduledDialog
   },
   props: {
     // alte API (einzelne Nachricht)
@@ -468,6 +473,8 @@ export default {
     // Mitarbeiter-Chat: eine SSE-Verbindung fuer Badge und Panel
     onMounted(startChat)
     onUnmounted(stopChat)
+    onMounted(startScheduled)
+    onUnmounted(stopScheduled)
 
     // ── Platz in der Leiste messen ─────────────────────────────────────
     // Die Toolbar schneidet Ueberhang ohne Vorwarnung ab (overflow: hidden),
@@ -634,6 +641,10 @@ export default {
     const handleMenuAction = (item) => {
       if (item?.action === 'chat') {
         toggleChatPanel()
+        return
+      }
+      if (item?.action === 'scheduled') {
+        openScheduledList()
         return
       }
       // Hier können weitere Custom-Actions behandelt werden

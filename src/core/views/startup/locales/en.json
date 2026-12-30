@@ -362,7 +362,13 @@
         "filterOverdue": "{n} overdue",
         "filterOverdueHint": "Show only invoices past their due date",
         "filterUnsent": "{n} not sent",
-        "filterUnsentHint": "Show only invoices that were neither sent nor printed"
+        "filterUnsentHint": "Show only invoices that were neither sent nor printed",
+        "docsEmailSend": "Send e-mail",
+        "docsEmailTemplate": "Print template",
+        "docsEmailTemplateHint": "The template follows the selected printer. Empty = default template.",
+        "docsEmailBody": "Dear Sir or Madam,\n\nplease find attached the following documents:\n\n{list}\n\nKind regards",
+        "docsEmailSent": "E-mail with {n} documents sent",
+        "docsEmailError": "The e-mail could not be sent"
     },
     "PhoneActions": {
         "clickToCall": "Call",

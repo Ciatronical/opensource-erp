@@ -32,7 +32,10 @@
             "defaultLocationHint": "Eelvalik saatelehtedele ja laoliikumistele",
             "notesPlaceholder": "Kirjeldus dokumentidele ja e-poele …",
             "importMarkdown": "Võta Markdown üle",
-            "editSource": "Muuda lähtekoodi"
+            "editSource": "Muuda lähtekoodi",
+            "productUrl": "Tooteleht (URL)",
+            "productUrlHint": "Leht piltide ja andmelehega oma veebisaidil. Trükimallid saavad seda iga rea juures viitena näidata.",
+            "productUrlOpen": "Ava tooteleht"
         },
         "messages": {
             "loading": "Artiklit laaditakse",
@@ -43,7 +46,8 @@
             "partnumberExists": "See artiklinumber on juba kasutusel.",
             "weightInvalid": "Tühi või arv alates 0",
             "required": "Kohustuslik väli",
-            "ropInvalid": "Tühi või arv alates 0"
+            "ropInvalid": "Tühi või arv alates 0",
+            "productUrlInvalid": "Tühi või aadress, mis algab https://"
         },
         "titleNew": "Artikli loomine",
         "create": "Loo",

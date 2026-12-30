@@ -1049,6 +1049,56 @@ function mergeEmployeeContact(array $row, string $prefix): array {
 }
 
 /**
+ * Ergänzt die Positionen um die Produktseite des Artikels (parts_ext.product_url).
+ *
+ * product_url      Adresse für \href{…}: Umlaute und andere Nicht-ASCII-Zeichen prozentkodiert
+ * product_url_text lesbare Fassung für den Druck: ohne https://, Umlaute im Klartext,
+ *                  hinter jedem Schrägstrich eine Umbruchstelle (Nullbreiten-Leerzeichen)
+ *
+ * Beide sind leer, wenn der Artikel keine Produktseite hat oder die Spalte noch
+ * fehlt (Schema-Update steht aus). Eine Vorlage gibt den Verweis nur aus, wenn sie
+ * die Variablen verwendet: <%if product_url%> … <%end product_url%>.
+ */
+function addProductPageLinks($db, array $items): array {
+    $urls = [];
+    $ids = array_values(array_unique(array_filter(array_map('intval', array_column($items, 'parts_id')))));
+    if ($ids) {
+        $spalte = $db->getOne(
+            "SELECT 1 AS ok FROM information_schema.columns
+              WHERE table_schema = current_schema() AND table_name = 'parts_ext' AND column_name = 'product_url'"
+        );
+        if (!empty($spalte)) {
+            $rows = $db->getAll(
+                "SELECT parts_id, product_url FROM parts_ext
+                  WHERE parts_id IN (" . implode(',', $ids) . ") AND COALESCE(product_url, '') <> ''"
+            );
+            foreach ($rows as $r) {
+                $urls[intval($r['parts_id'])] = trim((string)$r['product_url']);
+            }
+        }
+    }
+    foreach ($items as &$item) {
+        $url = $urls[intval($item['parts_id'] ?? 0)] ?? '';
+        $item['product_url'] = '';
+        $item['product_url_text'] = '';
+        if ('' === $url || !preg_match('~^https?://~i', $url)) {
+            continue;
+        }
+        $item['product_url'] = preg_replace_callback('/[^\x21-\x7e]/', function ($m) {
+            return rawurlencode($m[0]);
+        }, $url);
+        $text = rawurldecode($url);
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            $text = $url;
+        }
+        $text = preg_replace('~^https?://(www\.)?~i', '', $text);
+        $item['product_url_text'] = preg_replace('~/(?=.)~u', "/\u{200B}", $text);
+    }
+    unset($item);
+    return $items;
+}
+
+/**
  * Laedt alle Druckdaten fuer ein Dokument und mappt sie auf Template-Variablen
  *
  * @return array|false ['variables' => [...], 'arrays' => [...]]
@@ -1224,6 +1274,7 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
     $itemsQuery = "
         SELECT
             ROW_NUMBER() OVER (ORDER BY i.position ASC) AS runningnumber,
+            i.parts_id,
             p.partnumber,
             p.part_type,
             i.description,
@@ -1240,6 +1291,7 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
         ORDER BY i.position ASC
     ";
     $items = $db->getAll($itemsQuery, [':id' => $fakturaID]);
+    $items = addProductPageLinks($db, $items);
 
     // === Steuer-Aufschluesselung ===
     // Die Umsatzsteuer kommt aus der DB, nicht aus einer LaTeX-/PHP-Nachberechnung:
@@ -1727,6 +1779,9 @@ function loadPrintData($db, int $fakturaID, string $fakturaType, bool $lxCarsEna
     $arrays['number']        = array_column($items, 'partnumber');
     $arrays['description']   = array_column($items, 'description');
     $arrays['longdescription'] = array_column($items, 'longdescription');
+    // Produktseite je Position: Adresse für \href und lesbarer Text (siehe addProductPageLinks)
+    $arrays['product_url']      = array_column($items, 'product_url');
+    $arrays['product_url_text'] = array_column($items, 'product_url_text');
     $arrays['serialnumber']  = array_column($items, 'serialnumber');
     $arrays['qty']           = array_map(function($i) use ($fmt) { return $fmt($i['qty']); }, $items);
     $arrays['unit']          = array_column($items, 'unit');

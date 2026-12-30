@@ -200,7 +200,13 @@
         "filterOverdue": "{n} forfaldne",
         "filterOverdueHint": "Vis kun fakturaer, hvor forfaldsdatoen er overskredet",
         "filterUnsent": "{n} ikke sendt",
-        "filterUnsentHint": "Vis kun fakturaer, der hverken er sendt eller udskrevet"
+        "filterUnsentHint": "Vis kun fakturaer, der hverken er sendt eller udskrevet",
+        "docsEmailSend": "Send e-mail",
+        "docsEmailTemplate": "Udskriftsskabelon",
+        "docsEmailTemplateHint": "Skabelonen følger den valgte printer. Tom = standardskabelon.",
+        "docsEmailBody": "Kære kunde,\n\nvedhæftet finder De følgende bilag:\n\n{list}\n\nMed venlig hilsen",
+        "docsEmailSent": "E-mail med {n} bilag sendt",
+        "docsEmailError": "E-mailen kunne ikke sendes"
     },
     "PhoneActions": {
         "clickToCall": "Ring op",

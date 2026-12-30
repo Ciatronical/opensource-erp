@@ -1035,6 +1035,14 @@
         "dhlShipperCity_help": "Sender city",
         "dhlShipperCountry": "Country (ISO-3)",
         "dhlShipperCountry_help": "Country code in ISO-3166-1 Alpha-3 format (e.g. DEU, AUT, CHE)",
+        "sendTimes": "Quiet hours for sending",
+        "sendTimes_help": "E-mail, WhatsApp, text messages and Telegram have a “Send time” field. During quiet hours it is prefilled with their end, so nothing reaches a customer at night by accident. Clear the field to send at once.",
+        "sendNightHold": "Do not send at once at night",
+        "sendNightHold_help": "During quiet hours the send time is prefilled and “Send” becomes “Send later”. Switched off, the field always stays empty.",
+        "sendNightFrom": "Quiet hours from",
+        "sendNightFrom_help": "From this time on the send time is prefilled. Empty = 20:00",
+        "sendNightUntil": "Send again from",
+        "sendNightUntil_help": "End of quiet hours and prefilled send time. Empty = 08:00",
         "telegram": "Telegram",
         "telegramEnabled": "Telegram enabled",
         "telegramEnabled_help": "Enable Telegram messaging. Requires a Telegram bot (create one for free via the 'BotFather' bot in Telegram).",
@@ -2432,6 +2440,10 @@
             "whatsapp": {
                 "title": "WhatsApp",
                 "desc": "Access, templates and automatic reminders"
+            },
+            "send_times": {
+                "title": "Send times",
+                "desc": "Quiet hours: when messages do not go out at once"
             },
             "messages": {
                 "title": "SMS and Telegram",

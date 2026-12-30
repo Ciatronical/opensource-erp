@@ -98,6 +98,7 @@
         "whatsapp": "WhatsApp",
         "sms": "SMS",
         "telegram": "Telegram",
+        "scheduled": "Scheduled messages",
         "letters": "Letters",
         "mailings": "Mailings"
     },

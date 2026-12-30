@@ -515,6 +515,7 @@
         :initial-subject="emailDialog.subject"
         :initial-body="emailDialog.body"
         :attachment-name="emailDialog.attachmentName"
+        allow-later
         @send="onEmailSend"
         @cancel="emailDialog.visible = false"
     />
@@ -566,6 +567,7 @@ import SendWhatsAppDialog from './dialogs/send-whatsapp.dialog.vue';
 import router from '@/core/router/index.js';
 import { oserpStore } from '@/core/stores/oserp.store.js';
 import { useViewHistory } from '@/core/composables/useViewHistory.js';
+import { scheduleMessage } from '@/core/composables/useScheduled.js';
 
 const { t, locale } = useI18n();
 const oserp = oserpStore();
@@ -1603,8 +1605,7 @@ async function onEmailSend(emailData) {
             .map(e => ({ email: e.trim(), name: '' }))
             .filter(e => e.email);
 
-        const response = await axios.post('/api/email/', {
-            action: 'sendEmail',
+        const message = {
             from_name: defaults[emailSenderFieldMap[printType] || ''] || '',
             to: splitAddresses(emailData.to),
             cc: splitAddresses(emailData.cc),
@@ -1618,7 +1619,20 @@ async function onEmailSend(emailData) {
                 content_base64: pdfBase64,
                 content_type: 'application/pdf'
             }]
-        });
+        };
+
+        // Später senden: Das PDF von jetzt geht zum gewählten Zeitpunkt hinaus
+        if (emailData.send_at) {
+            const planned = await scheduleMessage('email', emailData.send_at, message);
+            if (planned.ok) {
+                if (scope.kind !== 'single') oserp.setConfigValue('search_batch_email_to', emailData.to);
+            } else {
+                alerts.error(planned.error);
+            }
+            return;
+        }
+
+        const response = await axios.post('/api/email/', { action: 'sendEmail', ...message });
 
         if (response.data.success) {
             toasts.success(t('SearchView.document_actions.email_sent'));
@@ -1674,15 +1688,27 @@ async function onWhatsAppSend(waData) {
     try {
         const pdfBase64 = await fetchBatchPdf(scope, true);
         const row = scope.kind === 'single' ? scope.rows[0] : null;
-        const response = await axios.post('/api/whatsapp/', {
-            action: 'sendWhatsAppDocument',
+        const message = {
             to: waData.phone,
             customer_id: row && row.cv_src === 'C' ? (row.cv_id || 0) : 0,
             document_base64: pdfBase64,
             filename: waDialog.value.attachmentName,
             template_id: waData.templateId,
             parameters: waData.parameters
-        });
+        };
+
+        // Später senden: Das PDF von jetzt geht zum gewählten Zeitpunkt hinaus
+        if (waData.send_at) {
+            const planned = await scheduleMessage('whatsapp_document', waData.send_at, { ...message, customer_name: row?.cv_name || '' });
+            if (planned.ok) {
+                if (scope.kind !== 'single') oserp.setConfigValue('search_batch_whatsapp_to', waData.phone);
+            } else {
+                alerts.error(planned.error);
+            }
+            return;
+        }
+
+        const response = await axios.post('/api/whatsapp/', { action: 'sendWhatsAppDocument', ...message });
         if (response.data.success) {
             toasts.success(t('SearchView.document_actions.whatsapp_sent'));
             if (scope.kind !== 'single') oserp.setConfigValue('search_batch_whatsapp_to', waData.phone);

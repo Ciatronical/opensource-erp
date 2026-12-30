@@ -735,6 +735,7 @@
             :initial-subject="emailDialogSubject"
             :initial-body="emailDialogBody"
             :attachment-name="emailDialogAttachmentName"
+            allow-later
             @send="onEmailSend"
             @cancel="emailDialogVisible = false"
         />
@@ -747,6 +748,7 @@
             :default-text="smsDialogText"
             :attachment-name="smsDialogAttachmentName"
             :loading="smsSending"
+            allow-later
             @send="onSmsSend"
         />
 
@@ -827,6 +829,8 @@
                 <v-divider />
 
                 <v-card-actions class="pa-4">
+                    <!-- Später senden: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+                    <send-time-field v-model="waSendAt" :disabled="pdfLoading" location="top start" />
                     <v-spacer />
                     <v-btn
                         variant="text"
@@ -837,12 +841,13 @@
                     <v-btn
                         color="green-darken-1"
                         variant="elevated"
-                        prepend-icon="mdi-whatsapp"
+                        size="large"
+                        :prepend-icon="waSendAt ? 'mdi-send-clock-outline' : 'mdi-whatsapp'"
                         :disabled="!waDialogPhone || !waSelectedTemplate"
                         :loading="pdfLoading"
-                        @click="onWhatsAppSend({ phone: waDialogPhone })"
+                        @click="onWhatsAppSend({ phone: waDialogPhone, send_at: waSendAt })"
                     >
-                        {{ t('FakturaView.dialogs.sendWhatsApp.send') }}
+                        {{ waSendAt ? t('Scheduled.sendLater') : t('FakturaView.dialogs.sendWhatsApp.send') }}
                     </v-btn>
                 </v-card-actions>
             </v-card>
@@ -1342,6 +1347,8 @@ import FollowUpDialog from '@/core/views/follow-up/components/follow-up-dialog.v
 import HistoryDrawerComponent from './components/history.drawer.component.vue'
 import axios from 'axios'
 import { useI18n } from 'vue-i18n'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { scheduleMessage, nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { fakturaStore } from '@/core/stores/faktura.store.js'
 import { lxcarsStore } from '@/features/lxcars/stores/lxcars.store.js'
@@ -1386,6 +1393,7 @@ export default defineComponent({
         EditPartDialog,
         CreatePartDialog,
         SendEmailDialog,
+        SendTimeField,
         SmsSendDialog,
         SilverdatImportDialog,
         GutachtenImportDialog,
@@ -3733,8 +3741,7 @@ export default defineComponent({
             const ccList = splitAddresses(emailData.cc)
             const bccList = splitAddresses(emailData.bcc)
 
-            const response = await axios.post('/api/email/', {
-                action: 'sendEmail',
+            const message = {
                 from_name: fromName,
                 to: toList,
                 cc: ccList,
@@ -3755,7 +3762,17 @@ export default defineComponent({
                     // Zusätzliche Dateien aus dem E-Mail-Dialog
                     ...(emailData.attachments || [])
                 ]
-            })
+            }
+
+            // Später senden: Das PDF von jetzt geht zum gewählten Zeitpunkt hinaus;
+            // die Versandanzeige am Beleg entsteht erst mit dem Versand
+            if (emailData.send_at) {
+                const planned = await scheduleMessage('email', emailData.send_at, message)
+                if (!planned.ok) throw new Error(planned.error)
+                return 'scheduled'
+            }
+
+            const response = await axios.post('/api/email/', { action: 'sendEmail', ...message })
 
             if (!response.data.success) {
                 throw new Error(response.data.text || t('FakturaView.faktura.emailError'))
@@ -3775,8 +3792,8 @@ export default defineComponent({
         async function onEmailSend(emailData) {
             try {
                 pdfLoading.value = true
-                await performEmailSend(emailData, emailDialogAttachmentName.value)
-                toasts.success(t('FakturaView.faktura.emailSent'))
+                const result = await performEmailSend(emailData, emailDialogAttachmentName.value)
+                if (result !== 'scheduled') toasts.success(t('FakturaView.faktura.emailSent'))
             } catch (e) {
                 console.error('Fehler beim E-Mail-Versand:', e)
                 alerts.error(e?.message || t('FakturaView.faktura.emailError'))
@@ -3795,6 +3812,8 @@ export default defineComponent({
         const waSelectedTemplate = ref(null)
         const waTemplateParams = ref([])
         const waTemplatesLoading = ref(false)
+        // Sendezeit (Später senden): leer = sofort
+        const waSendAt = ref('')
 
         const waPhoneOptions = computed(() => {
             const isMobile = (num) => {
@@ -3931,6 +3950,8 @@ export default defineComponent({
             waTemplateParams.value = []
             loadWaTemplates()
 
+            // Sendezeit: tagsüber leer (sofort), nachts der nächste Morgen
+            waSendAt.value = nightDefaultSendAt()
             waDialogVisible.value = true
         }
 
@@ -3942,7 +3963,7 @@ export default defineComponent({
          * Nutzt waSelectedTemplate / waTemplateParams / waDialogAttachmentName.
          * Liefert true bei Erfolg, wirft bei Fehlern (Aufrufer meldet).
          */
-        async function performWhatsAppSend(phone) {
+        async function performWhatsAppSend(phone, sendAt = '') {
             if (!waSelectedTemplate.value) {
                 throw new Error(t('FakturaView.faktura.whatsappNoTemplate'))
             }
@@ -3959,8 +3980,7 @@ export default defineComponent({
             const paramValues = waTemplateParams.value.map(p => p.value)
 
             // Template + Dokument in einem Call senden
-            const response = await axios.post('/api/whatsapp/', {
-                action: 'sendWhatsAppDocument',
+            const message = {
                 to: phone,
                 customer_id: customerId,
                 document_base64: pdfBase64,
@@ -3970,7 +3990,16 @@ export default defineComponent({
                 // Verknüpfung zum Beleg für die Versandanzeige
                 record_table: recordTable.value,
                 record_id: fakturaId.value ? Number(fakturaId.value) : null
-            })
+            }
+
+            // Später senden: Das PDF von jetzt geht zum gewählten Zeitpunkt hinaus
+            if (sendAt) {
+                const planned = await scheduleMessage('whatsapp_document', sendAt, { ...message, customer_name: common.customer_name || common.vendor_name || '' })
+                if (!planned.ok) throw new Error(planned.error)
+                return 'scheduled'
+            }
+
+            const response = await axios.post('/api/whatsapp/', { action: 'sendWhatsAppDocument', ...message })
 
             if (!response.data.success) {
                 throw new Error(response.data.text || t('FakturaView.faktura.whatsappError'))
@@ -3993,8 +4022,8 @@ export default defineComponent({
         async function onWhatsAppSend(waData) {
             try {
                 pdfLoading.value = true
-                const result = await performWhatsAppSend(waData.phone)
-                if (result !== 'sms') toasts.success(t('FakturaView.faktura.whatsappSent'))
+                const result = await performWhatsAppSend(waData.phone, waData.send_at || '')
+                if (result !== 'sms' && result !== 'scheduled') toasts.success(t('FakturaView.faktura.whatsappSent'))
             } catch (e) {
                 console.error('Fehler beim WhatsApp-Versand:', e)
                 alerts.error(e?.message || t('FakturaView.faktura.whatsappError'))
@@ -4041,7 +4070,7 @@ export default defineComponent({
             smsDialogVisible.value = true
         }
 
-        async function onSmsSend({ phone, text }) {
+        async function onSmsSend({ phone, text, send_at }) {
             smsSending.value = true
             try {
                 const pdfBase64 = await faktura.generatePDFBase64(
@@ -4051,8 +4080,7 @@ export default defineComponent({
                     selectedPrinter.value?.id ?? null
                 )
                 const common = faktura.data?.common || {}
-                const response = await axios.post('/api/sms/', {
-                    action: 'sendSmsDocument',
+                const message = {
                     to: phone,
                     message: text,
                     customer_id: common.customer_id || common.vendor_id || 0,
@@ -4060,7 +4088,15 @@ export default defineComponent({
                     filename: smsDialogAttachmentName.value,
                     record_table: recordTable.value,
                     record_id: fakturaId.value ? Number(fakturaId.value) : null,
-                })
+                }
+                // Später senden: Das PDF von jetzt geht zum gewählten Zeitpunkt als Link hinaus
+                if (send_at) {
+                    const planned = await scheduleMessage('sms_document', send_at, message)
+                    if (!planned.ok) throw new Error(planned.error)
+                    smsDialogVisible.value = false
+                    return
+                }
+                const response = await axios.post('/api/sms/', { action: 'sendSmsDocument', ...message })
                 if (!response.data.success) {
                     const code = response.data.payload?.seven_code || response.data.text
                     const key = 'SmsChat.errors.' + code
@@ -4499,6 +4535,7 @@ export default defineComponent({
             downloadDhlLabel,
             onDhlDelete,
             waDialogVisible,
+            waSendAt,
             waDialogPhone,
             waDialogAttachmentName,
             waPhoneOptions,

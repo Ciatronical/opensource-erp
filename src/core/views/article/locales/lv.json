@@ -32,7 +32,10 @@
             "defaultLocationHint": "Iepriekš iestatīta vērtība pavadzīmēm un noliktavas kustībām",
             "notesPlaceholder": "Apraksts dokumentiem un veikalam …",
             "importMarkdown": "Pārņemt Markdown",
-            "editSource": "Rediģēt pirmkodu"
+            "editSource": "Rediģēt pirmkodu",
+            "productUrl": "Produkta lapa (URL)",
+            "productUrlHint": "Lapa ar attēliem un datu lapu savā tīmekļa vietnē. Drukas veidnes to var rādīt kā saiti pie katras pozīcijas.",
+            "productUrlOpen": "Atvērt produkta lapu"
         },
         "messages": {
             "loading": "Artikuls tiek ielādēts",
@@ -43,7 +46,8 @@
             "partnumberExists": "Šis preces numurs jau tiek izmantots.",
             "weightInvalid": "Tukšs vai skaitlis no 0",
             "required": "Obligāts lauks",
-            "ropInvalid": "Tukšs vai skaitlis no 0"
+            "ropInvalid": "Tukšs vai skaitlis no 0",
+            "productUrlInvalid": "Tukšs vai adrese, kas sākas ar https://"
         },
         "titleNew": "Preces izveide",
         "create": "Izveidot",

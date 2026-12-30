@@ -32,7 +32,10 @@
             "defaultLocationHint": "Numatytoji reikšmė važtaraščiams ir sandėlio operacijoms",
             "notesPlaceholder": "Aprašymas dokumentams ir el. parduotuvei …",
             "importMarkdown": "Perimti Markdown",
-            "editSource": "Redaguoti pirminį kodą"
+            "editSource": "Redaguoti pirminį kodą",
+            "productUrl": "Produkto puslapis (URL)",
+            "productUrlHint": "Puslapis su nuotraukomis ir duomenų lapu savo svetainėje. Spausdinimo šablonai gali jį pateikti kaip nuorodą prie kiekvienos eilutės.",
+            "productUrlOpen": "Atidaryti produkto puslapį"
         },
         "messages": {
             "loading": "Prekė kraunama",
@@ -43,7 +46,8 @@
             "partnumberExists": "Šis prekės numeris jau naudojamas.",
             "weightInvalid": "Tuščia arba skaičius nuo 0",
             "required": "Privalomas laukas",
-            "ropInvalid": "Tuščia arba skaičius nuo 0"
+            "ropInvalid": "Tuščia arba skaičius nuo 0",
+            "productUrlInvalid": "Tuščia arba adresas, prasidedantis https://"
         },
         "titleNew": "Prekės kūrimas",
         "create": "Sukurti",

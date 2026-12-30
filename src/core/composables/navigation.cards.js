@@ -138,6 +138,8 @@ export function useNavigationCards() {
             { title: t('ContactMenu.whatsapp'), to: { name: 'whatsapp' } },
             { title: t('ContactMenu.sms'), to: { name: 'sms' } },
             { title: t('ContactMenu.telegram'), to: { name: 'telegram' } },
+            // Später senden: keine eigene Seite, sondern die Liste der geplanten Nachrichten
+            { title: t('ContactMenu.scheduled'), action: 'scheduled' },
         ]
         // Briefe: kivitendo-Rechte für Verkaufs- bzw. Einkaufsbriefe
         if (oserp.checkPermission('sales_letter_edit') || oserp.checkPermission('purchase_letter_edit')) {

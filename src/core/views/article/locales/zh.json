@@ -32,7 +32,10 @@
             "defaultLocationHint": "送货单和库存变动的预设值",
             "notesPlaceholder": "用于单据和商店的描述 …",
             "importMarkdown": "导入 Markdown",
-            "editSource": "编辑源代码"
+            "editSource": "编辑源代码",
+            "productUrl": "产品页面（URL）",
+            "productUrlHint": "自有网站上带图片和数据表的页面。打印模板可在每个项目下将其显示为链接。",
+            "productUrlOpen": "打开产品页面"
         },
         "messages": {
             "loading": "正在加载商品",
@@ -43,7 +46,8 @@
             "partnumberExists": "此商品编号已被使用。",
             "weightInvalid": "为空或不小于 0 的数字",
             "required": "必填项",
-            "ropInvalid": "留空或大于等于 0 的数字"
+            "ropInvalid": "留空或大于等于 0 的数字",
+            "productUrlInvalid": "留空或以 https:// 开头的地址"
         },
         "titleNew": "新建商品",
         "create": "新建",

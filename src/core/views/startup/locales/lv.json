@@ -200,7 +200,13 @@
         "filterOverdue": "{n} kavēti",
         "filterOverdueHint": "Rādīt tikai rēķinus, kuriem beidzies apmaksas termiņš",
         "filterUnsent": "{n} nav nosūtīti",
-        "filterUnsentHint": "Rādīt tikai rēķinus, kas nav ne nosūtīti, ne izdrukāti"
+        "filterUnsentHint": "Rādīt tikai rēķinus, kas nav ne nosūtīti, ne izdrukāti",
+        "docsEmailSend": "Sūtīt e-pastu",
+        "docsEmailTemplate": "Drukas veidne",
+        "docsEmailTemplateHint": "Veidne atbilst izvēlētajam printerim. Tukšs = noklusējuma veidne.",
+        "docsEmailBody": "Cienījamie klienti,\n\npielikumā nosūtām šādus dokumentus:\n\n{list}\n\nAr cieņu",
+        "docsEmailSent": "E-pasts ar {n} dokumentiem nosūtīts",
+        "docsEmailError": "E-pastu neizdevās nosūtīt"
     },
     "PhoneActions": {
         "clickToCall": "Zvanīt",

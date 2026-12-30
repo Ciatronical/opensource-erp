@@ -200,7 +200,13 @@
         "filterOverdue": "{n} üle tähtaja",
         "filterOverdueHint": "Näita ainult arveid, mille maksetähtaeg on möödas",
         "filterUnsent": "{n} saatmata",
-        "filterUnsentHint": "Näita ainult arveid, mida pole saadetud ega prinditud"
+        "filterUnsentHint": "Näita ainult arveid, mida pole saadetud ega prinditud",
+        "docsEmailSend": "Saada e-kiri",
+        "docsEmailTemplate": "Trükimall",
+        "docsEmailTemplateHint": "Mall sõltub valitud printerist. Tühi = vaikemall.",
+        "docsEmailBody": "Lugupeetud klient\n\nmanuses on järgmised dokumendid:\n\n{list}\n\nLugupidamisega",
+        "docsEmailSent": "E-kiri {n} dokumendiga saadetud",
+        "docsEmailError": "E-kirja saatmine ebaõnnestus"
     },
     "PhoneActions": {
         "clickToCall": "Helista",

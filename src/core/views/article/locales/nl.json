@@ -32,7 +32,10 @@
             "defaultLocationHint": "Voorkeuze voor pakbonnen en voorraadmutaties",
             "notesPlaceholder": "Omschrijving voor documenten en webshop …",
             "importMarkdown": "Markdown overnemen",
-            "editSource": "Broncode bewerken"
+            "editSource": "Broncode bewerken",
+            "productUrl": "Productpagina (URL)",
+            "productUrlHint": "Pagina met afbeeldingen en datablad op de eigen website. Afdruksjablonen kunnen deze per regel als verwijzing tonen.",
+            "productUrlOpen": "Productpagina openen"
         },
         "messages": {
             "loading": "Artikel wordt geladen",
@@ -43,7 +46,8 @@
             "partnumberExists": "Dit artikelnummer is al in gebruik.",
             "weightInvalid": "Leeg of een getal vanaf 0",
             "required": "Verplicht veld",
-            "ropInvalid": "Leeg of een getal vanaf 0"
+            "ropInvalid": "Leeg of een getal vanaf 0",
+            "productUrlInvalid": "Leeg of een adres dat begint met https://"
         },
         "titleNew": "Artikel aanmaken",
         "create": "Aanmaken",

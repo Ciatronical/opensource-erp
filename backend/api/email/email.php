@@ -1146,6 +1146,8 @@ function saveSpamSettings($data) {
  *   record_type: email_journal_record_type (optional, z.B. invoice, sales_order)
  *   record_table / record_id: Beleg (oe, ar, ap, delivery_orders + ID) für die
  *                 Versandanzeige in der Faktura (optional)
+ *   record_ids:   weitere Belege derselben Tabelle (optional) – Sammelversand
+ *                 mehrerer Belege in einer E-Mail; jeder bekommt die Versandanzeige
  *   in_reply_to / references: Message-ID(s) der beantworteten Nachricht (optional)
  *   origin_uid / origin_folder / origin_mode: beantwortete (reply) bzw. weitergeleitete
  *                 (forward) Nachricht — bekommt das passende Kennzeichen (optional)
@@ -1236,13 +1238,28 @@ function sendEmail($data) {
 
         // 3. Email-Journal-Eintrag erstellen
         try {
-            _logToEmailJournal(
+            $recordTable = $data['record_table'] ?? null;
+            $recordId = (int)($data['record_id'] ?? 0) ?: null;
+            $journalId = _logToEmailJournal(
                 $fromEmail, $to, $cc, $subject, $bodyText ?: $bodyHtml, $attachments,
                 $data['record_type'] ?? null,
-                $data['record_table'] ?? null,
-                (int)($data['record_id'] ?? 0) ?: null,
+                $recordTable,
+                $recordId,
                 (int)($data['employee_id'] ?? 0) ?: null
             );
+            // Sammelversand: dieselbe E-Mail an die übrigen Belege hängen
+            // (kivitendo-Konvention wie in _logToEmailJournal: from = Beleg, to = email_journal)
+            if ($journalId && is_array($data['record_ids'] ?? null)
+                && in_array($recordTable, ['oe', 'ar', 'ap', 'delivery_orders'], true)) {
+                $weitere = array_diff(array_unique(array_filter(array_map('intval', $data['record_ids']))), [(int)$recordId]);
+                $journalDb = DbhCompany::begin();
+                foreach (array_slice($weitere, 0, 50) as $weitereId) {
+                    $journalDb->execute(
+                        "INSERT INTO record_links (from_table, from_id, to_table, to_id) VALUES (:ft, :fid, 'email_journal', :tid)",
+                        [':ft' => $recordTable, ':fid' => $weitereId, ':tid' => $journalId]
+                    );
+                }
+            }
         } catch (\Exception $e) {
             error_log('[EMAIL] Journal-Eintrag fehlgeschlagen: ' . $e->getMessage());
         }

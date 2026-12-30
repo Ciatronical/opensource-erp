@@ -23,6 +23,8 @@
                 <v-btn color="primary" variant="flat" block prepend-icon="mdi-pencil" @click="compose()">
                     {{ t('EmailView.compose.new') }}
                 </v-btn>
+                <!-- Später senden: eigene geplante Nachrichten -->
+                <scheduled-button block />
 
                 <!-- Postfächer: das eigene und die weiteren E-Mail-Adressen der Firma -->
                 <nav v-if="accounts.length > 1" class="mail__taglist mail__taglist--accounts">
@@ -530,6 +532,7 @@ import EmailComposeDialog from './components/email-compose.dialog.vue'
 import EmailSpamDialog from './components/email-spam.dialog.vue'
 import EmailTagsDialog from './components/email-tags.dialog.vue'
 import EmailRulesDialog from './components/email-rules.dialog.vue'
+import ScheduledButton from '@/core/components/scheduled/scheduled.button.vue'
 
 const PAGE_SIZE = 50
 const REFRESH_MS = 90000

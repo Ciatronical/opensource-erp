@@ -362,7 +362,13 @@
         "filterOverdue": "{n} überfällig",
         "filterOverdueHint": "Nur Rechnungen zeigen, deren Fälligkeit überschritten ist",
         "filterUnsent": "{n} nicht versendet",
-        "filterUnsentHint": "Nur Rechnungen zeigen, die weder versendet noch gedruckt wurden"
+        "filterUnsentHint": "Nur Rechnungen zeigen, die weder versendet noch gedruckt wurden",
+        "docsEmailSend": "E-Mail versenden",
+        "docsEmailTemplate": "Druckvorlage",
+        "docsEmailTemplateHint": "Die Vorlage folgt dem gewählten Drucker. Leer = Standardvorlage.",
+        "docsEmailBody": "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie folgende Belege:\n\n{list}\n\nMit freundlichen Grüßen",
+        "docsEmailSent": "E-Mail mit {n} Belegen versendet",
+        "docsEmailError": "E-Mail konnte nicht versendet werden"
     },
     "PhoneActions": {
         "clickToCall": "Anrufen",

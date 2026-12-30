@@ -9167,3 +9167,57 @@ AS $function$
             ) x)
     )
 $function$;
+
+-- ============================================================================
+-- SPÄTER SENDEN (geplante Nachrichten)
+-- ============================================================================
+-- Eine E-Mail oder WhatsApp-Nachricht, die nicht sofort, sondern zu einem
+-- gewählten Zeitpunkt hinausgeht. payload hält genau die Daten, die die
+-- Sendefunktion des Kanals sonst direkt bekäme (sendEmail, sendWhatsAppMessage …)
+-- — samt Anhängen, damit hinausgeht, was der Benutzer beim Planen gesehen hat.
+-- Der Hintergrunddienst backend/cli/scheduled-messages.php holt die fälligen
+-- Einträge jede Minute und sendet im Namen des Mitarbeiters, der geplant hat.
+
+CREATE TABLE IF NOT EXISTS scheduled_messages (
+    id          INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    channel     TEXT NOT NULL,
+    send_at     TIMESTAMPTZ NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    recipient   TEXT,
+    subject     TEXT,
+    payload     JSONB NOT NULL,
+    employee_id INTEGER,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    error       TEXT,
+    sent_at     TIMESTAMPTZ,
+    itime       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    mtime       TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS scheduled_messages_due_idx ON scheduled_messages (send_at) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS scheduled_messages_employee_idx ON scheduled_messages (employee_id, status);
+
+COMMENT ON TABLE scheduled_messages IS 'Später senden: geplante E-Mails, WhatsApp-, SMS- und Telegram-Nachrichten mit Sendezeit und Versandstatus';
+COMMENT ON COLUMN scheduled_messages.channel IS 'email | whatsapp (Text) | whatsapp_file (Datei im Chat) | whatsapp_document (Beleg-PDF mit Vorlage) | sms | sms_document (Beleg-PDF als Link) | telegram';
+COMMENT ON COLUMN scheduled_messages.send_at IS 'Gewünschter Sendezeitpunkt; gesendet wird beim ersten Lauf des Hintergrunddienstes danach';
+COMMENT ON COLUMN scheduled_messages.status IS 'pending = wartet | sending = wird gerade gesendet | sent | failed | cancelled';
+COMMENT ON COLUMN scheduled_messages.recipient IS 'Empfänger zur Anzeige (Adressen bzw. Rufnummer)';
+COMMENT ON COLUMN scheduled_messages.subject IS 'Betreff (E-Mail) bzw. Anfang des Textes (WhatsApp) zur Anzeige';
+COMMENT ON COLUMN scheduled_messages.payload IS 'Aufrufdaten der Sendefunktion des Kanals; Anhänge werden nach dem Versand entfernt';
+COMMENT ON COLUMN scheduled_messages.employee_id IS 'Mitarbeiter, der geplant hat — in seinem Namen und über sein Postfach wird gesendet';
+COMMENT ON COLUMN scheduled_messages.attempts IS 'Zahl der Sendeversuche';
+COMMENT ON COLUMN scheduled_messages.error IS 'Fehlermeldung des letzten gescheiterten Versuchs';
+
+-- Rufnummer auf Ziffern mit Landesvorwahl bringen (wie _normalizePhone in
+-- backend/api/whatsapp/whatsapp.php), um sie mit whatsapp_messages.phone_number
+-- zu vergleichen: führende 0 bzw. fehlendes + wird zur Landesvorwahl der Firma.
+CREATE OR REPLACE FUNCTION scheduled_phone_digits(phone text)
+RETURNS text LANGUAGE sql STABLE AS $function$
+    SELECT CASE
+        WHEN c.cleaned = '' THEN ''
+        WHEN c.cleaned LIKE '0%' THEN c.cc || substr(c.cleaned, 2)
+        WHEN c.cleaned LIKE '+%' THEN substr(c.cleaned, 2)
+        ELSE c.cc || c.cleaned END
+    FROM (SELECT regexp_replace(COALESCE(phone, ''), '[^+0-9]', '', 'g') AS cleaned,
+                 COALESCE(nullif(regexp_replace(COALESCE((SELECT value FROM defaults_oserp WHERE key = 'whatsapp_country_code'), ''), '\D', '', 'g'), ''), '49') AS cc) c
+$function$;

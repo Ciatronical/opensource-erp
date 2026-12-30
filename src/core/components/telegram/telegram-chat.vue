@@ -132,12 +132,14 @@
                     :counter="4096"
                     @keydown.enter.exact.prevent="send"
                 />
+                <!-- Sendezeit: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+                <send-time-field v-model="sendAt" compact :disabled="sending" />
                 <v-btn
-                    icon="mdi-send"
+                    :icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-send'"
                     color="primary"
                     :loading="sending"
                     :disabled="!canSend"
-                    :title="t('TelegramChat.send')"
+                    :title="sendAt ? t('Scheduled.sendLater') : t('TelegramChat.send')"
                     @click="send"
                 />
             </div>
@@ -175,6 +177,8 @@ import SectionCard from '@/core/components/layout/section-card.vue'
 import { onServerEvent } from '@/core/composables/sseClient.js'
 import { useTelegramConfig } from '@/core/composables/useTelegramConfig.js'
 import * as toast from '@/core/utils/toasts.js'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { scheduleMessage, nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 import * as alerts from '@/core/utils/alerts.js'
 
 const props = defineProps({
@@ -194,6 +198,8 @@ const messages = ref([])
 const resolvedChatId = ref('')
 const loading = ref(false)
 const sending = ref(false)
+// Sendezeit (Später senden): leer = sofort; nachts mit dem nächsten Morgen vorbelegt
+const sendAt = ref(nightDefaultSendAt())
 const text = ref('')
 const attachedFile = ref(null)
 const scroller = ref(null)
@@ -272,7 +278,6 @@ async function send() {
     sending.value = true
     try {
         const payload = {
-            action: 'sendTelegram',
             chat_id: activeChatId.value,
             message: text.value,
             customer_id: props.customerId ? Number(props.customerId) : null,
@@ -281,7 +286,19 @@ async function send() {
             payload.document_base64 = attachedFile.value.base64
             payload.filename = attachedFile.value.name
         }
-        const resp = await axios.post('/api/telegram/', payload)
+        // Später senden: planen statt senden
+        if (sendAt.value) {
+            const planned = await scheduleMessage('telegram', sendAt.value, payload)
+            if (!planned.ok) {
+                toast.error(planned.error)
+                return
+            }
+            text.value = ''
+            attachedFile.value = null
+            sendAt.value = nightDefaultSendAt()
+            return
+        }
+        const resp = await axios.post('/api/telegram/', { action: 'sendTelegram', ...payload })
         if (resp.data.success) {
             text.value = ''
             attachedFile.value = null

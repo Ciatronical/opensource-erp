@@ -200,7 +200,13 @@
         "filterOverdue": "{n} restante",
         "filterOverdueHint": "Afișează doar facturile cu scadența depășită",
         "filterUnsent": "{n} netrimise",
-        "filterUnsentHint": "Afișează doar facturile care nu au fost nici trimise, nici tipărite"
+        "filterUnsentHint": "Afișează doar facturile care nu au fost nici trimise, nici tipărite",
+        "docsEmailSend": "Trimite e-mail",
+        "docsEmailTemplate": "Șablon de tipărire",
+        "docsEmailTemplateHint": "Șablonul urmează imprimanta aleasă. Gol = șablonul implicit.",
+        "docsEmailBody": "Stimată doamnă, stimate domn,\n\natașat găsiți următoarele documente:\n\n{list}\n\nCu stimă",
+        "docsEmailSent": "E-mail cu {n} documente trimis",
+        "docsEmailError": "E-mailul nu a putut fi trimis"
     },
     "PhoneActions": {
         "clickToCall": "Apelare",

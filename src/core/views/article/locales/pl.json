@@ -32,7 +32,10 @@
             "defaultLocationHint": "Wartość domyślna dla dokumentów dostawy i ruchów magazynowych",
             "notesPlaceholder": "Opis do dokumentów i sklepu …",
             "importMarkdown": "Przejmij Markdown",
-            "editSource": "Edytuj kod źródłowy"
+            "editSource": "Edytuj kod źródłowy",
+            "productUrl": "Strona produktu (URL)",
+            "productUrlHint": "Strona ze zdjęciami i kartą katalogową we własnym serwisie. Szablony wydruku mogą podawać ją jako odnośnik przy każdej pozycji.",
+            "productUrlOpen": "Otwórz stronę produktu"
         },
         "messages": {
             "loading": "Ładowanie artykułu",
@@ -43,7 +46,8 @@
             "partnumberExists": "Ten numer artykułu jest już zajęty.",
             "weightInvalid": "Puste lub liczba od 0",
             "required": "Pole wymagane",
-            "ropInvalid": "Puste lub liczba od 0"
+            "ropInvalid": "Puste lub liczba od 0",
+            "productUrlInvalid": "Puste lub adres zaczynający się od https://"
         },
         "titleNew": "Dodawanie artykułu",
         "create": "Dodaj",

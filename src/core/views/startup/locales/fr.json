@@ -200,7 +200,13 @@
         "filterOverdue": "{n} en retard",
         "filterOverdueHint": "Afficher uniquement les factures dont l'échéance est dépassée",
         "filterUnsent": "{n} non envoyées",
-        "filterUnsentHint": "Afficher uniquement les factures ni envoyées ni imprimées"
+        "filterUnsentHint": "Afficher uniquement les factures ni envoyées ni imprimées",
+        "docsEmailSend": "Envoyer par e-mail",
+        "docsEmailTemplate": "Modèle d'impression",
+        "docsEmailTemplateHint": "Le modèle suit l'imprimante choisie. Vide = modèle par défaut.",
+        "docsEmailBody": "Madame, Monsieur,\n\nveuillez trouver ci-joint les documents suivants :\n\n{list}\n\nCordialement",
+        "docsEmailSent": "E-mail avec {n} documents envoyé",
+        "docsEmailError": "L'e-mail n'a pas pu être envoyé"
     },
     "PhoneActions": {
         "clickToCall": "Appeler",

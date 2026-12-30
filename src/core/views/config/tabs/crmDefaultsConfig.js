@@ -134,6 +134,14 @@ const crmDefaultsConfig = [
     { name: "telegram_bot_username", type: "input", size: 30, label: "crm_fields.telegramBotUsername", tooltip: "crm_fields.telegramBotUsername_help" },
     { name: "telegram_webhook_secret", type: "password", size: 30, label: "crm_fields.telegramWebhookSecret", tooltip: "crm_fields.telegramWebhookSecret_help" },
 
+    // Später senden: In der Nachtruhe ist das Feld „Sendezeit" der Sendedialoge
+    // mit ihrem Ende vorbelegt (src/core/composables/useScheduled.js). Leere
+    // Zeiten bedeuten 20:00 und 08:00.
+    { name: "send_times", type: "headline", icon: "mdi-send-clock-outline", keywords: ["später senden", "nachtruhe", "nacht", "nachts", "sendezeit", "zeitversetzt", "geplant", "morgens"], label: "crm_fields.sendTimes", help: "crm_fields.sendTimes_help" },
+    { name: "send_night_hold", type: "checkbox", default: "true", label: "crm_fields.sendNightHold", tooltip: "crm_fields.sendNightHold_help" },
+    { name: "send_night_from", type: "input", inputType: "time", size: 10, label: "crm_fields.sendNightFrom", tooltip: "crm_fields.sendNightFrom_help", showIf: d => d.send_night_hold == null || d.send_night_hold === '' || isOn(d.send_night_hold) },
+    { name: "send_night_until", type: "input", inputType: "time", size: 10, label: "crm_fields.sendNightUntil", tooltip: "crm_fields.sendNightUntil_help", showIf: d => d.send_night_hold == null || d.send_night_hold === '' || isOn(d.send_night_hold) },
+
     { name: "payment", type: "headline", icon: "mdi-credit-card-outline", keywords: ["zahlung", "bezahlen", "ec", "kartenleser"], label: "crm_fields.payment" },
 
     { name: "ec_terminal_ip_address", type: "input", size: 20, label: "crm_fields.ecTerminalIp", tooltip: "crm_fields.ecTerminalIp_help" },

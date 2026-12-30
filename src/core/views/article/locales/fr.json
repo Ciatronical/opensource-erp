@@ -32,7 +32,10 @@
             "defaultLocationHint": "Valeur proposée pour les bons de livraison et les mouvements de stock",
             "notesPlaceholder": "Description pour les documents et la boutique …",
             "importMarkdown": "Reprendre du Markdown",
-            "editSource": "Modifier le code source"
+            "editSource": "Modifier le code source",
+            "productUrl": "Page produit (URL)",
+            "productUrlHint": "Page avec photos et fiche technique sur votre propre site. Les modèles d'impression peuvent l'afficher comme lien pour chaque position.",
+            "productUrlOpen": "Ouvrir la page produit"
         },
         "messages": {
             "loading": "Chargement de l'article",
@@ -43,7 +46,8 @@
             "partnumberExists": "Ce numéro d'article est déjà attribué.",
             "weightInvalid": "Vide ou un nombre à partir de 0",
             "required": "Champ obligatoire",
-            "ropInvalid": "Vide ou un nombre à partir de 0"
+            "ropInvalid": "Vide ou un nombre à partir de 0",
+            "productUrlInvalid": "Vide ou une adresse commençant par https://"
         },
         "titleNew": "Créer un article",
         "create": "Créer",

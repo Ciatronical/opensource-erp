@@ -32,7 +32,10 @@
             "defaultLocationHint": "Valoare propusă pentru avize și mișcări de stoc",
             "notesPlaceholder": "Descriere pentru documente și magazin …",
             "importMarkdown": "Preia Markdown",
-            "editSource": "Editează codul sursă"
+            "editSource": "Editează codul sursă",
+            "productUrl": "Pagina produsului (URL)",
+            "productUrlHint": "Pagină cu imagini și fișă tehnică pe site-ul propriu. Șabloanele de tipărire o pot afișa ca trimitere la fiecare poziție.",
+            "productUrlOpen": "Deschide pagina produsului"
         },
         "messages": {
             "loading": "Articolul se incarca",
@@ -43,7 +46,8 @@
             "partnumberExists": "Acest număr de articol este deja folosit.",
             "weightInvalid": "Gol sau un număr de la 0",
             "required": "Câmp obligatoriu",
-            "ropInvalid": "Gol sau un număr de la 0"
+            "ropInvalid": "Gol sau un număr de la 0",
+            "productUrlInvalid": "Gol sau o adresă care începe cu https://"
         },
         "titleNew": "Creare articol",
         "create": "Creare",

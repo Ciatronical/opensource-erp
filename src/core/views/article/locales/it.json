@@ -32,7 +32,10 @@
             "defaultLocationHint": "Valore proposto per bolle e movimenti di magazzino",
             "notesPlaceholder": "Descrizione per documenti e negozio …",
             "importMarkdown": "Importa Markdown",
-            "editSource": "Modifica codice sorgente"
+            "editSource": "Modifica codice sorgente",
+            "productUrl": "Pagina prodotto (URL)",
+            "productUrlHint": "Pagina con immagini e scheda tecnica sul proprio sito web. I modelli di stampa possono riportarla come collegamento per ogni posizione.",
+            "productUrlOpen": "Apri la pagina prodotto"
         },
         "messages": {
             "loading": "Caricamento articolo",
@@ -43,7 +46,8 @@
             "partnumberExists": "Questo numero di articolo è già in uso.",
             "weightInvalid": "Vuoto o un numero da 0",
             "required": "Campo obbligatorio",
-            "ropInvalid": "Vuoto o un numero da 0"
+            "ropInvalid": "Vuoto o un numero da 0",
+            "productUrlInvalid": "Vuoto oppure un indirizzo che inizia con https://"
         },
         "titleNew": "Crea articolo",
         "create": "Crea",

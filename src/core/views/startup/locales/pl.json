@@ -215,7 +215,13 @@
         "filterOverdue": "{n} po terminie",
         "filterOverdueHint": "Pokaż tylko faktury po terminie płatności",
         "filterUnsent": "{n} niewysłanych",
-        "filterUnsentHint": "Pokaż tylko faktury, których nie wysłano ani nie wydrukowano"
+        "filterUnsentHint": "Pokaż tylko faktury, których nie wysłano ani nie wydrukowano",
+        "docsEmailSend": "Wyślij e-mail",
+        "docsEmailTemplate": "Szablon wydruku",
+        "docsEmailTemplateHint": "Szablon zależy od wybranej drukarki. Puste = szablon standardowy.",
+        "docsEmailBody": "Szanowni Państwo,\n\nw załączeniu przesyłamy następujące dokumenty:\n\n{list}\n\nZ poważaniem",
+        "docsEmailSent": "Wysłano e-mail z {n} dokumentami",
+        "docsEmailError": "Nie udało się wysłać e-maila"
     },
     "PhoneActions": {
         "clickToCall": "Zadzwoń",

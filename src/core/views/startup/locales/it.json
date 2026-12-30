@@ -200,7 +200,13 @@
         "filterOverdue": "{n} scadute",
         "filterOverdueHint": "Mostra solo le fatture con scadenza superata",
         "filterUnsent": "{n} non inviate",
-        "filterUnsentHint": "Mostra solo le fatture né inviate né stampate"
+        "filterUnsentHint": "Mostra solo le fatture né inviate né stampate",
+        "docsEmailSend": "Invia e-mail",
+        "docsEmailTemplate": "Modello di stampa",
+        "docsEmailTemplateHint": "Il modello segue la stampante scelta. Vuoto = modello predefinito.",
+        "docsEmailBody": "Gentili Signore e Signori,\n\nin allegato trovate i seguenti documenti:\n\n{list}\n\nCordiali saluti",
+        "docsEmailSent": "E-mail con {n} documenti inviata",
+        "docsEmailError": "Impossibile inviare l'e-mail"
     },
     "PhoneActions": {
         "clickToCall": "Chiama",

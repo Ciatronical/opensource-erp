@@ -200,7 +200,13 @@
         "filterOverdue": "{n} achterstallig",
         "filterOverdueHint": "Alleen facturen tonen waarvan de vervaldatum verstreken is",
         "filterUnsent": "{n} niet verzonden",
-        "filterUnsentHint": "Alleen facturen tonen die niet verzonden of afgedrukt zijn"
+        "filterUnsentHint": "Alleen facturen tonen die niet verzonden of afgedrukt zijn",
+        "docsEmailSend": "E-mail verzenden",
+        "docsEmailTemplate": "Afdruksjabloon",
+        "docsEmailTemplateHint": "Het sjabloon volgt de gekozen printer. Leeg = standaardsjabloon.",
+        "docsEmailBody": "Geachte heer, mevrouw,\n\nbijgaand ontvangt u de volgende documenten:\n\n{list}\n\nMet vriendelijke groet",
+        "docsEmailSent": "E-mail met {n} documenten verzonden",
+        "docsEmailError": "De e-mail kon niet worden verzonden"
     },
     "PhoneActions": {
         "clickToCall": "Bellen",

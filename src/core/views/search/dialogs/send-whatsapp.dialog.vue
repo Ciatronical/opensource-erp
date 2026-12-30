@@ -4,6 +4,7 @@
     Lädt die Vorlagen selbst, wählt die Faktura-Vorlage aus der Config vor,
     belegt die Platzhalter {{1}} Anrede, {{2}} Beleg, {{3}} Betrag und zeigt
     die fertige Nachricht als Vorschau. Handynummern stehen in der Auswahl vorn.
+    Mit gesetzter Sendezeit trägt das send-Ereignis send_at; der Aufrufer plant dann.
 -->
 <template>
     <v-dialog
@@ -86,6 +87,7 @@
             <v-divider />
 
             <v-card-actions class="pa-4">
+                <send-time-field v-model="sendAt" :disabled="sending" location="top start" />
                 <v-spacer />
                 <v-btn variant="text" @click="onCancel">
                     {{ t('SearchView.send.cancel') }}
@@ -93,12 +95,12 @@
                 <v-btn
                     color="green-darken-1"
                     variant="elevated"
-                    prepend-icon="mdi-whatsapp"
+                    :prepend-icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-whatsapp'"
                     :disabled="!isValid"
                     :loading="sending || templatesLoading"
                     @click="onSend"
                 >
-                    {{ t('SearchView.send.send') }}
+                    {{ sendAt ? t('Scheduled.sendLater') : t('SearchView.send.send') }}
                 </v-btn>
             </v-card-actions>
         </v-card>
@@ -110,6 +112,8 @@ import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
 import { oserpStore } from '@/core/stores/oserp.store.js';
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue';
+import { nightDefaultSendAt } from '@/core/composables/useScheduled.js';
 
 const { t } = useI18n();
 const oserp = oserpStore();
@@ -135,6 +139,8 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'send', 'cancel']);
 
 const phone = ref('');
+/** Sendezeit (ISO) oder '' = sofort; in der Nachtruhe vorbelegt */
+const sendAt = ref('');
 const templates = ref([]);
 const templatesLoading = ref(false);
 const selectedTemplate = ref(null);
@@ -225,6 +231,7 @@ watch(() => props.modelValue, (open) => {
     phone.value = firstMobile?.value || phoneOptions.value[0]?.value || props.initialPhone || '';
     selectedTemplate.value = null;
     templateParams.value = [];
+    sendAt.value = nightDefaultSendAt();
     loadTemplates();
 });
 
@@ -233,7 +240,8 @@ function onSend() {
     emit('send', {
         phone: String(phone.value).trim(),
         templateId: selectedTemplate.value.id,
-        parameters: templateParams.value.map(p => p.value)
+        parameters: templateParams.value.map(p => p.value),
+        send_at: sendAt.value
     });
 }
 

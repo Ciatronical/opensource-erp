@@ -32,7 +32,10 @@
             "defaultLocationHint": "Förval för följesedlar och lagerrörelser",
             "notesPlaceholder": "Beskrivning för dokument och webbutik …",
             "importMarkdown": "Ta över Markdown",
-            "editSource": "Redigera källkod"
+            "editSource": "Redigera källkod",
+            "productUrl": "Produktsida (URL)",
+            "productUrlHint": "Sida med bilder och datablad på den egna webbplatsen. Utskriftsmallar kan visa den som länk för varje rad.",
+            "productUrlOpen": "Öppna produktsidan"
         },
         "messages": {
             "loading": "Artikel laddas",
@@ -43,7 +46,8 @@
             "partnumberExists": "Detta artikelnummer används redan.",
             "weightInvalid": "Tom eller ett tal från 0",
             "required": "Obligatoriskt fält",
-            "ropInvalid": "Tom eller ett tal från 0"
+            "ropInvalid": "Tom eller ett tal från 0",
+            "productUrlInvalid": "Tomt eller en adress som börjar med https://"
         },
         "titleNew": "Skapa artikel",
         "create": "Skapa",

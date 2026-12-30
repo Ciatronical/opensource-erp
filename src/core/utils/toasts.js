@@ -59,4 +59,4 @@ export const error = (text, opts = {}) => show({ ...opts, icon: 'error', title: 
  * Solange die Maus darauf steht, laeuft der Timer nicht weiter: laengere Texte
  * waeren sonst weg, bevor man sie zu Ende gelesen hat.
  */
-export const clickable = (title, text, onClick, opts = {}) => show({ ...opts, icon: 'info', title, text, onClick })
+export const clickable = (title, text, onClick, opts = {}) => show({ ...opts, icon: opts.icon || 'info', title, text, onClick })

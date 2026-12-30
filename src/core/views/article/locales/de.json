@@ -32,7 +32,10 @@
       "defaultLocationHint": "Vorbelegung für Lieferscheine und Buchungen",
       "notesPlaceholder": "Beschreibung für Belege und Shop …",
       "importMarkdown": "Markdown übernehmen",
-      "editSource": "Quelltext bearbeiten"
+      "editSource": "Quelltext bearbeiten",
+      "productUrl": "Produktseite (URL)",
+      "productUrlHint": "Seite mit Bildern und Datenblatt auf der eigenen Website. Druckvorlagen können sie je Position als Verweis ausgeben.",
+      "productUrlOpen": "Produktseite öffnen"
     },
     "messages": {
       "loading": "Artikel wird geladen",
@@ -43,7 +46,8 @@
       "partnumberExists": "Diese Artikelnummer ist bereits vergeben.",
       "weightInvalid": "Leer oder eine Zahl ab 0",
       "required": "Pflichtfeld",
-      "ropInvalid": "Leer oder eine Zahl ab 0"
+      "ropInvalid": "Leer oder eine Zahl ab 0",
+      "productUrlInvalid": "Leer oder eine Adresse mit https://"
     },
     "titleNew": "Artikel anlegen",
     "create": "Anlegen",

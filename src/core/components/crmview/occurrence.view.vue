@@ -51,6 +51,17 @@
                 >
                     {{ t('CrmView.print') }}
                 </v-btn>
+                <!-- Alle ausgewählten Belege als PDF-Anhänge in einer E-Mail -->
+                <v-btn
+                    v-if="canPrintActiveTab"
+                    size="small"
+                    variant="tonal"
+                    color="primary"
+                    prepend-icon="mdi-email-send"
+                    @click="openEmailDialog"
+                >
+                    {{ t('CrmView.docsEmailSend') }}
+                </v-btn>
                 <v-btn
                     size="small"
                     variant="tonal"
@@ -415,6 +426,38 @@
                 </v-card-actions>
             </v-card>
         </v-dialog>
+
+        <!-- Sammelversand: ausgewählte Belege als PDF-Anhänge einer E-Mail -->
+        <send-email-dialog
+            ref="emailDialogRef"
+            v-model="emailDialog.show"
+            :initial-to="emailDialog.to"
+            :initial-cc="emailDialog.cc"
+            :initial-bcc="emailDialog.bcc"
+            :initial-subject="emailDialog.subject"
+            :initial-body="emailDialog.body"
+            :attachment-names="emailDialog.documents.map(d => d.filename)"
+            @send="sendSelectedByEmail"
+            @cancel="emailDialog.show = false"
+        >
+            <template v-if="printerList.length > 0" #options>
+                <!-- Der Drucker bestimmt die Vorlagenvariante (template_code), wie beim Drucken -->
+                <v-select
+                    v-model="emailDialog.printerId"
+                    :items="printerList"
+                    item-title="printer_description"
+                    item-value="id"
+                    :label="t('CrmView.docsEmailTemplate')"
+                    :hint="t('CrmView.docsEmailTemplateHint')"
+                    persistent-hint
+                    prepend-inner-icon="mdi-file-document-outline"
+                    variant="outlined"
+                    density="compact"
+                    clearable
+                    class="mb-2"
+                />
+            </template>
+        </send-email-dialog>
     </v-sheet>
 </template>
 
@@ -427,6 +470,7 @@ import { oserpStore } from '@/core/stores/oserp.store.js'
 import { formatNumber } from '@/core/utils/numberFormat.js'
 import * as toasts from '@/core/utils/toasts.js'
 import OccurrenceSent from './occurrence.sent.component.vue'
+import SendEmailDialog from '@/core/views/faktura/dialogs/send.email.dialog.vue'
 
 const props = defineProps({
     // Volltextfilter aus der uebergeordneten "Vorgaenge"-Kopfzeile
@@ -742,6 +786,143 @@ async function batchPrintToPrinter() {
         clearActiveSelection();
     } else {
         toasts.error(t('CrmView.printPartial', { ok, fail }));
+    }
+}
+
+// ===== Sammelversand per E-Mail =====
+// Alle ausgewaehlten Belege des Tabs gehen als einzelne PDF-Anhaenge in EINER
+// E-Mail an den Kunden (z. B. mehrere Angebotsvarianten). Die Vorlagenvariante
+// folgt dem gewaehlten Drucker, vorbelegt mit dem zuletzt in der Belegansicht
+// benutzten (default_printer_id) — so sieht das PDF aus wie beim Einzelversand.
+
+// fakturaType → Absenderfeld der Firmenkonfiguration, Journal-Typ, Belegtabelle
+const EMAIL_SENDER_FIELD = {
+    quotation: 'email_sender_sales_quotation', order: 'email_sender_sales_order',
+    delivery_order: 'email_sender_sales_delivery_order', invoice: 'email_sender_invoice', credit_note: 'email_sender_invoice'
+};
+const EMAIL_RECORD_TYPE = {
+    quotation: 'sales_quotation', order: 'sales_order', delivery_order: 'sales_delivery_order', invoice: 'invoice'
+};
+const EMAIL_RECORD_TABLE = {
+    quotation: 'oe', order: 'oe', delivery_order: 'delivery_orders', invoice: 'ar', credit_note: 'ar'
+};
+
+const emailDialogRef = ref(null);
+const emailDialog = ref({ show: false, to: '', cc: '', bcc: '', subject: '', body: '', documents: [], printerId: null });
+
+function openEmailDialog() {
+    const tab = occurrenceTab.value;
+    const profile = oserpData.customer_vendor?.profile || {};
+    const documents = activeSelection.value
+        .map(item => {
+            const fakturaType = printTypeForItem(tab, item);
+            const label = t(`FakturaView.dokumentTypes.${fakturaType}`);
+            return {
+                id: item.id,
+                number: item.number,
+                fakturaType,
+                label,
+                filename: `${label}_${item.number}.pdf`.replace(/\s+/g, '_')
+            };
+        })
+        .sort((a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+    if (!documents.length) return;
+
+    const tabLabel = { offers: labelOffers, orders: labelOrders, delivery_orders: labelDeliveryOrders, invoices: labelInvoices }[tab]?.value || '';
+    const single = documents.length === 1 ? documents[0] : null;
+    const savedPrinterId = oserpData.getConfigValue('default_printer_id');
+    const savedPrinter = printerList.value.find(p => String(p.id) === String(savedPrinterId));
+
+    emailDialog.value = {
+        show: true,
+        to: profile.email || '',
+        cc: profile.cc || '',
+        bcc: profile.bcc || '',
+        subject: single
+            ? `${single.label} ${single.number}`
+            : `${tabLabel} ${documents.map(d => d.number).join(', ')}`,
+        body: single
+            ? t('FakturaView.dialogs.sendEmail.defaultBody', { type: single.label, number: single.number, customer: profile.name || '' })
+            : t('CrmView.docsEmailBody', { list: documents.map(d => `${d.label} ${d.number}`).join('\n') }),
+        documents,
+        printerId: savedPrinter ? savedPrinter.id : (printerList.value.length === 1 ? printerList.value[0].id : null)
+    };
+}
+
+// Ein Beleg-PDF als Base64 (Print-Backend liefert bei Fehlern JSON statt PDF)
+async function documentPdfBase64(doc, printerId) {
+    const resp = await axios.post('/api/print/', {
+        action: 'generatePDF',
+        fakturaID: doc.id,
+        fakturaType: doc.fakturaType,
+        templateSet: null,
+        printerId: printerId || null,
+        'content-type': 'application/pdf'
+    }, { responseType: 'blob' });
+    if (resp.data.type === 'application/json') {
+        const errData = JSON.parse(await resp.data.text());
+        throw new Error(`${doc.label} ${doc.number}: ${errData.text || 'PDF error'}`);
+    }
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(resp.data);
+    });
+}
+
+async function sendSelectedByEmail(emailData) {
+    const { documents, printerId } = emailDialog.value;
+    const profile = oserpData.customer_vendor?.profile || {};
+    try {
+        // Erst alle PDFs erzeugen: scheitert eines, geht keine halbe E-Mail raus
+        const attachments = [];
+        for (const doc of documents) {
+            attachments.push({
+                filename: doc.filename,
+                content_base64: await documentPdfBase64(doc, printerId),
+                content_type: 'application/pdf'
+            });
+        }
+
+        const splitAddresses = (value) => (value || '').split(/[,;]/)
+            .map(e => ({ email: e.trim(), name: '' }))
+            .filter(e => e.email);
+        const defaults = oserpData.session?.company_config?.defaults || {};
+        const firstType = documents[0].fakturaType;
+
+        const resp = await axios.post('/api/email/', {
+            action: 'sendEmail',
+            from_name: defaults[EMAIL_SENDER_FIELD[firstType] || ''] || '',
+            to: splitAddresses(emailData.to),
+            cc: splitAddresses(emailData.cc),
+            bcc: splitAddresses(emailData.bcc),
+            subject: emailData.subject,
+            body_text: emailData.body,
+            body_html: '',
+            record_type: EMAIL_RECORD_TYPE[firstType] || null,
+            // Versandanzeige: die E-Mail haengt an jedem der Belege
+            record_table: EMAIL_RECORD_TABLE[firstType] || null,
+            record_id: Number(documents[0].id),
+            record_ids: documents.map(d => Number(d.id)),
+            customer_id: profile.id ? Number(profile.id) : null,
+            attachments: [...attachments, ...(emailData.attachments || [])]
+        });
+        if (!resp.data.success) {
+            throw new Error(resp.data.payload?.message || resp.data.text || t('CrmView.docsEmailError'));
+        }
+
+        toasts.success(t('CrmView.docsEmailSent', { n: documents.length }));
+        emailDialog.value.show = false;
+        clearActiveSelection();
+        // Versandsymbole in der Liste auffrischen
+        if (profile.id) {
+            oserpData.fetchCustomerOrVendor(profile.id, profile.src || 'C').catch(() => {});
+        }
+    } catch (e) {
+        console.error('Sammelversand per E-Mail:', e);
+        toasts.error(e?.message || t('CrmView.docsEmailError'));
+        emailDialogRef.value?.resetSending();
     }
 }
 

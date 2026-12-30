@@ -84,11 +84,22 @@
                         />
                     </v-col>
 
-                    <!-- Anhänge: Beleg-PDF (fest) + zusätzliche Dateien -->
+                    <!-- Zusatzfelder des Aufrufers (z. B. Druckvorlage beim Sammelversand) -->
+                    <v-col v-if="$slots.options" cols="12">
+                        <slot name="options" />
+                    </v-col>
+
+                    <!-- Anhänge: Beleg-PDF(s) (fest) + zusätzliche Dateien -->
                     <v-col cols="12">
                         <div class="d-flex flex-wrap align-center ga-2 mb-2">
-                            <v-chip color="primary" variant="tonal" prepend-icon="mdi-paperclip">
-                                {{ attachmentName }}
+                            <v-chip
+                                v-for="name in fixedAttachments"
+                                :key="name"
+                                color="primary"
+                                variant="tonal"
+                                prepend-icon="mdi-paperclip"
+                            >
+                                {{ name }}
                             </v-chip>
                             <v-chip
                                 v-for="(att, idx) in extraAttachments"
@@ -130,6 +141,8 @@
             <v-divider />
 
             <v-card-actions class="pa-4">
+                <!-- Später senden: leer = sofort, nachts mit dem nächsten Morgen vorbelegt -->
+                <send-time-field v-if="allowLater" v-model="sendAt" :disabled="sending" location="top start" />
                 <v-spacer />
                 <v-btn
                     variant="text"
@@ -140,12 +153,13 @@
                 <v-btn
                     color="info"
                     variant="elevated"
-                    prepend-icon="mdi-email-send"
+                    size="large"
+                    :prepend-icon="sendAt ? 'mdi-send-clock-outline' : 'mdi-email-send'"
                     :disabled="!isValid"
                     :loading="sending"
                     @click="onSend"
                 >
-                    {{ t('FakturaView.dialogs.sendEmail.send') }}
+                    {{ sendAt ? t('Scheduled.sendLater') : t('FakturaView.dialogs.sendEmail.send') }}
                 </v-btn>
             </v-card-actions>
         </v-card>
@@ -158,9 +172,12 @@
 import { defineComponent, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { oserpStore } from '@/core/stores/oserp.store'
+import SendTimeField from '@/core/components/scheduled/send-time.field.vue'
+import { nightDefaultSendAt } from '@/core/composables/useScheduled.js'
 
 export default defineComponent({
     name: 'SendEmailDialog',
+    components: { SendTimeField },
     props: {
         /**
          * Dialog sichtbar
@@ -210,6 +227,22 @@ export default defineComponent({
         attachmentName: {
             type: String,
             default: ''
+        },
+        /**
+         * Namen mehrerer fest angehaengter Dateien (Sammelversand aus den
+         * Vorgaengen); hat Vorrang vor attachmentName
+         */
+        attachmentNames: {
+            type: Array,
+            default: () => []
+        },
+        /**
+         * Feld „Sendezeit" zeigen (Später senden). Nur einschalten, wenn der
+         * Aufrufer send_at aus dem send-Ereignis auswertet und dann plant.
+         */
+        allowLater: {
+            type: Boolean,
+            default: false
         }
     },
     emits: ['update:modelValue', 'send', 'cancel'],
@@ -222,6 +255,13 @@ export default defineComponent({
         const emailSubject = ref('')
         const emailBody = ref('')
         const sending = ref(false)
+        // Sendezeit (Später senden): leer = sofort
+        const sendAt = ref('')
+
+        // Feste Anhänge zur Anzeige: Liste des Aufrufers, sonst der eine Belegname
+        const fixedAttachments = computed(() =>
+            props.attachmentNames.length ? props.attachmentNames : (props.attachmentName ? [props.attachmentName] : [])
+        )
 
         // Zusätzliche Anhänge [{filename, content_base64, content_type, size}]
         const extraAttachments = ref([])
@@ -309,6 +349,7 @@ export default defineComponent({
                 extraAttachments.value = []
                 fileInputKey.value++
                 sending.value = false
+                sendAt.value = props.allowLater ? nightDefaultSendAt() : ''
             }
         })
 
@@ -322,6 +363,8 @@ export default defineComponent({
                 bcc: emailBcc.value.trim(),
                 subject: emailSubject.value.trim(),
                 body: emailBody.value.trim(),
+                // Später senden: gewählter Zeitpunkt (ISO), leer = sofort
+                send_at: props.allowLater ? sendAt.value : '',
                 // Zusätzliche Anhänge ohne das Anzeige-Feld size
                 attachments: extraAttachments.value.map(({ filename, content_base64, content_type }) => ({ filename, content_base64, content_type }))
             })
@@ -347,7 +390,9 @@ export default defineComponent({
             emailSubject,
             emailBody,
             sending,
+            sendAt,
             isValid,
+            fixedAttachments,
             extraAttachments,
             readingFiles,
             fileInputKey,

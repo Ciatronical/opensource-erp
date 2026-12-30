@@ -36,7 +36,7 @@
                   :title="item.title"
                   :to="item.to"
                   :link="!!item.to || !!item.action"
-                  @click="item.action === 'chat' ? toggleChatPanel() : null"
+                  @click="onAction(item)"
                 />
               </template>
             </v-list>
@@ -54,6 +54,7 @@ import { ref, computed, defineAsyncComponent } from 'vue'
 import { oserpStore } from '@/core/stores/oserp.store.js'
 import { useNavigationCards } from '@/core/composables/navigation.cards.js'
 import { toggleChatPanel } from '@/core/composables/useChat.js'
+import { openScheduledList } from '@/core/composables/useScheduled.js'
 import { useViewHistory } from '@/core/composables/useViewHistory.js'
 import { entityRoute } from '@/core/constants/routes.js'
 
@@ -125,7 +126,13 @@ export default {
 
     const tradingEnabled = computed(() => oserp.isExtensionEnabled('trading'))
 
-    return { cards, toggleChatPanel, tradingEnabled }
+    // Menüpunkte ohne eigene Seite: Chatfenster, Liste der geplanten Nachrichten
+    const onAction = (item) => {
+      if (item.action === 'chat') toggleChatPanel()
+      else if (item.action === 'scheduled') openScheduledList()
+    }
+
+    return { cards, onAction, tradingEnabled }
   }
 }
 </script>
