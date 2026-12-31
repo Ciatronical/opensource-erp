@@ -1420,6 +1420,314 @@ function deleteCashTransaction($data) {
     resultInfo(true, '', []);
 }
 
+// ── Anfangsbestand (Saldenvortrag der Kasse) ─────────────────────────────────
+//
+// Der Anfangsbestand ist eine Eröffnungsbuchung: Kasse im Soll, Saldenvortrags-
+// konto im Haben, beide Beine mit ob_transaction. Das Kassenbuch rechnet ab dem
+// letzten Saldenvortrag (siehe getCashTransactions) — er steht dort nicht als
+// Zeile, sondern als „Anfangsbestand". Diese Funktionen legen ihn an, ändern und
+// löschen ihn; angefasst wird nur eine Buchung, die genau aus diesen zwei Beinen
+// besteht. Saldenvorträge aus einem Jahresabschluss oder einer Sammelbuchung
+// (k9o) bleiben unberührt.
+
+/**
+ * SQL-Ausdruck: Ist die Buchung $transExpr ein einfacher Anfangsbestand — eine
+ * Dialogbuchung mit genau zwei Beinen, beide als Eröffnungsbuchung markiert?
+ *
+ * @param string $transExpr SQL-Ausdruck der trans_id (Spalte oder gecasteter Platzhalter)
+ * @return string SQL-Ausdruck (boolean)
+ */
+function _kasse_openingSimpleSql($transExpr) {
+    return "(
+        EXISTS (SELECT 1 FROM gl g WHERE g.id = {$transExpr})
+        AND (SELECT COUNT(*) = 2 AND bool_and(a.ob_transaction)
+             FROM acc_trans a WHERE a.trans_id = {$transExpr})
+    )";
+}
+
+/**
+ * Anfangsbestand einer Kasse für den Dialog laden
+ *
+ * Liefert den letzten Saldenvortrag der Kasse (ab ihm rechnet das Kassenbuch),
+ * die wählbaren Saldenvortragskonten — das passendste zuerst — und das Datum
+ * der ersten Buchung, damit der Dialog warnen kann: Buchungen vor dem
+ * Anfangsbestand zählen nicht mehr zum Bestand.
+ *
+ * @param int $data['cash_register_id'] Kassakonto-ID (= chart.id)
+ * @testdata {"cash_register_id": 1}
+ */
+function getCashOpeningBalance($data) {
+    $db = DbhCompany::begin();
+
+    $registerId = intval($data['cash_register_id'] ?? 0);
+    if ($registerId <= 0) { resultInfo(false, 'VALIDATION_ERROR', 'Kassenbuch-ID fehlt'); return; }
+
+    $invalidClause = _kasse_invalidClause($db, 'ch');
+    $vortragskonto = saldenvortragskontoBedingung('ch');
+    $rang          = saldenvortragskontoRang('ch');
+    $einfach       = _kasse_openingSimpleSql('o.trans_id');
+
+    $row = $db->getOne("
+        SELECT json_build_object(
+            'current', (
+                SELECT row_to_json(x) FROM (
+                    SELECT o.trans_id   AS gl_id,
+                           o.transdate,
+                           -- kivitendo-Konvention: Geld in der Kasse ist negativ gespeichert
+                           (SELECT -SUM(k.amount) FROM acc_trans k
+                             WHERE k.trans_id = o.trans_id AND k.chart_id = o.chart_id AND k.ob_transaction) AS amount,
+                           gc.id          AS counter_chart_id,
+                           gc.accno       AS counter_accno,
+                           gc.description AS counter_description,
+                           {$einfach}     AS editable
+                    FROM acc_trans o
+                    LEFT JOIN LATERAL (
+                        SELECT c2.id, c2.accno, c2.description
+                        FROM acc_trans a2 JOIN chart c2 ON c2.id = a2.chart_id
+                        WHERE a2.trans_id = o.trans_id AND a2.chart_id <> o.chart_id
+                        ORDER BY a2.acc_trans_id LIMIT 1
+                    ) gc ON true
+                    WHERE o.chart_id = :reg AND o.ob_transaction IS TRUE
+                    ORDER BY o.transdate DESC, o.acc_trans_id DESC
+                    LIMIT 1
+                ) x
+            ),
+            'charts', COALESCE((
+                SELECT json_agg(json_build_object('id', c.id, 'accno', c.accno, 'description', c.description)
+                                ORDER BY c.rang, c.accno)
+                FROM (
+                    SELECT ch.id, ch.accno, ch.description, {$rang} AS rang
+                    FROM chart ch
+                    WHERE ch.charttype = 'A'
+                      {$invalidClause}
+                      AND {$vortragskonto}
+                      AND ch.id <> :reg2
+                ) c
+            ), '[]'),
+            'first_booking_date', (
+                SELECT MIN(f.transdate) FROM acc_trans f
+                WHERE f.chart_id = :reg3 AND f.ob_transaction IS NOT TRUE
+            )
+        )::text AS payload
+    ", ['reg' => $registerId, 'reg2' => $registerId, 'reg3' => $registerId]);
+
+    $payload = json_decode($row['payload'] ?? '{}', true) ?: [];
+    if (!empty($payload['current'])) {
+        $payload['current']['amount'] = floatval($payload['current']['amount'] ?? 0);
+    }
+    resultInfo(true, '', [
+        'current'            => $payload['current'] ?? null,
+        'charts'             => $payload['charts'] ?? [],
+        'first_booking_date' => $payload['first_booking_date'] ?? null,
+    ]);
+}
+
+/**
+ * Anfangsbestand einer Kasse buchen oder ändern
+ *
+ * Bucht Kasse an Saldenvortragskonto als Eröffnungsbuchung (ob_transaction).
+ * Ab diesem Datum rechnet das Kassenbuch; Buchungen davor zählen nicht mehr
+ * zum Bestand. Mit `replace_gl_id` wird der bisherige Anfangsbestand in
+ * derselben Transaktion ersetzt (Betrag, Datum oder Gegenkonto geändert).
+ *
+ * Abgelehnt wird: ein Datum, zu dem oder nach dem es schon einen anderen
+ * Saldenvortrag gibt (er hätte Vorrang, die Eingabe bliebe wirkungslos), und
+ * ein Bestand, mit dem die Kasse danach an irgendeinem Tag ins Minus liefe.
+ *
+ * @param int    $data['cash_register_id'] Kassakonto-ID (= chart.id)
+ * @param string $data['transdate']        Stichtag des Anfangsbestands (YYYY-MM-DD)
+ * @param float  $data['amount']           Bargeldbestand am Stichtag (größer 0)
+ * @param int    $data['counter_chart_id'] Saldenvortragskonto aus getCashOpeningBalance (optional — sonst das passendste)
+ * @param int    $data['replace_gl_id']    gl_id des bisherigen Anfangsbestands, der ersetzt wird (optional)
+ * @testdata {"cash_register_id": 1, "transdate": "2027-01-01", "amount": 350.00}
+ */
+function setCashOpeningBalance($data) {
+    $db = DbhCompany::begin();
+
+    $registerId     = intval($data['cash_register_id'] ?? 0);
+    $counterChartId = intval($data['counter_chart_id'] ?? 0);
+    $replaceGlId    = intval($data['replace_gl_id'] ?? 0);
+    $amount         = round(floatval($data['amount'] ?? 0), 2);
+    $transdate      = (string)($data['transdate'] ?? '');
+
+    if ($registerId <= 0) { resultInfo(false, 'VALIDATION_ERROR', 'Kassenbuch-ID fehlt'); return; }
+    if ($amount <= 0)     { resultInfo(false, 'VALIDATION_ERROR', 'Der Anfangsbestand muss größer 0 sein'); return; }
+    $tag = DateTime::createFromFormat('!Y-m-d', $transdate);
+    if (!$tag || $tag->format('Y-m-d') !== $transdate) {
+        resultInfo(false, 'VALIDATION_ERROR', 'Datum fehlt oder ist ungültig');
+        return;
+    }
+
+    $invalidClause = _kasse_invalidClause($db, 'ch');
+    $kassenkonto   = kassenkontoBedingung('k');
+    $vortragskonto = saldenvortragskontoBedingung('ch');
+    $rang          = saldenvortragskontoRang('ch');
+    $einfach       = _kasse_openingSimpleSql(':rep3::int');
+
+    $db->beginTransaction();
+    try {
+        // Kasse sperren, damit zwei gleichzeitige Eingaben nicht zwei Vorträge anlegen
+        $db->execute("SELECT pg_advisory_xact_lock(:cid::int, 0)", ['cid' => $registerId]);
+
+        // Kasse, Gegenkonto, andere Saldenvorträge und die zu ersetzende Buchung in einer Abfrage
+        $check = $db->getOne("
+            SELECT
+                (SELECT row_to_json(r) FROM (
+                    SELECT k.id AS chart_id, k.accno, k.description, k.link
+                    FROM chart k
+                    WHERE k.id = :reg AND k.category = 'A' AND k.link LIKE '%AR_paid%' AND {$kassenkonto}
+                ) r)::text AS register,
+                (SELECT row_to_json(c) FROM (
+                    SELECT ch.id AS chart_id, ch.accno, ch.description, ch.link
+                    FROM chart ch
+                    WHERE ch.charttype = 'A'
+                      {$invalidClause}
+                      AND {$vortragskonto}
+                      AND ch.id <> :reg2
+                      AND (:counter::int = 0 OR ch.id = :counter2::int)
+                    ORDER BY {$rang}, ch.accno
+                    LIMIT 1
+                ) c)::text AS counter,
+                (SELECT MAX(o.transdate) FROM acc_trans o
+                  WHERE o.chart_id = :reg3 AND o.ob_transaction IS TRUE AND o.trans_id <> :rep::int) AS last_other,
+                (:rep2::int = 0 OR ({$einfach} AND EXISTS (
+                    SELECT 1 FROM acc_trans a WHERE a.trans_id = :rep4::int AND a.chart_id = :reg4 AND a.ob_transaction
+                ))) AS replace_ok
+        ", [
+            'reg' => $registerId, 'reg2' => $registerId, 'reg3' => $registerId, 'reg4' => $registerId,
+            'counter' => $counterChartId, 'counter2' => $counterChartId,
+            'rep' => $replaceGlId, 'rep2' => $replaceGlId, 'rep3' => $replaceGlId, 'rep4' => $replaceGlId,
+        ]);
+
+        $register = json_decode($check['register'] ?? 'null', true);
+        $counter  = json_decode($check['counter'] ?? 'null', true);
+        $fehler   = null;
+        if (!$register) {
+            $fehler = ['NOT_FOUND', 'Kassenbuch nicht gefunden'];
+        } elseif (!$counter) {
+            $fehler = ['NO_CARRY_OVER_ACCOUNT', 'Kein Saldenvortragskonto gefunden. Bitte in der Firmenkonfiguration '
+                . 'ein Saldenvortragskonto festlegen (im Kontenrahmen üblich: 9000 Saldenvorträge, Sachkonten).'];
+        } elseif (empty($check['replace_ok'])) {
+            $fehler = ['NOT_EDITABLE', 'Dieser Saldenvortrag stammt aus einer Sammelbuchung und lässt sich hier nicht ändern.'];
+        } elseif (!empty($check['last_other']) && $check['last_other'] >= $transdate) {
+            $fehler = ['LATER_OPENING_EXISTS', 'Für diese Kasse gibt es bereits einen Saldenvortrag vom '
+                . date('d.m.Y', strtotime($check['last_other'])) . '. Ein Anfangsbestand muss nach diesem Datum liegen.'];
+        }
+        if ($fehler) {
+            $db->rollBack();
+            resultInfo(false, $fehler[0], $fehler[1]);
+            return;
+        }
+
+        if ($replaceGlId > 0) {
+            $db->execute("DELETE FROM acc_trans WHERE trans_id = :id", ['id' => $replaceGlId]);
+            $db->execute("DELETE FROM gl WHERE id = :id", ['id' => $replaceGlId]);
+        }
+
+        // GL-Kopf. Die Belegnummer ist bewusst keine Zahl: der Anfangsbestand ist
+        // kein Kassenbeleg und darf die fortlaufende Nummer des Jahres nicht belegen
+        // (nextBelegnummer zählt nur rein numerische Nummern).
+        $glRow = $db->getOne(
+            "INSERT INTO gl (reference, description, transdate, employee_id, taxincluded, ob_transaction)
+             VALUES (:reference, :description, :transdate, :employee_id, false, true)
+             RETURNING id",
+            [
+                'reference'   => 'EB-' . $tag->format('Y'),
+                'description' => 'Anfangsbestand ' . $register['description'],
+                'transdate'   => $transdate,
+                'employee_id' => mitarbeiterId($data),
+            ]
+        );
+        $glId = $glRow['id'];
+
+        // kivitendo-Konvention: Soll = negativ → Kasse im Soll, Saldenvortrag im Haben
+        $db->execute(
+            "INSERT INTO acc_trans (trans_id, chart_id, amount, transdate, chart_link, tax_id, taxkey, ob_transaction)
+             VALUES (:trans_id,  :kasse,   :soll,  :transdate,  :kasse_link,   0, 0, true),
+                    (:trans_id2, :vortrag, :haben, :transdate2, :vortrag_link, 0, 0, true)",
+            [
+                'trans_id' => $glId, 'trans_id2' => $glId, 'transdate' => $transdate, 'transdate2' => $transdate,
+                'kasse'   => $register['chart_id'], 'soll'  => -$amount, 'kasse_link'   => (string)$register['link'],
+                'vortrag' => $counter['chart_id'],  'haben' => $amount,  'vortrag_link' => (string)$counter['link'],
+            ]
+        );
+
+        // Kasse darf nie ins Minus: niedrigster Tagesendbestand ab dem Stichtag
+        $tiefststand = _kasse_availableBalance($db, $register['chart_id'], $transdate);
+        if ($tiefststand < -0.005) {
+            $db->rollBack();
+            resultInfo(false, 'NEGATIVE_CASH', 'Mit diesem Anfangsbestand liefe die Kasse durch die vorhandenen Buchungen '
+                . 'ins Minus (niedrigster Stand: ' . number_format($tiefststand, 2, ',', '.') . ' €). Bitte Betrag und Datum prüfen.');
+            return;
+        }
+        $db->commit();
+    } catch (\Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+
+    resultInfo(true, '', [
+        'gl_id'          => $glId,
+        'transdate'      => $transdate,
+        'amount'         => $amount,
+        'counter_accno'  => $counter['accno'],
+    ]);
+}
+
+/**
+ * Anfangsbestand einer Kasse löschen
+ *
+ * Gelöscht wird nur ein einfacher Anfangsbestand (zwei Beine, siehe oben).
+ * Danach rechnet das Kassenbuch wieder ab dem vorherigen Saldenvortrag bzw.
+ * ab der ersten Buchung — liefe die Kasse damit ins Minus, bleibt er stehen.
+ *
+ * @param int $data['cash_register_id'] Kassakonto-ID (= chart.id)
+ * @param int $data['gl_id']            gl_id des Anfangsbestands
+ * @testdata {"cash_register_id": 1, "gl_id": 1}
+ */
+function deleteCashOpeningBalance($data) {
+    $db = DbhCompany::begin();
+
+    $registerId = intval($data['cash_register_id'] ?? 0);
+    $glId       = intval($data['gl_id'] ?? 0);
+    if ($registerId <= 0 || $glId <= 0) { resultInfo(false, 'VALIDATION_ERROR', 'Kassenbuch-ID oder gl_id fehlt'); return; }
+
+    $einfach = _kasse_openingSimpleSql(':id::int');
+
+    $db->beginTransaction();
+    try {
+        $db->execute("SELECT pg_advisory_xact_lock(:cid::int, 0)", ['cid' => $registerId]);
+
+        $check = $db->getOne("
+            SELECT ({$einfach} AND EXISTS (
+                SELECT 1 FROM acc_trans a WHERE a.trans_id = :id2::int AND a.chart_id = :reg AND a.ob_transaction
+            )) AS ok
+        ", ['id' => $glId, 'id2' => $glId, 'reg' => $registerId]);
+        if (empty($check['ok'])) {
+            $db->rollBack();
+            resultInfo(false, 'NOT_EDITABLE', 'Dieser Saldenvortrag stammt aus einer Sammelbuchung und lässt sich hier nicht löschen.');
+            return;
+        }
+
+        $db->execute("DELETE FROM acc_trans WHERE trans_id = :id", ['id' => $glId]);
+        $db->execute("DELETE FROM gl WHERE id = :id", ['id' => $glId]);
+
+        $tiefststand = _kasse_availableBalance($db, $registerId, '0001-01-01');
+        if ($tiefststand < -0.005) {
+            $db->rollBack();
+            resultInfo(false, 'NEGATIVE_CASH', 'Ohne diesen Anfangsbestand liefe die Kasse durch die vorhandenen Buchungen '
+                . 'ins Minus (niedrigster Stand: ' . number_format($tiefststand, 2, ',', '.') . ' €).');
+            return;
+        }
+        $db->commit();
+    } catch (\Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+
+    resultInfo(true, '', []);
+}
+
 // ── AR-Rechnung als Barzahlung buchen ─────────────────────────────────────────
 
 /**

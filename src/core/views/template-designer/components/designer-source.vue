@@ -50,7 +50,7 @@
                 <v-alert v-if="file.generated" type="warning" variant="tonal" density="compact" class="mx-2 mb-2">
                     {{ t('TemplateDesigner.source.generatedWarning') }}
                 </v-alert>
-                <v-alert v-if="!writable" type="warning" variant="tonal" density="compact" class="mx-2 mb-2">{{ t('TemplateDesigner.alerts.readOnly') }}</v-alert>
+                <v-alert v-if="!writable" type="warning" variant="tonal" density="compact" class="mx-2 mb-2">{{ readOnlyText || t('TemplateDesigner.alerts.readOnly') }}</v-alert>
                 <div class="tpl-source-code">
                     <designer-code v-if="file.path" ref="code" v-model="file.content" :readonly="!writable" @save="save" @cursor="cursorLine = $event.line" />
                     <div v-else class="tpl-source-empty">
@@ -147,6 +147,7 @@ import { docLabel } from '../designer.blocks.js';
 const props = defineProps({
     templateSet: { type: String, required: true },
     writable: { type: Boolean, default: false },
+    readOnlyText: { type: String, default: '' },        // Grund des Schreibschutzes (Mastervorlage oder fehlendes Schreibrecht)
     docTypes: { type: Array, default: () => [] },
     docType: { type: String, default: 'invoice' },
     suggestions: { type: Object, default: () => ({}) },   // companySuggestions()

@@ -293,6 +293,14 @@ const TradingHubView = () => {
         : Promise.resolve(NotFoundView)
 }
 
+// LED-Anzeige — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite
+const LedwallView = () => {
+    const oserp = oserpStore()
+    return oserp.isExtensionEnabled('ledwall')
+        ? import('@/features/ledwall/views/ledwall.view.vue')
+        : Promise.resolve(NotFoundView)
+}
+
 // Immoabrechnung — nur mit aktiver Erweiterung, sonst die Nicht-gefunden-Seite
 const immoView = (file) => () => {
     const oserp = oserpStore()
@@ -1032,6 +1040,13 @@ function buildRoutes() {
             ...routePath('TradingView.routes.trading'),
             name: 'trading',
             component: TradingHubView,
+            meta: { hideCustomerBar: true },
+        },
+        // ── LED-Anzeige ──
+        {
+            ...routePath('LedwallView.routes.ledwall'),
+            name: 'ledwall',
+            component: LedwallView,
             meta: { hideCustomerBar: true },
         },
         // ── Immoabrechnung ── (Rahmen mit Reitern, Suche und Gewinn-Anzeige; Unteransichten als Kinder)

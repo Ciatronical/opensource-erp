@@ -1,5 +1,26 @@
 [
     {
+        "version": 154,
+        "date": "2026-12-31",
+        "changes": [
+            "LED-Anzeige: Texte der Leuchtreklame in OSERP pflegen und auf die Anzeige senden, mit Laufschrift, Vorschau und Live-Bild",
+            "Kasse: Knopf „Anfangsbestand“ für den Bargeldbestand beim Start mit OSERP",
+            "Vorlageneditor meldet fehlendes Schreibrecht des Webservers statt „Kopie anlegen“",
+            "Neue Erweiterung „LED-Anzeige“ (ledwall) für Anzeigen mit HuiDu-Steuerkarte",
+            "Anzeige über ihre Netzwerkadresse verbinden; Modell und Grösse liest OSERP",
+            "Texte als Seiten: Schriftfarbe, fett, Ausrichtung, Schriftgrösse (leer =",
+            "Vorschau je Text und Bildschirmfoto der laufenden Anzeige; bei Laufschrift",
+            "backend/api/ledwall: Texte werden als Bilder in Anzeigengrösse gerendert und",
+            "Kasse: Knopf „Anfangsbestand“ neben „Neue Buchung“. Stichtag und Bargeld",
+            "Der Anfangsbestand wird abgelehnt, wenn die Kasse damit ins Minus liefe oder",
+            "Gegenkonto vorbelegt mit 9000 „Saldenvorträge, Sachkonten“, auch wenn in der",
+            "Vorlageneditor: Darf der Webserver in einen eigenen Vorlagensatz nicht",
+            "install/install.sh --only permissions richtet jetzt auch backend/templates",
+            "npm-Pakete aktualisiert: tiptap 3.35.4, vuetify 4.4.3, vue-i18n 11.7.3,",
+            "Texte in Deutsch und Englisch"
+        ]
+    },
+    {
         "version": 153,
         "date": "2026-12-31",
         "changes": [

@@ -28,6 +28,8 @@
         },
         "alerts": {
             "readOnly": "Mastervorlagen sind schreibgeschützt. Legen Sie in der Firmenkonfiguration eine Kopie an, um sie zu gestalten.",
+            "noPermission": "Der Webserver darf in diesen Vorlagensatz nicht schreiben: {dir}. Der Administrator muss dort die Dateirechte prüfen, eine weitere Kopie hilft hier nicht.",
+            "noPermissionUser": "Der Webserver (Benutzer {user}) darf in diesen Vorlagensatz nicht schreiben: {dir}. Der Administrator muss dort die Dateirechte prüfen, eine weitere Kopie hilft hier nicht.",
             "kfzOverride": "Mit aktivem LxCars druckt das System Aufträge über kfz_order.tex. Beim Speichern können Sie diese Datei ebenfalls ersetzen.",
             "discardChanges": "Es gibt ungespeicherte Änderungen. Sollen sie verworfen werden?",
             "unsavedTitle": "Ungespeicherte Änderungen",

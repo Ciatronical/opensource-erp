@@ -29,6 +29,17 @@
                 />
             </v-col>
             <v-col cols="auto">
+                <!-- Anfangsbestand: Bargeld am Stichtag (Start mit OSERP, Übernahme aus einem anderen Kassenbuch) -->
+                <v-btn
+                    v-if="selectedRegister"
+                    variant="tonal"
+                    size="small"
+                    class="mr-2"
+                    @click="showOpeningDialog = true"
+                >
+                    <v-icon start>mdi-ray-start-arrow</v-icon>
+                    {{ t('KasseView.opening.button') }}
+                </v-btn>
                 <v-btn
                     v-if="selectedRegister"
                     color="primary"
@@ -446,6 +457,14 @@
             @download-package="downloadDatevPackage"
         />
 
+        <!-- ── Dialog: Anfangsbestand der Kasse ── -->
+        <KasseOpeningDialog
+            v-model="showOpeningDialog"
+            :register-id="selectedRegisterId"
+            :year="periodYear"
+            @saved="onOpeningSaved"
+        />
+
         <!-- ── Dialog: Neue manuelle Buchung ── -->
         <v-dialog v-model="showTransactionDialog" max-width="760" persistent>
             <v-card>
@@ -661,6 +680,7 @@ import PeriodPicker from '../components/kasse.period-picker.component.vue'
 import SplitLines from '../components/split-lines.component.vue'
 import BookingDetailDialog from '../components/booking-detail-dialog.component.vue'
 import KasseSendDialog from '../components/kasse.send-dialog.component.vue'
+import KasseOpeningDialog from '../components/kasse.opening-dialog.component.vue'
 import KasseTse from '../components/kasse.tse.component.vue'
 import { useTse } from '../composables/useTse.js'
 import { newLine, linesError } from '../composables/useSplitLines.js'
@@ -718,6 +738,7 @@ const txLoading          = ref(false)
 const printing           = ref(false)
 const exporting          = ref(false)
 const showSendDialog     = ref(false)
+const showOpeningDialog  = ref(false)
 const openingBalance     = ref(0)
 const closingBalance     = ref(0)
 const sumIncome          = ref(0)
@@ -1273,6 +1294,12 @@ async function saveTransaction() {
     } finally {
         txSaving.value = false
     }
+}
+
+// Anfangsbestand geändert: Bestand der Kasse und Kassenbuch neu laden
+async function onOpeningSaved() {
+    await loadRegisters()
+    await loadTransactions()
 }
 
 // ── AR als Barzahlung buchen ─────────────────────────────────────────────────

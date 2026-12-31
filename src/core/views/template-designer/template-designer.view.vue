@@ -33,7 +33,7 @@
                 :label="t('TemplateDesigner.toolbar.templateSet')"
                 @update:model-value="switchSet"
             />
-            <v-btn v-if="data && !data.writable" size="small" variant="tonal" color="warning" prepend-icon="mdi-content-copy" :to="{ name: 'client-defaults' }">
+            <v-btn v-if="data && !data.writable && !data.permissionDenied" size="small" variant="tonal" color="warning" prepend-icon="mdi-content-copy" :to="{ name: 'client-defaults' }">
                 {{ t('TemplateDesigner.toolbar.createCopy') }}
             </v-btn>
 
@@ -121,7 +121,7 @@
         <!-- Hinweise -->
         <v-alert v-if="error" type="error" variant="tonal" density="compact" class="ma-2">{{ error }}</v-alert>
         <v-alert v-else-if="data && !data.writable" type="warning" variant="tonal" density="compact" class="ma-2">
-            {{ t('TemplateDesigner.alerts.readOnly') }}
+            {{ readOnlyText }}
         </v-alert>
         <v-alert v-else-if="currentType?.kfzOverride" type="info" variant="tonal" density="compact" class="ma-2">
             {{ t('TemplateDesigner.alerts.kfzOverride') }}
@@ -135,6 +135,7 @@
             ref="sourceRef"
             :template-set="templateSet"
             :writable="data.writable"
+            :read-only-text="readOnlyText"
             :doc-types="docTypes"
             :doc-type="docType"
             :suggestions="suggestions"
@@ -412,6 +413,15 @@ const preview = reactive({
 const design = computed(() => designs[docType.value] || null);
 const docTypes = computed(() => data.value?.documentTypes || []);
 const currentType = computed(() => docTypes.value.find(d => d.key === docType.value) || null);
+// Grund des Schreibschutzes: Mastervorlage (Kopie anlegen) oder fehlendes Schreibrecht des Webservers (Dateirechte)
+const readOnlyText = computed(() => {
+    const d = data.value;
+    if (!d || d.writable) return '';
+    if (!d.permissionDenied) return t('TemplateDesigner.alerts.readOnly');
+    return d.webUser
+        ? t('TemplateDesigner.alerts.noPermissionUser', { user: d.webUser, dir: d.setDir })
+        : t('TemplateDesigner.alerts.noPermission', { dir: d.setDir });
+});
 const dirtyTypes = computed(() => docTypes.value.map(d => d.key).filter(isDirty));
 const designedOtherTypes = computed(() => docTypes.value.filter(d => d.key !== docType.value && designs[d.key]).map(d => d.key));
 

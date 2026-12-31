@@ -489,15 +489,21 @@ setup_permissions() {
     # <repo>/backups/ (Repo-Root, NICHT backend/backups). Der Ordner muss von www-data
     # (in Gruppe $OSERP_USER) beschreibbar sein, sonst scheitert das Vor-Update-Backup
     # ("Backup-Verzeichnis konnte nicht erstellt werden").
-    for d in backend/log backend/tmp backend/data backups dist log; do
+    #
+    # backend/templates hält die eigenen Vorlagensätze (Kopien der Mastervorlagen). Ohne
+    # Schreibrecht für www-data lässt sich weder eine Kopie anlegen noch ein Satz im
+    # Vorlageneditor speichern — der Editor meldet dann „Webserver darf nicht schreiben".
+    for d in backend/log backend/tmp backend/data backend/templates backups dist log; do
         as_user "mkdir -p '$OSERP_ROOT/$d'"
     done
     sudo chgrp -R "$OSERP_USER" "$OSERP_ROOT/backend/data" "$OSERP_ROOT/backend/log" \
-        "$OSERP_ROOT/backend/tmp" "$OSERP_ROOT/backups" 2>/dev/null || true
+        "$OSERP_ROOT/backend/tmp" "$OSERP_ROOT/backend/templates" "$OSERP_ROOT/backups" 2>/dev/null || true
     sudo chmod -R g+rwX "$OSERP_ROOT/backend/data" "$OSERP_ROOT/backend/log" \
-        "$OSERP_ROOT/backend/tmp" "$OSERP_ROOT/backups" 2>/dev/null || true
+        "$OSERP_ROOT/backend/tmp" "$OSERP_ROOT/backend/templates" "$OSERP_ROOT/backups" 2>/dev/null || true
     # setgid, damit von www-data angelegte Unterordner (pro DB) die Gruppe $OSERP_USER erben.
     sudo chmod g+s "$OSERP_ROOT/backups" 2>/dev/null || true
+    # Dasselbe für Vorlagensätze, die der Webserver anlegt (Kopie einer Mastervorlage, images/).
+    sudo find "$OSERP_ROOT/backend/templates" -type d -exec chmod g+s {} + 2>/dev/null || true
     ok "Rechte gesetzt (www-data in Gruppe $OSERP_USER; siehe project_mmelissa_perms_divergence)"
 }
 

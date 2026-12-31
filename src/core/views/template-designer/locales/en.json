@@ -28,6 +28,8 @@
         },
         "alerts": {
             "readOnly": "Master templates are read-only. Create a copy in the company configuration to design it.",
+            "noPermission": "The web server is not allowed to write to this template set: {dir}. The administrator has to check the file permissions there; another copy does not help.",
+            "noPermissionUser": "The web server (user {user}) is not allowed to write to this template set: {dir}. The administrator has to check the file permissions there; another copy does not help.",
             "kfzOverride": "With LxCars active, orders are printed via kfz_order.tex. You can replace that file as well when saving.",
             "discardChanges": "There are unsaved changes. Discard them?",
             "unsavedTitle": "Unsaved changes",

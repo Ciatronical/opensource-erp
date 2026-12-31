@@ -47,3 +47,47 @@ function kassenkontoBedingung($alias) {
             AND {$alias}.description NOT ILIKE '%bank%')
     )";
 }
+
+/**
+ * SQL-Bedingung „dieses Konto ist ein Saldenvortragskonto".
+ *
+ * Gegenkonto für Eröffnungsbuchungen (Anfangsbestand der Kasse). Erkannt wird
+ * es an der Bezeichnung („Saldenvorträge, Sachkonten" usw.) oder daran, dass es
+ * in der Firmenkonfiguration als Saldenvortragskonto eingetragen ist
+ * (defaults.carry_over_account_chart_id) — so funktioniert es auch mit einem
+ * Kontenrahmen, dessen Konten anders heissen.
+ *
+ * Wie kassenkontoBedingung(): keine Platzhalter, keine Eingaben von aussen.
+ *
+ * @param string $alias Tabellen-Alias von chart in der aufrufenden Abfrage
+ * @return string SQL-Bedingung, in Klammern gefasst
+ */
+function saldenvortragskontoBedingung($alias) {
+    return "(
+        {$alias}.description ILIKE '%saldenvortr%'
+        OR {$alias}.id = (SELECT d.carry_over_account_chart_id FROM defaults d LIMIT 1)
+    )";
+}
+
+/**
+ * SQL-Ausdruck: Rang eines Saldenvortragskontos als Gegenkonto für den Vortrag
+ * eines Sachkontos (kleiner = passender).
+ *
+ * Für Sachkonten wie die Kasse sieht DATEV in SKR03 und SKR04 das Konto 9000
+ * „Saldenvorträge, Sachkonten" vor; 9008/9009 sind die Vorträge der Debitoren
+ * und Kreditoren und für einen Kassenbestand falsch. Deshalb steht 9000 vorn,
+ * danach ein Konto mit „Sachkonten" in der Bezeichnung, dann das in der
+ * Firmenkonfiguration eingetragene Saldenvortragskonto.
+ *
+ * @param string $alias Tabellen-Alias von chart in der aufrufenden Abfrage
+ * @return string SQL-Ausdruck (integer)
+ */
+function saldenvortragskontoRang($alias) {
+    return "(CASE
+        WHEN {$alias}.accno = '9000'
+             AND EXISTS (SELECT 1 FROM defaults d WHERE d.coa LIKE '%SKR03%' OR d.coa LIKE '%SKR04%') THEN 0
+        WHEN {$alias}.description ILIKE '%sachkont%' THEN 1
+        WHEN {$alias}.id = (SELECT d.carry_over_account_chart_id FROM defaults d LIMIT 1) THEN 2
+        ELSE 3
+    END)";
+}

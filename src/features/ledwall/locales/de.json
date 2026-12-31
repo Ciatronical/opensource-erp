@@ -1,0 +1,83 @@
+{
+    "LedwallView": {
+        "routes": {
+            "ledwall": "/led-anzeige"
+        },
+        "title": "LED-Anzeige",
+        "subtitle": "Texte der Leuchtreklame ändern und auf die Anzeige senden",
+        "menu": "LED-Anzeige",
+        "send": "Auf Anzeige senden",
+        "sent": "Die Texte laufen jetzt auf der Anzeige",
+        "unsent": "Änderungen noch nicht gesendet",
+        "upToDate": "Anzeige ist aktuell",
+        "sentAt": "Zuletzt gesendet: {time}",
+        "setup": "Anzeige einrichten",
+        "device": {
+            "titleNew": "Anzeige verbinden",
+            "titleEdit": "Anzeige einrichten",
+            "intro": "Die Anzeige muss im selben Netzwerk hängen wie der OSERP-Server, per Kabel oder WLAN. Die Adresse steht in der Geräteliste des Routers. OSERP verbindet sich einmal und liest Modell und Grösse selbst aus.",
+            "name": "Bezeichnung",
+            "namePlaceholder": "z. B. Leuchtreklame Einfahrt",
+            "host": "Adresse der Anzeige",
+            "hostPlaceholder": "z. B. 192.168.178.211",
+            "nameRequired": "Bitte eine Bezeichnung eintragen",
+            "hostInvalid": "Bitte eine IP-Adresse oder einen Hostnamen eintragen, ohne http und ohne Port",
+            "connect": "Verbinden",
+            "connected": "Anzeige verbunden: {model}, {width} × {height} Punkte",
+            "cancel": "Abbrechen",
+            "another": "Weitere Anzeige verbinden",
+            "remove": "Anzeige entfernen",
+            "removeTitle": "Anzeige „{name}“ entfernen?",
+            "removeText": "Die Texte dieser Anzeige werden in OSERP gelöscht. Die Anzeige selbst zeigt weiter, was zuletzt gesendet wurde.",
+            "removed": "Anzeige entfernt"
+        },
+        "live": {
+            "title": "Das zeigt die Anzeige gerade",
+            "waiting": "Bild der Anzeige wird geholt …",
+            "offline": "Anzeige nicht erreichbar",
+            "offlineText": "Die Anzeige antwortet nicht. Ist sie eingeschaltet und im Netzwerk?",
+            "alt": "Bildschirmfoto der LED-Anzeige",
+            "scrollNote": "Solange eine Laufschrift läuft, wird dieses Bild nur alle {n} Sekunden geholt: jedes Foto hält die Laufschrift auf der Anzeige kurz an."
+        },
+        "busy": {
+            "title": "Die Anzeige ist belegt",
+            "text": "Sie nimmt gerade kein neues Programm an, meist weil ein anderes Programm (HDPlayer, LedArt) eine Übertragung nicht beendet hat. Anzeige kurz ausschalten, wieder einschalten und noch einmal senden."
+        },
+        "texts": {
+            "title": "Texte",
+            "hint": "Jeder Text ist eine Seite. Die Seiten laufen nacheinander in dieser Reihenfolge, jede bleibt so lange stehen, wie bei ihr eingetragen ist. Eine neue Zeile im Feld gibt eine neue Zeile auf der Anzeige. Mit „Laufschrift“ läuft ein Text stattdessen einmal von rechts nach links durch, auch wenn er viel länger ist als die Anzeige.",
+            "add": "Text hinzufügen",
+            "empty": "Noch kein Text. Mit „Text hinzufügen“ entsteht die erste Seite.",
+            "text": "Text {n}",
+            "color": "Schriftfarbe",
+            "bold": "Fett",
+            "alignLeft": "Linksbündig",
+            "alignCenter": "Mittig",
+            "alignRight": "Rechtsbündig",
+            "fontSize": "Schriftgrösse",
+            "fontSizeAuto": "automatisch",
+            "fontSizeHint": "Leer = so gross, wie der Text auf die Anzeige passt",
+            "holdSeconds": "Standzeit",
+            "seconds": "s",
+            "active": "Anzeigen",
+            "up": "Nach oben",
+            "down": "Nach unten",
+            "delete": "Text löschen",
+            "previewAlt": "Vorschau von Text {n}",
+            "scroll": "Laufschrift",
+            "scrollHint": "Der Text läuft einzeilig von rechts nach links durch, statt als Seite zu stehen",
+            "scrollSpeed": "Tempo der Laufschrift",
+            "scrollSeconds": "Durchlauf {n} s"
+        },
+        "errors": {
+            "LEDWALL_UNREACHABLE": "Die Anzeige ist nicht erreichbar. Ist sie eingeschaltet und stimmt die Adresse?",
+            "LEDWALL_BUSY": "Die Anzeige ist belegt und nimmt gerade kein Programm an",
+            "LEDWALL_LOCKED": "Die Anzeige ist mit einem Gerätepasswort gesperrt",
+            "LEDWALL_NO_PAGES": "Es gibt keinen Text zum Senden",
+            "LEDWALL_CONNECTION": "Die Verbindung zur Anzeige ist abgebrochen",
+            "LEDWALL_NO_SCREENSHOT": "Die Anzeige liefert kein Bild",
+            "LEDWALL_HOST_INVALID": "Die Adresse der Anzeige muss eine IP-Adresse oder ein Hostname sein",
+            "EXTENSION_INACTIVE": "Die Erweiterung LED-Anzeige ist für diese Firma nicht aktiviert"
+        }
+    }
+}

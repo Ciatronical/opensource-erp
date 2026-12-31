@@ -226,6 +226,17 @@ export function useNavigationCards() {
             }
         )
 
+        // LED-Anzeige (direkter Link, nur mit aktiver Erweiterung)
+        if (oserp.isExtensionEnabled('ledwall')) {
+            result.push(
+                {
+                    title: t('LedwallView.menu'),
+                    icon: 'mdi-led-strip-variant',
+                    to: { name: 'ledwall' }
+                }
+            )
+        }
+
         // Personal-Menü
         const hrItems = [
             { title: t('HrMenu.hub'), to: { name: 'hr' } },

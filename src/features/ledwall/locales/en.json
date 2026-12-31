@@ -1,0 +1,83 @@
+{
+    "LedwallView": {
+        "routes": {
+            "ledwall": "/led-sign"
+        },
+        "title": "LED sign",
+        "subtitle": "Change the texts of the illuminated sign and send them to the display",
+        "menu": "LED sign",
+        "send": "Send to sign",
+        "sent": "The texts are now running on the sign",
+        "unsent": "Changes not sent yet",
+        "upToDate": "Sign is up to date",
+        "sentAt": "Last sent: {time}",
+        "setup": "Set up sign",
+        "device": {
+            "titleNew": "Connect sign",
+            "titleEdit": "Set up sign",
+            "intro": "The sign has to be on the same network as the OSERP server, by cable or Wi-Fi. You find its address in the device list of your router. OSERP connects once and reads model and size by itself.",
+            "name": "Name",
+            "namePlaceholder": "e.g. sign at the entrance",
+            "host": "Address of the sign",
+            "hostPlaceholder": "e.g. 192.168.178.211",
+            "nameRequired": "Please enter a name",
+            "hostInvalid": "Please enter an IP address or a host name, without http and without a port",
+            "connect": "Connect",
+            "connected": "Sign connected: {model}, {width} × {height} pixels",
+            "cancel": "Cancel",
+            "another": "Connect another sign",
+            "remove": "Remove sign",
+            "removeTitle": "Remove sign “{name}”?",
+            "removeText": "The texts of this sign are deleted in OSERP. The sign itself keeps showing what was sent last.",
+            "removed": "Sign removed"
+        },
+        "live": {
+            "title": "What the sign is showing right now",
+            "waiting": "Fetching the picture of the sign …",
+            "offline": "Sign not reachable",
+            "offlineText": "The sign does not answer. Is it switched on and on the network?",
+            "alt": "Screenshot of the LED sign",
+            "scrollNote": "While a scrolling text is running, this picture is fetched only every {n} seconds: each screenshot briefly halts the scrolling text on the sign."
+        },
+        "busy": {
+            "title": "The sign is busy",
+            "text": "It does not accept a new program right now, usually because another program (HDPlayer, LedArt) did not finish a transfer. Switch the sign off briefly, switch it on again and send once more."
+        },
+        "texts": {
+            "title": "Texts",
+            "hint": "Each text is one page. The pages run one after another in this order, each stays as long as set for it. A new line in the field is a new line on the sign. With “Scrolling text” a text runs through once from right to left instead, even if it is much longer than the sign.",
+            "add": "Add text",
+            "empty": "No text yet. “Add text” creates the first page.",
+            "text": "Text {n}",
+            "color": "Font colour",
+            "bold": "Bold",
+            "alignLeft": "Align left",
+            "alignCenter": "Centre",
+            "alignRight": "Align right",
+            "fontSize": "Font size",
+            "fontSizeAuto": "automatic",
+            "fontSizeHint": "Empty = as large as the text fits on the sign",
+            "holdSeconds": "Display time",
+            "seconds": "s",
+            "active": "Show",
+            "up": "Move up",
+            "down": "Move down",
+            "delete": "Delete text",
+            "previewAlt": "Preview of text {n}",
+            "scroll": "Scrolling text",
+            "scrollHint": "The text runs through in one line from right to left instead of standing as a page",
+            "scrollSpeed": "Speed of the scrolling text",
+            "scrollSeconds": "One pass {n} s"
+        },
+        "errors": {
+            "LEDWALL_UNREACHABLE": "The sign is not reachable. Is it switched on and is the address correct?",
+            "LEDWALL_BUSY": "The sign is busy and does not accept a program right now",
+            "LEDWALL_LOCKED": "The sign is locked with a device password",
+            "LEDWALL_NO_PAGES": "There is no text to send",
+            "LEDWALL_CONNECTION": "The connection to the sign was lost",
+            "LEDWALL_NO_SCREENSHOT": "The sign does not deliver a picture",
+            "LEDWALL_HOST_INVALID": "The address of the sign has to be an IP address or a host name",
+            "EXTENSION_INACTIVE": "The LED sign extension is not activated for this company"
+        }
+    }
+}

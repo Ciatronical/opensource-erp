@@ -25,8 +25,14 @@ define('DESIGNER_IMAGE_EXT', ['png', 'jpg', 'jpeg', 'pdf']);
 /**
  * Löst den Vorlagensatz auf und sagt, ob der Editor hineinschreiben darf
  *
+ * Nicht schreibbar ist ein Satz aus zwei Gründen, die der Editor getrennt
+ * meldet: Mastervorlagen sind es immer (Abhilfe: Kopie anlegen), der eigene
+ * Satz ist es, wenn dem Webserver das Schreibrecht im Verzeichnis fehlt
+ * ('permissionDenied' — Abhilfe: Dateirechte, eine weitere Kopie hilft nicht).
+ *
  * @param string $templateSet Set-Name oder Kivitendo-Pfad ('templates/firma')
- * @return array ['set' => normalisierter Name, 'dir' => Verzeichnis, 'writable' => bool, 'master' => bool]
+ * @return array ['set' => normalisierter Name, 'dir' => Verzeichnis, 'writable' => bool, 'master' => bool,
+ *                'permissionDenied' => bool, 'webUser' => Benutzer des Webservers oder '']
  */
 function designerResolveSet(string $templateSet): array {
     $templateSet = trim(preg_replace('/[^a-zA-Z0-9_\-\/]/', '', $templateSet), '/');
@@ -40,7 +46,26 @@ function designerResolveSet(string $templateSet): array {
         && strpos($real . '/', $userBase . '/') === 0
         && is_writable($real);
     $master = strpos($real . '/', realpath(PRINT_MASTER_BASE) . '/') === 0;
-    return ['set' => $templateSet, 'dir' => $real, 'writable' => $writable, 'master' => $master];
+    $permissionDenied = !$writable && !$master;
+    $webUser = $permissionDenied && function_exists('posix_geteuid') && function_exists('posix_getpwuid')
+        ? (string)(posix_getpwuid(posix_geteuid())['name'] ?? '') : '';
+    return ['set' => $templateSet, 'dir' => $real, 'writable' => $writable, 'master' => $master,
+            'permissionDenied' => $permissionDenied, 'webUser' => $webUser];
+}
+
+/**
+ * Meldet, warum in einen Vorlagensatz nicht geschrieben werden kann
+ *
+ * @param array $set Ergebnis von designerResolveSet()
+ */
+function designerReadOnlyError(array $set): void {
+    if ($set['permissionDenied']) {
+        $who = $set['webUser'] !== '' ? ' (Benutzer ' . $set['webUser'] . ')' : '';
+        resultInfo(false, 'NO_PERMISSION', 'Der Webserver' . $who . ' hat kein Schreibrecht in ' . $set['dir']
+            . ' — bitte die Dateirechte prüfen, eine weitere Kopie hilft hier nicht');
+        return;
+    }
+    resultInfo(false, 'READ_ONLY', 'Dieser Vorlagensatz ist schreibgeschützt — bitte zuerst eine Kopie anlegen');
 }
 
 /**
@@ -237,6 +262,9 @@ function getTemplateDesigner($data) {
         'templateSet'      => $set['set'],
         'writable'         => $set['writable'],
         'master'           => $set['master'],
+        'permissionDenied' => $set['permissionDenied'],
+        'setDir'           => $set['permissionDenied'] ? $set['dir'] : '',
+        'webUser'          => $set['webUser'],
         'templateSets'     => scanTemplateSets($db),
         'documentTypes'    => designerDocumentTypes($set['dir'], $designs, $lxCars),
         // (object): leere Zuordnungen muessen als {} ankommen, nicht als []
@@ -288,7 +316,7 @@ function saveTemplateDesigns($data) {
     requireSystemAdmin();
     $set = designerResolveSet((string)($data['templateSet'] ?? ''));
     if (!$set['writable']) {
-        resultInfo(false, 'READ_ONLY', 'Dieser Vorlagensatz ist schreibgeschützt — bitte zuerst eine Kopie anlegen');
+        designerReadOnlyError($set);
         return;
     }
 
@@ -408,8 +436,12 @@ function removeTemplateDesign($data) {
     requireSystemAdmin();
     $set = designerResolveSet((string)($data['templateSet'] ?? ''));
     $type = (string)($data['documentType'] ?? '');
-    if (!$set['writable'] || !isset(PRINT_TEMPLATE_MAP[$type])) {
-        resultInfo(false, 'VALIDATION_ERROR', 'Vorlagensatz schreibgeschützt oder Belegart unbekannt');
+    if (!$set['writable']) {
+        designerReadOnlyError($set);
+        return;
+    }
+    if (!isset(PRINT_TEMPLATE_MAP[$type])) {
+        resultInfo(false, 'VALIDATION_ERROR', 'Belegart unbekannt');
         return;
     }
 
@@ -668,7 +700,7 @@ function saveTemplateFile($data) {
     $set = designerResolveSet((string)($data['templateSet'] ?? ''));
     $rel = designerTexPath($data['path'] ?? '');
     if (!$set['writable']) {
-        resultInfo(false, 'READ_ONLY', 'Dieser Vorlagensatz ist schreibgeschützt — bitte zuerst eine Kopie anlegen');
+        designerReadOnlyError($set);
         return;
     }
     if ($rel === null || !isset($data['content']) || !is_string($data['content'])) {
@@ -871,7 +903,7 @@ function uploadTemplateDesignImage($data) {
     requireSystemAdmin();
     $set = designerResolveSet((string)($data['templateSet'] ?? ''));
     if (!$set['writable']) {
-        resultInfo(false, 'READ_ONLY', 'Dieser Vorlagensatz ist schreibgeschützt');
+        designerReadOnlyError($set);
         return;
     }
 
