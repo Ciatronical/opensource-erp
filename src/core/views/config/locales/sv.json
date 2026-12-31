@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Beskrivning",
         "description_required": "Beskrivning ist erforderlich",
+        "inventory_required": "Lagerkonto krävs",
+        "accounts_incomplete": "Välj ett intäkts- och ett kostnadskonto för varje skattezon. Minst en skattezon behöver båda kontona.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

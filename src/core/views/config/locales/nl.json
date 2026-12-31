@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Beschrijving",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Voorraadrekening is verplicht",
+        "accounts_incomplete": "Kies per belastingzone een opbrengsten- en een kostenrekening. Minstens één belastingzone heeft beide rekeningen nodig.",
         "inventory_account": "Voorraadrekening",
         "income_account": "Opbrengstrekening",
         "expense_account": "Kostenrekening",

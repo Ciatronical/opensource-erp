@@ -147,23 +147,62 @@ function deleteEventCategory($data) {
 // ============================================================================
 
 /**
+ * Namen der gesetzlichen Feiertage aus den zwischengespeicherten Jahreslisten
+ * (defaults_oserp, Schlüssel holidays_…), kleingeschrieben, dazu "feiertag".
+ *
+ * @return array Menge als [name => true]
+ */
+function _calendarHolidayTitles() {
+    static $titles = null;
+    if ($titles !== null) return $titles;
+
+    $titles = ['feiertag' => true];
+    try {
+        $db = DbhCompany::begin();
+        if (count(existingTables($db, ['defaults_oserp'])) === 1) {
+            foreach ($db->getAll("SELECT value FROM defaults_oserp WHERE key LIKE 'holidays\\_%'") as $row) {
+                foreach (json_decode($row['value'] ?? '', true) ?: [] as $holiday) {
+                    $name = mb_strtolower(trim((string)($holiday['name'] ?? '')));
+                    if ($name !== '') $titles[$name] = true;
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        // Ohne Feiertagsliste bleibt es beim Titel "Feiertag"
+    }
+    return $titles;
+}
+
+/**
+ * Alter Feiertag-Eintrag aus der LxCars-Übernahme?
+ *
+ * Dort standen Feiertage als jährlich wiederholte Termine mit Uhrzeit über den
+ * ganzen Arbeitstag ("Feiertag", "Neujahr" …). Der Kalender zeigt Feiertage
+ * inzwischen selbst in der Ganztags-Zeile (getPublicHolidays), solche Einträge
+ * stünden doppelt da. Erkannt werden sie am Titel – nicht an der Dauer allein,
+ * sonst verschwinden echte lange Termine (Inventur über mehrere Tage, Schulung).
+ */
+function _calendarIsLegacyHoliday($row, $dtstart, $dtend) {
+    if (empty($row['freq']) || !empty($row['allDay'])) return false;
+    if (!empty($row['cvp_id']) || !empty($row['order_id'])) return false;
+    if (empty($dtstart) || empty($dtend)) return false;
+    if ((new DateTime($dtend))->getTimestamp() - (new DateTime($dtstart))->getTimestamp() < 28800) return false;
+    return isset(_calendarHolidayTitles()[mb_strtolower(trim((string)($row['title'] ?? '')))]);
+}
+
+/**
  * Baut ein einheitliches Event-Objekt für die API-Antwort.
  * $dtstart/$dtend können von der Originaleintragung abweichen (Wiederholungs-Vorkommen).
+ *
+ * @return array|null null für alte Feiertag-Einträge, die nicht gezeigt werden
  */
 function buildCalendarEventObject($row, $dtstart, $dtend) {
     $isRecurring = !empty($row['freq']);
-
-    // Alte Feiertag-Einträge: allDay=false aber Dauer >= 8h → ausblenden
-    // (der Feiertag erscheint bereits über getPublicHolidays oben in der Ganztags-Zeile)
-    // Planungsblöcke des Werkstattplaners dürfen so lang sein (ganzer Arbeitstag)
     $isAllDayRow = (bool)($row['allDay'] ?? false);
     $isPlannerBlock = !empty($row['planner_block']);
-    if (!$isAllDayRow && !$isPlannerBlock && !empty($dtstart) && !empty($dtend)) {
-        $s = new DateTime($dtstart);
-        $e = new DateTime($dtend);
-        if (($e->getTimestamp() - $s->getTimestamp()) >= 28800) {  // >= 8 Stunden
-            return null;
-        }
+
+    if (_calendarIsLegacyHoliday($row, $dtstart, $dtend)) {
+        return null;
     }
 
     // Dauer berechnen (für FullCalendar RRule-Plugin, nur bei Uhrzeitterminen)

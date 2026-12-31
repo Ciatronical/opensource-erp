@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Aprašymas",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Atsargų sąskaita yra privaloma",
+        "accounts_incomplete": "Kiekvienai mokesčių zonai pasirinkite pajamų ir sąnaudų sąskaitą. Bent viena mokesčių zona turi turėti abi sąskaitas.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

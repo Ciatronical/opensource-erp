@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Açıklama",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Stok hesabı zorunludur",
+        "accounts_incomplete": "Her vergi bölgesi için bir gelir ve bir gider hesabı seçin. En az bir vergi bölgesinde iki hesap da bulunmalıdır.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

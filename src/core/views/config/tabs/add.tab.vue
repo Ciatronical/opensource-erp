@@ -142,6 +142,8 @@
                 <v-card-title class="d-flex align-center">
                     <v-icon class="me-2">{{ currentEditIcon }}</v-icon>
                     {{ currentEditTitle }}
+                    <v-spacer />
+                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="cancelEdit" />
                 </v-card-title>
 
                 <v-card-text>
@@ -179,7 +181,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import SectionCard from '@/core/components/layout/section-card.vue';
 import { useI18n } from 'vue-i18n';
 import { oserpStore } from '@/core/stores/oserp.store.js';
@@ -344,7 +346,27 @@ function editBankAccount(item) {
     editDialog.value = true;
 }
 
+// Ohne geöffneten Kunden liefert die Anmeldung nur eine schlanke Firmenkonfiguration
+// (ohne Kontenplan, Buchungsgruppen, Steuern). Dann hier nachladen, sonst bleiben
+// die Listen und die Kontenauswahl in den Dialogen leer.
+onMounted(async () => {
+    if (!store.session?.company_config?.chart) {
+        try {
+            await store.loadCompanyConfig();
+        } catch (error) {
+            console.error('Firmenkonfiguration laden fehlgeschlagen:', error);
+        }
+    }
+});
+
 // === Dialog Actions ===
+// Fehlercodes des Servers, für die es einen Text in der Sprache des Benutzers gibt
+const saveErrorTexts = {
+    BUCHUNGSGRUPPE_DESCRIPTION_REQUIRED: 'buchungsgruppe.description_required',
+    BUCHUNGSGRUPPE_INVENTORY_REQUIRED: 'buchungsgruppe.inventory_required',
+    BUCHUNGSGRUPPE_ACCOUNTS_INCOMPLETE: 'buchungsgruppe.accounts_incomplete',
+    BUCHUNGSGRUPPE_ACCOUNTS_REQUIRED: 'buchungsgruppe.accounts_incomplete'
+};
 async function saveItem(updatedItem) {
     try {
         let response;
@@ -377,7 +399,7 @@ async function saveItem(updatedItem) {
         console.error('❌ Fehler:', error);
         snackbar.value = {
             show: true,
-            message: error.message || 'Fehler beim Speichern',
+            message: saveErrorTexts[error.code] ? t(saveErrorTexts[error.code]) : (error.message || 'Fehler beim Speichern'),
             color: 'error'
         };
     }

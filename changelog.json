@@ -1,5 +1,16 @@
 [
     {
+        "version": 153,
+        "date": "2026-12-31",
+        "changes": [
+            "Buchungsgruppen lassen sich wieder anlegen, Kalender zeigt Termine ab 8 Stunden",
+            "Neue Buchungsgruppe speichern scheiterte immer mit API_DATABASE_ERROR",
+            "Gescheitertes Speichern löscht einer Gruppe nicht mehr die Konten (Transaktion)",
+            "Kontenlisten im Dialog auch ohne geöffneten Kunden gefüllt, Bestandskonten",
+            "Kalender: Termine mit Uhrzeit ab 8 Stunden werden angezeigt; ausgeblendet"
+        ]
+    },
+    {
         "version": 152,
         "date": "2026-12-30",
         "changes": [

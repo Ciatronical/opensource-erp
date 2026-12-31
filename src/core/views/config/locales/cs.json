@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Popis",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Účet zásob je povinný",
+        "accounts_incomplete": "Zvolte pro každou daňovou zónu výnosový a nákladový účet. Alespoň jedna daňová zóna musí mít oba účty.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

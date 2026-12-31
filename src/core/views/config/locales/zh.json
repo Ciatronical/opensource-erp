@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "描述",
         "description_required": "描述为必填项",
+        "inventory_required": "库存科目为必填项",
+        "accounts_incomplete": "请为每个税区选择收入科目和费用科目。至少一个税区需要同时设置两个科目。",
         "inventory_account": "库存账户",
         "income_account": "收入账户",
         "expense_account": "支出账户",

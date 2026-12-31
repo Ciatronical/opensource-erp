@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Descriere",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Contul de stoc este obligatoriu",
+        "accounts_incomplete": "Alegeți un cont de venituri și unul de cheltuieli pentru fiecare zonă fiscală. Cel puțin o zonă fiscală trebuie să aibă ambele conturi.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

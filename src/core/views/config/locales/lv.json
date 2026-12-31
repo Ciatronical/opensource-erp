@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Apraksts",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Krājumu konts ir obligāts",
+        "accounts_incomplete": "Katrai nodokļu zonai izvēlieties ieņēmumu un izdevumu kontu. Vismaz vienai nodokļu zonai jābūt abiem kontiem.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

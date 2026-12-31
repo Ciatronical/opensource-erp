@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Kirjeldus",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Laokonto on kohustuslik",
+        "accounts_incomplete": "Valige iga maksutsooni jaoks tulu- ja kulukonto. Vähemalt ühel maksutsoonil peavad olema mõlemad kontod.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

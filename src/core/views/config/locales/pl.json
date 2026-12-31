@@ -1455,6 +1455,8 @@
     "buchungsgruppe": {
         "description": "Opis",
         "description_required": "Opis jest wymagany",
+        "inventory_required": "Konto zapasów jest wymagane",
+        "accounts_incomplete": "Wybierz konto przychodów i konto kosztów dla każdej strefy podatkowej. Co najmniej jedna strefa podatkowa musi mieć oba konta.",
         "inventory_account": "Konto zapasów",
         "income_account": "Konto przychodów",
         "expense_account": "Konto kosztów",

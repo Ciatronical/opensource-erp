@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Описание",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Счёт запасов обязателен",
+        "accounts_incomplete": "Выберите счёт доходов и счёт расходов для каждой налоговой зоны. Хотя бы у одной налоговой зоны должны быть оба счёта.",
         "inventory_account": "Bestandskonto",
         "income_account": "Счет доходов",
         "expense_account": "Счет расходов",

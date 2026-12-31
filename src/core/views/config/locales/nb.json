@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Beskrivelse",
         "description_required": "Beskrivelse ist erforderlich",
+        "inventory_required": "Lagerkonto er påkrevd",
+        "accounts_incomplete": "Velg en inntekts- og en kostnadskonto for hver avgiftssone. Minst én avgiftssone må ha begge kontoene.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

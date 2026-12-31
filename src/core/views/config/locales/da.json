@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Beskrivelse",
         "description_required": "Beskrivelse ist erforderlich",
+        "inventory_required": "Lagerkonto er påkrævet",
+        "accounts_incomplete": "Vælg en indtægts- og en udgiftskonto for hver momszone. Mindst én momszone skal have begge konti.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

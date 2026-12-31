@@ -276,17 +276,15 @@ export const oserpStore = defineStore('oserpStore', () => {
     }
 
     /**
-     * Holt den Startup-View aus der Konfiguration
+     * Holt den Startup-View aus der Konfiguration.
+     * Reihenfolge: Benutzereinstellung, Firmenvorgabe, sonst CRM-Ansicht.
+     * Ein leerer Wert (Auswahl geleert) zählt wie "nicht gewählt".
      */
     function getStartupViewConfig() {
-        let value = getConfigValue('startup-view', null);
-        if (value === null) {
-            value = getClientDefaultValue('startup-view', null);
-            if (value === null) {
-                value = getAuthUserData('startup_view', 'main-menu');
-            }
-        }
-        return value;
+        return getConfigValue('startup-view', null)
+            || getClientDefaultValue('startup-view', null)
+            || getAuthUserData('startup_view', null)
+            || 'customer-vendor';
     }
 
     /**

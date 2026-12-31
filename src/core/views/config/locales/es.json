@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Descripción",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "La cuenta de existencias es obligatoria",
+        "accounts_incomplete": "Elija una cuenta de ingresos y una de gastos por zona fiscal. Al menos una zona fiscal necesita ambas cuentas.",
         "inventory_account": "Cuenta de inventario",
         "income_account": "Cuenta de ingresos",
         "expense_account": "Cuenta de gastos",

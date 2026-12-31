@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Description",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Le compte de stock est obligatoire",
+        "accounts_incomplete": "Veuillez choisir un compte de produits et un compte de charges par zone fiscale. Au moins une zone fiscale doit avoir les deux comptes.",
         "inventory_account": "Compte de stock",
         "income_account": "Compte de produits",
         "expense_account": "Compte de charges",

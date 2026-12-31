@@ -1793,6 +1793,8 @@
     "buchungsgruppe": {
         "description": "Beschreibung",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Bestandskonto ist erforderlich",
+        "accounts_incomplete": "Bitte je Steuerzone Erlös- und Aufwandskonto wählen. Mindestens eine Steuerzone braucht beide Konten.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

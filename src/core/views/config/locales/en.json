@@ -1791,6 +1791,8 @@
     "buchungsgruppe": {
         "description": "Description",
         "description_required": "Description is required",
+        "inventory_required": "Inventory account is required",
+        "accounts_incomplete": "Please choose an income and an expense account for each tax zone. At least one tax zone needs both accounts.",
         "inventory_account": "Inventory Account",
         "income_account": "Income Account",
         "expense_account": "Expense Account",

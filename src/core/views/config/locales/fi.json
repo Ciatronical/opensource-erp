@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Kuvaus",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Varastotili on pakollinen",
+        "accounts_incomplete": "Valitse jokaiselle verovyöhykkeelle tulo- ja kulutili. Vähintään yhdellä verovyöhykkeellä on oltava molemmat tilit.",
         "inventory_account": "Bestandskonto",
         "income_account": "Erlöskonto",
         "expense_account": "Aufwandskonto",

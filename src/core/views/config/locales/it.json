@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Descrizione",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Il conto di magazzino è obbligatorio",
+        "accounts_incomplete": "Scegliere un conto ricavi e un conto costi per ogni zona fiscale. Almeno una zona fiscale deve avere entrambi i conti.",
         "inventory_account": "Conto magazzino",
         "income_account": "Conto ricavi",
         "expense_account": "Conto costi",

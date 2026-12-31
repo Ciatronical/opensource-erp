@@ -1438,6 +1438,8 @@
     "buchungsgruppe": {
         "description": "Опис",
         "description_required": "Beschreibung ist erforderlich",
+        "inventory_required": "Рахунок запасів обов’язковий",
+        "accounts_incomplete": "Виберіть рахунок доходів і рахунок витрат для кожної податкової зони. Принаймні одна податкова зона повинна мати обидва рахунки.",
         "inventory_account": "Bestandskonto",
         "income_account": "Рахунок доходів",
         "expense_account": "Рахунок витрат",

@@ -2,21 +2,6 @@
 
 <template>
     <v-form ref="formRef" @submit.prevent="handleSave">
-        <!-- DEBUG PANEL - ENTFERNEN WENN FUNKTIONIERT -->
-        <v-alert type="info" variant="tonal" density="compact" class="mb-4">
-            <div class="text-caption">
-                <strong>🐛 Debug Info:</strong><br>
-                Item ID: {{ localItem.id || 'NEU' }}<br>
-                Beschreibung: {{ localItem.description || '(leer)' }}<br>
-                Steuerzonen: {{ taxzones.length }}<br>
-                Kontenplan: {{ chartOfAccounts.length }} Konten<br>
-                Bestandskonten: {{ inventoryAccounts.length }}<br>
-                Erlöskonten: {{ incomeAccounts.length }}<br>
-                Aufwandskonten: {{ expenseAccounts.length }}<br>
-                <strong>Used:</strong> {{ localItem.used || false }}
-            </div>
-        </v-alert>
-
         <!-- Beschreibung - IMMER editierbar -->
         <v-text-field
             v-model="localItem.description"
@@ -33,6 +18,7 @@
             v-model="localItem.inventory_accno_id"
             :items="inventoryAccounts"
             :label="t('buchungsgruppe.inventory_account')"
+            :rules="[v => !!v || t('buchungsgruppe.inventory_required')]"
             :disabled="localItem.used"
             item-title="display"
             item-value="id"
@@ -89,6 +75,11 @@
                 </v-row>
             </v-card-text>
         </v-card>
+
+        <!-- Unvollständige Konten: erst hier melden, die Datenbank nimmt sie nicht an -->
+        <v-alert v-if="accountsError" type="error" variant="tonal" density="compact" class="mb-4">
+            {{ t('buchungsgruppe.accounts_incomplete') }}
+        </v-alert>
 
         <!-- Ungültig - nur anzeigen wenn bereits verwendet -->
         <v-checkbox
@@ -154,12 +145,11 @@ const localItem = ref({
     ...props.item
 });
 const formRef = ref(null);
+const accountsError = ref(false);
 
 // Lokale Kopie der taxzone_charts für diese Buchungsgruppe
 const localTaxzoneCharts = ref([]);
 
-console.log('🎯 Buchungsgruppe-Edit Props:', props.item);
-console.log('🎯 LocalItem initialisiert:', localItem.value);
 
 /**
  * Holt die income_accno_id für eine Steuerzone
@@ -187,7 +177,6 @@ function setIncomeAccnoId(taxzoneId, accnoId) {
         });
     }
 
-    console.log('📝 Income Accno gesetzt:', taxzoneId, '→', accnoId);
 }
 
 /**
@@ -216,25 +205,21 @@ function setExpenseAccnoId(taxzoneId, accnoId) {
         });
     }
 
-    console.log('📝 Expense Accno gesetzt:', taxzoneId, '→', accnoId);
 }
 
 // Konten aus Store
 const taxzones = computed(() => {
     const zones = store.session?.company_config?.tax_zones || [];
-    console.log('📍 Verfügbare Steuerzonen:', zones);
     return zones;
 });
 
 const chartOfAccounts = computed(() => {
     const chart = store.session?.company_config?.chart || [];
-    console.log('📊 Kontenplan geladen:', chart.length, 'Konten');
     return chart;
 });
 
 const taxzoneCharts = computed(() => {
     const allCharts = store.session?.company_config?.taxzone_charts || [];
-    console.log('🔗 Alle taxzone_charts:', allCharts.length);
     return allCharts;
 });
 
@@ -246,7 +231,6 @@ const buchungsgruppeCharts = computed(() => {
         tc.buchungsgruppen_id === localItem.value.id
     );
 
-    console.log('📌 taxzone_charts für Buchungsgruppe', localItem.value.id, ':', charts);
     return charts;
 });
 
@@ -254,9 +238,10 @@ const buchungsgruppeCharts = computed(() => {
 const inventoryAccounts = computed(() => {
     return chartOfAccounts.value
         .filter(account => {
-            // Bestandskonten: Konten mit "IC" im link (Inventory Control)
+            // Bestandskonten: "IC" als eigener Eintrag im link (Inventory Control) –
+            // nicht IC_income, IC_taxpart usw., sonst stehen Steuerkonten in der Liste
             if (!account.link) return false;
-            return account.link.includes('IC');
+            return account.link.split(':').includes('IC');
         })
         .map(account => ({
             id: account.id,
@@ -313,13 +298,19 @@ async function handleSave() {
         return;
     }
 
+    // Je Steuerzone beide Konten oder keines, mindestens eine Zone mit Konten
+    const filled = localTaxzoneCharts.value.filter(tc => tc.income_accno_id || tc.expense_accno_id);
+    accountsError.value = !filled.length || filled.some(tc => !tc.income_accno_id || !tc.expense_accno_id);
+    if (accountsError.value) {
+        return;
+    }
+
     // Füge taxzone_charts zum Item hinzu
     const itemToSave = {
         ...localItem.value,
         taxzone_charts: localTaxzoneCharts.value
     };
 
-    console.log('💾 Speichere Buchungsgruppe:', itemToSave);
 
     emit('save', itemToSave);
 }
@@ -334,23 +325,10 @@ function handleDelete() {
 }
 
 onMounted(() => {
-    console.group('🔧 Buchungsgruppe Edit - Debug');
-    console.log('Item zum Bearbeiten:', localItem.value);
-    console.log('Verfügbare Steuerzonen:', taxzones.value);
-    console.log('Kontenplan geladen:', chartOfAccounts.value.length);
-    console.log('Bestandskonten:', inventoryAccounts.value.length);
-    console.log('Erlöskonten:', incomeAccounts.value.length);
-    console.log('Aufwandskonten:', expenseAccounts.value.length);
-
-    // Zeige die Struktur des ersten Kontos
-    if (chartOfAccounts.value.length > 0) {
-        console.log('Beispiel-Konto Struktur:', chartOfAccounts.value[0]);
-    }
 
     // Lade die taxzone_charts für diese Buchungsgruppe
     if (localItem.value.id) {
         localTaxzoneCharts.value = buchungsgruppeCharts.value.map(tc => ({ ...tc }));
-        console.log('📋 Geladene taxzone_charts:', localTaxzoneCharts.value);
     } else {
         // Neue Buchungsgruppe: Initialisiere leere Charts für alle Steuerzonen
         localTaxzoneCharts.value = taxzones.value.map(tz => ({
@@ -359,9 +337,7 @@ onMounted(() => {
             income_accno_id: null,
             expense_accno_id: null
         }));
-        console.log('🆕 Initialisierte taxzone_charts für neue Buchungsgruppe');
     }
 
-    console.groupEnd();
 });
 </script>
