@@ -647,7 +647,7 @@ abzulegen.
   Webseite einrichten“) prüft OpensourceERP nicht — fehlen sie, meldet Hugo
   beim Bau fehlende Shortcodes oder das fehlende Widget-Bündel.
 - **Widgets zeigen `lit$…$`, Klassennamen oder Quelltext als Text:** Ein
-  Bündel ist beschädigt (früher durch `tools/fix-ws.sh`, siehe
+  Bündel ist beschädigt (früher durch `tools/pushit`, siehe
   `portal-ui/README.md`, „Warum `build` ein eigenes Skript ist“).
   `npm --prefix portal-ui run check` meldet es; neu bauen und übertragen.
 

@@ -103,7 +103,7 @@ danach Warenkorb oder Fahrzeuge.
 cd portal-ui
 npm install
 npm run build      # -> ../backend/templates-default/portal/standard/kit/assets/portal-ui/*.js, danach check
-npm run check      # prüft die eingecheckten Bündel (überstehen fix-ws, Lit-Regex vollständig)
+npm run check      # prüft die eingecheckten Bündel (überstehen pushit, Lit-Regex vollständig)
 npm run build:dev  # -> dist/*.js (+ .map), für die Testseite
 npm run watch      # wie build:dev, baut bei jeder Änderung neu
 npm run size       # Bundle-Analyse (alle Widgets in einem)
@@ -125,17 +125,17 @@ versioniert.
 
 `npm run build` ruft esbuild nicht direkt auf, sondern über
 `scripts/build.mjs`. Das eingecheckte Bündel läuft beim Commit durch
-`tools/fix-ws.sh`, das Leerzeichen am Zeilenende entfernt und Tabulatoren
+`tools/pushit`, das Leerzeichen am Zeilenende entfernt und Tabulatoren
 ersetzt. Ein gewöhnlicher esbuild-Build übersteht das nicht: esbuild schreibt
 `\t` und `\n` als echte Zeichen, aus Lits Attribut-Regex `"[ \t\n\f\r]"`
-wurde nach fix-ws `[\n\f\r]`. Lit erkannte danach keine Attribut-Bindungen
+wurde nach pushit `[\n\f\r]`. Lit erkannte danach keine Attribut-Bindungen
 mehr — die Widgets zeigten `lit$…$`, Klassennamen und Funktionsquelltext als
 Text (so geschehen von Commit `322e683` bis September 2026).
 
 `scripts/build.mjs` baut deshalb ohne Template-Literale
 (`supported: { 'template-literal': false }`) und schreibt die verbliebenen
 Tabulatoren als `\t`. `scripts/check-bundle.mjs` prüft anschließend, dass
-fix-ws nichts mehr zu ändern findet und die Lit-Regex vollständig ist; bei
+pushit nichts mehr zu ändern findet und die Lit-Regex vollständig ist; bei
 einem Fehler endet `npm run build` mit Status 1. `build:dev` und `watch`
 schreiben nach `dist/`, das nicht eingecheckt wird und daher nicht betroffen
 ist.

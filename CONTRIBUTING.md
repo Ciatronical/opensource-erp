@@ -60,7 +60,7 @@ Kurzfassung steht in `CLAUDE.md`. Die wichtigsten Punkte:
 
 - Kleine, in sich abgeschlossene Commits mit aussagekräftiger Nachricht auf
   Deutsch.
-- Vor dem Commit `tools/fix-ws.sh` ausführen (Leerzeichen am Zeilenende und
+- Vor dem Commit `tools/pushit` ausführen (Leerzeichen am Zeilenende und
   Zeilenenden normalisieren).
 - Ein Pull Request behandelt ein Thema. Beschreiben Sie, was sich ändert und
   warum, und wie es geprüft wurde.

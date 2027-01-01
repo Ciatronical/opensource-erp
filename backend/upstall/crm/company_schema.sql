@@ -9221,3 +9221,46 @@ RETURNS text LANGUAGE sql STABLE AS $function$
     FROM (SELECT regexp_replace(COALESCE(phone, ''), '[^+0-9]', '', 'g') AS cleaned,
                  COALESCE(nullif(regexp_replace(COALESCE((SELECT value FROM defaults_oserp WHERE key = 'whatsapp_country_code'), ''), '\D', '', 'g'), ''), '49') AS cc) c
 $function$;
+
+-- ============================================================================
+-- BANKING: EBICS-Zugang je Bankkonto (zweite Zugangsart neben FinTS)
+-- ============================================================================
+-- Welche Zugangsart ein Konto benutzt, steht in "enabled": true = EBICS,
+-- false = FinTS (sofern in bank_account_fints eingerichtet). So bleibt eine
+-- eingerichtete Zugangsart erhalten, wenn auf die andere umgeschaltet wird.
+CREATE TABLE IF NOT EXISTS bank_account_ebics (
+    id               integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    bank_account_id  integer NOT NULL REFERENCES bank_accounts(id) ON DELETE CASCADE,
+    enabled          boolean NOT NULL DEFAULT true,
+    ebics_url        text NOT NULL,
+    ebics_host_id    varchar(35) NOT NULL,
+    ebics_partner_id varchar(35) NOT NULL,
+    ebics_user_id    varchar(35) NOT NULL,
+    statement_type   varchar(10) NOT NULL DEFAULT 'camt053',
+    vop_optout       boolean NOT NULL DEFAULT false,
+    status           varchar(20) NOT NULL DEFAULT 'new',
+    ini_sent_at      timestamp,
+    hia_sent_at      timestamp,
+    activated_at     timestamp,
+    keyring          text,
+    bank_key_hashes  jsonb,
+    last_sync        timestamp,
+    last_sync_error  text,
+    sync_from_date   date,
+    itime            timestamp DEFAULT now(),
+    mtime            timestamp
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bank_account_ebics_account ON bank_account_ebics(bank_account_id);
+
+COMMENT ON TABLE bank_account_ebics IS 'EBICS-Zugang eines Bankkontos: Verbindungsdaten der Bank, Stand der Einrichtung und die Schlüssel';
+COMMENT ON COLUMN bank_account_ebics.enabled IS 'true = das Konto nutzt EBICS; false = FinTS (EBICS bleibt eingerichtet)';
+COMMENT ON COLUMN bank_account_ebics.ebics_host_id IS 'Host-ID der Bank (aus dem EBICS-Vertrag)';
+COMMENT ON COLUMN bank_account_ebics.ebics_partner_id IS 'Kunden-ID / Partner-ID (aus dem EBICS-Vertrag)';
+COMMENT ON COLUMN bank_account_ebics.ebics_user_id IS 'Teilnehmer-ID / User-ID (aus dem EBICS-Vertrag)';
+COMMENT ON COLUMN bank_account_ebics.statement_type IS 'camt053 = Tagesauszug | camt052 = untertägige Umsätze';
+COMMENT ON COLUMN bank_account_ebics.vop_optout IS 'Sammelaufträge ohne Empfängerüberprüfung senden (nur mit entsprechender Vereinbarung mit der Bank)';
+COMMENT ON COLUMN bank_account_ebics.status IS 'new = noch keine Schlüssel | keys_sent = Schlüssel an die Bank gesendet, wartet auf Freischaltung | active = Bankschlüssel abgeholt, einsatzbereit';
+COMMENT ON COLUMN bank_account_ebics.keyring IS 'Schlüsselbund, verschlüsselt (lib/secrets.php); der Unterschriftsschlüssel darin zusätzlich mit dem Unterschrifts-Passwort, das nirgends gespeichert wird';
+COMMENT ON COLUMN bank_account_ebics.bank_key_hashes IS 'Hashwerte der Bankschlüssel (x = Authentifikation, e = Verschlüsselung) zum Vergleich mit den Angaben der Bank';
+COMMENT ON COLUMN bank_account_ebics.last_sync_error IS 'Fehlermeldung des letzten gescheiterten Abrufs, NULL nach einem erfolgreichen';

@@ -4,12 +4,12 @@
 # (version.json) mitbringt als das Remote-Repository, und setzt den Git-Tag
 # dazu (tools/version-tag.sh).
 #
-# ACHTUNG: Der Hook erzwingt mit JEDEM Push eine neue Version. Seit fix-ws.sh
+# ACHTUNG: Der Hook erzwingt mit JEDEM Push eine neue Version. Seit pushit
 # die Nummer nur noch mit -v erhöht (Zwischenstände gehen ohne neue Version ins
 # Remote), passt er nicht mehr zum üblichen Weg und bleibt ausgeschaltet.
 #
-# Der übliche Weg ist tools/fix-ws.sh -v: Dort wird die Nummer vor dem Commit
-# erhöht und der Hook hat nichts zu tun. Bei einem Push ohne fix-ws.sh
+# Der übliche Weg ist tools/pushit -v: Dort wird die Nummer vor dem Commit
+# erhöht und der Hook hat nichts zu tun. Bei einem Push ohne pushit
 # (git push, Schaltfläche in VS Code) holt der Hook das nach: Er erhöht
 # version.json, schreibt nur diese Datei als eigenen Commit fest und bricht
 # den Push ab. Ein Hook kann dem laufenden Push keinen Commit mehr mitgeben,
@@ -68,7 +68,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     # Nachholen geht nur, wenn der ausgecheckte Stand übertragen wird
     if [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
         echo "pre-push: Versionsnummer nicht erhöht (Remote: $remote, Push: ${pushed:-keine})." >&2
-        echo "          Den Zweig auschecken und erneut pushen, oder tools/fix-ws.sh verwenden." >&2
+        echo "          Den Zweig auschecken und erneut pushen, oder tools/pushit verwenden." >&2
         exit 1
     fi
 

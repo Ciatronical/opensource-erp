@@ -274,6 +274,17 @@ Nachrichten liegen.
 * * * * * cd /home/work/opensource-erp && php backend/cli/scheduled-messages.php >> log/scheduled-messages.log 2>&1
 ```
 
+### Kontoauszüge per EBICS
+
+Holt für alle Firmen die Kontoauszüge der Bankkonten, deren Bankzugang auf EBICS
+steht und freigeschaltet ist (Banking → Kontenübersicht → „Bankzugang einrichten").
+EBICS braucht dafür weder PIN noch TAN. Ohne diesen Cron kommen die Umsätze nur
+auf Knopfdruck. Konten mit FinTS lässt der Lauf aus.
+
+```
+30 6 * * 1-6 cd /home/work/opensource-erp && php backend/cli/ebics-sync.php >> log/ebics-sync.log 2>&1
+```
+
 Nur eine Firma: `--client <id>`.
 
 ### Shop (Veröffentlichung, Zahlungsabgleich, Marktplätze)

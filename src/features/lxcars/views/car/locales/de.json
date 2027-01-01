@@ -395,7 +395,23 @@
             "refresh": "Ktype neu ermitteln",
             "enginesResolving": "Motorcodes werden ermittelt …"
         },
-        "labelPrinterOffline": "Labeldrucker {host} nicht erreichbar (ausgeschaltet oder neue IP-Adresse) – es wurde nichts gedruckt"
+        "labelPrinterOffline": "Labeldrucker {host} nicht erreichbar (ausgeschaltet oder neue IP-Adresse) – es wurde nichts gedruckt",
+        "carInstructions": {
+            "title": "Standard-Anweisungen",
+            "hint": "Diese Anweisungen kommen von selbst in jeden neuen Auftrag dieses Fahrzeugs. Ein Artikel dazu kommt als Position mit.",
+            "empty": "Für dieses Fahrzeug ist noch nichts hinterlegt.",
+            "instruction": "Arbeitsanweisung",
+            "part": "Artikel (optional)",
+            "qty": "Menge",
+            "add": "Hinzufügen",
+            "always": "Jeder Auftrag",
+            "once": "Nur nächster Auftrag",
+            "toggleHint": "Klicken zum Umschalten zwischen „Jeder Auftrag“ und „Nur nächster Auftrag“",
+            "delete": "Entfernen",
+            "partObsolete": "Artikel ist ungültig und kommt nicht mit",
+            "updateNeeded": "Die Funktion wird gerade eingerichtet. Bitte einmal ab- und wieder anmelden.",
+            "error": "Die Standard-Anweisung konnte nicht gespeichert werden"
+        }
     },
     "CarScanView": {
         "title": "Fahrzeug vom Scan anlegen",

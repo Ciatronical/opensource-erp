@@ -28,9 +28,17 @@ function getBankingOverview($data) {
                 ba.chart_id,
                 baf.id as fints_id,
                 baf.fints_url,
-                baf.last_sync,
+                CASE WHEN bae.enabled THEN bae.last_sync ELSE baf.last_sync END as last_sync,
                 baf.fints_username,
                 EXISTS(SELECT 1 FROM defaults_oserp WHERE key = 'fints_pin_' || ba.id) AS has_saved_pin,
+                bae.id as ebics_id,
+                bae.status as ebics_status,
+                bae.last_sync_error as ebics_sync_error,
+                COALESCE(bae.vop_optout, false) as ebics_vop_optout,
+                -- Zugangsart, über die das Konto abgerufen wird: ebics | fints | NULL
+                CASE WHEN bae.enabled THEN 'ebics' WHEN baf.id IS NOT NULL THEN 'fints' END AS bank_access,
+                -- Abruf und Versand sind möglich (bei EBICS erst nach der Freischaltung)
+                CASE WHEN bae.enabled THEN bae.status = 'active' ELSE baf.id IS NOT NULL END AS bank_access_ready,
                 {$balanceSql} as balance,
                 (
                     SELECT COUNT(*)::INTEGER
@@ -62,6 +70,7 @@ function getBankingOverview($data) {
                 ) as expenses_this_month
             FROM bank_accounts ba
             LEFT JOIN bank_account_fints baf ON baf.bank_account_id = ba.id
+            LEFT JOIN bank_account_ebics bae ON bae.bank_account_id = ba.id
             WHERE ba.obsolete IS NOT TRUE
             ORDER BY ba.sortkey
         ) t

@@ -1,5 +1,5 @@
 /**
- * Prüft die eingecheckten Bündel darauf, ob sie tools/fix-ws.sh unbeschadet
+ * Prüft die eingecheckten Bündel darauf, ob sie tools/pushit unbeschadet
  * überstehen und ob Lits Attribut-Regex vollständig ist.
  *
  *   node scripts/check-bundle.mjs [datei …]   (ohne Angabe: alle Bündel im Paket)
@@ -32,13 +32,13 @@ for (const datei of dateien) {
   const code = readFileSync(datei, 'utf8');
   const name = datei.slice(datei.lastIndexOf('/') + 1);
 
-  // Das würde fix-ws ändern: Tabulatoren und Leerraum am Zeilenende
+  // Das würde pushit ändern: Tabulatoren und Leerraum am Zeilenende
   // (sed [[:space:]] umfasst auch \r, \v und \f).
   const tabs = (code.match(/\t/g) || []).length;
-  if (tabs) fehler.push(`${name}: ${tabs} Tabulator(en) — fix-ws ersetzt sie durch Leerzeichen`);
+  if (tabs) fehler.push(`${name}: ${tabs} Tabulator(en) — pushit ersetzt sie durch Leerzeichen`);
   code.split('\n').forEach((zeile, i) => {
     if (/[ \t\r\v\f]$/.test(zeile)) {
-      fehler.push(`${name}: Zeile ${i + 1} endet mit Leerraum — fix-ws entfernt ihn: …${JSON.stringify(zeile.slice(-40))}`);
+      fehler.push(`${name}: Zeile ${i + 1} endet mit Leerraum — pushit entfernt ihn: …${JSON.stringify(zeile.slice(-40))}`);
     }
   });
   // Lit trennt Attribute mit diesem Zeichensatz. Fehlen Leerzeichen oder
@@ -57,4 +57,4 @@ if (fehler.length) {
   console.error('Neu bauen mit npm run build (in portal-ui/) bzw. npm run build:portal-ui.');
   process.exit(1);
 }
-console.log(`portal-ui: ${dateien.length} Bündel geprüft — überstehen fix-ws, Lit-Regex vollständig.`);
+console.log(`portal-ui: ${dateien.length} Bündel geprüft — überstehen pushit, Lit-Regex vollständig.`);

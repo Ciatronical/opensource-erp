@@ -65,7 +65,7 @@
                     {{ t('BankingView.transfers.newTransfer') }}
                 </v-btn>
                 <v-btn
-                    v-if="selectedAccount?.fints_id"
+                    v-if="selectedAccount?.bank_access_ready"
                     size="large"
                     variant="outlined"
                     class="bank-hero__secondary"
@@ -75,7 +75,7 @@
                     {{ t('BankingView.overview.syncButton') }}
                 </v-btn>
                 <v-btn
-                    v-if="banking.accounts.value.filter(a => a.fints_id).length > 1"
+                    v-if="banking.accounts.value.filter(a => a.bank_access_ready).length > 1"
                     variant="text"
                     class="bank-hero__secondary"
                     :loading="syncingAll"
@@ -1041,7 +1041,7 @@
                                     <div class="text-caption text-disabled">{{ formatIban(account.iban) }}</div>
                                 </div>
                                 <v-spacer />
-                                <v-chip v-if="account.fints_id" color="success" size="x-small" variant="tonal">FinTS</v-chip>
+                                <v-chip v-if="account.bank_access" :color="account.bank_access_ready ? 'success' : 'warning'" size="small" variant="tonal">{{ account.bank_access === 'ebics' ? 'EBICS' : 'FinTS' }}</v-chip>
                             </v-card-title>
                             <v-divider />
                             <v-card-text class="pa-4">
@@ -1059,10 +1059,10 @@
                                     {{ t('BankingView.transactions.title') }}
                                 </v-btn>
                                 <v-spacer />
-                                <v-btn variant="text" @click="openFintsSetup(account)"><v-icon start>mdi-cog</v-icon>
-                                    {{ account.fints_id ? t('BankingView.overview.editFints') : t('BankingView.overview.setupFints') }}
+                                <v-btn variant="text" @click="openBankAccess(account)"><v-icon start>mdi-cog</v-icon>
+                                    {{ account.bank_access ? t('BankingView.access.edit') : t('BankingView.access.setup') }}
                                 </v-btn>
-                                <v-btn v-if="account.fints_id" variant="flat" color="primary" @click="openSyncDialog(account)"><v-icon start>mdi-sync</v-icon>
+                                <v-btn v-if="account.bank_access_ready" variant="flat" color="primary" @click="openSyncDialog(account)"><v-icon start>mdi-sync</v-icon>
                                     {{ t('BankingView.overview.syncShort') }}
                                 </v-btn>
                             </v-card-actions>
@@ -1075,25 +1075,8 @@
 
     <!-- ══════════════════════ DIALOGE ══════════════════════ -->
 
-    <!-- FinTS Setup -->
-    <v-dialog v-model="showFintsDialog" max-width="560" persistent>
-        <v-card rounded="xl">
-            <BankDialogHead icon="mdi-cog" @close="showFintsDialog = false">{{ t('BankingView.fints.title') }}</BankDialogHead>
-            <v-card-text class="pa-5 bank-form">
-                <v-text-field variant="outlined" v-model="fintsForm.fints_bank_code" :label="t('BankingView.fints.bankCode')" class="mb-3" @update:model-value="onBankCodeChange" />
-                <v-text-field variant="outlined" v-model="fintsForm.fints_url" :label="t('BankingView.fints.url')" :hint="fintsBankName ? t('BankingView.fints.urlAutodetected', { bank: fintsBankName }) : t('BankingView.fints.urlHint')" persistent-hint class="mb-3" />
-                <v-text-field variant="outlined" v-model="fintsForm.fints_username" :label="t('BankingView.fints.username')" class="mb-3" />
-                <v-select variant="outlined" v-model="fintsForm.fints_tan_mode" :label="t('BankingView.fints.tanMode')" :items="tanModeOptions" :hint="t('BankingView.fints.tanModeHint')" persistent-hint clearable class="mb-3" />
-                <v-text-field variant="outlined" v-model="fintsForm.sync_from_date" :label="t('BankingView.fints.syncFromDate')" type="date" />
-            </v-card-text>
-            <v-card-actions class="pa-4">
-                <v-btn v-if="fintsForm.existing" color="error" variant="text" @click="removeFintsConfig">{{ t('BankingView.fints.delete') }}</v-btn>
-                <v-spacer />
-                <v-btn variant="text" size="large" @click="showFintsDialog = false">{{ t('BankingView.sync.cancel') }}</v-btn>
-                <v-btn color="primary" variant="flat" size="large" @click="saveFintsSetup">{{ t('BankingView.fints.save') }}</v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
+    <!-- Bankzugang: FinTS oder EBICS -->
+    <BankAccessDialog ref="bankAccessDialog" @changed="banking.fetchAccounts()" />
 
     <!-- Sync (PIN) -->
     <v-dialog v-model="showSyncDialog" max-width="420" persistent>
@@ -1216,6 +1199,26 @@
                 <v-spacer />
                 <v-btn variant="text" size="large" @click="closePinDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
                 <v-btn color="primary" variant="flat" size="large" :loading="transfers.loading.value" @click="executeSubmitTransfer">{{ t('BankingView.transfers.submit') }}</v-btn>
+            </v-card-actions>
+        </v-card>
+    </v-dialog>
+
+    <!-- Unterschrifts-Passwort für Überweisungen per EBICS -->
+    <v-dialog v-model="showEbicsSignDialog" max-width="480" persistent>
+        <v-card rounded="xl">
+            <BankDialogHead icon="mdi-draw-pen" @close="closeEbicsSignDialog()">{{ ebicsSignOrders.length > 1 ? t('BankingView.transfers.submitBatch') : t('BankingView.transfers.submit') }}</BankDialogHead>
+            <v-card-text class="pa-5 bank-form">
+                <div class="mb-3 pa-3 bank-picked text-body-1">
+                    <span v-if="ebicsSignOrders.length > 1">{{ t('BankingView.transfers.batchSummary', { count: ebicsSignOrders.length, total: formatCurrency(ebicsSignTotal) }) }}</span>
+                    <span v-else><strong>{{ ebicsSignOrders[0]?.remote_name }}</strong> — {{ formatCurrency(ebicsSignOrders[0]?.amount) }}</span>
+                </div>
+                <password-field variant="outlined" v-model="ebicsSignPassword" :label="t('BankingView.ebics.signPassword')" :hint="t('BankingView.ebics.signPasswordAsk')" persistent-hint autocomplete="off" autofocus data-test="ebics-sign-pw" @keyup.enter="executeEbicsSubmit" />
+                <div class="text-body-2 mt-3">{{ ebicsSignDirect ? t('BankingView.ebics.sendDirectHint') : t('BankingView.ebics.sendReleaseHint') }}</div>
+            </v-card-text>
+            <v-card-actions class="pa-4">
+                <v-spacer />
+                <v-btn variant="text" size="large" @click="closeEbicsSignDialog">{{ t('BankingView.sync.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" size="large" :loading="transfers.loading.value" :disabled="!ebicsSignPassword" data-test="ebics-sign-send" @click="executeEbicsSubmit">{{ t('BankingView.transfers.submit') }}</v-btn>
             </v-card-actions>
         </v-card>
     </v-dialog>
@@ -1399,7 +1402,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PasswordField from '@/core/components/password-field.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useBanking, startGlobalKeepAlive, FINTS_TAN_MODES } from '../composables/useBanking.js'
+import { useBanking, startGlobalKeepAlive } from '../composables/useBanking.js'
 import { useTransfers } from '../composables/useTransfers.js'
 import { useMatching } from '../composables/useMatching.js'
 import { useStandingOrders } from '../composables/useStandingOrders.js'
@@ -1421,6 +1424,7 @@ import PeriodPicker from '../components/kasse.period-picker.component.vue'
 import SplitLines from '../components/split-lines.component.vue'
 import TemplatesTab from '../components/templates-tab.component.vue'
 import BankDialogHead from '../components/bank-dialog-head.component.vue'
+import BankAccessDialog from '../components/bank-access-dialog.component.vue'
 import BankTxSummary from '../components/bank-tx-summary.component.vue'
 import BankEmptyState from '../components/bank-empty-state.component.vue'
 import { newLine, linesError } from '../composables/useSplitLines.js'
@@ -1483,12 +1487,16 @@ async function doExportPdf() {
 const syncingAll = ref(false)
 
 async function syncAllAccounts() {
-    const fintAccounts = banking.accounts.value.filter(a => a.fints_id)
+    const fintAccounts = banking.accounts.value.filter(a => a.bank_access_ready)
     if (!fintAccounts.length) return
     syncingAll.value = true
     let totalImported = 0
     for (const account of fintAccounts) {
         try {
+            if (account.bank_access === 'ebics') {
+                totalImported += (await banking.syncEbicsTransactions(account.id)).importedCount
+                continue
+            }
             const pin = await banking.loadBankingPin(account.id).catch(() => null)
             if (!pin) continue
             const result = await banking.syncTransactions(account.id, pin, null, null)
@@ -2778,8 +2786,9 @@ async function confirmDeleteBatch() {
 }
 
 async function confirmSubmitTransfer(item) {
-    submitTarget.value = item; batchSubmitIds.value = []; batchId.value = null; submitPin.value = ''
     const account = banking.accounts.value.find(a => a.id === item.bank_account_id)
+    if (account?.bank_access === 'ebics') { openEbicsSign([item]); return }
+    submitTarget.value = item; batchSubmitIds.value = []; batchId.value = null; submitPin.value = ''
     if (account?.has_saved_pin) {
         try {
             const pin = await banking.loadBankingPin(item.bank_account_id)
@@ -2794,7 +2803,7 @@ async function confirmSubmitTransfer(item) {
 async function confirmSubmitBatch() {
     if (batchSelectable.value.length < 2) return
     batchExecutionDate.value = null
-    pendingGroups.value = batchSelectable.value.map(o => [o])
+    pendingGroups.value = buildSubmitGroups(batchSelectable.value)
     await startSubmitGroup(pendingGroups.value[0])
 }
 
@@ -2803,6 +2812,7 @@ async function confirmSubmitBatch() {
 // gespeicherter PIN wird ohne Dialog direkt gesendet.
 async function startSubmitGroup(group) {
     if (!group || group.length === 0) return
+    if (isEbicsAccount(group[0].bank_account_id)) { openEbicsSign(group); return }
     if (group.length < 2) { await confirmSubmitTransfer(group[0]); return }
     submitTarget.value = null; batchSubmitIds.value = group.map(d => d.id)
     batchSubmitTotalCache = group.reduce((s,d) => s + parseFloat(d.amount||0), 0)
@@ -2825,7 +2835,7 @@ async function confirmSubmitAllDrafts() {
     if (draftCount.value === 0) { alerts.info(t('BankingView.transfers.noDraftsToSubmit')); return }
     const r = await Swal.fire({
         title: t('BankingView.transfers.submitAllConfirmTitle'),
-        text:  t('BankingView.transfers.submitAllConfirmText', { count: draftCount.value, total: formatCurrency(draftTotal.value) }),
+        text:  t(draftOrders.value.every(o => isEbicsAccount(o.bank_account_id)) ? 'BankingView.ebics.submitAllConfirmText' : 'BankingView.transfers.submitAllConfirmText', { count: draftCount.value, total: formatCurrency(draftTotal.value) }),
         icon: 'question', showCancelButton: true,
         confirmButtonText: t('BankingView.transfers.submit'),
         cancelButtonText:  t('BankingView.sync.cancel')
@@ -2837,7 +2847,7 @@ async function confirmSubmitAllDrafts() {
     // blockiert (asynchroner VoP-Namensabgleich → keine Sammel-pushTAN); der
     // Einzelversand funktioniert dagegen zuverlässig. Ein Klick startet die
     // ganze Kette, der Nutzer bestätigt jede Freigabe am Handy.
-    pendingGroups.value = draftOrders.value.map(o => [o])
+    pendingGroups.value = buildSubmitGroups(draftOrders.value)
     await startSubmitGroup(pendingGroups.value[0])
 }
 
@@ -2846,8 +2856,70 @@ async function advanceGroupQueue() {
     pendingGroups.value.shift()
     const next = pendingGroups.value[0]
     if (next) { await startSubmitGroup(next); return }
+    ebicsQueuePassword = ''
     // Alles gesendet: Umsätze der beteiligten Konten gleich abrufen.
     syncAfterTransfer()
+}
+
+// ── Versand per EBICS ─────────────────────────────────────
+// Statt PIN und TAN unterschreibt OSERP den Auftrag mit dem Unterschriftsschlüssel; das Passwort dazu wird nie
+// gespeichert und nur für die laufende Kette („Alle senden“) im Speicher behalten.
+const showEbicsSignDialog = ref(false)
+const ebicsSignOrders     = ref([])
+const ebicsSignPassword   = ref('')
+let   ebicsQueuePassword  = ''
+
+const isEbicsAccount  = id => banking.accounts.value.find(a => a.id === id)?.bank_access === 'ebics'
+const ebicsSignTotal  = computed(() => ebicsSignOrders.value.reduce((s, o) => s + parseFloat(o.amount || 0), 0))
+// Ohne Freigabe bei der Bank geht nur ein Sammelauftrag durch, und nur mit der Vereinbarung dazu
+const ebicsSignDirect = computed(() => ebicsSignOrders.value.length > 1
+    && !!banking.accounts.value.find(a => a.id === ebicsSignOrders.value[0]?.bank_account_id)?.ebics_vop_optout)
+
+// FinTS: jede Überweisung einzeln (eigene TAN). EBICS: je Konto und Ausführungsdatum EIN Sammelauftrag.
+function buildSubmitGroups(orders) {
+    const groups = [], ebicsGroups = new Map()
+    for (const order of orders) {
+        if (!isEbicsAccount(order.bank_account_id)) { groups.push([order]); continue }
+        const key = order.bank_account_id + '|' + (order.execution_date || '')
+        if (!ebicsGroups.has(key)) { ebicsGroups.set(key, []); groups.push(ebicsGroups.get(key)) }
+        ebicsGroups.get(key).push(order)
+    }
+    return groups
+}
+
+function openEbicsSign(orders) {
+    ebicsSignOrders.value = orders
+    if (ebicsQueuePassword) { ebicsSignPassword.value = ebicsQueuePassword; executeEbicsSubmit(); return }
+    ebicsSignPassword.value = ''
+    showEbicsSignDialog.value = true
+}
+
+function closeEbicsSignDialog() {
+    ebicsSignPassword.value = ''; ebicsQueuePassword = ''; ebicsSignOrders.value = []; pendingGroups.value = []
+    showEbicsSignDialog.value = false
+}
+
+async function executeEbicsSubmit() {
+    if (!ebicsSignPassword.value || !ebicsSignOrders.value.length || transfers.loading.value) return
+    const orders = ebicsSignOrders.value
+    try {
+        const result = await transfers.submitTransferEbics(orders.map(o => o.id), ebicsSignPassword.value, orders[0].execution_date || null)
+        ebicsQueuePassword = ebicsSignPassword.value
+        ebicsSignPassword.value = ''; showEbicsSignDialog.value = false; ebicsSignOrders.value = []; selectedIds.value = []
+        const key = result.releaseRequired
+            ? (orders.length > 1 ? 'BankingView.ebics.batchSentRelease' : 'BankingView.ebics.transferSentRelease')
+            : 'BankingView.alerts.batchSubmitted'
+        alerts.success(t(key, { count: result.count }))
+        await transfers.fetchTransferOrders()
+        await advanceGroupQueue()
+    } catch (e) {
+        alerts.error(e.message)
+        ebicsSignPassword.value = ''; ebicsQueuePassword = ''
+        // Falsches Passwort: noch einmal fragen. Alles andere bricht die Kette ab.
+        if (e.code === 'EBICS_SIGN_FAILED') { showEbicsSignDialog.value = true; return }
+        pendingGroups.value = []; ebicsSignOrders.value = []; showEbicsSignDialog.value = false
+        await transfers.fetchTransferOrders()
+    }
 }
 
 // ── Automatischer Abruf ───────────────────────────────────
@@ -2869,7 +2941,8 @@ function localDayIso() {
 }
 
 function needsAutoSync(account) {
-    if (!account?.fints_id || !account.has_saved_pin) return false
+    if (!account?.bank_access_ready) return false
+    if (account.bank_access !== 'ebics' && !account.has_saved_pin) return false
     const last = account.last_transaction_date ? String(account.last_transaction_date).slice(0, 10) : ''
     if (last && last >= localDayIso()) return false
     const lastTry = parseInt(localStorage.getItem(autoSyncKey(account.id)) || '0', 10)
@@ -2886,13 +2959,14 @@ async function autoSyncAccounts(accounts, { pins = null, quiet = false } = {}) {
     try {
         for (const account of accounts) {
             if (showSyncDialog.value || showTanDialog.value) break
-            let pin = pins?.get(account.id) || ''
-            if (!pin && account.has_saved_pin) pin = await banking.loadBankingPin(account.id).catch(() => '')
-            if (!pin) continue
+            const ebics = account.bank_access === 'ebics'
+            let pin = ebics ? '' : (pins?.get(account.id) || '')
+            if (!ebics && !pin && account.has_saved_pin) pin = await banking.loadBankingPin(account.id).catch(() => '')
+            if (!ebics && !pin) continue
             localStorage.setItem(autoSyncKey(account.id), String(Date.now()))
             syncingAccountId.value = account.id
             try {
-                const result = await banking.syncTransactions(account.id, pin, null, null)
+                const result = ebics ? await banking.syncEbicsTransactions(account.id) : await banking.syncTransactions(account.id, pin, null, null)
                 if (result.tanRequired) {
                     syncAccount.value = account; syncPin.value = pin; rememberPin.value = !!account.has_saved_pin
                     tanInput.value = ''; showTanDialog.value = true
@@ -2920,7 +2994,7 @@ async function autoSyncAccounts(accounts, { pins = null, quiet = false } = {}) {
 function syncAfterTransfer() {
     const pins = new Map(sentAccountPins)
     sentAccountPins.clear()
-    const accounts = banking.accounts.value.filter(a => a.fints_id && pins.has(a.id))
+    const accounts = banking.accounts.value.filter(a => a.bank_access === 'fints' && pins.has(a.id))
     return autoSyncAccounts(accounts, { pins })
 }
 
@@ -3079,6 +3153,7 @@ let   decoupledPollTimer = null
 function openSyncDialog(account) {
     syncAccount.value = account
     syncingAccountId.value = account.id
+    if (account.bank_access === 'ebics') { runEbicsSync(account); return }
     if (account.has_saved_pin) {
         banking.loadBankingPin(account.id).then(pin => {
             if (pin) { syncPin.value = pin; rememberPin.value = true; runSync(); return }
@@ -3087,6 +3162,17 @@ function openSyncDialog(account) {
     } else {
         syncPin.value = ''; rememberPin.value = true; showSyncDialog.value = true
     }
+}
+
+// EBICS braucht weder PIN noch TAN: gleich abrufen
+async function runEbicsSync(account) {
+    try {
+        const result = await banking.syncEbicsTransactions(account.id)
+        if (result.importedCount > 0) alerts.success(t('BankingView.alerts.syncSuccess', { count: result.importedCount }))
+        else alerts.info(t('BankingView.alerts.syncNoNew'))
+        await banking.fetchAccounts()
+        await loadTransactions()
+    } catch (e) { alerts.error(e.message) } finally { syncingAccountId.value = null }
 }
 
 function closeSyncDialog() { syncPin.value = ''; showSyncDialog.value = false; syncingAccountId.value = null }
@@ -3203,42 +3289,9 @@ async function submitTanAction() {
     } catch (e) { alerts.error(e.message) }
 }
 
-// ── FinTS Setup ───────────────────────────────────────────
-const showFintsDialog = ref(false)
-const fintsForm = reactive({ bank_account_id: null, fints_url: '', fints_bank_code: '', fints_username: '', fints_tan_mode: '', sync_from_date: '', existing: false })
-const fintsBankName = ref('')
-const tanModeOptions = FINTS_TAN_MODES
-
-async function openFintsSetup(account) {
-    fintsForm.bank_account_id = account.id
-    fintsForm.fints_bank_code = account.bank_code || ''
-    fintsForm.fints_url = ''; fintsForm.fints_username = ''; fintsForm.fints_tan_mode = ''; fintsForm.sync_from_date = ''; fintsForm.existing = false
-    fintsBankName.value = ''
-    const config = await banking.fetchFintsConfig(account.id)
-    if (config) {
-        Object.assign(fintsForm, { fints_url: config.fints_url||'', fints_bank_code: config.fints_bank_code||'', fints_username: config.fints_username||'', fints_tan_mode: config.fints_tan_mode||'', sync_from_date: config.sync_from_date||'', existing: true })
-    }
-    if (!fintsForm.fints_url && fintsForm.fints_bank_code) await autofillFintsUrl(fintsForm.fints_bank_code)
-    showFintsDialog.value = true
-}
-
-async function autofillFintsUrl(blz) {
-    const info = await banking.fetchFintsUrlByBlz(blz)
-    if (info?.url) { fintsForm.fints_url = info.url; fintsBankName.value = info.name || '' }
-    else { fintsBankName.value = '' }
-}
-
-function onBankCodeChange(blz) { if (!fintsForm.fints_url && blz) autofillFintsUrl(blz) }
-
-async function saveFintsSetup() {
-    try { await banking.saveFintsConfig(fintsForm); showFintsDialog.value = false; alerts.success(t('BankingView.alerts.fintsConfigSaved')); await banking.fetchAccounts() }
-    catch (e) { alerts.error(e.message) }
-}
-
-async function removeFintsConfig() {
-    try { await banking.deleteFintsConfig(fintsForm.bank_account_id); showFintsDialog.value = false; alerts.success(t('BankingView.alerts.fintsConfigDeleted')); await banking.fetchAccounts() }
-    catch (e) { alerts.error(e.message) }
-}
+// ── Bankzugang (FinTS oder EBICS) ─────────────────────────
+const bankAccessDialog = ref(null)
+function openBankAccess(account) { bankAccessDialog.value?.open(account) }
 
 // ── Hilfsfunktionen ───────────────────────────────────────
 function formatCurrency(v)   { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0) }

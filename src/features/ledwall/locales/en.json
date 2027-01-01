@@ -4,79 +4,356 @@
             "ledwall": "/led-sign"
         },
         "title": "LED sign",
-        "subtitle": "Change the texts of the illuminated sign and send them to the display",
+        "subtitle": "Design the pages of the LED sign and send them to the display",
         "menu": "LED sign",
         "send": "Send to sign",
-        "sent": "The texts are now running on the sign",
+        "sent": "The pages are now running on the sign",
         "unsent": "Changes not sent yet",
         "upToDate": "Sign is up to date",
         "sentAt": "Last sent: {time}",
         "setup": "Set up sign",
+        "cancel": "Cancel",
+        "auto": "automatic",
+        "secondsUnit": "s",
+        "pixelUnit": "px",
+        "countdownUnits": {
+            "day": "days",
+            "hour": "hrs",
+            "minute": "min",
+            "second": "sec"
+        },
         "device": {
             "titleNew": "Connect sign",
             "titleEdit": "Set up sign",
-            "intro": "The sign has to be on the same network as the OSERP server, by cable or Wi-Fi. You find its address in the device list of your router. OSERP connects once and reads model and size by itself.",
+            "intro": "The sign must be on the same network as the OSERP server, by cable or Wi-Fi. You find its address in the device list of your router. OSERP connects once and reads model and size itself.",
             "name": "Name",
-            "namePlaceholder": "e.g. sign at the entrance",
+            "namePlaceholder": "e.g. LED sign at the entrance",
             "host": "Address of the sign",
             "hostPlaceholder": "e.g. 192.168.178.211",
             "nameRequired": "Please enter a name",
-            "hostInvalid": "Please enter an IP address or a host name, without http and without a port",
+            "hostInvalid": "Please enter an IP address or a host name, without http and without port",
             "connect": "Connect",
             "connected": "Sign connected: {model}, {width} × {height} pixels",
-            "cancel": "Cancel",
             "another": "Connect another sign",
             "remove": "Remove sign",
             "removeTitle": "Remove sign “{name}”?",
-            "removeText": "The texts of this sign are deleted in OSERP. The sign itself keeps showing what was sent last.",
+            "removeText": "The pages of this sign are deleted in OSERP. The sign itself keeps showing what was sent last.",
             "removed": "Sign removed"
         },
         "live": {
-            "title": "What the sign is showing right now",
+            "title": "What the sign shows right now",
             "waiting": "Fetching the picture of the sign …",
             "offline": "Sign not reachable",
             "offlineText": "The sign does not answer. Is it switched on and on the network?",
             "alt": "Screenshot of the LED sign",
-            "scrollNote": "While a scrolling text is running, this picture is fetched only every {n} seconds: each screenshot briefly halts the scrolling text on the sign."
+            "movingNote": "While a scrolling text is running, this picture is fetched only every {n} seconds: each screenshot briefly halts the scrolling text on the sign."
         },
         "busy": {
             "title": "The sign is busy",
             "text": "It does not accept a new program right now, usually because another program (HDPlayer, LedArt) did not finish a transfer. Switch the sign off briefly, switch it on again and send once more."
         },
-        "texts": {
-            "title": "Texts",
-            "hint": "Each text is one page. The pages run one after another in this order, each stays as long as set for it. A new line in the field is a new line on the sign. With “Scrolling text” a text runs through once from right to left instead, even if it is much longer than the sign.",
-            "add": "Add text",
-            "empty": "No text yet. “Add text” creates the first page.",
-            "text": "Text {n}",
-            "color": "Font colour",
+        "pages": {
+            "hint": "The pages run one after another in this order. Each page shows its preview at the top. Your input is saved automatically; it reaches the sign with “Send to sign”.",
+            "empty": "No page yet. Click a template under “New page” below and the first page is there."
+        },
+        "page": {
+            "title": "Page {n}",
+            "name": "Name of the page",
+            "namePlaceholder": "for the overview only, e.g. opening hours",
+            "active": "Show",
+            "playing": "running now",
+            "duration": "about {n} s",
+            "durationHint": "This is how long the page is shown. Scrolling text and video set the duration themselves, otherwise the longest hold time applies. On a page with a single area the effects come on top.",
+            "empty": "This page has no content yet",
+            "previewAlt": "Preview of page {n}",
+            "test": "Show only this page on the sign (to try it out)",
+            "tested": "The page now runs alone on the sign. “Send to sign” brings back all pages.",
+            "copy": "Duplicate page",
+            "up": "Show earlier",
+            "down": "Show later",
+            "delete": "Delete page",
+            "deleteTitle": "Delete page {n}?"
+        },
+        "presets": {
+            "title": "New page",
+            "hint": "Click a template. The new page is added at the end and can be changed freely afterwards.",
+            "text": {
+                "title": "Text",
+                "hint": "A text that stays for a few seconds",
+                "text": "Welcome"
+            },
+            "scroll": {
+                "title": "Scrolling text",
+                "hint": "Text runs from right to left, even if it is very long",
+                "text": "Today on offer: oil change with filter at a fixed price"
+            },
+            "image": {
+                "title": "Picture or video",
+                "hint": "Logo, photo, GIF animation or video from the media library"
+            },
+            "logoScroll": {
+                "title": "Logo with scrolling text",
+                "hint": "The logo on the left, the text runs on the right",
+                "text": "We are here for you: Monday to Friday from 8 am to 6 pm"
+            },
+            "attention": {
+                "title": "Eye-catcher",
+                "hint": "Pulsing text with a running-light border",
+                "text": "SPECIAL OFFER"
+            },
+            "rainbow": {
+                "title": "Rainbow",
+                "hint": "Colours travel through the letters",
+                "text": "Good to see you"
+            },
+            "clock": {
+                "title": "Clock",
+                "hint": "Date, weekday and time"
+            },
+            "clockText": {
+                "title": "Clock with text",
+                "hint": "The clock on the left, a text on the right",
+                "text": "Hello"
+            },
+            "countdown": {
+                "title": "Countdown",
+                "hint": "Counts down the time to an event",
+                "text": "New Year in"
+            },
+            "qrText": {
+                "title": "QR code with text",
+                "hint": "A QR code to scan on the left, the invitation on the right",
+                "text": "Scan now\nand book a slot"
+            },
+            "roll": {
+                "title": "Rolling text",
+                "hint": "Several lines roll through from bottom to top",
+                "text": "Inspection\nTyre change\nAir conditioning service\nWheel alignment"
+            }
+        },
+        "kind": {
+            "text": "Text",
+            "image": "Picture / video",
+            "clock": "Clock",
+            "countdown": "Countdown",
+            "qr": "QR code"
+        },
+        "area": {
+            "title": "Area {n}",
+            "add": "Area beside it",
+            "addHint": "Splits the page: another area with its own content is added on the right, for example logo on the left and scrolling text on the right",
+            "width": "Width",
+            "widthHint": "Width of this area in pixels, the sign is {width} wide. Empty = the areas without a value share the rest.",
+            "left": "Move left",
+            "right": "Move right",
+            "delete": "Delete area"
+        },
+        "text": {
+            "text": "Text",
+            "speed": "Speed",
+            "color": "Font",
+            "color2": "Gradient",
+            "outline": "Outline",
+            "background": "Background",
             "bold": "Bold",
+            "shadow": "Shadow",
             "alignLeft": "Align left",
             "alignCenter": "Centre",
             "alignRight": "Align right",
+            "font": "Typeface",
+            "fontDefault": "Default",
             "fontSize": "Font size",
-            "fontSizeAuto": "automatic",
-            "fontSizeHint": "Empty = as large as the text fits on the sign",
-            "holdSeconds": "Display time",
-            "seconds": "s",
-            "active": "Show",
-            "up": "Move up",
-            "down": "Move down",
-            "delete": "Delete text",
-            "previewAlt": "Preview of text {n}",
-            "scroll": "Scrolling text",
-            "scrollHint": "The text runs through in one line from right to left instead of standing as a page",
-            "scrollSpeed": "Speed of the scrolling text",
-            "scrollSeconds": "One pass {n} s"
+            "fontSizeHint": "Empty = as large as the text fits into the area"
+        },
+        "motion": {
+            "none": "Stays",
+            "left": "Scrolls to the left",
+            "right": "Scrolls to the right",
+            "up": "Rolls upwards"
+        },
+        "animation": {
+            "label": "Animation",
+            "none": "None",
+            "blink": "Blink",
+            "pulse": "Pulse",
+            "rainbow": "Rainbow",
+            "typewriter": "Typewriter",
+            "wave": "Wave"
+        },
+        "color": {
+            "remove": "Remove {name}"
+        },
+        "file": {
+            "choose": "Choose file",
+            "change": "Other file",
+            "fit": {
+                "contain": "Fit",
+                "cover": "Fill",
+                "stretch": "Stretch"
+            },
+            "fitHint": {
+                "contain": "The whole picture is visible, free space remains beside it",
+                "cover": "The picture fills the area, protruding edges are cut off",
+                "stretch": "The picture is stretched to the area and distorted"
+            },
+            "videoNote": "The video runs through once ({n} s) and thereby sets the duration of the page."
+        },
+        "clock": {
+            "digital": "Digits",
+            "analog": "Hands",
+            "date": "Date",
+            "weekday": "Weekday",
+            "seconds": "Seconds",
+            "colorTime": "Time",
+            "colorDate": "Date and weekday",
+            "colorHands": "Hands",
+            "colorDial": "Dial"
+        },
+        "countdown": {
+            "label": "Text in front",
+            "labelPlaceholder": "e.g. Reopening in",
+            "target": "Point in time",
+            "units": "With units",
+            "colon": "With colons",
+            "days": "Days",
+            "colorLabel": "Text",
+            "colorNumber": "Numbers",
+            "note": "If the point in time lies in the past, the sign counts up (e.g. “Here for you for … days”)."
+        },
+        "qr": {
+            "text": "Content of the QR code",
+            "placeholder": "e.g. https://www.example.com/booking",
+            "note": "Best placed in a narrow area beside a text. The shorter the content, the larger the dots and the farther away the code can be scanned."
+        },
+        "effect": {
+            "hold": "Hold time",
+            "holdHint": "This is how long the content stays. With several areas the page lasts as long as its longest content.",
+            "in": "Fade in",
+            "out": "Fade out",
+            "outShared": "With several areas or a border the page ends as a whole, the exit effect is omitted",
+            "speed": "Speed of the effects"
+        },
+        "effects": {
+            "0": "Immediately",
+            "25": "Random",
+            "17": "Cross-fade",
+            "1": "Push to the left",
+            "2": "Push to the right",
+            "3": "Push upwards",
+            "4": "Push downwards",
+            "5": "Uncover to the left",
+            "6": "Uncover to the right",
+            "7": "Uncover upwards",
+            "8": "Uncover downwards",
+            "9": "Uncover to top left",
+            "10": "Uncover to bottom left",
+            "11": "Uncover to top right",
+            "12": "Uncover to bottom right",
+            "13": "Open from the centre, horizontal",
+            "14": "Open from the centre, vertical",
+            "15": "Close to the centre, horizontal",
+            "16": "Close to the centre, vertical",
+            "18": "Blinds horizontal",
+            "19": "Blinds vertical",
+            "20": "Leave in place"
+        },
+        "schedule": {
+            "always": "Always runs",
+            "limited": "Runs on schedule",
+            "hint": "The page runs only on the chosen weekdays, within the time and the period. Empty fields limit nothing. A time window across midnight, such as 10 pm to 6 am, is possible.",
+            "timeFrom": "Daily from",
+            "timeTo": "Daily until",
+            "dateFrom": "From",
+            "dateTo": "Until"
+        },
+        "border": {
+            "button": "Border: {name}",
+            "none": "None",
+            "static": "Stays",
+            "rotate": "Running light",
+            "twinkle": "Blinks",
+            "color": "Colour",
+            "color2": "Second colour",
+            "width": "Thickness",
+            "speed": "Speed of the border"
+        },
+        "media": {
+            "title": "Media library",
+            "upload": "Upload files",
+            "hint": "Pictures (PNG, JPEG, WebP), GIF animations and videos. You can also drag files here.",
+            "empty": "No file yet. A logo with a transparent background (PNG) looks best on the sign.",
+            "uploaded": "File uploaded | {n} files uploaded",
+            "kind": {
+                "image": "Picture",
+                "animation": "Animation",
+                "video": "Video"
+            },
+            "seconds": "{n} s",
+            "delete": "Delete file",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteUsed": "The file is shown on a page. The area will be empty afterwards."
+        },
+        "card": {
+            "title": "Settings of the sign",
+            "refresh": "Read again from the sign",
+            "model": "Controller card",
+            "firmware": "Firmware",
+            "storage": "Storage",
+            "storageFree": "{free} GB free of {total} GB",
+            "clock": "Clock of the sign",
+            "clockWrong": "is wrong",
+            "clockWrongText": "The clock of the sign differs from the clock of the server, for example after the change to or from daylight saving time. Schedules, clock and countdown follow it. The easiest fix is “Send to sign” once: this sets the clock, and clock and countdown on the pages are right again.",
+            "setClock": "Set clock",
+            "clockSet": "The clock of the sign has been set",
+            "switchOff": "Switch sign off",
+            "switchOn": "Switch sign on",
+            "switchedOff": "The sign is off. It cannot be reached for a few seconds now.",
+            "switchedOn": "The sign is on",
+            "testPattern": "Test patterns",
+            "testPatternHint": "Shows red, green, blue, white and a grid in turn to find dead pixels. Afterwards use “Send to sign” again.",
+            "testPatternSent": "The test patterns are running. “Send to sign” brings the pages back.",
+            "removeRow": "Remove row"
+        },
+        "brightness": {
+            "title": "Brightness",
+            "fixed": "Fixed value",
+            "schedule": "By time of day",
+            "scheduleHint": "Each value applies from its time until the next entry, for example 100 % from 7 am and 40 % from 8 pm.",
+            "from": "From",
+            "add": "Add time",
+            "save": "Apply brightness",
+            "saved": "The brightness has been set",
+            "current": "Right now the sign shines at {n} %"
+        },
+        "switch": {
+            "title": "Switch-on times",
+            "enabled": "Switch the sign on only at certain times",
+            "hint": "Outside these times the sign is dark.",
+            "on": "On at",
+            "off": "Off at",
+            "add": "Add period",
+            "save": "Apply switch-on times",
+            "saved": "The switch-on times have been set"
         },
         "errors": {
             "LEDWALL_UNREACHABLE": "The sign is not reachable. Is it switched on and is the address correct?",
-            "LEDWALL_BUSY": "The sign is busy and does not accept a program right now",
+            "LEDWALL_BUSY": "The sign is busy and does not accept anything right now",
             "LEDWALL_LOCKED": "The sign is locked with a device password",
-            "LEDWALL_NO_PAGES": "There is no text to send",
+            "LEDWALL_NO_PAGES": "There is no page with content to send",
             "LEDWALL_CONNECTION": "The connection to the sign was lost",
+            "LEDWALL_REJECTED": "The sign rejected the command",
             "LEDWALL_NO_SCREENSHOT": "The sign does not deliver a picture",
-            "LEDWALL_HOST_INVALID": "The address of the sign has to be an IP address or a host name",
+            "LEDWALL_HOST_INVALID": "The address of the sign must be an IP address or a host name",
+            "LEDWALL_FILE_TYPE": "Only pictures (PNG, JPEG, GIF, WebP, BMP) and videos are possible",
+            "LEDWALL_FILE_MISSING": "A file of the media library is missing on the server",
+            "LEDWALL_FILE_UNREADABLE": "The file cannot be read",
+            "LEDWALL_FFMPEG_MISSING": "Animations and videos need ffmpeg installed on the server",
+            "LEDWALL_QRENCODE_MISSING": "QR codes need qrencode installed on the server",
+            "LEDWALL_QR_FAILED": "The QR code could not be created. Is the content too long?",
+            "LEDWALL_CONVERT_FAILED": "The file could not be converted for the sign",
+            "LEDWALL_DIR_NOT_WRITABLE": "The folder of the media library is not writable on the server",
+            "FILE_TOO_LARGE": "The file is larger than 512 MB",
+            "UPLOAD_OUT_OF_SYNC": "The upload got out of step. Please upload the file again.",
             "EXTENSION_INACTIVE": "The LED sign extension is not activated for this company"
         }
     }

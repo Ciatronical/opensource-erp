@@ -296,6 +296,27 @@ export function useTransfers() {
         }
     }
 
+    // Versand über EBICS: statt PIN und TAN das Unterschrifts-Passwort. Ohne
+    // transferOrderIds-Liste eine Einzelüberweisung, sonst ein Sammelauftrag.
+    // Liefert { releaseRequired, count } — releaseRequired: bei der Bank freigeben.
+    async function submitTransferEbics(transferOrderIds, signPassword, executionDate = null) {
+        loading.value = true
+        try {
+            const ids = Array.isArray(transferOrderIds) ? transferOrderIds : [transferOrderIds]
+            const response = await axios.post(API_URL, ids.length > 1
+                ? { action: 'ebicsSubmitTransferBatch', transfer_order_ids: ids, sign_password: signPassword, execution_date: executionDate }
+                : { action: 'ebicsSubmitTransfer', transfer_order_id: ids[0], sign_password: signPassword })
+            if (!response.data.success) {
+                const error = new Error(response.data.payload || response.data.text)
+                error.code = response.data.text
+                throw error
+            }
+            return { releaseRequired: !!response.data.payload?.release_required, count: response.data.payload?.count || ids.length }
+        } finally {
+            loading.value = false
+        }
+    }
+
     return {
         loading,
         transferOrders,
@@ -316,6 +337,7 @@ export function useTransfers() {
         updateRecipientBank,
         reconcileTransfers,
         submitTransferBatch,
-        submitTransferBatchTan
+        submitTransferBatchTan,
+        submitTransferEbics
     }
 }

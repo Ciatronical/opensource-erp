@@ -393,7 +393,23 @@
             "model": "Model",
             "vehicleType": "Vehicle type"
         },
-        "labelPrinterOffline": "Label printer {host} is unreachable (switched off or new IP address) – nothing was printed"
+        "labelPrinterOffline": "Label printer {host} is unreachable (switched off or new IP address) – nothing was printed",
+        "carInstructions": {
+            "title": "Standard instructions",
+            "hint": "These instructions are added automatically to every new order for this vehicle. An article is added as a line item.",
+            "empty": "Nothing has been set for this vehicle yet.",
+            "instruction": "Work instruction",
+            "part": "Article (optional)",
+            "qty": "Quantity",
+            "add": "Add",
+            "always": "Every order",
+            "once": "Next order only",
+            "toggleHint": "Click to switch between “Every order” and “Next order only”",
+            "delete": "Remove",
+            "partObsolete": "Article is no longer valid and will not be added",
+            "updateNeeded": "This feature is being set up. Please log out and log in again.",
+            "error": "The standard instruction could not be saved"
+        }
     },
     "CarScanView": {
         "title": "Create vehicle from scan",

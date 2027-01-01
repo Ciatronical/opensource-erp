@@ -2,5 +2,5 @@
     "name": "ledwall",
     "title": "LED-Anzeige",
     "icon": "mdi-led-strip-variant",
-    "description": "Texte der LED-Leuchtreklame aus OSERP pflegen und an die Anzeige senden (HuiDu-Steuerkarten wie HD-C16L), mit Vorschau und Bildschirmfoto der laufenden Anzeige"
+    "description": "Seiten der LED-Leuchtreklame in OSERP gestalten und an die Anzeige senden (HuiDu-Steuerkarten wie HD-C16L): Text, Laufschrift, Bilder, Animationen, Videos, Uhr, Countdown und QR-Code, mit Zeitplan, Rahmen, Helligkeit und Bildschirmfoto der laufenden Anzeige"
 }

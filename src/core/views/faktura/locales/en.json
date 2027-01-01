@@ -557,7 +557,8 @@
                 "deleteAllTooltip": "Delete all instructions",
                 "deleteAllConfirm": "Delete all instructions?",
                 "deleteAllConfirmText": "Do you really want to delete all {count} instructions of this order?",
-                "deleteAll": "Delete all"
+                "deleteAll": "Delete all",
+                "fromVehicle": "Standard instruction of this vehicle"
             },
             "maengel": {
                 "title": "Defects",

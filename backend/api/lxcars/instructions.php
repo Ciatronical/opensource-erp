@@ -55,7 +55,10 @@ function getInstructions($data) {
         "SELECT i.id, i.oe_id, i.description, i.done, i.sort_order,
                 i.instruction_number, i.planned_minutes, i.actual_minutes,
                 i.employee_id, e.name AS employee_name,
-                i.timer_started_at, i.timer_employee_id, i.done_at
+                i.timer_started_at, i.timer_employee_id, i.done_at,
+                -- Herkunft „Standard-Anweisung des Fahrzeugs“; über jsonb gelesen, damit die
+                -- Abfrage auch läuft, solange die Spalte noch nicht eingespielt ist
+                (to_jsonb(i)->>'car_instruction_id')::int AS car_instruction_id
          FROM oe_instructions_lxcars i
          LEFT JOIN employee e ON e.id = i.employee_id
          WHERE i.oe_id = :oe_id
@@ -768,6 +771,156 @@ function deleteMasterInstruction($data) {
         [':id' => $id]
     );
 
+    resultInfo(true, 'DELETED');
+}
+
+// ===== Standard-Anweisungen am Fahrzeug =====
+// docs/features/lxcars.md → Standard-Anweisungen. Die Übernahme in den Auftrag
+// erledigt die Datenbank (Trigger oe_ext_car_instructions_apply), hier wird nur
+// die Liste am Fahrzeug gepflegt.
+
+/**
+ * Liste der offenen Standard-Anweisungen eines Fahrzeugs als JSON-Text.
+ * Verbrauchte einmalige Anweisungen (applied_oe_id gesetzt) fehlen darin.
+ * Ohne die Tabelle (Schema-Update steht noch aus) eine leere Liste.
+ *
+ * @param object $db Database handle
+ * @param int $cId Fahrzeug-ID
+ * @return array Zeilen mit Anweisung, Artikel und Modus
+ */
+function _carInstructions($db, $cId) {
+    if (!existingTables($db, ['car_instructions_lxcars'])) {
+        return [];
+    }
+    return $db->getAll(
+        "SELECT ci.id, ci.c_id, ci.description, ci.parts_id, ci.qty, ci.once, ci.sort_order,
+                m.instruction_number,
+                p.partnumber, p.description AS part_description, p.sellprice AS part_sellprice,
+                p.unit AS part_unit, COALESCE(p.obsolete, false) AS part_obsolete
+           FROM car_instructions_lxcars ci
+           LEFT JOIN instructions_lxcars m ON m.description = ci.description
+           LEFT JOIN parts p ON p.id = ci.parts_id
+          WHERE ci.c_id = :c_id
+            AND (NOT COALESCE(ci.once, false) OR ci.applied_oe_id IS NULL)
+          ORDER BY ci.sort_order, ci.id",
+        [':c_id' => $cId]
+    ) ?: [];
+}
+
+/**
+ * Lädt die Standard-Anweisungen eines Fahrzeugs
+ *
+ * @param int $data['c_id'] Fahrzeug-ID
+ * @testdata {"c_id": 1}
+ */
+function getCarInstructions($data) {
+    $db = DbhCompany::begin();
+    resultInfo(true, 'OK', _carInstructions($db, intval($data['c_id'] ?? 0)));
+}
+
+/**
+ * Hinterlegt eine Standard-Anweisung am Fahrzeug. Sie kommt von selbst in jeden
+ * neuen Auftrag des Fahrzeugs (once = nur in den nächsten), mit Artikel auch als
+ * Position. Ein neuer Text wird wie im Auftrag in den Anweisungsstamm aufgenommen.
+ *
+ * @param int $data['c_id'] Fahrzeug-ID
+ * @param string $data['description'] Anweisungstext
+ * @param int $data['parts_id'] Artikel, der als Position mitkommt (optional)
+ * @param float $data['qty'] Menge des Artikels (Standard 1)
+ * @param bool $data['once'] true = nur beim nächsten Auftrag
+ * @testdata {"c_id": 1, "description": "Innenreinigung", "parts_id": null, "qty": 1, "once": false}
+ */
+function addCarInstruction($data) {
+    $db = DbhCompany::begin();
+    $cId = intval($data['c_id'] ?? 0);
+    $description = trim($data['description'] ?? '');
+    $partsId = !empty($data['parts_id']) ? intval($data['parts_id']) : null;
+    $qty = floatval($data['qty'] ?? 1);
+
+    if (!$cId || $description === '') {
+        resultInfo(false, 'VALIDATION_ERROR: c_id and description required');
+        return;
+    }
+    if (!existingTables($db, ['car_instructions_lxcars'])) {
+        resultInfo(false, 'SCHEMA_UPDATE_NEEDED');
+        return;
+    }
+
+    $db->beginTransaction();
+    try {
+        // Anweisungsstamm ergänzen, damit die Anweisung im Auftrag ihre Nummer trägt
+        $master = $db->getOne(
+            "SELECT id FROM instructions_lxcars WHERE description = :description",
+            [':description' => $description]
+        );
+        if (!$master) {
+            $db->execute(
+                "INSERT INTO instructions_lxcars (description, usage_count, instruction_number)
+                 VALUES (:description, 0, :number)",
+                [':description' => $description, ':number' => _getNextInstructionNumber($db)]
+            );
+        }
+
+        // Derselbe Text steht je Fahrzeug nur einmal in der offenen Liste
+        $db->execute(
+            "INSERT INTO car_instructions_lxcars (c_id, description, parts_id, qty, once, sort_order)
+             SELECT :c_id::int, :description::text, :parts_id::int, :qty::numeric, :once::boolean,
+                    COALESCE((SELECT MAX(sort_order) FROM car_instructions_lxcars WHERE c_id = :c_id::int), 0) + 1
+              WHERE NOT EXISTS (
+                    SELECT 1 FROM car_instructions_lxcars
+                     WHERE c_id = :c_id::int AND description = :description::text
+                       AND (NOT COALESCE(once, false) OR applied_oe_id IS NULL))",
+            [':c_id' => $cId, ':description' => $description, ':parts_id' => $partsId,
+             ':qty' => $qty > 0 ? $qty : 1, ':once' => !empty($data['once']) ? 't' : 'f']
+        );
+
+        $db->commit();
+    } catch (Exception $e) {
+        $db->rollBack();
+        throw new ApiError('API_DATABASE_ERROR', $e->getMessage());
+    }
+
+    resultInfo(true, 'CREATED', _carInstructions($db, $cId));
+}
+
+/**
+ * Schaltet eine Standard-Anweisung zwischen „jeder Auftrag“ und „nur nächster
+ * Auftrag“ um
+ *
+ * @param int $data['id'] ID der Standard-Anweisung
+ * @param bool $data['once'] true = nur beim nächsten Auftrag
+ * @testdata {"id": 1, "once": true}
+ */
+function setCarInstructionOnce($data) {
+    $db = DbhCompany::begin();
+    if (!existingTables($db, ['car_instructions_lxcars'])) {
+        resultInfo(false, 'SCHEMA_UPDATE_NEEDED');
+        return;
+    }
+    $db->execute(
+        "UPDATE car_instructions_lxcars SET once = :once::boolean WHERE id = :id",
+        [':once' => !empty($data['once']) ? 't' : 'f', ':id' => intval($data['id'] ?? 0)]
+    );
+    resultInfo(true, 'UPDATED');
+}
+
+/**
+ * Entfernt eine Standard-Anweisung vom Fahrzeug. Bereits in Aufträge übernommene
+ * Anweisungen und Positionen bleiben dort stehen.
+ *
+ * @param int $data['id'] ID der Standard-Anweisung
+ * @testdata {"id": 1}
+ */
+function deleteCarInstruction($data) {
+    $db = DbhCompany::begin();
+    if (!existingTables($db, ['car_instructions_lxcars'])) {
+        resultInfo(false, 'SCHEMA_UPDATE_NEEDED');
+        return;
+    }
+    $db->execute(
+        "DELETE FROM car_instructions_lxcars WHERE id = :id",
+        [':id' => intval($data['id'] ?? 0)]
+    );
     resultInfo(true, 'DELETED');
 }
 

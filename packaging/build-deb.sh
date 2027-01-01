@@ -80,6 +80,20 @@ install -D -m 644 "$SRC/install/README.md"                  "$ROOT/usr/share/doc
 # Einheitliche Rechte: Arbeitskopien haben oft 664/775
 chmod -R u=rwX,go=rX "$ROOT"
 
+# apt-Quelle: Wer das Paket einmal von Hand installiert hat, bekommt neue
+# Versionen danach über "apt upgrade" (Repository: packaging/apt-repo.sh).
+# Die Quelle ist eine Konfigurationsdatei — auskommentieren schaltet sie ab.
+if [[ -f "$PKG_DIR/deb/opensource-erp.gpg" ]]; then
+    install -D -m 644 "$PKG_DIR/deb/opensource-erp.gpg" "$ROOT/usr/share/keyrings/opensource-erp.gpg"
+    install -d "$ROOT/etc/apt/sources.list.d"
+    cat > "$ROOT/etc/apt/sources.list.d/opensource-erp.list" <<'QUELLE'
+# OpensourceERP: neue Versionen über "apt upgrade".
+# Zeile auskommentieren, um Updates nur noch von Hand einzuspielen.
+deb [signed-by=/usr/share/keyrings/opensource-erp.gpg] https://opensourceerp.dev/apt stable main
+QUELLE
+    chmod 644 "$ROOT/etc/apt/sources.list.d/opensource-erp.list"
+fi
+
 install -d "$ROOT/DEBIAN"
 install -m 755 "$PKG_DIR/deb/preinst" "$PKG_DIR/deb/postinst" "$PKG_DIR/deb/prerm" "$PKG_DIR/deb/postrm" "$ROOT/DEBIAN/"
 ( cd "$ROOT" && find etc -type f | sed 's|^|/|' ) > "$ROOT/DEBIAN/conffiles"

@@ -606,8 +606,11 @@ CREATE TABLE IF NOT EXISTS oe_instructions_lxcars (
     instruction_number TEXT,
     planned_minutes INTEGER DEFAULT 0,
     actual_minutes  INTEGER DEFAULT 0,
-    employee_id     INTEGER
+    employee_id     INTEGER,
+    car_instruction_id INTEGER
 );
+
+COMMENT ON COLUMN oe_instructions_lxcars.car_instruction_id IS 'Herkunft: Standard-Anweisung des Fahrzeugs (car_instructions_lxcars.id)';
 
 CREATE INDEX IF NOT EXISTS idx_oe_instructions_lxcars_oe_id ON public.oe_instructions_lxcars (oe_id);
 
@@ -836,6 +839,187 @@ UPDATE calendar_events
  WHERE order_id IS NOT NULL
    AND color IN ('#FF9800', '#4CAF50')
    AND description IS DISTINCT FROM order_calendar_description(order_id);
+
+-- ============================================================================
+-- STANDARD-ANWEISUNGEN AM FAHRZEUG (docs/features/lxcars.md → Standard-Anweisungen)
+-- ============================================================================
+-- Am Fahrzeug hinterlegte Arbeitsanweisungen wandern von selbst in jeden neuen
+-- Auftrag dieses Fahrzeugs — auf Wunsch samt Artikel als Position.
+-- once = nur beim nächsten Auftrag; applied_oe_id nennt dann den Auftrag der sie
+-- bekommen hat (wird der gelöscht ist die Anweisung wieder offen).
+
+CREATE TABLE IF NOT EXISTS car_instructions_lxcars (
+    id              INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    c_id            INTEGER NOT NULL REFERENCES cars_lxcars(c_id) ON DELETE CASCADE,
+    description     TEXT NOT NULL,
+    parts_id        INTEGER REFERENCES parts(id) ON DELETE SET NULL,
+    qty             NUMERIC(25,5) DEFAULT 1,
+    once            BOOLEAN DEFAULT false,
+    applied_oe_id   INTEGER REFERENCES oe(id) ON DELETE SET NULL,
+    sort_order      INTEGER DEFAULT 0,
+    itime           TIMESTAMP DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_car_instructions_lxcars_c_id ON public.car_instructions_lxcars (c_id);
+
+COMMENT ON TABLE car_instructions_lxcars IS 'Standard-Arbeitsanweisungen je Fahrzeug, werden in neue Aufträge übernommen';
+COMMENT ON COLUMN car_instructions_lxcars.parts_id IS 'Artikel, der mit der Anweisung als Position in den Auftrag kommt (optional)';
+COMMENT ON COLUMN car_instructions_lxcars.once IS 'true = nur beim nächsten Auftrag, false = bei jedem Auftrag';
+COMMENT ON COLUMN car_instructions_lxcars.applied_oe_id IS 'Auftrag, der eine einmalige Anweisung bekommen hat';
+
+-- Kopfbeträge eines Auftrags/Angebots aus den Positionen rechnen — dieselbe Regel
+-- wie recalcFakturaTotals() in backend/api/faktura/faktura.php (Steuersatz aus
+-- Buchungsgruppe + Steuerzone + am Belegdatum gültigem Steuerschlüssel).
+CREATE OR REPLACE FUNCTION oe_totals_recalc_lxcars(p_oe_id INTEGER) RETURNS VOID AS $$
+    WITH pos AS (
+        SELECT COALESCE(m.taxincluded, FALSE) AS taxincluded, COALESCE(bz.rate, 0) AS rate,
+               ROUND((i.qty * i.sellprice * (1 - COALESCE(i.discount, 0)))::numeric, 2) AS total
+        FROM orderitems i
+        JOIN oe m ON m.id = i.trans_id
+        JOIN parts p ON p.id = i.parts_id
+        LEFT JOIN LATERAL (
+            SELECT tx.rate
+            FROM buchungsgruppen bg
+            JOIN taxzone_charts tc ON tc.buchungsgruppen_id = bg.id AND tc.taxzone_id = m.taxzone_id
+            JOIN chart c2 ON c2.id = tc.income_accno_id
+            LEFT JOIN taxkeys tk ON tk.chart_id = c2.id AND tk.startdate <= m.transdate
+            LEFT JOIN tax tx ON tx.id = tk.tax_id
+            WHERE bg.id = p.buchungsgruppen_id
+            ORDER BY tk.startdate DESC NULLS LAST
+            LIMIT 1
+        ) bz ON TRUE
+        WHERE i.trans_id = p_oe_id
+    ), grp AS (
+        SELECT taxincluded, rate,
+               SUM(total) AS gross_base,
+               SUM(CASE WHEN taxincluded AND rate <> 0 THEN ROUND(total / (1 + rate), 2) ELSE total END) AS net_base
+        FROM pos
+        GROUP BY taxincluded, rate
+    ), sums AS (
+        SELECT COALESCE(bool_or(taxincluded), FALSE) AS taxincluded,
+               COALESCE(SUM(gross_base), 0) AS gross_base,
+               COALESCE(SUM(net_base), 0) AS net_base,
+               COALESCE(SUM(ROUND(net_base * rate, 2)), 0) AS tax
+        FROM grp
+    )
+    UPDATE oe SET
+        netamount = CASE WHEN sums.taxincluded THEN sums.gross_base - sums.tax ELSE sums.net_base END,
+        amount    = CASE WHEN sums.taxincluded THEN sums.gross_base ELSE sums.net_base + sums.tax END
+    FROM sums
+    WHERE oe.id = p_oe_id;
+$$ LANGUAGE sql;
+
+-- Übernahme in den Beleg, sobald er ein Fahrzeug bekommt. Als Trigger auf oe_ext,
+-- damit jeder Weg der Auftragsanlage (Maske, Kalender, Anruf, Gutachten-Import …)
+-- erfasst ist — wie defects_carry_over.
+--  * Anweisung: nur wenn der Beleg noch keine mit diesem Text hat
+--  * Artikel: nur wenn der Beleg ihn noch nicht als Position hat; ein Auftrag aus
+--    einem Angebot bekommt keine zusätzlichen Positionen (es gilt das Angebot)
+--  * einmalige Anweisungen verbraucht erst ein Auftrag, kein Angebot
+--  * Fahrzeugwechsel: unberührte Anweisungen des alten Fahrzeugs gehen wieder raus,
+--    dessen einmalige Anweisungen sind wieder offen (Positionen bleiben stehen)
+-- Ein Fehler hier darf die Fahrzeugzuordnung nie verhindern (EXCEPTION-Block).
+CREATE OR REPLACE FUNCTION car_instructions_apply_lxcars() RETURNS trigger AS $$
+DECLARE
+    v_oe         jsonb;
+    v_quotation  boolean;
+    v_from_quote boolean;
+    v_ci         record;
+    v_added_item boolean := false;
+BEGIN
+    BEGIN
+        IF TG_OP = 'UPDATE' AND OLD.c_id IS NOT NULL AND OLD.c_id IS DISTINCT FROM NEW.c_id THEN
+            DELETE FROM oe_instructions_lxcars i
+             WHERE i.oe_id = NEW.oe_id
+               AND i.car_instruction_id IN (SELECT ci.id FROM car_instructions_lxcars ci WHERE ci.c_id = OLD.c_id)
+               AND NOT COALESCE(i.done, false)
+               AND COALESCE(i.actual_minutes, 0) = 0
+               AND i.timer_started_at IS NULL;
+            UPDATE car_instructions_lxcars SET applied_oe_id = NULL
+             WHERE c_id = OLD.c_id AND applied_oe_id = NEW.oe_id;
+        END IF;
+
+        IF NEW.c_id IS NULL OR (TG_OP = 'UPDATE' AND OLD.c_id IS NOT DISTINCT FROM NEW.c_id) THEN
+            RETURN NEW;
+        END IF;
+
+        -- Nur Verkaufsbelege; record_type (neues Schema) bzw. quotation (altes) über jsonb,
+        -- damit die Funktion mit beiden Ständen der Tabelle oe läuft
+        SELECT to_jsonb(o) INTO v_oe FROM oe o WHERE o.id = NEW.oe_id;
+        IF v_oe IS NULL OR v_oe->>'vendor_id' IS NOT NULL THEN
+            RETURN NEW;
+        END IF;
+        v_quotation := COALESCE(v_oe->>'record_type', '') LIKE '%quotation%'
+                       OR COALESCE((v_oe->>'quotation')::boolean, false);
+        v_from_quote := EXISTS (
+            SELECT 1
+              FROM record_links rl
+              JOIN oe q ON q.id = rl.from_id
+             WHERE rl.from_table = 'oe' AND rl.to_table = 'oe' AND rl.to_id = NEW.oe_id
+               AND (COALESCE(to_jsonb(q)->>'record_type', '') LIKE '%quotation%'
+                    OR COALESCE((to_jsonb(q)->>'quotation')::boolean, false))
+        );
+
+        FOR v_ci IN
+            SELECT ci.id, ci.description, ci.qty, ci.once,
+                   m.instruction_number AS master_number,
+                   p.id AS part_id, p.description AS part_description, p.notes AS part_notes,
+                   p.sellprice AS part_sellprice, p.unit AS part_unit
+              FROM car_instructions_lxcars ci
+              LEFT JOIN instructions_lxcars m ON m.description = ci.description
+              LEFT JOIN parts p ON p.id = ci.parts_id AND NOT COALESCE(p.obsolete, false)
+             WHERE ci.c_id = NEW.c_id
+               AND (NOT COALESCE(ci.once, false) OR ci.applied_oe_id IS NULL)
+             ORDER BY ci.sort_order, ci.id
+        LOOP
+            IF NOT EXISTS (SELECT 1 FROM oe_instructions_lxcars WHERE oe_id = NEW.oe_id AND description = v_ci.description) THEN
+                -- Nummer aus dem Anweisungsstamm, Planzeit wie beim Hinzufügen von Hand:
+                -- die zuletzt eingetragene geplante Zeit derselben Anweisung
+                INSERT INTO oe_instructions_lxcars (oe_id, description, done, sort_order, instruction_number, planned_minutes, car_instruction_id)
+                VALUES (NEW.oe_id, v_ci.description, false,
+                        (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM oe_instructions_lxcars WHERE oe_id = NEW.oe_id),
+                        v_ci.master_number,
+                        COALESCE((SELECT planned_minutes FROM oe_instructions_lxcars
+                                   WHERE description = v_ci.description AND planned_minutes > 0
+                                   ORDER BY id DESC LIMIT 1), 0),
+                        v_ci.id);
+                UPDATE instructions_lxcars SET usage_count = usage_count + 1 WHERE description = v_ci.description;
+            END IF;
+
+            IF v_ci.part_id IS NOT NULL AND NOT v_from_quote
+               AND NOT EXISTS (SELECT 1 FROM orderitems WHERE trans_id = NEW.oe_id AND parts_id = v_ci.part_id) THEN
+                INSERT INTO orderitems (trans_id, parts_id, position, description, longdescription, qty, sellprice, discount, unit)
+                VALUES (NEW.oe_id, v_ci.part_id,
+                        (SELECT COALESCE(MAX(position), 0) + 1 FROM orderitems WHERE trans_id = NEW.oe_id),
+                        v_ci.part_description, COALESCE(v_ci.part_notes, ''),
+                        COALESCE(v_ci.qty, 1), COALESCE(v_ci.part_sellprice, 0), 0, v_ci.part_unit);
+                v_added_item := true;
+            END IF;
+
+            IF COALESCE(v_ci.once, false) AND NOT v_quotation THEN
+                UPDATE car_instructions_lxcars SET applied_oe_id = NEW.oe_id WHERE id = v_ci.id;
+            END IF;
+        END LOOP;
+
+        IF v_added_item THEN
+            PERFORM oe_totals_recalc_lxcars(NEW.oe_id);
+        END IF;
+    EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'car_instructions_apply_lxcars: % (oe_id %)', SQLERRM, NEW.oe_id;
+    END;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'oe_ext_car_instructions_apply') THEN
+        CREATE TRIGGER oe_ext_car_instructions_apply
+            AFTER INSERT OR UPDATE OF c_id ON oe_ext
+            FOR EACH ROW
+            EXECUTE FUNCTION car_instructions_apply_lxcars();
+    END IF;
+END $$;
 
 -- Trigger: pg_notify bei Maengel-Aenderungen (SSE fuer Echtzeit-Updates in Faktura)
 CREATE OR REPLACE FUNCTION notify_defect_change() RETURNS trigger AS $$

@@ -4,14 +4,24 @@
             "ledwall": "/led-anzeige"
         },
         "title": "LED-Anzeige",
-        "subtitle": "Texte der Leuchtreklame ändern und auf die Anzeige senden",
+        "subtitle": "Seiten der Leuchtreklame gestalten und auf die Anzeige senden",
         "menu": "LED-Anzeige",
         "send": "Auf Anzeige senden",
-        "sent": "Die Texte laufen jetzt auf der Anzeige",
+        "sent": "Die Seiten laufen jetzt auf der Anzeige",
         "unsent": "Änderungen noch nicht gesendet",
         "upToDate": "Anzeige ist aktuell",
         "sentAt": "Zuletzt gesendet: {time}",
         "setup": "Anzeige einrichten",
+        "cancel": "Abbrechen",
+        "auto": "automatisch",
+        "secondsUnit": "s",
+        "pixelUnit": "px",
+        "countdownUnits": {
+            "day": "Tage",
+            "hour": "Std.",
+            "minute": "Min.",
+            "second": "Sek."
+        },
         "device": {
             "titleNew": "Anzeige verbinden",
             "titleEdit": "Anzeige einrichten",
@@ -24,11 +34,10 @@
             "hostInvalid": "Bitte eine IP-Adresse oder einen Hostnamen eintragen, ohne http und ohne Port",
             "connect": "Verbinden",
             "connected": "Anzeige verbunden: {model}, {width} × {height} Punkte",
-            "cancel": "Abbrechen",
             "another": "Weitere Anzeige verbinden",
             "remove": "Anzeige entfernen",
             "removeTitle": "Anzeige „{name}“ entfernen?",
-            "removeText": "Die Texte dieser Anzeige werden in OSERP gelöscht. Die Anzeige selbst zeigt weiter, was zuletzt gesendet wurde.",
+            "removeText": "Die Seiten dieser Anzeige werden in OSERP gelöscht. Die Anzeige selbst zeigt weiter, was zuletzt gesendet wurde.",
             "removed": "Anzeige entfernt"
         },
         "live": {
@@ -37,46 +46,314 @@
             "offline": "Anzeige nicht erreichbar",
             "offlineText": "Die Anzeige antwortet nicht. Ist sie eingeschaltet und im Netzwerk?",
             "alt": "Bildschirmfoto der LED-Anzeige",
-            "scrollNote": "Solange eine Laufschrift läuft, wird dieses Bild nur alle {n} Sekunden geholt: jedes Foto hält die Laufschrift auf der Anzeige kurz an."
+            "movingNote": "Solange eine Laufschrift läuft, wird dieses Bild nur alle {n} Sekunden geholt: jedes Foto hält die Laufschrift auf der Anzeige kurz an."
         },
         "busy": {
             "title": "Die Anzeige ist belegt",
             "text": "Sie nimmt gerade kein neues Programm an, meist weil ein anderes Programm (HDPlayer, LedArt) eine Übertragung nicht beendet hat. Anzeige kurz ausschalten, wieder einschalten und noch einmal senden."
         },
-        "texts": {
-            "title": "Texte",
-            "hint": "Jeder Text ist eine Seite. Die Seiten laufen nacheinander in dieser Reihenfolge, jede bleibt so lange stehen, wie bei ihr eingetragen ist. Eine neue Zeile im Feld gibt eine neue Zeile auf der Anzeige. Mit „Laufschrift“ läuft ein Text stattdessen einmal von rechts nach links durch, auch wenn er viel länger ist als die Anzeige.",
-            "add": "Text hinzufügen",
-            "empty": "Noch kein Text. Mit „Text hinzufügen“ entsteht die erste Seite.",
-            "text": "Text {n}",
-            "color": "Schriftfarbe",
+        "pages": {
+            "hint": "Die Seiten laufen nacheinander in dieser Reihenfolge. Jede Seite zeigt oben ihre Vorschau. Eingaben werden von selbst gespeichert; auf die Anzeige kommen sie mit „Auf Anzeige senden“.",
+            "empty": "Noch keine Seite. Unten unter „Neue Seite“ eine Vorlage anklicken, schon steht die erste Seite da."
+        },
+        "page": {
+            "title": "Seite {n}",
+            "name": "Name der Seite",
+            "namePlaceholder": "nur für die Übersicht, z. B. Öffnungszeiten",
+            "active": "Anzeigen",
+            "playing": "läuft gerade",
+            "duration": "etwa {n} s",
+            "durationHint": "So lange ist die Seite zu sehen. Laufschrift und Video bestimmen die Dauer selbst, sonst gilt die längste Standzeit. Effekte kommen bei einer Seite mit nur einem Bereich noch dazu.",
+            "empty": "Diese Seite hat noch keinen Inhalt",
+            "previewAlt": "Vorschau von Seite {n}",
+            "test": "Nur diese Seite auf der Anzeige zeigen (zum Ausprobieren)",
+            "tested": "Die Seite läuft jetzt allein auf der Anzeige. Mit „Auf Anzeige senden“ kommen wieder alle Seiten.",
+            "copy": "Seite verdoppeln",
+            "up": "Früher zeigen",
+            "down": "Später zeigen",
+            "delete": "Seite löschen",
+            "deleteTitle": "Seite {n} löschen?"
+        },
+        "presets": {
+            "title": "Neue Seite",
+            "hint": "Eine Vorlage anklicken. Die neue Seite kommt ans Ende und lässt sich danach frei ändern.",
+            "text": {
+                "title": "Text",
+                "hint": "Ein Text, der einige Sekunden steht",
+                "text": "Herzlich willkommen"
+            },
+            "scroll": {
+                "title": "Laufschrift",
+                "hint": "Text läuft von rechts nach links durch, auch wenn er sehr lang ist",
+                "text": "Heute im Angebot: Ölwechsel mit Filter zum Festpreis"
+            },
+            "image": {
+                "title": "Bild oder Video",
+                "hint": "Logo, Foto, GIF-Animation oder Video aus der Mediathek"
+            },
+            "logoScroll": {
+                "title": "Logo mit Laufschrift",
+                "hint": "Links steht das Logo, rechts läuft der Text",
+                "text": "Wir sind für Sie da: Montag bis Freitag von 8 bis 18 Uhr"
+            },
+            "attention": {
+                "title": "Blickfang",
+                "hint": "Pulsierender Text mit Lauflicht-Rahmen",
+                "text": "ANGEBOT"
+            },
+            "rainbow": {
+                "title": "Regenbogen",
+                "hint": "Farben wandern durch die Buchstaben",
+                "text": "Schön, dass Sie da sind"
+            },
+            "clock": {
+                "title": "Uhr",
+                "hint": "Datum, Wochentag und Uhrzeit"
+            },
+            "clockText": {
+                "title": "Uhr mit Text",
+                "hint": "Links die Uhr, rechts ein Text",
+                "text": "Guten Tag"
+            },
+            "countdown": {
+                "title": "Countdown",
+                "hint": "Zählt die Zeit bis zu einem Termin herunter",
+                "text": "Neujahr in"
+            },
+            "qrText": {
+                "title": "QR-Code mit Text",
+                "hint": "Links ein QR-Code zum Scannen, rechts die Einladung dazu",
+                "text": "Jetzt scannen\nund Termin buchen"
+            },
+            "roll": {
+                "title": "Rollender Text",
+                "hint": "Mehrere Zeilen rollen von unten nach oben durch",
+                "text": "Inspektion\nReifenwechsel\nKlimaservice\nAchsvermessung"
+            }
+        },
+        "kind": {
+            "text": "Text",
+            "image": "Bild / Video",
+            "clock": "Uhr",
+            "countdown": "Countdown",
+            "qr": "QR-Code"
+        },
+        "area": {
+            "title": "Bereich {n}",
+            "add": "Bereich daneben",
+            "addHint": "Teilt die Seite: rechts kommt ein weiterer Bereich mit eigenem Inhalt dazu, zum Beispiel Logo links und Laufschrift rechts",
+            "width": "Breite",
+            "widthHint": "Breite dieses Bereichs in Bildpunkten, die Anzeige ist {width} breit. Leer = die Bereiche ohne Angabe teilen sich den Rest.",
+            "left": "Nach links schieben",
+            "right": "Nach rechts schieben",
+            "delete": "Bereich löschen"
+        },
+        "text": {
+            "text": "Text",
+            "speed": "Tempo",
+            "color": "Schrift",
+            "color2": "Verlauf",
+            "outline": "Umriss",
+            "background": "Hintergrund",
             "bold": "Fett",
+            "shadow": "Schatten",
             "alignLeft": "Linksbündig",
             "alignCenter": "Mittig",
             "alignRight": "Rechtsbündig",
+            "font": "Schriftart",
+            "fontDefault": "Standard",
             "fontSize": "Schriftgrösse",
-            "fontSizeAuto": "automatisch",
-            "fontSizeHint": "Leer = so gross, wie der Text auf die Anzeige passt",
-            "holdSeconds": "Standzeit",
-            "seconds": "s",
-            "active": "Anzeigen",
-            "up": "Nach oben",
-            "down": "Nach unten",
-            "delete": "Text löschen",
-            "previewAlt": "Vorschau von Text {n}",
-            "scroll": "Laufschrift",
-            "scrollHint": "Der Text läuft einzeilig von rechts nach links durch, statt als Seite zu stehen",
-            "scrollSpeed": "Tempo der Laufschrift",
-            "scrollSeconds": "Durchlauf {n} s"
+            "fontSizeHint": "Leer = so gross, wie der Text in den Bereich passt"
+        },
+        "motion": {
+            "none": "Steht",
+            "left": "Laufschrift nach links",
+            "right": "Laufschrift nach rechts",
+            "up": "Rollt nach oben"
+        },
+        "animation": {
+            "label": "Belebung",
+            "none": "Keine",
+            "blink": "Blinken",
+            "pulse": "Pulsieren",
+            "rainbow": "Regenbogen",
+            "typewriter": "Schreibmaschine",
+            "wave": "Welle"
+        },
+        "color": {
+            "remove": "{name} entfernen"
+        },
+        "file": {
+            "choose": "Datei wählen",
+            "change": "Andere Datei",
+            "fit": {
+                "contain": "Einpassen",
+                "cover": "Füllen",
+                "stretch": "Strecken"
+            },
+            "fitHint": {
+                "contain": "Das ganze Bild ist zu sehen, daneben bleibt Platz frei",
+                "cover": "Das Bild füllt den Bereich, überstehende Ränder werden abgeschnitten",
+                "stretch": "Das Bild wird auf den Bereich gezogen und dabei verzerrt"
+            },
+            "videoNote": "Das Video läuft einmal durch ({n} s) und bestimmt damit die Dauer der Seite."
+        },
+        "clock": {
+            "digital": "Ziffern",
+            "analog": "Zeiger",
+            "date": "Datum",
+            "weekday": "Wochentag",
+            "seconds": "Sekunden",
+            "colorTime": "Uhrzeit",
+            "colorDate": "Datum und Wochentag",
+            "colorHands": "Zeiger",
+            "colorDial": "Zifferblatt"
+        },
+        "countdown": {
+            "label": "Text davor",
+            "labelPlaceholder": "z. B. Neueröffnung in",
+            "target": "Zeitpunkt",
+            "units": "Mit Einheiten",
+            "colon": "Mit Doppelpunkten",
+            "days": "Tage",
+            "colorLabel": "Text",
+            "colorNumber": "Zahlen",
+            "note": "Liegt der Zeitpunkt in der Vergangenheit, zählt die Anzeige hoch (z. B. „Seit … Tagen für Sie da“)."
+        },
+        "qr": {
+            "text": "Inhalt des QR-Codes",
+            "placeholder": "z. B. https://www.beispiel.de/termin",
+            "note": "Am besten in einen schmalen Bereich neben einem Text setzen. Je kürzer der Inhalt, desto grösser die Punkte und desto weiter lässt sich der Code scannen."
+        },
+        "effect": {
+            "hold": "Standzeit",
+            "holdHint": "So lange steht der Inhalt. Bei mehreren Bereichen dauert die Seite so lange wie ihr längster Inhalt.",
+            "in": "Einblenden",
+            "out": "Ausblenden",
+            "outShared": "Bei mehreren Bereichen oder mit Rahmen endet die Seite gemeinsam, der Ausblendeffekt entfällt",
+            "speed": "Tempo der Effekte"
+        },
+        "effects": {
+            "0": "Sofort",
+            "25": "Zufall",
+            "17": "Überblenden",
+            "1": "Schieben nach links",
+            "2": "Schieben nach rechts",
+            "3": "Schieben nach oben",
+            "4": "Schieben nach unten",
+            "5": "Aufdecken nach links",
+            "6": "Aufdecken nach rechts",
+            "7": "Aufdecken nach oben",
+            "8": "Aufdecken nach unten",
+            "9": "Aufdecken nach links oben",
+            "10": "Aufdecken nach links unten",
+            "11": "Aufdecken nach rechts oben",
+            "12": "Aufdecken nach rechts unten",
+            "13": "Öffnen von der Mitte, waagerecht",
+            "14": "Öffnen von der Mitte, senkrecht",
+            "15": "Schliessen zur Mitte, waagerecht",
+            "16": "Schliessen zur Mitte, senkrecht",
+            "18": "Jalousie waagerecht",
+            "19": "Jalousie senkrecht",
+            "20": "Stehen lassen"
+        },
+        "schedule": {
+            "always": "Läuft immer",
+            "limited": "Läuft nach Zeitplan",
+            "hint": "Die Seite läuft nur an den gewählten Wochentagen, in der Zeit und im Zeitraum. Leere Felder begrenzen nichts. Ein Zeitfenster über Mitternacht, etwa 22 bis 6 Uhr, ist möglich.",
+            "timeFrom": "Täglich ab",
+            "timeTo": "Täglich bis",
+            "dateFrom": "Vom",
+            "dateTo": "Bis zum"
+        },
+        "border": {
+            "button": "Rahmen: {name}",
+            "none": "Ohne",
+            "static": "Steht",
+            "rotate": "Lauflicht",
+            "twinkle": "Blinkt",
+            "color": "Farbe",
+            "color2": "Zweite Farbe",
+            "width": "Stärke",
+            "speed": "Tempo des Rahmens"
+        },
+        "media": {
+            "title": "Mediathek",
+            "upload": "Dateien hochladen",
+            "hint": "Bilder (PNG, JPEG, WebP), GIF-Animationen und Videos. Dateien lassen sich auch hierher ziehen.",
+            "empty": "Noch keine Datei. Ein Logo mit durchsichtigem Hintergrund (PNG) wirkt auf der Anzeige am besten.",
+            "uploaded": "Datei hochgeladen | {n} Dateien hochgeladen",
+            "kind": {
+                "image": "Bild",
+                "animation": "Animation",
+                "video": "Video"
+            },
+            "seconds": "{n} s",
+            "delete": "Datei löschen",
+            "deleteTitle": "„{name}“ löschen?",
+            "deleteUsed": "Die Datei wird auf einer Seite gezeigt. Der Bereich ist danach leer."
+        },
+        "card": {
+            "title": "Einstellungen der Anzeige",
+            "refresh": "Neu aus der Anzeige lesen",
+            "model": "Steuerkarte",
+            "firmware": "Firmware",
+            "storage": "Speicher",
+            "storageFree": "{free} GB frei von {total} GB",
+            "clock": "Uhr der Anzeige",
+            "clockWrong": "geht falsch",
+            "clockWrongText": "Die Uhr der Anzeige weicht von der Uhr des Servers ab, zum Beispiel nach der Zeitumstellung. Nach ihr laufen Zeitpläne, Uhr und Countdown. Am einfachsten einmal „Auf Anzeige senden“: dabei wird die Uhr gestellt, und Uhr und Countdown auf den Seiten stimmen wieder.",
+            "setClock": "Uhr stellen",
+            "clockSet": "Die Uhr der Anzeige ist gestellt",
+            "switchOff": "Anzeige ausschalten",
+            "switchOn": "Anzeige einschalten",
+            "switchedOff": "Die Anzeige ist aus. Sie ist jetzt einige Sekunden nicht erreichbar.",
+            "switchedOn": "Die Anzeige ist an",
+            "testPattern": "Testbilder",
+            "testPatternHint": "Zeigt Rot, Grün, Blau, Weiss und ein Gitter im Wechsel, um tote Bildpunkte zu finden. Danach wieder „Auf Anzeige senden“.",
+            "testPatternSent": "Die Testbilder laufen. Mit „Auf Anzeige senden“ kommen die Seiten zurück.",
+            "removeRow": "Zeile entfernen"
+        },
+        "brightness": {
+            "title": "Helligkeit",
+            "fixed": "Fester Wert",
+            "schedule": "Nach Uhrzeit",
+            "scheduleHint": "Jeder Wert gilt ab seiner Uhrzeit bis zum nächsten Eintrag, zum Beispiel ab 7 Uhr 100 % und ab 20 Uhr 40 %.",
+            "from": "Ab",
+            "add": "Uhrzeit hinzufügen",
+            "save": "Helligkeit übernehmen",
+            "saved": "Die Helligkeit ist eingestellt",
+            "current": "Gerade leuchtet die Anzeige mit {n} %"
+        },
+        "switch": {
+            "title": "Einschaltzeiten",
+            "enabled": "Anzeige nur zu bestimmten Zeiten einschalten",
+            "hint": "Ausserhalb dieser Zeiten ist die Anzeige dunkel.",
+            "on": "Ein um",
+            "off": "Aus um",
+            "add": "Zeitraum hinzufügen",
+            "save": "Einschaltzeiten übernehmen",
+            "saved": "Die Einschaltzeiten sind eingestellt"
         },
         "errors": {
             "LEDWALL_UNREACHABLE": "Die Anzeige ist nicht erreichbar. Ist sie eingeschaltet und stimmt die Adresse?",
-            "LEDWALL_BUSY": "Die Anzeige ist belegt und nimmt gerade kein Programm an",
+            "LEDWALL_BUSY": "Die Anzeige ist belegt und nimmt gerade nichts an",
             "LEDWALL_LOCKED": "Die Anzeige ist mit einem Gerätepasswort gesperrt",
-            "LEDWALL_NO_PAGES": "Es gibt keinen Text zum Senden",
+            "LEDWALL_NO_PAGES": "Es gibt keine Seite mit Inhalt zum Senden",
             "LEDWALL_CONNECTION": "Die Verbindung zur Anzeige ist abgebrochen",
+            "LEDWALL_REJECTED": "Die Anzeige hat den Befehl abgelehnt",
             "LEDWALL_NO_SCREENSHOT": "Die Anzeige liefert kein Bild",
             "LEDWALL_HOST_INVALID": "Die Adresse der Anzeige muss eine IP-Adresse oder ein Hostname sein",
+            "LEDWALL_FILE_TYPE": "Nur Bilder (PNG, JPEG, GIF, WebP, BMP) und Videos sind möglich",
+            "LEDWALL_FILE_MISSING": "Eine Datei der Mediathek fehlt auf dem Server",
+            "LEDWALL_FILE_UNREADABLE": "Die Datei ist nicht lesbar",
+            "LEDWALL_FFMPEG_MISSING": "Für Animationen und Videos muss auf dem Server ffmpeg installiert sein",
+            "LEDWALL_QRENCODE_MISSING": "Für QR-Codes muss auf dem Server qrencode installiert sein",
+            "LEDWALL_QR_FAILED": "Der QR-Code liess sich nicht erzeugen. Ist der Inhalt zu lang?",
+            "LEDWALL_CONVERT_FAILED": "Die Datei liess sich nicht für die Anzeige umrechnen",
+            "LEDWALL_DIR_NOT_WRITABLE": "Der Ordner der Mediathek ist auf dem Server nicht beschreibbar",
+            "FILE_TOO_LARGE": "Die Datei ist grösser als 512 MB",
+            "UPLOAD_OUT_OF_SYNC": "Der Upload ist aus dem Tritt geraten. Bitte die Datei erneut hochladen.",
             "EXTENSION_INACTIVE": "Die Erweiterung LED-Anzeige ist für diese Firma nicht aktiviert"
         }
     }

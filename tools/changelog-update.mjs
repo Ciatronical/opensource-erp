@@ -12,7 +12,7 @@
 // Die Betreffzeile wird an „; “ in einzelne Punkte zerlegt, Zeilen des
 // Nachrichtentexts mit „- “ oder „* “ kommen als weitere Punkte dazu.
 //
-// Aufgerufen von tools/fix-ws.sh -v (nach dem Commit; die Datei wird dem Commit
+// Aufgerufen von tools/pushit -v (nach dem Commit; die Datei wird dem Commit
 // per --amend mitgegeben) und vom Hook tools/hooks/pre-push.
 //
 // Aufruf:  node tools/changelog-update.mjs [remote-stand]
@@ -69,7 +69,7 @@ function main() {
     if (Number.isInteger(remote_version) && version <= remote_version) return
 
     // Seit der letzten Version, nicht nur seit dem Remote-Stand: Zwischenstände
-    // gehen ohne neue Nummer ins Remote (fix-ws.sh ohne -v), ihre Änderungen
+    // gehen ohne neue Nummer ins Remote (pushit ohne -v), ihre Änderungen
     // gehören trotzdem zur nächsten Version. Die letzte Version ist der nächste
     // Versions-Tag unter HEAD; fehlt er, bleibt es beim Remote-Stand.
     const last_tag = git('describe', '--tags', '--abbrev=0', '--match', '[0-9]*', '--exclude', String(version), 'HEAD')

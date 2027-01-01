@@ -1,0 +1,91 @@
+OpensourceERP als RPM- und pacman-Paket
+=======================================
+
+Erster Start
+------------
+Im Browser http://localhost/ öffnen. Der Setup-Assistent legt Administrator
+und erste Firma an; den Datenbankzugang kennt er schon. Ohne eigene Angabe
+gilt zunächst der Zugang admin / admin — bitte gleich ändern.
+
+Wo liegt was
+------------
+  /opt/opensource-erp                       Programm
+  /opt/opensource-erp/backend/config        settings.ini (Datenbankzugang)
+  /opt/opensource-erp/backend/data          hochgeladene Dokumente
+  /opt/opensource-erp/backend/templates     Druckvorlagen
+  /opt/opensource-erp/backups               Datenbanksicherungen vor Updates
+  /opt/opensource-erp/backend/log, log      Protokolle
+  /etc/default/opensource-erp               Port und Hostname
+  /etc/opensource-erp/db-password           Passwort der PostgreSQL-Rolle "oserp"
+  /usr/share/opensource-erp/apache          vHost (Vorlage)
+  /etc/httpd/conf.d/opensource-erp.conf     erzeugte Apache-Datei (Fedora, RHEL)
+  /etc/httpd/conf/extra/opensource-erp.conf erzeugte Apache-Datei (Arch)
+  /etc/cron.d/opensource-erp                Cronjobs (laufen als Benutzer des Webservers)
+
+Dienste
+-------
+  systemctl status httpd php-fpm postgresql opensource-erp-sse
+  journalctl -u opensource-erp-sse -f
+
+Port oder Hostname ändern
+-------------------------
+  sudo nano /etc/default/opensource-erp
+  sudo /usr/lib/opensource-erp/setup.sh
+
+Das Skript ist dasselbe, das bei Installation und Aktualisierung läuft. Es
+lässt sich beliebig oft wiederholen, zum Beispiel wenn PostgreSQL bei der
+Installation noch nicht lief.
+
+PDF-Druck (LaTeX)
+-----------------
+Angebote, Rechnungen und Briefe werden mit LaTeX gesetzt.
+
+Fedora, RHEL, Rocky Linux, AlmaLinux: Die Pakete stehen als Empfehlung im
+Paket und kommen mit "dnf install" automatisch mit. Nachholen:
+
+  sudo dnf install latexmk texlive-collection-latexrecommended \
+      texlive-collection-latexextra texlive-collection-fontsrecommended \
+      texlive-collection-pictures texlive-collection-langgerman \
+      texlive-collection-plaingeneric texlive-lm texlive-cm-super
+
+Arch Linux, Manjaro, EndeavourOS: pacman installiert keine Empfehlungen, also
+von Hand:
+
+  sudo pacman -S texlive-basic texlive-latex texlive-latexrecommended \
+      texlive-latexextra texlive-fontsrecommended texlive-pictures \
+      texlive-langgerman texlive-plaingeneric texlive-binextra
+
+RHEL, Rocky Linux und AlmaLinux: Vor der Installation die Quellen CRB und
+EPEL einschalten — ohne EPEL fehlt php-sodium und dnf bricht ab:
+
+  sudo dnf config-manager --set-enabled crb
+  sudo dnf install epel-release
+
+Das TeX Live dieser Distributionen ist unvollständig (Stand Rocky Linux 10:
+german.sty und die großen Sammelpakete fehlen). Für den Druck dort TeX Live
+von https://tug.org/texlive/ installieren; alles andere läuft ohne.
+
+SELinux und Firewall (Fedora, RHEL)
+-----------------------------------
+Die Einrichtung setzt die SELinux-Kontexte für /opt/opensource-erp und die
+Schalter httpd_can_network_connect, httpd_can_network_connect_db,
+httpd_can_sendmail und httpd_execmem. Läuft firewalld, wird bei der
+Erstinstallation der HTTP-Port geöffnet.
+
+Aktualisieren
+-------------
+Das neue Paket herunterladen und darüber installieren:
+
+  sudo dnf install ./opensource-erp-<version>-1.noarch.rpm
+  sudo pacman -U opensource-erp-<version>-1-any.pkg.tar.zst
+
+Daten und Einstellungen bleiben erhalten. Schema-Änderungen der Datenbanken
+spielt OpensourceERP bei der nächsten Anmeldung ein.
+
+Entfernen
+---------
+  sudo dnf remove opensource-erp
+  sudo pacman -R opensource-erp
+
+Dokumente, Druckvorlagen, Sicherungen, settings.ini und die
+PostgreSQL-Datenbanken bleiben liegen.

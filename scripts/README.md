@@ -235,5 +235,5 @@ Entwicklungsumgebung, aber nützliche Helfer:
 
 | Skript | Zweck |
 |--------|-------|
-| `tools/fix-ws.sh` | Bereinigt Whitespace in geänderten Dateien (Trailing Whitespace entfernen, Tabs zu Spaces, leere Zeilen am Ende entfernen). Sollte vor jedem Commit ausgeführt werden. Führt danach `git add -p`, `git commit` und `git push` aus. |
+| `tools/pushit` | Bereinigt Whitespace in geänderten Dateien (Trailing Whitespace entfernen, Tabs zu Spaces, leere Zeilen am Ende entfernen). Sollte vor jedem Commit ausgeführt werden. Führt danach `git add -p`, `git commit` und `git push` aus. |
 | `tools/encrypt_password.php` | Verschlüsselt ein Passwort per XOR für die Verwendung in `backend/config/settings.ini`. Aufruf: `php tools/encrypt_password.php "meinpasswort"` |

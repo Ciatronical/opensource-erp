@@ -570,6 +570,90 @@ function shopPageData($db, int $kanal, int $partsId): array {
 }
 
 /**
+ * Versandpreise eines Artikels für die Suchmaschinendaten der Produktseite
+ *
+ * Je Versandzone der Bruttopreis, den der Warenkorb für diesen Artikel allein
+ * berechnet (shop_part_shipping_prices: Mindestabnahme, sonst 1 Stück), mit
+ * den Ländern der Zone, in die der Kanal liefert. Die Vorlage schreibt sie
+ * als shippingRates ins Front Matter, das Theme gibt sie als
+ * OfferShippingDetails aus (schema.org) — Google zeigt die Versandkosten
+ * dann am Suchergebnis.
+ *
+ * Genannt wird nur, was eindeutig ist: Zonen ohne Länder („alle übrigen
+ * Länder“) und Zonen, für die je nach Land oder Postleitzahl verschiedene
+ * Preise gelten, bleiben weg — eine falsche Angabe schadet mehr als eine
+ * fehlende. Wird nur von Vorlagen aufgerufen, die den Wert ausgeben: die
+ * Abfrage kostet je Artikel einen Lauf über alle Zonen.
+ *
+ * @param object $db Company-Datenbankverbindung
+ * @param int $kanal HugoShop
+ * @param array $seite Werte aus shopPageData()
+ * @return array Zeilen ['countries' => ['DE', …], 'price' => 9.4, 'method' => 'Standard']
+ */
+function shopPartShippingRates($db, int $kanal, array $seite): array {
+    $zeilen = $db->getAll(
+        "SELECT v.zone_id, v.method, v.price, v.free,
+                (SELECT json_agg(zc.iso_code ORDER BY zc.iso_code)
+                   FROM shipping_zone_country_shop zc
+                  WHERE zc.zone_id = v.zone_id
+                    AND (NOT EXISTS (SELECT 1 FROM sales_channel_country_shop cc
+                                      WHERE cc.channel_id = CAST(:kanal_ohne AS integer))
+                         OR EXISTS (SELECT 1 FROM sales_channel_country_shop cc
+                                     WHERE cc.channel_id = CAST(:kanal_land AS integer)
+                                       AND cc.iso_code = zc.iso_code))) AS laender
+           FROM shop_part_shipping_prices(CAST(:parts_id AS integer), CAST(:kanal AS integer)) v
+          WHERE v.status = 'ok' AND v.zone_id IS NOT NULL",
+        [
+            ':parts_id'   => (int)$seite['artikel']['id'],
+            ':kanal'      => $kanal,
+            ':kanal_ohne' => $kanal,
+            ':kanal_land' => $kanal,
+        ]
+    ) ?: [];
+
+    // Versandpreise stehen netto oder brutto wie die Artikelpreise
+    // (shop_tax_included); netto mit dem Steuersatz des Artikels aufgeschlagen —
+    // der Versand teilt als Nebenleistung den Steuersatz der Ware
+    $brutto  = !empty($seite['betrieb']['tax_included']);
+    $steuer  = (float)($seite['artikel']['taxrate'] ?? 0);
+    $wahr    = fn($wert) => true === $wert || 't' === $wert || '1' === $wert;
+
+    $zonen = [];
+    foreach ($zeilen as $zeile) {
+        $laender = json_decode((string)($zeile['laender'] ?? ''), true);
+        if (!is_array($laender) || !$laender) {
+            continue;
+        }
+        $preis = $wahr($zeile['free']) ? 0.0 : (float)$zeile['price'];
+        if (!$brutto) {
+            $preis = round($preis * (1 + $steuer), 2);
+        }
+        $zone = (int)$zeile['zone_id'];
+        if (isset($zonen[$zone]) && abs($zonen[$zone]['price'] - $preis) > 0.004) {
+            // verschiedene Preise in einer Zone (überlappende Zonen,
+            // Postleitzahlgebiete): nicht eindeutig
+            $zonen[$zone]['eindeutig'] = false;
+            continue;
+        }
+        $zonen[$zone] = $zonen[$zone] ?? [
+            'countries' => array_values(array_map('strval', $laender)),
+            'price'     => $preis,
+            'method'    => (string)($zeile['method'] ?? ''),
+            'eindeutig' => true,
+        ];
+    }
+
+    $preise = [];
+    foreach ($zonen as $zone) {
+        if ($zone['eindeutig']) {
+            unset($zone['eindeutig']);
+            $preise[] = $zone;
+        }
+    }
+    return $preise;
+}
+
+/**
  * Meldung zur Lieferzeit eines Dropshipping-Artikels
  *
  * Ein Dropshipping-Artikel ohne ermittelbare Lieferzeit wird nicht

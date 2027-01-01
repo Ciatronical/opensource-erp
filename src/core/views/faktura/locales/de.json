@@ -557,7 +557,8 @@
                 "deleteAllTooltip": "Alle Anweisungen löschen",
                 "deleteAllConfirm": "Alle Anweisungen löschen?",
                 "deleteAllConfirmText": "Sollen wirklich alle {count} Anweisungen dieses Auftrags gelöscht werden?",
-                "deleteAll": "Alle löschen"
+                "deleteAll": "Alle löschen",
+                "fromVehicle": "Standard-Anweisung dieses Fahrzeugs"
             },
             "maengel": {
                 "title": "Mängel",

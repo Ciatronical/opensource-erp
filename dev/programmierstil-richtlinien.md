@@ -346,15 +346,15 @@ verwenden — kein literaler Pfad. Anschliessend `npm run check:routes`.
 ## 6. Versionierung
 
 ### 6.1 Git nutzen
-fix-ws ist Pflicht! Es liegt unter tools, beseitigt Whitespace-Errors und nimmt einem viel Arbeit ab.
-Einmalig einen Symlink unter /usr/local/sbin/ anlegen, damit Änderungen an tools/fix-ws.sh automatisch übernommen werden:
+pushit ist Pflicht! Es liegt unter tools, beseitigt Whitespace-Errors und nimmt einem viel Arbeit ab.
+Einmalig einen Symlink unter /usr/local/sbin/ anlegen, damit Änderungen an tools/pushit automatisch übernommen werden:
 ```
-sudo ln -sf "$(pwd)/tools/fix-ws.sh" /usr/local/sbin/fix-ws.sh
+sudo ln -sf "$(pwd)/tools/pushit" /usr/local/sbin/pushit
 ```
-Danach ist `fix-ws.sh` systemweit aufrufbar.
+Danach ist `pushit` systemweit aufrufbar.
 
--!- Achtung: fix-ws.sh stagt **alle** Änderungen inklusive neuer Dateien (`git add -A`), zeigt die Statistik, fragt `Alles committen? [Y/n]`, committet und pusht.
-Mit `fix-ws.sh -u` wird vorher für jede unversionierte Datei/jedes Verzeichnis einzeln per `[Y/n]` nachgefragt (Default: `y` → wird geaddet, `n` → bleibt draußen).
+-!- Achtung: pushit stagt **alle** Änderungen inklusive neuer Dateien (`git add -A`), zeigt die Statistik, fragt `Alles committen? [Y/n]`, committet und pusht.
+Mit `pushit -u` wird vorher für jede unversionierte Datei/jedes Verzeichnis einzeln per `[Y/n]` nachgefragt (Default: `y` → wird geaddet, `n` → bleibt draußen).
 
 ### 6.2 Viele kleine Commits
 Kleine, saubere, nachvollziehbare Schritte.

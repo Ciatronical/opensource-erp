@@ -1,5 +1,18 @@
 [
     {
+        "version": 155,
+        "date": "2027-01-01",
+        "changes": [
+            "OpensourceERP gibt es jetzt auch als RPM-Paket für Fedora, RHEL, Rocky Linux und AlmaLinux und als pacman-Paket für Arch Linux und Manjaro",
+            "packaging/build-linux.sh baut beide Pakete mit nfpm; die Unterschiede der",
+            "Getestet in VMs: Fedora 45 (SELinux Enforcing) und Arch vollständig mit",
+            "packaging/release.sh baut und veröffentlicht RPM und pacman mit",
+            "tools/fix-ws.sh heißt jetzt tools/pushit, der alte Name bleibt als Symlink;",
+            "pushit -v startet nach dem Push packaging/release.sh im Hintergrund",
+            "Die Whitespace-Bereinigung überspringt Symlinks"
+        ]
+    },
+    {
         "version": 154,
         "date": "2026-12-31",
         "changes": [

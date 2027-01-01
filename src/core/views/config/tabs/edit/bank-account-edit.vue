@@ -119,15 +119,26 @@
             </template>
         </v-autocomplete>
 
+        <!-- Bankzugang: FinTS oder EBICS -->
+        <section-card :title="t('bank_account.access')" icon="mdi-bank-check" class="bank-account-edit__section">
+            <div class="text-body-2 bank-account-edit__hint">{{ t('bank_account.access_hint') }}</div>
+            <div v-if="!localItem.id" class="text-body-1">{{ t('bank_account.access_save_first') }}</div>
+            <div v-else class="d-flex align-center flex-wrap bank-account-edit__access">
+                <v-chip :color="accessColor" variant="tonal" size="large" data-test="bank-access-state">
+                    <v-icon start>{{ accessIcon }}</v-icon>{{ accessLabel }}
+                </v-chip>
+                <v-spacer />
+                <v-btn color="primary" variant="flat" size="large" data-test="bank-access-open" @click="openBankAccess">
+                    <v-icon start>mdi-cog</v-icon>{{ access?.bank_access ? t('bank_account.access_edit') : t('bank_account.access_open') }}
+                </v-btn>
+            </div>
+        </section-card>
+
         <!-- Verwendung -->
-        <v-card variant="outlined" class="mb-4">
-            <v-card-title class="bg-grey-lighten-4">
-                {{ t('bank_account.usage') }}
-            </v-card-title>
-            <v-card-text>
+        <section-card :title="t('bank_account.usage')" icon="mdi-check-all" class="bank-account-edit__section">
                 <!--
                     "use_with_bank_import" ist ein kivitendo-Feld und wird hier
-                    nicht angezeigt: Umsätze kommen per FinTS direkt von der Bank,
+                    nicht angezeigt: Umsätze kommen per FinTS oder EBICS direkt von der Bank,
                     einen Dateiimport (MT940/CAMT/CSV) gibt es nicht. Die Spalte
                     bleibt für die kivitendo-Kompatibilität in der Datenbank und
                     wird beim Speichern unverändert durchgereicht.
@@ -161,15 +172,10 @@
                         </v-tooltip>
                     </template>
                 </v-checkbox>
-            </v-card-text>
-        </v-card>
+        </section-card>
 
         <!-- Kontenabgleich -->
-        <v-card variant="outlined" class="mb-4">
-            <v-card-title class="bg-grey-lighten-4">
-                {{ t('bank_account.reconciliation') }}
-            </v-card-title>
-            <v-card-text>
+        <section-card :title="t('bank_account.reconciliation')" icon="mdi-scale-balance" class="bank-account-edit__section">
                 <v-text-field
                     v-model="localItem.reconciliation_starting_date"
                     :label="t('bank_account.reconciliation_starting_date')"
@@ -204,8 +210,7 @@
                         </v-tooltip>
                     </template>
                 </v-text-field>
-            </v-card-text>
-        </v-card>
+        </section-card>
 
         <!-- Actions -->
         <v-card-actions class="px-0 pt-4">
@@ -234,12 +239,17 @@
             </v-btn>
         </v-card-actions>
     </v-form>
+
+    <BankAccessDialog ref="bankAccessDialog" @changed="loadAccess" />
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { oserpStore } from '@/core/stores/oserp.store.js';
+import SectionCard from '@/core/components/layout/section-card.vue';
+import BankAccessDialog from '@/features/banking/components/bank-access-dialog.component.vue';
+import { useBanking } from '@/features/banking/composables/useBanking.js';
 
 const { t } = useI18n();
 const store = oserpStore();
@@ -256,6 +266,31 @@ const emit = defineEmits(['save', 'cancel', 'delete']);
 
 // Lokale Kopie des Items
 const localItem = ref({ ...props.item });
+
+// ── Bankzugang (FinTS oder EBICS) ─────────────────────────
+const banking = useBanking();
+const bankAccessDialog = ref(null);
+const access = ref(null);
+
+async function loadAccess() {
+    if (!localItem.value.id) return;
+    try {
+        await banking.fetchAccounts();
+        access.value = banking.accounts.value.find(a => a.id === localItem.value.id) || null;
+    } catch { access.value = null; }
+}
+
+const accessLabel = computed(() => {
+    if (access.value?.bank_access === 'ebics') return access.value.bank_access_ready ? t('bank_account.access_ebics') : t('bank_account.access_ebics_pending');
+    if (access.value?.bank_access === 'fints') return t('bank_account.access_fints');
+    return t('bank_account.access_none');
+});
+const accessColor = computed(() => !access.value?.bank_access ? undefined : (access.value.bank_access_ready ? 'success' : 'warning'));
+const accessIcon = computed(() => !access.value?.bank_access ? 'mdi-bank-off-outline' : (access.value.bank_access === 'ebics' ? 'mdi-key-chain' : 'mdi-cellphone-key'));
+
+function openBankAccess() {
+    bankAccessDialog.value?.open({ id: localItem.value.id, name: localItem.value.name, iban: localItem.value.iban, bank_code: localItem.value.bank_code });
+}
 
 /**
  * IBAN-Validierung (reines JavaScript, keine externe Bibliothek)
@@ -439,9 +474,22 @@ function handleDelete() {
 }
 
 onMounted(() => {
+    loadAccess();
     console.group('🏦 Bankkonto Edit - Debug');
     console.log('Item zum Bearbeiten:', localItem.value);
     console.log('Verfügbare Fibu-Konten:', bankAccounts.value.length);
     console.groupEnd();
 });
 </script>
+
+<style scoped>
+.bank-account-edit__section {
+    margin-bottom: var(--oserp-gap, 12px);
+}
+.bank-account-edit__hint {
+    margin-bottom: var(--oserp-gap, 12px);
+}
+.bank-account-edit__access {
+    gap: var(--oserp-gap, 12px);
+}
+</style>

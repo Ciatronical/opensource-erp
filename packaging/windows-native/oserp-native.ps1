@@ -716,7 +716,8 @@ function Register-Tasks {
         @('recurring-invoices',     @('/SC', 'DAILY', '/ST', '05:30'),      'recurring-invoices'),
         @('belegsuche',             @('/SC', 'MINUTE', '/MO', '10'),        'belegsuche'),
         @('mailings',               @('/SC', 'MINUTE', '/MO', '5'),         'mailings'),
-        @('scheduled-messages',     @('/SC', 'MINUTE', '/MO', '1'),         'scheduled-messages')
+        @('scheduled-messages',     @('/SC', 'MINUTE', '/MO', '1'),         'scheduled-messages'),
+        @('ebics-sync',             @('/SC', 'DAILY', '/ST', '06:30'),      'ebics-sync')
     )
     foreach ($j in $jobs) {
         # Der Pfad enthält keine Leerzeichen (wird bei der Einrichtung geprüft) — keine inneren Anführungszeichen nötig
@@ -896,7 +897,7 @@ function Invoke-Backup {
 function Invoke-Uninstall {
     if (-not (Test-Admin)) { Fail 'Die Deinstallation braucht Administratorrechte.' }
     Stop-Sse
-    foreach ($t in @('whatsapp-reminders', 'ebay-orders', 'post-unbooked-invoices', 'recurring-invoices', 'belegsuche', 'mailings', 'scheduled-messages', 'sse')) {
+    foreach ($t in @('whatsapp-reminders', 'ebay-orders', 'post-unbooked-invoices', 'recurring-invoices', 'belegsuche', 'mailings', 'scheduled-messages', 'ebics-sync', 'sse')) {
         cmd.exe /c "schtasks.exe /Delete /F /TN $TaskDir\$t >nul 2>&1"
     }
     cmd.exe /c 'netsh advfirewall firewall delete rule name=OpensourceERP >nul 2>&1'

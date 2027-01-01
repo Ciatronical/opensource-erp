@@ -71,6 +71,20 @@ $tageBis = $artikel['delivery_days_max'] ?? $artikel['delivery_days_min'];
 $bilder     = $shop['image_urls'];
 $bildnamen  = array_map(fn($name) => basename((string)$name), $shop['images']);
 
+// Versandpreis je Zone für die Suchmaschinendaten (shopPartShippingRates);
+// nur für bestellbare Artikel. Scheitert die Abfrage, fehlt die Angabe —
+// die Seite entsteht trotzdem.
+$versandpreise = [];
+if ($bestellbar && isset($db, $kanal)) {
+    try {
+        $versandpreise = shopPartShippingRates($db, (int)$kanal, $seite);
+    } catch (Throwable $fehler) {
+        $versandpreise = [];
+    }
+}
+// EAN/GTIN nur, wenn sie eine ist: 8, 12, 13 oder 14 Ziffern
+$gtin = preg_match('/^(\d{8}|\d{12,14})$/', trim($artikel['ean'])) ? trim($artikel['ean']) : '';
+
 $beschreibung = trim($artikel['notes']);
 $waehrung     = $betrieb['currency'];
 
@@ -95,7 +109,16 @@ productModel: <?= shopYaml($artikel['ean']) ?>
 <?php endif; ?>
 mpn: <?= shopYaml($artikel['partnumber']) ?>
 
+<?php if ($gtin !== ''): ?>
+gtin: <?= shopYaml($gtin) ?>
+
+<?php endif; ?>
 price: <?= shopYaml(shopNumber($artikel['sellprice'])) ?>
+
+<?php // Bruttopreis für die Suchmaschinendaten: Google verlangt für Deutschland
+      // den Preis einschließlich Mehrwertsteuer. price bleibt netto (Altbestand
+      // der Themes), das Theme nimmt priceGross, wenn es da ist. ?>
+priceGross: <?= shopYaml(shopNumber($artikel['price_gross'])) ?>
 
 priceCurrency: <?= shopYaml($waehrung) ?>
 
@@ -125,6 +148,19 @@ shippingDetails:
       maxValue: <?= (int)$tageBis ?>
 
       unitCode: "DAY"
+<?php endif; ?>
+<?php if ($versandpreise): ?>
+<?php // Versandpreis brutto je Zone mit ihren Ländern; das Theme baut daraus
+      // je Eintrag ein OfferShippingDetails mit der Lieferzeit von oben ?>
+shippingRates:
+<?php foreach ($versandpreise as $versandpreis): ?>
+  - countries: <?= shopYamlList($versandpreis['countries']) ?>
+
+    price: <?= shopNumber($versandpreis['price']) ?>
+
+    currency: <?= shopYaml($waehrung) ?>
+
+<?php endforeach; ?>
 <?php endif; ?>
 <?php if ($artikel['delivery_term'] !== ''): ?>
 deliveryTerm: <?= shopYaml($artikel['delivery_term']) ?>
@@ -160,6 +196,9 @@ breadcrumbs: <?= shopYamlList($shop['breadcrumbs']) ?>
 <?php endif; ?>
 <?php if ($bilder): ?>
 product-image: <?= shopYaml($bilder[0]) ?>
+
+<?php // alle Produktbilder für die Suchmaschinendaten (Product.image) ?>
+productImages: <?= shopYamlList($bilder) ?>
 
 card-image: <?= shopYaml($shop['thumbnail_url']) ?>
 

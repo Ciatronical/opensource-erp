@@ -3,7 +3,7 @@
 # Programm-Update einer Installation aus dem Git-Repository: holt den neuesten
 # Versions-Tag (125, 126, …), stellt den Arbeitsbaum auf diesen Stand und baut.
 #
-# Versions-Tags entstehen nur mit "tools/fix-ws.sh -v". Stände, die ohne -v
+# Versions-Tags entstehen nur mit "tools/pushit -v". Stände, die ohne -v
 # gepusht wurden, tragen keinen Tag und kommen deshalb bei keiner Installation an.
 #
 # Angestoßen wird das Skript vom Knopf „Update“ in der Systemaktualisierung
@@ -116,7 +116,7 @@ newest_tag() {
 }
 
 # Höchster Versions-Tag, der mindestens $1 Tage alt ist. Maßgeblich ist der
-# Zeitpunkt, zu dem der Tag gesetzt wurde (bei "fix-ws.sh -v" der Push).
+# Zeitpunkt, zu dem der Tag gesetzt wurde (bei "pushit -v" der Push).
 settled_tag() {
     local grenze=$(( $(date +%s) - $1 * 86400 ))
     git for-each-ref --format='%(refname:short) %(creatordate:unix)' 'refs/tags/[0-9]*' \

@@ -1880,7 +1880,16 @@
         "used": "In Use",
         "delete_confirm": "Do you really want to delete this bank account?",
         "edit_title": "Edit Bank Account",
-        "create_title": "New Bank Account"
+        "create_title": "New Bank Account",
+        "access": "Bank access",
+        "access_hint": "This is how OSERP retrieves the transactions of this account and sends transfers: with FinTS (PIN and TAN) or with EBICS (keys).",
+        "access_none": "No bank access set up yet",
+        "access_fints": "FinTS (PIN and TAN)",
+        "access_ebics": "EBICS (keys)",
+        "access_ebics_pending": "EBICS – setup not finished yet",
+        "access_save_first": "Save the bank account first, then the bank access can be set up.",
+        "access_open": "Set up bank access",
+        "access_edit": "Change bank access"
     },
     "anpr": {
         "action": "Action",

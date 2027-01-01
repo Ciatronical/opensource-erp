@@ -1075,6 +1075,7 @@ Werkstattaufträge sind normale Belege mit LxCars-Erweiterungen (`oe_ext` / `ar_
 - **Schnellausfüllen** je Anweisung: benötigte Zeit = geplante Zeit, Erledigt von = angemeldeter Mitarbeiter
 - Status offen/erledigt
 - **Timer**: Start/Stopp je Anweisung, Nettoarbeitszeit wird addiert; der aktuell laufende Timer eines Mitarbeiters ist auftragsübergreifend abrufbar
+- **Standard-Anweisungen am Fahrzeug**: am Fahrzeug hinterlegte Anweisungen (z. B. Innenreinigung) kommen von selbst in jeden neuen Auftrag, auf Wunsch mit Artikel als Position; wahlweise nur für den nächsten Auftrag
 
 ### 16.13 Mängelerfassung
 

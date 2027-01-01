@@ -305,6 +305,68 @@ export function useBanking() {
         throw new Error(response.data.payload || response.data.text)
     }
 
+    // ═══════════════════════════════════════════════
+    // EBICS
+    // ═══════════════════════════════════════════════
+
+    // Gemeinsamer Aufruf: liefert das payload oder wirft die Meldung des Backends
+    async function ebicsCall(action, data = {}) {
+        const response = await axios.post(API_URL, { action, ...data })
+        if (!response.data.success) throw new Error(response.data.payload || response.data.text)
+        return response.data.payload || {}
+    }
+
+    async function fetchEbicsConfig(bankAccountId) {
+        return (await ebicsCall('getEbicsConfig', { bank_account_id: bankAccountId })).ebics_config || null
+    }
+
+    async function saveEbicsConfig(configData) {
+        return (await ebicsCall('saveEbicsConfig', configData)).ebics_config
+    }
+
+    async function deleteEbicsConfig(bankAccountId) {
+        await ebicsCall('deleteEbicsConfig', { bank_account_id: bankAccountId })
+    }
+
+    async function resetEbicsKeys(bankAccountId) {
+        return (await ebicsCall('resetEbicsKeys', { bank_account_id: bankAccountId })).ebics_config
+    }
+
+    // Schlüssel erzeugen und an die Bank senden; sign_password wird dabei festgelegt
+    async function initializeEbics(bankAccountId, signPassword) {
+        return (await ebicsCall('ebicsInitialize', { bank_account_id: bankAccountId, sign_password: signPassword })).ebics_config
+    }
+
+    // INI-Brief: { filename, mime, base64 }
+    async function fetchEbicsLetter(bankAccountId) {
+        return ebicsCall('getEbicsLetter', { bank_account_id: bankAccountId })
+    }
+
+    // Bankschlüssel abholen, sobald die Bank freigeschaltet hat
+    async function activateEbics(bankAccountId) {
+        return (await ebicsCall('ebicsActivate', { bank_account_id: bankAccountId })).ebics_config
+    }
+
+    // Zugangsart des Kontos: 'fints' oder 'ebics'
+    async function setBankAccess(bankAccountId, bankAccess) {
+        await ebicsCall('setBankAccess', { bank_account_id: bankAccountId, bank_access: bankAccess })
+    }
+
+    // Umsatzabruf über EBICS: ohne PIN und TAN
+    async function syncEbicsTransactions(bankAccountId, fromDate = null, toDate = null) {
+        loading.value = true
+        error.value = null
+        try {
+            const payload = await ebicsCall('ebicsSyncTransactions', { bank_account_id: bankAccountId, from_date: fromDate, to_date: toDate })
+            return { tanRequired: false, importedCount: payload.imported_count || 0 }
+        } catch (e) {
+            error.value = e.message
+            throw e
+        } finally {
+            loading.value = false
+        }
+    }
+
     return {
         // State
         loading,
@@ -336,6 +398,17 @@ export function useBanking() {
         saveBankingPin,
         deleteBankingPin,
         loadBankingPin,
-        keepAliveTrustAnchor
+        keepAliveTrustAnchor,
+
+        // EBICS
+        fetchEbicsConfig,
+        saveEbicsConfig,
+        deleteEbicsConfig,
+        resetEbicsKeys,
+        initializeEbics,
+        fetchEbicsLetter,
+        activateEbics,
+        setBankAccess,
+        syncEbicsTransactions
     }
 }

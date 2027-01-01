@@ -8,9 +8,9 @@
 # je Push nur einmal). Der Tag wandert deshalb mit, solange er noch nicht im
 # Remote-Stand enthalten ist; ein bereits übertragener Tag wird nie versetzt.
 #
-# Aufgerufen von tools/fix-ws.sh (nach dem Commit, vor dem Push — übertragen
+# Aufgerufen von tools/pushit (nach dem Commit, vor dem Push — übertragen
 # wird der Tag dort mit "git push --follow-tags") und vom Hook
-# tools/hooks/pre-push (Push ohne fix-ws.sh).
+# tools/hooks/pre-push (Push ohne pushit).
 #
 # Aufruf:  tools/version-tag.sh [commit] [remote-stand]
 #   commit        Commit, der den Tag bekommt, Vorgabe: HEAD

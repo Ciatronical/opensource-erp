@@ -11,3 +11,16 @@ GH_SSH=""
 SITE_SSH="-p 22 benutzer@webserver.example.org"
 SITE_DIR="/pfad/zur/seite"
 SITE_BUILD="hugo --cleanDestinationDir"
+
+# Signatur der Windows-Installer über Azure Artifact Signing (packaging/sign.sh).
+# Leer lassen, solange kein Konto eingerichtet ist — die Pakete bleiben dann unsigniert.
+SIGN_ENDPOINT=""          # z. B. weu.codesigning.azure.net (Region des Kontos)
+SIGN_ALIAS=""             # <Kontoname>/<Name des Zertifikatprofils>
+SIGN_TENANT_ID=""
+SIGN_CLIENT_ID=""
+SIGN_CLIENT_SECRET=""
+
+# apt-Repository (packaging/apt-repo.sh). Ohne Schlüsselverzeichnis lässt
+# release.sh das Repository aus. Schlüssel anlegen: packaging/apt-repo.sh --init-key
+#APT_GPG_HOME="$HOME/.local/share/oserp-apt-key"
+#APT_KEEP=3

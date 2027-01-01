@@ -93,7 +93,7 @@ const configGroups = [
             { value: 'default_accounts', icon: 'mdi-bank-outline', sections: ['accounts_default', 'accounts_differences', 'accounts_year_end'], keywords: ['konto', 'konten', 'sachkonto', 'fibu', 'erlöskonto', 'aufwandskonto', 'jahresabschluss'] },
             { value: 'posting_configuration', icon: 'mdi-file-document-edit-outline', sections: ['posting_methods', 'posting_change', 'posting_paid', 'posting_documents'], keywords: ['buchung', 'buchen', 'änderbar', 'bezahlt'] },
             { value: 'datev', icon: 'mdi-export', sections: ['datev_export', 'datev_check', 'reports'], keywords: ['datev', 'steuerberater', 'ustva', 'bilanz', 'bwa'] },
-            { value: 'bank', icon: 'mdi-bank-transfer', sections: ['bank_import', 'bank_fints'], keywords: ['sepa', 'überweisung', 'fints', 'hbci', 'banking', 'skonto'] },
+            { value: 'bank', icon: 'mdi-bank-transfer', sections: ['bank_import', 'bank_fints'], keywords: ['sepa', 'überweisung', 'fints', 'ebics', 'hbci', 'banking', 'skonto'] },
             { value: 'receipts', icon: 'mdi-file-search-outline', sections: ['belegsuche', 'accounting'], keywords: ['eingangsrechnung', 'beleg', 'scan', 'portal'] },
         ],
     },
@@ -118,7 +118,7 @@ const configGroups = [
                     { name: 'buchungsgruppen', titleKey: 'add_fields.buchungsgruppen.title', keywords: ['buchungsgruppe', 'booking group'] },
                     { name: 'taxzones', titleKey: 'add_fields.taxzones.title', keywords: ['steuerzone', 'taxzone'] },
                     { name: 'taxes', titleKey: 'add_fields.taxes.title', keywords: ['steuersatz', 'mwst', 'ust', 'tax'] },
-                    { name: 'bank_accounts', titleKey: 'add_fields.bank_accounts.title', keywords: ['bankkonto', 'iban'] },
+                    { name: 'bank_accounts', titleKey: 'add_fields.bank_accounts.title', keywords: ['bankkonto', 'iban', 'bankzugang', 'fints', 'ebics'] },
                 ],
             },
             {

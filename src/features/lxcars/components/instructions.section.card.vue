@@ -127,7 +127,9 @@
                                     />
                                 </td>
                                 <!-- Instruction Number -->
-                                <td class="text-center" :class="{ 'field-disabled': instruction.done }">
+                                <td class="text-center text-no-wrap" :class="{ 'field-disabled': instruction.done }">
+                                    <!-- Herkunft: Standard-Anweisung des Fahrzeugs (docs/features/lxcars.md) -->
+                                    <v-icon v-if="instruction.car_instruction_id" size="x-small" color="primary" :title="t('FakturaView.faktura.instructions.fromVehicle')">mdi-car-outline</v-icon>
                                     {{ instruction.instruction_number }}
                                 </td>
                                 <!-- Description (inline editierbar + Ersetzen per AC wie bei Positionen) -->

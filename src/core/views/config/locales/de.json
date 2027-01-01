@@ -1882,7 +1882,16 @@
         "used": "In Verwendung",
         "delete_confirm": "Möchten Sie dieses Bankkonto wirklich löschen?",
         "edit_title": "Bankkonto bearbeiten",
-        "create_title": "Neues Bankkonto"
+        "create_title": "Neues Bankkonto",
+        "access": "Bankzugang",
+        "access_hint": "So holt OSERP die Umsätze dieses Kontos und sendet Überweisungen: mit FinTS (PIN und TAN) oder mit EBICS (Schlüssel).",
+        "access_none": "Noch kein Bankzugang eingerichtet",
+        "access_fints": "FinTS (PIN und TAN)",
+        "access_ebics": "EBICS (Schlüssel)",
+        "access_ebics_pending": "EBICS – Einrichtung noch nicht abgeschlossen",
+        "access_save_first": "Speichern Sie das Bankkonto zuerst, dann lässt sich der Bankzugang einrichten.",
+        "access_open": "Bankzugang einrichten",
+        "access_edit": "Bankzugang ändern"
     },
     "anpr": {
         "general": "ANPR — Allgemein",

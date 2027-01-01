@@ -514,6 +514,56 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         return response.data;
     }
 
+    // ===== Standard-Anweisungen am Fahrzeug (docs/features/lxcars.md) =====
+
+    async function loadCarInstructions(cId) {
+        const response = await axios.post('/api/lxcars/', {
+            action: 'getCarInstructions',
+            c_id: cId
+        });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error loading car instructions: ' + response.data.text);
+        }
+        return response.data.payload;
+    }
+
+    /** Legt eine Standard-Anweisung an und liefert die neue Liste des Fahrzeugs */
+    async function addCarInstruction(cId, car_instruction) {
+        const response = await axios.post('/api/lxcars/', {
+            action: 'addCarInstruction',
+            c_id: cId,
+            description: car_instruction.description,
+            parts_id: car_instruction.parts_id || null,
+            qty: car_instruction.qty || 1,
+            once: !!car_instruction.once
+        });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error adding car instruction: ' + response.data.text);
+        }
+        return response.data.payload;
+    }
+
+    async function setCarInstructionOnce(id, once) {
+        const response = await axios.post('/api/lxcars/', {
+            action: 'setCarInstructionOnce',
+            id: id,
+            once: !!once
+        });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error updating car instruction: ' + response.data.text);
+        }
+    }
+
+    async function deleteCarInstruction(id) {
+        const response = await axios.post('/api/lxcars/', {
+            action: 'deleteCarInstruction',
+            id: id
+        });
+        if (!response.data.success) {
+            throw new ApiError('ApiError', response.data.text, 'Error deleting car instruction: ' + response.data.text);
+        }
+    }
+
     /**
      * Master-Anweisungen suchen — sortiert wie die Artikelsuche (Rangstufe,
      * dann Verwendungshäufigkeit); Gewicht aus der Firmenkonfiguration geht mit.
@@ -1671,6 +1721,10 @@ export const lxcarsStore = defineStore('lxcarsStore', () => {
         reorderInstructions,
         setCarPhoneOrder,
         searchInstructions,
+        loadCarInstructions,
+        addCarInstruction,
+        setCarInstructionOnce,
+        deleteCarInstruction,
         replaceInstruction,
         loadMasterInstructions,
         addMasterInstruction,

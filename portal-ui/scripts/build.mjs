@@ -29,11 +29,11 @@
  *   node scripts/build.mjs --dev      dist/ für die Testseite, mit Sourcemaps
  *   node scripts/build.mjs --dev --watch
  *
- * Das Paket wird eingecheckt und läuft dabei durch tools/fix-ws.sh, das
+ * Das Paket wird eingecheckt und läuft dabei durch tools/pushit, das
  * Leerzeichen am Zeilenende entfernt und Tabulatoren ersetzt. Ein
  * gewöhnlicher esbuild-Build übersteht das nicht: esbuild schreibt die
  * Escapes \t und \n als echte Zeichen, Lits Attribut-Regex "[ \t\n\f\r]"
- * wird zu `[ <Tab><Zeilenumbruch>\f\r]`, fix-ws macht daraus `[\n\f\r]` —
+ * wird zu `[ <Tab><Zeilenumbruch>\f\r]`, pushit macht daraus `[\n\f\r]` —
  * und die Widgets zeigen lit$…$-Platzhalter und Klassennamen als Text.
  *
  * Deshalb:

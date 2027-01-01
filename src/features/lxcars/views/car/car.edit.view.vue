@@ -593,6 +593,9 @@
                     </v-card>
 
 
+                    <!-- Standard-Anweisungen: kommen von selbst in jeden neuen Auftrag dieses Fahrzeugs -->
+                    <CarInstructionsSectionCard v-if="isEditMode && oserpData.isLxCars()" :c-id="Number(carId)" :readonly="readonly" class="car-block" />
+
                     <!-- Neuste Aufträge: als letzte Karte der Arbeitsspalte — die Liste kann lang werden
                          und darf Reifen, Wartung und Notizen nicht aus dem Blick schieben. -->
                     <section-card v-if="isEditMode" plain class="car-block" icon="mdi-file-document-multiple-outline">
@@ -1082,6 +1085,7 @@ import SendEmailDialog from './components/send-email.dialog.vue'
 import CarFilesDialog from './components/car-files.dialog.vue'
 import CarSellDialog from './components/car-sell.dialog.vue'
 import SpecialToolsSectionCard from '@/features/lxcars/components/special-tools.section.card.vue'
+import CarInstructionsSectionCard from '@/features/lxcars/components/car-instructions.section.card.vue'
 import SectionCard from '@/core/components/layout/section-card.vue'
 import MaintenanceDueButton from '@/features/lxcars/components/maintenance-due-button.vue'
 import DiagPortalButtons from '@/features/lxcars/components/diag-portal-buttons.vue'
@@ -1091,7 +1095,7 @@ import { maintenanceDueState, maintenanceDueReasons, maintenanceDueAlertItems, h
 
 export default {
     name: 'CarEditView',
-    components: { NavbarView, RotesHeftDialog, CarChatCard, SendEmailDialog, CarFilesDialog, CarSellDialog, SpecialToolsSectionCard, SectionCard, MaintenanceDueButton, DiagPortalButtons /*, SpecialDialog */ },
+    components: { NavbarView, RotesHeftDialog, CarChatCard, SendEmailDialog, CarFilesDialog, CarSellDialog, SpecialToolsSectionCard, CarInstructionsSectionCard, SectionCard, MaintenanceDueButton, DiagPortalButtons /*, SpecialDialog */ },
 
     props: {
         id: {

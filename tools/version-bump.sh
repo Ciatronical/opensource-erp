@@ -5,7 +5,7 @@
 #
 # OSERP ist ein Rolling Release: Die Versionsnummer ist eine fortlaufende Zahl
 # (Startwert 125) und steigt mit jeder neuen Version um eins — eine neue Version
-# entsteht nur mit "tools/fix-ws.sh -v", ein Push ohne -v lässt sie stehen. Der
+# entsteht nur mit "tools/pushit -v", ein Push ohne -v lässt sie stehen. Der
 # Zähler liegt eingecheckt in version.json, weil jede Installation nach
 # 'git pull' selbst baut und der Docker-Bau kein .git kennt. Vite setzt die
 # Zahl beim Bau als __OSERP_VERSION__ ein (vite.config.js), angezeigt wird sie
@@ -16,8 +16,8 @@
 # vor einem Push ergeben deshalb dieselbe Nummer. Kennt das Remote noch keine
 # version.json, bleibt der lokale Wert unverändert (erster Push = Startwert).
 #
-# Aufgerufen von tools/fix-ws.sh -v (vor dem Commit) und vom Hook
-# tools/hooks/pre-push (Sicherung für einen Push ohne fix-ws.sh).
+# Aufgerufen von tools/pushit -v (vor dem Commit) und vom Hook
+# tools/hooks/pre-push (Sicherung für einen Push ohne pushit).
 #
 # Aufruf:  tools/version-bump.sh [remote-stand]
 #   remote-stand  Commit oder Ref des Remote-Stands, Vorgabe: Upstream des

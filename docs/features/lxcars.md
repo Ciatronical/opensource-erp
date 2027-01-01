@@ -68,6 +68,26 @@ Jede Anweisung hat:
 
 Die Vorschlagsliste beim Eintippen ist klug sortiert wie die Artikelsuche in der Faktura: Anweisungsnummer exakt, Beschreibung beginnt mit dem Begriff, Nummer beginnt mit, Wortanfang, enthalten — darin nach Verwendungshäufigkeit (Gewicht aus **Firmenkonfiguration → Grunddaten → Artikelsuche in Belegen**). Diktierte Sätze finden den Eintrag weiterhin über Einzelwörter.
 
+### Standard-Anweisungen am Fahrzeug
+
+Manche Fahrzeuge brauchen bei jedem Besuch dasselbe — etwa eine Innenreinigung, die der Kunde für bestimmte Fahrzeuge vereinbart hat. Solche Arbeiten werden einmal am Fahrzeug hinterlegt und stehen dann von selbst in jedem neuen Auftrag.
+
+**Hinterlegen:** In der Fahrzeugmaske die Karte **Standard-Anweisungen** öffnen (unter den Notizen). Anweisung eintippen — es erscheinen dieselben Vorschläge wie im Auftrag —, auf Wunsch einen Artikel mit Menge dazu wählen und **Hinzufügen** klicken. Mehrere Anweisungen je Fahrzeug sind möglich.
+
+- **Jeder Auftrag / Nur nächster Auftrag**: Der Chip an jeder Anweisung schaltet um. „Nur nächster Auftrag“ ist für Einmaliges gedacht („beim nächsten Mal Wischerblätter wechseln“); die Anweisung verschwindet aus der Liste, sobald ein Auftrag sie bekommen hat. Ein Angebot verbraucht sie nicht.
+- **Artikel**: Ist ein Artikel hinterlegt, kommt er mit Menge und seinem Verkaufspreis als Position in den Auftrag, die Summe des Auftrags wird neu gerechnet. Preis und Menge lassen sich im Auftrag wie bei jeder Position ändern.
+
+**Im Auftrag:** Sobald ein Auftrag oder Angebot das Fahrzeug bekommt — in der Maske, aus dem Kalender, aus einem Anruf oder beim Gutachten-Import —, stehen die Anweisungen in der Karte Arbeitsanweisungen und die Artikel in den Positionen. Übernommene Anweisungen tragen ein kleines Auto-Symbol vor der Nummer. Sie verhalten sich wie von Hand eingetragene: Planzeit (vorbelegt mit der zuletzt eingetragenen), Zeiterfassung, Werkstattplaner, Löschen.
+
+Damit nichts doppelt erscheint:
+
+- Eine Anweisung, die mit demselben Text schon im Auftrag steht, kommt nicht noch einmal; ebenso ein Artikel, der schon Position ist.
+- Ein Auftrag, der aus einem Angebot entsteht, bekommt die Anweisungen, aber keine zusätzlichen Positionen — es gilt, was angeboten wurde.
+- Wird im Auftrag das Fahrzeug gewechselt, gehen die noch unberührten Anweisungen des alten Fahrzeugs wieder heraus (nicht abgehakt, keine Zeit gebucht) und dessen einmalige Anweisungen sind wieder offen. Bereits eingefügte Positionen bleiben stehen und werden bei Bedarf von Hand gelöscht.
+- Wird ein Auftrag gelöscht, ist eine einmalige Anweisung, die er verbraucht hatte, wieder offen.
+
+Technik: Tabelle `car_instructions_lxcars` (Fahrzeug, Text, `parts_id`, `qty`, `once`, `applied_oe_id`); die Übernahme macht der Trigger `oe_ext_car_instructions_apply` auf `oe_ext` über `car_instructions_apply_lxcars()`, die Summe rechnet `oe_totals_recalc_lxcars()` nach derselben Regel wie `recalcFakturaTotals()`. Herkunft im Auftrag: `oe_instructions_lxcars.car_instruction_id`. Ein Fehler im Trigger verhindert die Fahrzeugzuordnung nicht (er wird als Warnung protokolliert).
+
 ### Wartung & Service — fällig
 
 Im Auftrag (Wartung & Service), im Werkstatt-Modus und in der Fahrzeugmaske trägt jedes der vier Wartungsfelder — Zahnriemen Datum, Zahnriemen km-Stand, Bremsflüssigkeit, Nächster Wartungsdienst — rechts einen kleinen Chip **„fällig“**:

@@ -939,6 +939,8 @@ MAILTO=""
 30 5 * * * $OSERP_USER cd $OSERP_ROOT && php backend/cli/recurring-invoices.php >> log/recurring-invoices.log 2>&1
 # Später senden: geplante E-Mails und WhatsApp-Nachrichten (jede Minute)
 * * * * * $OSERP_USER cd $OSERP_ROOT && php backend/cli/scheduled-messages.php >> log/scheduled-messages.log 2>&1
+# Kontoauszüge per EBICS abholen (werktags morgens; nur Konten mit freigeschaltetem EBICS-Zugang)
+30 6 * * 1-6 $OSERP_USER cd $OSERP_ROOT && php backend/cli/ebics-sync.php >> log/ebics-sync.log 2>&1
 # Shop: offene Aufträge und Pflege der Webseiten, alle Mandanten mit Shop-Erweiterung (alle 5 Minuten)
 # Als www-data: Cron und „Jetzt ausführen“ teilen sich Sperre und Bereitstellung in backend/tmp/
 */5 * * * * www-data cd $OSERP_ROOT && php tools/shop-publish.php --all-clients --quiet >> backend/log/shop-publish.log 2>&1

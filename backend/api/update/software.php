@@ -21,7 +21,7 @@
  *            Installation des neueren Pakets; die Oberfläche zeigt die neue
  *            Version und den Weg zum Download.
  *
- * Versions-Tags (125, 126, …) setzt nur "tools/fix-ws.sh -v".
+ * Versions-Tags (125, 126, …) setzt nur "tools/pushit -v".
  *
  * Automatik (nur Git-Installationen, einzuschalten in der Systemaktualisierung):
  * Die Einstellungen stehen in backend/tmp/update/settings.json — eine Datei und
